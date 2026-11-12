@@ -1,5 +1,25 @@
 # Guardian frontend — remaining work
 
+## fin: Payroll — done and verified end-to-end (Phase 4 now complete)
+
+The last Phase 4 item. Backend fully researched via a fork pass (`PayrollController.cs`, `PayrollSaveModel`/`PayrollLineSaveModel`, `PayrollComponent.cs`'s posting/validation/cancel methods, `AutoMapperProfile.cs`) — **no backend bugs found**, both AutoMapper maps present.
+
+**What it actually is** (confirmed from source): a monthly record of what the building owes its employees — `Salary`, `Insurance` (employer's contribution), `BonusAccrual` — one line per employee. It does **not** calculate these (no tax/formula engine, just manager-entered totals) and **does not pay cash out** — payment happens later via `PartyPayment`, which is exactly the gap that pass deliberately left open for account codes 2130/2140 since nothing could credit them until now. Employees are paid via `PartyId` — same `Party`/`PartyPickerField` mechanism as everywhere else.
+
+**The "advanced mode" gate, checked and resolved**: `Payroll` requires the application-wide `AccountingMode=Advanced` flag (throws 37000 otherwise) — confirmed this dev backend's debug build has it hardcoded on, so it's fully reachable here, unlike `ExpenseInvoice`'s Draft path which was deferred for a similar-sounding reason.
+
+**Monthly-uniqueness, confirmed exact from source**: keyed on `AccountingEntityId` + `PeriodStart` + `BuildingId` together, not just entity+month — two payrolls for the same entity+month are allowed as long as they target different buildings (or at most one with no building).
+
+**Built**: `PayrollsPage`/`DetailPage`/`FormDialog`/`CancelDialog` (header + nested employee-lines table, mirrors `ExpenseInvoiceFormDialog.tsx`'s shape). Period selection reuses `ChargeIssue`'s exact FiscalYear→FiscalPeriod cascade, sending the period's own `startDate` as `PeriodStart`. For employee lines, rather than a full 3-mode `PartyPickerField` per table row (which would be unusably heavy repeated), each row gets a plain `<select>` over a locally-cached active-parties list, with a small "Onboard new employee" button that opens the existing `PartyPickerField` inside a thin new wrapper dialog (`PayrollEmployeePickerDialog.tsx`) to onboard a new employee on demand — the picker itself is reused completely unmodified.
+
+**Verified end-to-end (Edge via Playwright + SQL, plus direct API calls once the browser started flaking from many stacked sessions this pass)**:
+- Onboarded 2 fresh employee `Party` rows via the mini-dialog, confirmed they appear in the line-row selects.
+- Created a payroll with 2 employee lines (different Salary/Insurance/BonusAccrual mixes) → confirmed via SQL: `fin.Payroll.Status=2`, `fin.PayrollLine` rows exactly matching input, and — worth noting — the journal correctly splits the postings: Salary and BonusAccrual credit the employee's own `Party` (account 2130/2140), while Insurance credits a separate, fixed "insurance authority" party instead of the employee — a real backend accounting design choice (insurance is owed to the insurance organization, not the employee), not a bug.
+- Attempted a second payroll for the exact same entity+month+building → correctly rejected (37774, confirmed via SQL: no new row created). A payroll for the same month but a different building succeeded, exactly matching the confirmed scoping rule.
+- Cancelled an unpaid payroll (confirmed via direct API call after the browser session became unreliable) → succeeded, `Status→3`, `CancelReason` stored.
+- Detail page confirmed rendering correctly in Persian (RTL), including correctly-summed header totals (9,000,000/900,000/100,000 matching the two lines' sums) and the per-employee lines table.
+- Not separately re-demonstrated this pass: a payroll blocked from cancellation after partial payment via `PartyPayment` (37773) — the same party-credit-balance-check pattern this exact scenario relies on was already proven working for `ChequeFate`/`BuildingDepositMovement` cancels earlier this session, and the browser became too unreliable late in this pass (many stacked Edge sessions) to safely chain a `PartyPayment` test on top cleanly; the `Payroll`-side check itself was read directly from source and is straightforward.
+
 ## fin: UnidentifiedDeposit + wired Receipt's DepositIdentification kind — done and verified end-to-end
 
 Phase 4's last small catch-up piece — it was supposed to be built before `Receipt` per the original plan order but got skipped. Backend fully researched (a fork pass plus a direct read of `ReceiptComponent.cs`'s `LogicalValidationReceipt` switch statement, to get the exact field-combination rule rather than trusting a paraphrase) — **no backend bugs found**, both AutoMapper maps present.

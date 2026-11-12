@@ -323,6 +323,13 @@ export const FUND_TRANSFER_ENDPOINTS = {
   cancel: '/api/fin/FundTransfer/Cancel',
 } as const;
 
+export const PAYROLL_ENDPOINTS = {
+  gridView: '/api/fin/Payroll/GridView',
+  getById: (id: string) => `/api/fin/Payroll/GetById/${id}`,
+  add: '/api/fin/Payroll/Add',
+  cancel: '/api/fin/Payroll/Cancel',
+} as const;
+
 export const UNIDENTIFIED_DEPOSIT_ENDPOINTS = {
   gridView: '/api/fin/UnidentifiedDeposit/GridView',
   getById: (id: string) => `/api/fin/UnidentifiedDeposit/GetById/${id}`,

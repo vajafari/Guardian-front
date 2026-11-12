@@ -93,6 +93,7 @@
     "chequeFates": "مصير الشيك",
     "partyPayments": "دفعات الأطراف",
   "expenseInvoices": "فواتير المصروفات",
+  "payrolls": "الرواتب",
     "elevators": "المصاعد",
     "contractors": "المقاولون",
     "locations": "المناطق",
@@ -1948,6 +1949,66 @@
       "back": "رجوع",
       "loadError": "تعذر تحميل هذه الوديعة. حاول مرة أخرى.",
       "notFound": "الوديعة غير موجودة"
+    }
+  },
+  "payrolls": {
+    "title": "الرواتب",
+    "addButton": "كشف رواتب جديد",
+    "addTitle": "تسجيل كشف رواتب",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ...",
+    "empty": "لم يتم العثور على كشوف رواتب",
+    "loadError": "تعذر تحميل كشوف الرواتب. حاول مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "fields": {
+      "accountingEntity": "الكيان المحاسبي",
+      "fiscalYear": "السنة المالية",
+      "fiscalPeriod": "الفترة المالية",
+      "fund": "الصندوق",
+      "building": "المبنى",
+      "salary": "الراتب",
+      "insurance": "التأمين",
+      "bonusAccrual": "مخصص المكافأة",
+      "documentDate": "تاريخ المستند",
+      "description": "الوصف",
+      "documentNumber": "رقم المستند",
+      "periodStart": "الفترة",
+      "status": "الحالة",
+      "cancelReason": "سبب الإلغاء"
+    },
+    "statuses": {
+      "1": "مسودة",
+      "2": "مرحّل",
+      "3": "ملغى"
+    },
+    "lines": {
+      "title": "الموظفون",
+      "employee": "الموظف",
+      "addLine": "إضافة سطر",
+      "onboardButton": "إضافة موظف جديد",
+      "onboardTitle": "إضافة موظف جديد",
+      "onboarding": "جارٍ إضافة الموظف...",
+      "totals": "الإجمالي — الراتب: {{salary}}، التأمين: {{insurance}}، مخصص المكافأة: {{bonusAccrual}}"
+    },
+    "cancel": {
+      "title": "إلغاء كشف الرواتب",
+      "reason": "سبب الإلغاء",
+      "reversalDate": "تاريخ القيد العكسي",
+      "confirm": "إلغاء كشف الرواتب"
+    },
+    "errors": {
+      "missing-fields": "تحقق من الحقول المطلوبة — كل سطر يحتاج موظفًا ومبلغًا واحدًا على الأقل غير صفري، ولا يمكن تكرار الموظف",
+      "not-found": "كشف الرواتب غير موجود أو لا تملك صلاحية الوصول إليه",
+      "already-paid-can-not-cancel": "تم دفع جزء من هذا الكشف بالفعل ولا يمكن إلغاؤه",
+      "already-exists-for-month": "لهذا المبنى كشف رواتب مرحّل بالفعل لهذا الشهر",
+      "cancel-reason-required": "سبب الإلغاء مطلوب",
+      "network-error": "تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى",
+      "unknown": "حدث خطأ ما"
+    },
+    "detail": {
+      "back": "رجوع",
+      "loadError": "تعذر تحميل كشف الرواتب هذا. حاول مرة أخرى.",
+      "notFound": "كشف الرواتب غير موجود"
     }
   },
   "deviceDoors": {

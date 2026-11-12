@@ -93,6 +93,7 @@
     "chequeFates": "سرنوشت چک",
     "partyPayments": "پرداخت‌ها",
   "expenseInvoices": "فاکتورهای هزینه",
+  "payrolls": "حقوق و دستمزد",
     "elevators": "آسانسورها",
     "contractors": "پیمانکاران",
     "locations": "مناطق",
@@ -1948,6 +1949,66 @@
       "back": "بازگشت",
       "loadError": "بارگذاری این واریزی ناموفق بود. دوباره تلاش کنید.",
       "notFound": "واریزی پیدا نشد"
+    }
+  },
+  "payrolls": {
+    "title": "حقوق و دستمزد",
+    "addButton": "فیش حقوقی جدید",
+    "addTitle": "ثبت حقوق و دستمزد",
+    "save": "ذخیره",
+    "saving": "در حال ذخیره...",
+    "empty": "فیشی یافت نشد",
+    "loadError": "بارگذاری فیش‌های حقوقی ناموفق بود. دوباره تلاش کنید.",
+    "retry": "تلاش دوباره",
+    "fields": {
+      "accountingEntity": "مجموعه حسابداری",
+      "fiscalYear": "سال مالی",
+      "fiscalPeriod": "دوره مالی",
+      "fund": "صندوق",
+      "building": "ساختمان",
+      "salary": "حقوق",
+      "insurance": "بیمه",
+      "bonusAccrual": "ذخیره عیدی",
+      "documentDate": "تاریخ سند",
+      "description": "توضیحات",
+      "documentNumber": "شماره سند",
+      "periodStart": "دوره",
+      "status": "وضعیت",
+      "cancelReason": "دلیل ابطال"
+    },
+    "statuses": {
+      "1": "پیش‌نویس",
+      "2": "ثبت قطعی",
+      "3": "ابطال شده"
+    },
+    "lines": {
+      "title": "کارکنان",
+      "employee": "کارمند",
+      "addLine": "افزودن ردیف",
+      "onboardButton": "افزودن کارمند جدید",
+      "onboardTitle": "افزودن کارمند جدید",
+      "onboarding": "در حال افزودن کارمند...",
+      "totals": "جمع — حقوق: {{salary}}، بیمه: {{insurance}}، ذخیره عیدی: {{bonusAccrual}}"
+    },
+    "cancel": {
+      "title": "ابطال فیش حقوقی",
+      "reason": "دلیل ابطال",
+      "reversalDate": "تاریخ سند معکوس",
+      "confirm": "ابطال فیش حقوقی"
+    },
+    "errors": {
+      "missing-fields": "فیلدهای الزامی را بررسی کنید — هر ردیف باید یک کارمند و حداقل یک مبلغ غیرصفر داشته باشد و کارمند تکراری نباشد",
+      "not-found": "فیش حقوقی پیدا نشد یا دسترسی ندارید",
+      "already-paid-can-not-cancel": "بخشی از این فیش قبلاً پرداخت شده و قابل ابطال نیست",
+      "already-exists-for-month": "این ساختمان قبلاً برای این ماه فیش حقوقی ثبت‌شده دارد",
+      "cancel-reason-required": "دلیل ابطال الزامی است",
+      "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
+      "unknown": "خطایی رخ داد"
+    },
+    "detail": {
+      "back": "بازگشت",
+      "loadError": "بارگذاری این فیش حقوقی ناموفق بود. دوباره تلاش کنید.",
+      "notFound": "فیش حقوقی پیدا نشد"
     }
   },
   "deviceDoors": {

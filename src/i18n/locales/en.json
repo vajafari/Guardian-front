@@ -93,6 +93,7 @@
     "chequeFates": "Cheque fates",
     "partyPayments": "Party payments",
   "expenseInvoices": "Expense invoices",
+  "payrolls": "Payroll",
     "elevators": "Elevators",
     "contractors": "Contractors",
     "locations": "Locations",
@@ -1948,6 +1949,66 @@
       "back": "Back",
       "loadError": "Couldn't load this deposit. Try again.",
       "notFound": "Deposit not found"
+    }
+  },
+  "payrolls": {
+    "title": "Payroll",
+    "addButton": "New payroll",
+    "addTitle": "Record a payroll",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No payrolls found",
+    "loadError": "Couldn't load payrolls. Try again.",
+    "retry": "Retry",
+    "fields": {
+      "accountingEntity": "Accounting entity",
+      "fiscalYear": "Fiscal year",
+      "fiscalPeriod": "Fiscal period",
+      "fund": "Fund",
+      "building": "Building",
+      "salary": "Salary",
+      "insurance": "Insurance",
+      "bonusAccrual": "Bonus accrual",
+      "documentDate": "Document date",
+      "description": "Description",
+      "documentNumber": "Document #",
+      "periodStart": "Period",
+      "status": "Status",
+      "cancelReason": "Cancellation reason"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted",
+      "3": "Cancelled"
+    },
+    "lines": {
+      "title": "Employees",
+      "employee": "Employee",
+      "addLine": "Add line",
+      "onboardButton": "Onboard new employee",
+      "onboardTitle": "Onboard a new employee",
+      "onboarding": "Adding employee...",
+      "totals": "Totals — Salary: {{salary}}, Insurance: {{insurance}}, Bonus accrual: {{bonusAccrual}}"
+    },
+    "cancel": {
+      "title": "Cancel payroll",
+      "reason": "Cancellation reason",
+      "reversalDate": "Reversal date",
+      "confirm": "Cancel payroll"
+    },
+    "errors": {
+      "missing-fields": "Check the required fields — every line needs an employee and at least one nonzero amount, and no employee can repeat",
+      "not-found": "Payroll not found or you're not authorized to access it",
+      "already-paid-can-not-cancel": "Part of this payroll has already been paid out and can't be cancelled",
+      "already-exists-for-month": "This building already has a posted payroll for this month",
+      "cancel-reason-required": "A cancellation reason is required",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    },
+    "detail": {
+      "back": "Back",
+      "loadError": "Couldn't load this payroll. Try again.",
+      "notFound": "Payroll not found"
     }
   },
   "deviceDoors": {
