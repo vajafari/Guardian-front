@@ -88,6 +88,7 @@
     "lateFeeRuns": "Late fee runs",
     "receipts": "Receipts",
   "buildingDeposits": "Building deposits",
+  "unidentifiedDeposits": "Unidentified deposits",
     "cheques": "Cheques",
     "chequeFates": "Cheque fates",
     "partyPayments": "Party payments",
@@ -1386,7 +1387,16 @@
       "allocatedAmount": "Allocated",
       "overpaymentAmount": "Overpayment",
       "status": "Status",
-      "cancelReason": "Cancellation reason"
+      "cancelReason": "Cancellation reason",
+      "receiptKind": "Receipt kind"
+    },
+    "receiptKinds": {
+      "1": "Collection",
+      "2": "Identify a deposit"
+    },
+    "depositPicker": {
+      "label": "Unidentified deposit",
+      "noneAvailable": "This entity has no unidentified deposits left to identify"
     },
     "paymentMethods": {
       "1": "Cash",
@@ -1425,6 +1435,7 @@
       "overpayment-target-required": "This payment exceeds the open charges — pick a unit or space for the overpayment credit",
       "cheques-invalid": "The cheque total must equal the receipt amount",
       "sayad-not-unique": "One of these Sayad IDs is already used by another cheque",
+      "deposit-invalid": "Pick an unidentified deposit that hasn't already been identified",
       "cancel-reason-required": "A cancellation reason is required",
       "credit-in-use": "This receipt's overpayment credit has already been used elsewhere and can't be cancelled",
       "not-found": "Receipt not found or you're not authorized to access it",
@@ -1886,6 +1897,57 @@
         "network-error": "Couldn't reach the server. Check your connection and try again",
         "unknown": "Something went wrong"
       }
+    }
+  },
+  "unidentifiedDeposits": {
+    "title": "Unidentified deposits",
+    "addButton": "New deposit",
+    "addTitle": "Add an unidentified deposit",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No deposits found",
+    "loadError": "Couldn't load deposits. Try again.",
+    "retry": "Retry",
+    "fields": {
+      "accountingEntity": "Accounting entity",
+      "cashAccount": "Cash account",
+      "amount": "Amount",
+      "documentDate": "Document date",
+      "bankReference": "Bank reference",
+      "description": "Description",
+      "documentNumber": "Document #",
+      "identified": "Identified",
+      "status": "Status",
+      "cancelReason": "Cancellation reason"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted",
+      "3": "Cancelled"
+    },
+    "identified": {
+      "yes": "Yes",
+      "no": "No",
+      "viewReceipt": "View identifying receipt"
+    },
+    "cancel": {
+      "title": "Cancel deposit",
+      "reason": "Cancellation reason",
+      "reversalDate": "Reversal date",
+      "confirm": "Cancel deposit"
+    },
+    "errors": {
+      "missing-fields": "Check the required fields",
+      "not-found": "Deposit not found or you're not authorized to access it",
+      "identified-can-not-cancel": "This deposit has already been identified — cancel that receipt first",
+      "cancel-reason-required": "A cancellation reason is required",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    },
+    "detail": {
+      "back": "Back",
+      "loadError": "Couldn't load this deposit. Try again.",
+      "notFound": "Deposit not found"
     }
   },
   "deviceDoors": {

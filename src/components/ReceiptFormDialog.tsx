@@ -5,13 +5,16 @@ import { addReceipt } from '../api/receiptService';
 import { searchAccountingEntities } from '../api/finReferenceDataService';
 import { searchCashAccountsByEntity } from '../api/cashAccountService';
 import { searchOpenReceivablesByParty, type ReceivableSummary } from '../api/receivableService';
-import { ReceiptError, type ReceiptChequeLinePayload, type ReceiptErrorCode, type ReceiptPaymentMethod } from '../types/receipt';
+import { searchUnidentifiedDepositsByEntity } from '../api/unidentifiedDepositService';
+import { ReceiptError, type ReceiptChequeLinePayload, type ReceiptErrorCode, type ReceiptKind, type ReceiptPaymentMethod } from '../types/receipt';
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
+import type { UnidentifiedDepositFullInfo } from '../types/unidentifiedDeposit';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 
 const PAYMENT_METHODS: ReceiptPaymentMethod[] = [1, 2, 3, 4];
+const RECEIPT_KINDS: ReceiptKind[] = [1, 2];
 
 interface ChequeLineRow extends ReceiptChequeLinePayload {
   id: string;
@@ -40,8 +43,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
   const { t } = useTranslation();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [partyId, setPartyId] = useState('');
+  const [receiptKind, setReceiptKind] = useState<ReceiptKind>(1);
   const [cashAccountId, setCashAccountId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<ReceiptPaymentMethod>(3);
+  const [unidentifiedDepositId, setUnidentifiedDepositId] = useState('');
   const [documentDate, setDocumentDate] = useState('');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -52,6 +57,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
   const [accountingEntities, setAccountingEntities] = useState<FinAccountingEntity[]>([]);
   const [cashAccounts, setCashAccounts] = useState<CashAccount[]>([]);
   const [openReceivables, setOpenReceivables] = useState<ReceivableSummary[]>([]);
+  const [unidentifiedDeposits, setUnidentifiedDeposits] = useState<UnidentifiedDepositFullInfo[]>([]);
+
+  const isDepositIdentification = receiptKind === 2;
+  const selectedDeposit = unidentifiedDeposits.find((deposit) => deposit.id === unidentifiedDepositId) ?? null;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ReceiptErrorCode | null>(null);
@@ -59,8 +68,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
   const reset = () => {
     setAccountingEntityId('');
     setPartyId('');
+    setReceiptKind(1);
     setCashAccountId('');
     setPaymentMethod(3);
+    setUnidentifiedDepositId('');
     setDocumentDate(new Date().toISOString().slice(0, 10));
     setAmount('');
     setDescription('');
@@ -69,6 +80,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
     setChequeLines([createEmptyChequeLine()]);
     setCashAccounts([]);
     setOpenReceivables([]);
+    setUnidentifiedDeposits([]);
     setError(null);
   };
 
@@ -98,6 +110,24 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountingEntityId, partyId]);
 
+  useEffect(() => {
+    setUnidentifiedDepositId('');
+    setUnidentifiedDeposits([]);
+    if (accountingEntityId && isDepositIdentification) {
+      searchUnidentifiedDepositsByEntity(accountingEntityId, true).then(setUnidentifiedDeposits);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountingEntityId, isDepositIdentification]);
+
+  const handleReceiptKindChange = (newKind: ReceiptKind) => {
+    setReceiptKind(newKind);
+    setUnidentifiedDepositId('');
+    setCashAccountId('');
+    setPaymentMethod(3);
+    setChequeLines([createEmptyChequeLine()]);
+    setAmount('');
+  };
+
   const handleAllocationAmountChange = (receivableId: string, value: string) => {
     setAllocationAmounts((current) => ({ ...current, [receivableId]: value }));
   };
@@ -121,9 +151,11 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
       accountingEntityId,
       documentDate,
       partyId,
-      paymentMethod,
-      cashAccountId: paymentMethod === 4 ? null : cashAccountId,
-      amount: Number(amount),
+      receiptKind,
+      paymentMethod: isDepositIdentification ? null : paymentMethod,
+      cashAccountId: isDepositIdentification || paymentMethod === 4 ? null : cashAccountId,
+      unidentifiedDepositId: isDepositIdentification ? unidentifiedDepositId : null,
+      amount: isDepositIdentification ? (selectedDeposit?.amount ?? 0) : Number(amount),
       description: description.trim() || null,
       autoAllocate,
       allocations: autoAllocate
@@ -134,7 +166,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
       overpaymentBuildingUnitId: null,
       overpaymentBuildingSpaceId: null,
       cheques:
-        paymentMethod === 4
+        !isDepositIdentification && paymentMethod === 4
           ? chequeLines.map((line) => ({
               chequeNumber: line.chequeNumber,
               sayadId: line.sayadId,
@@ -187,8 +219,44 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
             </select>
           </FormItem>
 
+          <FormItem label={t('receipts.fields.receiptKind')} htmlFor="receiptKind">
+            <div className="flex items-center gap-4 h-full">
+              {RECEIPT_KINDS.map((kind) => (
+                <label key={kind} className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="receiptKind" checked={receiptKind === kind} onChange={() => handleReceiptKindChange(kind)} />
+                  {t(`receipts.receiptKinds.${kind}`)}
+                </label>
+              ))}
+            </div>
+          </FormItem>
+
           <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
 
+          {isDepositIdentification && (
+            <FormItem label={t('receipts.depositPicker.label')} htmlFor="receiptUnidentifiedDeposit">
+              {unidentifiedDeposits.length === 0 ? (
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('receipts.depositPicker.noneAvailable')}</p>
+              ) : (
+                <select
+                  id="receiptUnidentifiedDeposit"
+                  className="input"
+                  value={unidentifiedDepositId}
+                  onChange={(event) => setUnidentifiedDepositId(event.target.value)}
+                  required
+                >
+                  <option value="">—</option>
+                  {unidentifiedDeposits.map((deposit) => (
+                    <option key={deposit.id} value={deposit.id}>
+                      {deposit.documentNumber} — {deposit.cashAccountTitle} — {deposit.amount.toLocaleString()}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormItem>
+          )}
+
+          {!isDepositIdentification && (
+          <>
           <div className="grid grid-cols-2 gap-3">
             {paymentMethod !== 4 && (
               <FormItem label={t('receipts.fields.cashAccount')} htmlFor="receiptCashAccount">
@@ -311,10 +379,16 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
               </div>
             </div>
           )}
+          </>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('receipts.fields.amount')} htmlFor="receiptAmount">
-              <Input id="receiptAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+              {isDepositIdentification ? (
+                <Input id="receiptAmount" value={selectedDeposit ? selectedDeposit.amount.toLocaleString() : ''} disabled />
+              ) : (
+                <Input id="receiptAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+              )}
             </FormItem>
             <FormItem label={t('receipts.fields.documentDate')} htmlFor="receiptDocumentDate">
               <Input

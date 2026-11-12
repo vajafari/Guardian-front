@@ -42,6 +42,8 @@ import { FundTransfersPage } from './pages/FundTransfersPage';
 import { FundTransferDetailPage } from './pages/FundTransferDetailPage';
 import { BuildingDepositsPage } from './pages/BuildingDepositsPage';
 import { BuildingDepositDetailPage } from './pages/BuildingDepositDetailPage';
+import { UnidentifiedDepositsPage } from './pages/UnidentifiedDepositsPage';
+import { UnidentifiedDepositDetailPage } from './pages/UnidentifiedDepositDetailPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
 import { ElevatorDetailPage } from './pages/ElevatorDetailPage';
@@ -118,6 +120,8 @@ function App() {
               <Route path="/fin/fund-transfers/:id" element={<FundTransferDetailPage />} />
               <Route path="/fin/building-deposits" element={<BuildingDepositsPage />} />
               <Route path="/fin/building-deposits/:id" element={<BuildingDepositDetailPage />} />
+              <Route path="/fin/unidentified-deposits" element={<UnidentifiedDepositsPage />} />
+              <Route path="/fin/unidentified-deposits/:id" element={<UnidentifiedDepositDetailPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
               <Route path="/person-groups" element={<PersonGroupsPage />} />

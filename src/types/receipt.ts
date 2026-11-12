@@ -4,6 +4,9 @@ export type ReceiptStatus = 1 | 2 | 3;
 /** ReceiptPaymentMethodEnumeration. 1 = Cash, 2 = Card, 3 = Transfer, 4 = ReceivedCheque. */
 export type ReceiptPaymentMethod = 1 | 2 | 3 | 4;
 
+/** ReceiptKindEnumeration. 1 = Collection, 2 = DepositIdentification. (3 = OtherIncome, not implemented.) */
+export type ReceiptKind = 1 | 2;
+
 export interface ReceiptChequeLinePayload {
   chequeNumber: string;
   sayadId: string | null;
@@ -52,8 +55,10 @@ export interface ReceiptRequestPayload {
   accountingEntityId: string;
   documentDate: string;
   partyId: string;
-  paymentMethod: ReceiptPaymentMethod;
+  receiptKind: ReceiptKind;
+  paymentMethod: ReceiptPaymentMethod | null;
   cashAccountId: string | null;
+  unidentifiedDepositId: string | null;
   amount: number;
   description: string | null;
   allocations: ReceiptAllocationPayload[];
@@ -69,6 +74,7 @@ export type ReceiptErrorCode =
   | 'overpayment-target-required'
   | 'cheques-invalid'
   | 'sayad-not-unique'
+  | 'deposit-invalid'
   | 'cancel-reason-required'
   | 'credit-in-use'
   | 'not-found'
