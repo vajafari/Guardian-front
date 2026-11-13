@@ -37,6 +37,13 @@ import {
   HiOutlineQuestionMarkCircle,
   HiOutlineUserCircle,
   HiOutlineGift,
+  HiOutlineChartPie,
+  HiOutlineChartBar,
+  HiOutlineChartSquareBar,
+  HiOutlineLibrary,
+  HiOutlineDocumentDuplicate,
+  HiOutlineBookOpen,
+  HiOutlineHome,
 } from 'react-icons/hi';
 import { Menu, MenuItem } from './ui';
 
@@ -106,6 +113,13 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     items: [
       { key: 'debtorsReport', icon: HiOutlineDocumentReport, path: '/fin/reports/debtors' },
       { key: 'statementReport', icon: HiOutlineDocumentReport, path: '/fin/reports/statement' },
+      { key: 'myStatementReport', icon: HiOutlineHome, path: '/fin/reports/my-statement' },
+      { key: 'expensesByGroupReport', icon: HiOutlineChartPie, path: '/fin/reports/expenses-by-group' },
+      { key: 'budgetReport', icon: HiOutlineChartBar, path: '/fin/reports/budget' },
+      { key: 'spaceProfitReport', icon: HiOutlineChartSquareBar, path: '/fin/reports/space-profit' },
+      { key: 'fundsAndCashReport', icon: HiOutlineLibrary, path: '/fin/reports/funds-and-cash' },
+      { key: 'chequesReport', icon: HiOutlineDocumentDuplicate, path: '/fin/reports/cheques' },
+      { key: 'partyLedgerReport', icon: HiOutlineBookOpen, path: '/fin/reports/party-ledger' },
     ],
   },
   {

@@ -103,6 +103,13 @@
     "reportsGroup": "التقارير",
     "debtorsReport": "تقرير المدينين",
     "statementReport": "كشف الحساب",
+    "myStatementReport": "كشف حسابي",
+    "expensesByGroupReport": "المصروفات حسب المجموعة",
+    "budgetReport": "الموازنة مقابل الفعلي",
+    "spaceProfitReport": "ربح وخسارة الفضاء",
+    "fundsAndCashReport": "الصناديق والسيولة",
+    "chequesReport": "تقرير الشيكات",
+    "partyLedgerReport": "دفتر الطرف",
     "settings": "الإعدادات"
   },
   "dashboard": {
@@ -2135,6 +2142,130 @@
         "depositHeldAmount": "الودائع المحتفظ بها",
         "pendingChequeAmount": "الشيكات المعلقة",
         "partiesBreakdown": "تفصيل الأطراف"
+      }
+    },
+    "myStatement": {
+      "title": "كشف حسابي",
+      "empty": "لم يتم العثور على سجلات"
+    },
+    "expenseGroup": {
+      "title": "المصروفات حسب المجموعة",
+      "empty": "لم يتم العثور على نتائج",
+      "fields": {
+        "groupBy": "التجميع حسب",
+        "fund": "الصندوق",
+        "group": "المجموعة",
+        "groupStartDate": "تاريخ بداية الفترة",
+        "amount": "المبلغ",
+        "lineCount": "عدد السطور"
+      },
+      "groupByModes": {
+        "1": "فئة التكلفة",
+        "2": "الطرف",
+        "3": "الفترة المالية",
+        "4": "فضاء المبنى"
+      }
+    },
+    "budget": {
+      "title": "الموازنة مقابل الفعلي",
+      "empty": "لم يتم العثور على نتائج",
+      "selectDateRange": "اختر كيانًا محاسبيًا ونطاق تاريخ لعرض التقرير.",
+      "fields": {
+        "component": "جزء الرسم",
+        "costCategory": "فئة التكلفة",
+        "fund": "الصندوق",
+        "budgetAmount": "مبلغ الموازنة",
+        "issuedAmount": "المبلغ الصادر",
+        "actualAmount": "المبلغ الفعلي",
+        "difference": "الفرق"
+      }
+    },
+    "spaceProfit": {
+      "title": "ربح وخسارة الفضاء",
+      "empty": "لم يتم العثور على نتائج",
+      "fields": {
+        "space": "الفضاء",
+        "income": "الدخل",
+        "expense": "المصروف",
+        "net": "الصافي"
+      }
+    },
+    "fundsAndCash": {
+      "title": "الصناديق والسيولة",
+      "empty": "لم يتم العثور على نتائج",
+      "fundsTitle": "الصناديق",
+      "cashAccountsTitle": "الحسابات النقدية والبنكية",
+      "reconciliationWarning": "فرق التسوية: {{difference}}",
+      "fields": {
+        "fund": "الصندوق",
+        "fundType": "نوع الصندوق",
+        "openingBalance": "الرصيد الافتتاحي",
+        "inflow": "الداخل",
+        "outflow": "الخارج",
+        "closingBalance": "الرصيد الختامي",
+        "cashAccount": "الحساب",
+        "cashAccountType": "نوع الحساب",
+        "balance": "الرصيد"
+      },
+      "fundTypes": {
+        "1": "تشغيلي",
+        "2": "احتياطي",
+        "3": "أخرى"
+      },
+      "cashAccountTypes": {
+        "1": "بنك",
+        "2": "صندوق نقدي",
+        "3": "عهدة نقدية"
+      },
+      "summary": {
+        "fundsTotal": "إجمالي الصناديق",
+        "assetsTotal": "إجمالي الأصول",
+        "liabilitiesTotal": "إجمالي الخصوم",
+        "untaggedFundAmount": "مبلغ غير مصنّف"
+      }
+    },
+    "chequesReport": {
+      "title": "تقرير الشيكات",
+      "empty": "لم يتم العثور على شيكات",
+      "fields": {
+        "party": "الطرف",
+        "dueWithinDays": "الاستحقاق خلال (أيام)",
+        "daysToDue": "الأيام حتى الاستحقاق",
+        "clearedAmount": "المبلغ المحصّل",
+        "sourceDocument": "المستند المرتبط"
+      }
+    },
+    "partyLedger": {
+      "title": "دفتر الطرف",
+      "empty": "لم يتم العثور على سجلات",
+      "openInvoices": "الفواتير المفتوحة",
+      "unsettledPayments": "المدفوعات غير المسواة",
+      "pendingCheques": "الشيكات المعلقة",
+      "fields": {
+        "party": "الطرف",
+        "account": "الحساب"
+      },
+      "summary": {
+        "balance": "الرصيد",
+        "openInvoiceAmount": "مبلغ الفواتير المفتوحة",
+        "unsettledPaymentAmount": "مبلغ المدفوعات غير المسواة",
+        "pendingChequeAmount": "مبلغ الشيكات المعلقة"
+      }
+    },
+    "chargeIssueReport": {
+      "componentsBreakdown": "تفصيل الأجزاء",
+      "rents": "الإيجارات",
+      "skippedItems": "العناصر المتجاهَلة",
+      "fields": {
+        "target": "الهدف",
+        "costCategory": "فئة التكلفة",
+        "fund": "الصندوق",
+        "itemCount": "العدد",
+        "skipReason": "سبب التجاهل"
+      },
+      "targetKinds": {
+        "1": "الوحدة",
+        "2": "الفضاء"
       }
     }
   },

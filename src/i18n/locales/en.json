@@ -103,6 +103,13 @@
     "reportsGroup": "Reports",
     "debtorsReport": "Debtors",
     "statementReport": "Statement",
+    "myStatementReport": "My statement",
+    "expensesByGroupReport": "Expenses by group",
+    "budgetReport": "Budget vs actual",
+    "spaceProfitReport": "Space profit/loss",
+    "fundsAndCashReport": "Funds & cash",
+    "chequesReport": "Cheques report",
+    "partyLedgerReport": "Party ledger",
     "settings": "Settings"
   },
   "dashboard": {
@@ -2135,6 +2142,130 @@
         "depositHeldAmount": "Deposit held",
         "pendingChequeAmount": "Pending cheques",
         "partiesBreakdown": "Parties breakdown"
+      }
+    },
+    "myStatement": {
+      "title": "My statement",
+      "empty": "No rows found"
+    },
+    "expenseGroup": {
+      "title": "Expenses by group",
+      "empty": "No rows found",
+      "fields": {
+        "groupBy": "Group by",
+        "fund": "Fund",
+        "group": "Group",
+        "groupStartDate": "Period start",
+        "amount": "Amount",
+        "lineCount": "Line count"
+      },
+      "groupByModes": {
+        "1": "Cost category",
+        "2": "Party",
+        "3": "Fiscal period",
+        "4": "Building space"
+      }
+    },
+    "budget": {
+      "title": "Budget vs actual",
+      "empty": "No rows found",
+      "selectDateRange": "Pick an accounting entity and a date range to see the report.",
+      "fields": {
+        "component": "Charge component",
+        "costCategory": "Cost category",
+        "fund": "Fund",
+        "budgetAmount": "Budget amount",
+        "issuedAmount": "Issued amount",
+        "actualAmount": "Actual amount",
+        "difference": "Difference"
+      }
+    },
+    "spaceProfit": {
+      "title": "Space profit/loss",
+      "empty": "No rows found",
+      "fields": {
+        "space": "Space",
+        "income": "Income",
+        "expense": "Expense",
+        "net": "Net"
+      }
+    },
+    "fundsAndCash": {
+      "title": "Funds & cash",
+      "empty": "No rows found",
+      "fundsTitle": "Funds",
+      "cashAccountsTitle": "Cash accounts",
+      "reconciliationWarning": "Reconciliation difference: {{difference}}",
+      "fields": {
+        "fund": "Fund",
+        "fundType": "Fund type",
+        "openingBalance": "Opening balance",
+        "inflow": "Inflow",
+        "outflow": "Outflow",
+        "closingBalance": "Closing balance",
+        "cashAccount": "Account",
+        "cashAccountType": "Account type",
+        "balance": "Balance"
+      },
+      "fundTypes": {
+        "1": "Operating",
+        "2": "Reserve",
+        "3": "Other"
+      },
+      "cashAccountTypes": {
+        "1": "Bank",
+        "2": "Cash box",
+        "3": "Petty cash"
+      },
+      "summary": {
+        "fundsTotal": "Funds total",
+        "assetsTotal": "Assets total",
+        "liabilitiesTotal": "Liabilities total",
+        "untaggedFundAmount": "Untagged amount"
+      }
+    },
+    "chequesReport": {
+      "title": "Cheques report",
+      "empty": "No cheques found",
+      "fields": {
+        "party": "Party",
+        "dueWithinDays": "Due within (days)",
+        "daysToDue": "Days to due",
+        "clearedAmount": "Cleared amount",
+        "sourceDocument": "Source document"
+      }
+    },
+    "partyLedger": {
+      "title": "Party ledger",
+      "empty": "No rows found",
+      "openInvoices": "Open invoices",
+      "unsettledPayments": "Unsettled payments",
+      "pendingCheques": "Pending cheques",
+      "fields": {
+        "party": "Party",
+        "account": "Account"
+      },
+      "summary": {
+        "balance": "Balance",
+        "openInvoiceAmount": "Open invoice amount",
+        "unsettledPaymentAmount": "Unsettled payment amount",
+        "pendingChequeAmount": "Pending cheque amount"
+      }
+    },
+    "chargeIssueReport": {
+      "componentsBreakdown": "Component breakdown",
+      "rents": "Rents",
+      "skippedItems": "Skipped items",
+      "fields": {
+        "target": "Target",
+        "costCategory": "Cost category",
+        "fund": "Fund",
+        "itemCount": "Items",
+        "skipReason": "Skip reason"
+      },
+      "targetKinds": {
+        "1": "Unit",
+        "2": "Space"
       }
     }
   },

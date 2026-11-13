@@ -56,3 +56,169 @@ export interface StatementSummary {
   pendingChequeAmount: number;
   parties: StatementSummaryParty[];
 }
+
+import type { ExpenseInvoiceFullInfo } from './expenseInvoice';
+import type { PartyPaymentFullInfo } from './partyPayment';
+import type { ChequeFullInfo } from './cheque';
+import type { ChargeTargetKind, ChargeModelKind, ChargeSplitMethod } from './chargeComponent';
+
+/** FinExpenseReportGroupByEnumeration. */
+export type ExpenseGroupByMode = 1 | 2 | 3 | 4; // 1 CostCategory, 2 Party, 3 FiscalPeriod, 4 BuildingSpace
+
+/** GET ExpenseGroupGridView row — PascalCase, matches DtoFinReportExpenseGroupRow. */
+export interface ExpenseGroupRow {
+  GroupId: string | null;
+  GroupTitle: string;
+  GroupStartDate: string | null;
+  Amount: number;
+  LineCount: number;
+}
+
+/** GET BudgetGridView row — PascalCase, matches DtoFinReportBudgetRow. */
+export interface BudgetRow {
+  ChargeComponentId: string;
+  ComponentTitle: string;
+  CostCategoryId: string;
+  CostCategoryTitle: string;
+  FundId: string;
+  FundTitle: string;
+  BudgetAmount: number;
+  IssuedAmount: number;
+  ActualAmount: number;
+  Difference: number;
+}
+
+/** GET SpaceProfitGridView row — PascalCase, matches DtoFinReportSpaceProfitRow. */
+export interface SpaceProfitRow {
+  BuildingSpaceId: string;
+  BuildingSpaceTitle: string;
+  IncomeAmount: number;
+  ExpenseAmount: number;
+  NetAmount: number;
+}
+
+/** FinFundTypeEnumeration. */
+export type FundType = 1 | 2 | 3; // 1 Operating, 2 Reserve, 3 Other
+
+/** Nested in GET Funds response — camelCase, matches DtoFinReportFundRow. */
+export interface FundReportRow {
+  fundId: string;
+  fundTitle: string;
+  fundType: FundType;
+  openingBalance: number;
+  inflow: number;
+  outflow: number;
+  closingBalance: number;
+}
+
+/** Nested in GET Funds response — camelCase, matches DtoFinReportCashAccountRow. */
+export interface CashAccountReportRow {
+  cashAccountId: string;
+  title: string;
+  cashAccountType: 1 | 2 | 3; // 1 Bank, 2 CashBox, 3 PettyCash
+  balance: number;
+}
+
+/** GET Funds response — camelCase, matches DtoFinReportFunds. */
+export interface FundsSummary {
+  dateFrom: string | null;
+  dateTo: string;
+  funds: FundReportRow[];
+  cashAccounts: CashAccountReportRow[];
+  fundsTotal: number;
+  assetsTotal: number;
+  liabilitiesTotal: number;
+  untaggedFundAmount: number;
+  difference: number;
+}
+
+/** GET ChequeGridView row — PascalCase, matches DtoFinReportChequeRow. */
+export interface ChequeReportRow {
+  ChequeId: string;
+  ChequeDirection: 1 | 2; // 1 Received, 2 Issued
+  ChequeNumber: string;
+  SayadId: string | null;
+  BankName: string | null;
+  PartyId: string;
+  PartyDisplayName: string;
+  CashAccountTitle: string | null;
+  DueDate: string;
+  DaysToDue: number;
+  Amount: number;
+  ClearedAmount: number | null;
+  Status: 1 | 2 | 3 | 4 | 5 | 6;
+  SourceDocumentType: number | null;
+  SourceDocumentNumber: string;
+}
+
+/** GET PartyLedgerGridView row — PascalCase, matches DtoFinReportPartyRow. Negative Balance = we're owed. */
+export interface PartyLedgerRow {
+  JournalLineId: string;
+  EntryDate: string;
+  SourceDocumentType: number | null;
+  SourceDocumentNumber: string;
+  AccountCode: number;
+  AccountTitle: string;
+  Description: string;
+  ChequeId: string | null;
+  ChequeNumber: string;
+  Debit: number;
+  Credit: number;
+  Balance: number;
+}
+
+/** GET PartyLedgerSummary response — camelCase, matches DtoFinReportPartySummary (always as-of-today). */
+export interface PartyLedgerSummary {
+  partyId: string;
+  balance: number;
+  openInvoiceAmount: number;
+  unsettledPaymentAmount: number;
+  pendingChequeAmount: number;
+  openInvoices: ExpenseInvoiceFullInfo[];
+  unsettledPayments: PartyPaymentFullInfo[];
+  pendingCheques: ChequeFullInfo[];
+}
+
+/** Nested in GET ChargeIssue/{id} response — camelCase, matches DtoFinReportChargeIssueComponentRow. */
+export interface ChargeIssueReportComponentRow {
+  chargeComponentId: string;
+  title: string;
+  targetKind: ChargeTargetKind;
+  modelKind: ChargeModelKind;
+  splitMethod: ChargeSplitMethod;
+  costCategoryTitle: string;
+  fundTitle: string;
+  effectiveAmount: number;
+  issuedTotal: number;
+  roundingDifference: number;
+  itemCount: number;
+  isOverridden: boolean;
+}
+
+/** Nested in GET ChargeIssue/{id} response — camelCase, matches DtoFinReportChargeIssueRentRow. */
+export interface ChargeIssueReportRentRow {
+  receivableId: string;
+  buildingUnitTitle: string | null;
+  buildingSpaceTitle: string | null;
+  partyDisplayName: string;
+  amount: number;
+  dueDate: string;
+  status: number;
+}
+
+/** Nested in GET ChargeIssue/{id} response — camelCase, matches DtoFinReportChargeIssueSkippedRow. */
+export interface ChargeIssueReportSkippedRow {
+  buildingUnitTitle: string | null;
+  buildingSpaceTitle: string | null;
+  skipReason: string;
+}
+
+/** GET ChargeIssue/{id} response — camelCase, matches DtoFinReportChargeIssue (ChargeIssue field omitted, already covered by ChargeIssueFullInfo). */
+export interface ChargeIssueReportData {
+  unitComponents: ChargeIssueReportComponentRow[];
+  spaceComponents: ChargeIssueReportComponentRow[];
+  rents: ChargeIssueReportRentRow[];
+  skippedItems: ChargeIssueReportSkippedRow[];
+  chargeTotal: number;
+  rentTotal: number;
+}

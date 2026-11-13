@@ -50,6 +50,13 @@ import { ForgivenessesPage } from './pages/ForgivenessesPage';
 import { ForgivenessDetailPage } from './pages/ForgivenessDetailPage';
 import { DebtorsReportPage } from './pages/DebtorsReportPage';
 import { StatementReportPage } from './pages/StatementReportPage';
+import { ExpensesByGroupReportPage } from './pages/ExpensesByGroupReportPage';
+import { BudgetReportPage } from './pages/BudgetReportPage';
+import { SpaceProfitReportPage } from './pages/SpaceProfitReportPage';
+import { FundsAndCashReportPage } from './pages/FundsAndCashReportPage';
+import { ChequesReportPage } from './pages/ChequesReportPage';
+import { PartyLedgerReportPage } from './pages/PartyLedgerReportPage';
+import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
 import { ElevatorDetailPage } from './pages/ElevatorDetailPage';
@@ -134,6 +141,13 @@ function App() {
               <Route path="/fin/forgivenesses/:id" element={<ForgivenessDetailPage />} />
               <Route path="/fin/reports/debtors" element={<DebtorsReportPage />} />
               <Route path="/fin/reports/statement" element={<StatementReportPage />} />
+              <Route path="/fin/reports/expenses-by-group" element={<ExpensesByGroupReportPage />} />
+              <Route path="/fin/reports/budget" element={<BudgetReportPage />} />
+              <Route path="/fin/reports/space-profit" element={<SpaceProfitReportPage />} />
+              <Route path="/fin/reports/funds-and-cash" element={<FundsAndCashReportPage />} />
+              <Route path="/fin/reports/cheques" element={<ChequesReportPage />} />
+              <Route path="/fin/reports/party-ledger" element={<PartyLedgerReportPage />} />
+              <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
               <Route path="/person-groups" element={<PersonGroupsPage />} />

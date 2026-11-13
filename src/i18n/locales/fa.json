@@ -103,6 +103,13 @@
     "reportsGroup": "گزارش‌ها",
     "debtorsReport": "گزارش بدهکاران",
     "statementReport": "صورت حساب",
+    "myStatementReport": "صورت حساب من",
+    "expensesByGroupReport": "هزینه‌ها بر اساس گروه",
+    "budgetReport": "بودجه در مقابل واقعی",
+    "spaceProfitReport": "سود و زیان فضا",
+    "fundsAndCashReport": "صندوق‌ها و نقدینگی",
+    "chequesReport": "گزارش چک‌ها",
+    "partyLedgerReport": "دفتر طرف حساب",
     "settings": "تنظیمات"
   },
   "dashboard": {
@@ -2135,6 +2142,130 @@
         "depositHeldAmount": "ودیعه نگه‌داشته‌شده",
         "pendingChequeAmount": "چک‌های در جریان",
         "partiesBreakdown": "تفکیک طرف‌های حساب"
+      }
+    },
+    "myStatement": {
+      "title": "صورت حساب من",
+      "empty": "رکوردی یافت نشد"
+    },
+    "expenseGroup": {
+      "title": "هزینه‌ها بر اساس گروه",
+      "empty": "موردی یافت نشد",
+      "fields": {
+        "groupBy": "گروه‌بندی بر اساس",
+        "fund": "صندوق",
+        "group": "گروه",
+        "groupStartDate": "تاریخ شروع دوره",
+        "amount": "مبلغ",
+        "lineCount": "تعداد ردیف"
+      },
+      "groupByModes": {
+        "1": "گروه هزینه",
+        "2": "طرف حساب",
+        "3": "دوره مالی",
+        "4": "فضای ساختمان"
+      }
+    },
+    "budget": {
+      "title": "بودجه در مقابل واقعی",
+      "empty": "موردی یافت نشد",
+      "selectDateRange": "برای مشاهده گزارش، مجموعه حسابداری و بازه تاریخ را مشخص کنید.",
+      "fields": {
+        "component": "جزء شارژ",
+        "costCategory": "گروه هزینه",
+        "fund": "صندوق",
+        "budgetAmount": "مبلغ بودجه",
+        "issuedAmount": "مبلغ صادرشده",
+        "actualAmount": "مبلغ واقعی",
+        "difference": "اختلاف"
+      }
+    },
+    "spaceProfit": {
+      "title": "سود و زیان فضا",
+      "empty": "موردی یافت نشد",
+      "fields": {
+        "space": "فضا",
+        "income": "درآمد",
+        "expense": "هزینه",
+        "net": "خالص"
+      }
+    },
+    "fundsAndCash": {
+      "title": "صندوق‌ها و نقدینگی",
+      "empty": "موردی یافت نشد",
+      "fundsTitle": "صندوق‌ها",
+      "cashAccountsTitle": "حساب‌های نقد و بانک",
+      "reconciliationWarning": "اختلاف تطبیق: {{difference}}",
+      "fields": {
+        "fund": "صندوق",
+        "fundType": "نوع صندوق",
+        "openingBalance": "مانده ابتدای دوره",
+        "inflow": "ورودی",
+        "outflow": "خروجی",
+        "closingBalance": "مانده پایان دوره",
+        "cashAccount": "حساب",
+        "cashAccountType": "نوع حساب",
+        "balance": "مانده"
+      },
+      "fundTypes": {
+        "1": "عملیاتی",
+        "2": "ذخیره",
+        "3": "سایر"
+      },
+      "cashAccountTypes": {
+        "1": "بانک",
+        "2": "صندوق نقدی",
+        "3": "تنخواه"
+      },
+      "summary": {
+        "fundsTotal": "جمع صندوق‌ها",
+        "assetsTotal": "جمع دارایی‌ها",
+        "liabilitiesTotal": "جمع بدهی‌ها",
+        "untaggedFundAmount": "مبلغ بدون صندوق"
+      }
+    },
+    "chequesReport": {
+      "title": "گزارش چک‌ها",
+      "empty": "چکی یافت نشد",
+      "fields": {
+        "party": "طرف حساب",
+        "dueWithinDays": "سررسید تا (روز)",
+        "daysToDue": "روز تا سررسید",
+        "clearedAmount": "مبلغ وصول‌شده",
+        "sourceDocument": "سند مرتبط"
+      }
+    },
+    "partyLedger": {
+      "title": "دفتر طرف حساب",
+      "empty": "رکوردی یافت نشد",
+      "openInvoices": "فاکتورهای باز",
+      "unsettledPayments": "پرداخت‌های تسویه‌نشده",
+      "pendingCheques": "چک‌های در جریان",
+      "fields": {
+        "party": "طرف حساب",
+        "account": "حساب"
+      },
+      "summary": {
+        "balance": "مانده",
+        "openInvoiceAmount": "مبلغ فاکتورهای باز",
+        "unsettledPaymentAmount": "مبلغ پرداخت‌های تسویه‌نشده",
+        "pendingChequeAmount": "مبلغ چک‌های در جریان"
+      }
+    },
+    "chargeIssueReport": {
+      "componentsBreakdown": "ریز اجزای شارژ",
+      "rents": "اجاره‌بها",
+      "skippedItems": "موارد نادیده‌گرفته‌شده",
+      "fields": {
+        "target": "هدف",
+        "costCategory": "گروه هزینه",
+        "fund": "صندوق",
+        "itemCount": "تعداد",
+        "skipReason": "دلیل نادیده‌گرفتن"
+      },
+      "targetKinds": {
+        "1": "واحد",
+        "2": "فضا"
       }
     }
   },
