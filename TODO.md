@@ -1,5 +1,23 @@
 # Guardian frontend — remaining work
 
+## fin: FinReport — Debtors + Statement — done and verified end-to-end
+
+First pass at `FinReport`, the last major unbuilt `fin` area — 11 read-only report screens total, confirmed via a fork pass reading `FinReportController.cs` directly (pure `GET`, no Add/Cancel/Draft anywhere). Scoped down to **Debtors** + **Statement** per the user's choice, since both need zero new concepts and skip the advanced-accounting-mode gate that blocks `TrialBalance`/`Ledger`.
+
+**New frontend mechanism, built generically for all future `FinReport` screens**: every `FinReport` GridView/summary endpoint reads its filters from a `Pa` query param — a JSON-encoded `Dictionary<string,string>` (`FinReportGridFilterHelper.cs`/`MdsGridViewConditions.cs`), unrelated to the normal `C`/`S`/`P`/`I` GridView protocol. Extended `GridView.tsx` with an optional `extraParams?: Record<string,string>` prop that serializes into `Pa` and is included in the data-fetch effect's dependency key — purely additive, every existing CRUD list page is unaffected (confirmed via a regression check against `ReceiptsPage`'s GridView after the change).
+
+**Converted the dead `reports` sidebar placeholder**: `SideMenu.tsx`'s `TRAILING_ITEMS.reports` had `path: null` and was permanently unclickable (confirmed `handleSelect` no-ops on a null path). Replaced it with a real `MENU_GROUPS` entry (`reportsGroup`) containing the two new leaves.
+
+**Built**: `DebtorsReportPage.tsx` (AccountingEntity + DebtorMode + AsOfDate filter bar over `DebtorGridView`, grid withheld until an entity is picked) and `StatementReportPage.tsx` (AccountingEntity + Party/Unit/Space target radio + date range over `StatementGridView`, plus a `StatementSummary` fetch rendered as stat cards, with a per-party breakdown shown when the target is a unit/space shared by more than one party). `finReportService.ts`/`types/finReport.ts`/`FIN_REPORT_ENDPOINTS` added. `tsc`/`lint`/`build` all clean.
+
+**Verified end-to-end (Edge via Playwright + live backend)**:
+- Debtors: confirmed `debtorMode` actually changes the result set over the network (1/2 show the test party as an open debtor at 250,000; 3 "Creditors" correctly returns empty since this party isn't currently in credit) — a genuine confirmation of the `OpenAmount` sign convention and that `extraParams` really drives the query, not just cosmetically.
+- Statement, party target: full grid (20 rows across journal history) and summary cards all rendered correctly and matched the live API response (`openAmount`/`overdueAmount`/`depositHeldAmount`/`pendingChequeAmount` all correct), including the conditional `DepositBalance` column appearing once deposit-kind rows exist.
+- Statement, building-unit target: grid and summary cards both correct, matching the party-target numbers for the same person's unit. **Worth noting for future passes**: the very first-ever request to `StatementSummary` with a `buildingUnitId` (as opposed to `partyId`) Pa-param took ~9s to compile/execute and, during that window, the whole dev backend (IIS Express) stopped answering any request — including unrelated ones — for 45+ seconds, which first looked like a deadlock. After a backend restart, the identical request returned in 99ms and every later building-unit/space-target call was equally fast — a one-time JIT/query-plan cold-start cost on a never-before-exercised code path, not a real hang. Confirmed via direct `fetch()` from an authenticated browser session plus independent `curl` checks before/after. Not a frontend bug and nothing to fix; flagging only because a first click on this report in production could show the same multi-second stall.
+- Statement, building-space target: correctly renders an all-zero summary and an empty grid for a space with no transaction history (`depositHeldAmount=0` correctly hides the `DepositBalance` column too).
+- Regression check: `ReceiptsPage`/`BuildingDepositsPage`/`ForgivenessesPage` GridViews all still load rows correctly after the `GridView.tsx extraParams` extension.
+- Both report pages and the new sidebar `reportsGroup` checked and confirmed correct in Persian (RTL), Arabic (RTL), and English (LTR).
+
 ## fin: Forgiveness — done and verified end-to-end
 
 Phase 5's first item, deliberately built last in the original plan since it depends on receivables from Phase 2/3 — now unblocked. Backend fully researched via a fork pass (`ForgivenessController.cs`, `ForgivenessSaveModel`, `ReceiptComponent.cs`'s posting/validation methods) — **no backend bugs found**, both AutoMapper maps present.

@@ -101,6 +101,14 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     ],
   },
   {
+    key: 'reportsGroup',
+    icon: HiOutlineDocumentReport,
+    items: [
+      { key: 'debtorsReport', icon: HiOutlineDocumentReport, path: '/fin/reports/debtors' },
+      { key: 'statementReport', icon: HiOutlineDocumentReport, path: '/fin/reports/statement' },
+    ],
+  },
+  {
     key: 'accessGroup',
     icon: HiOutlineKey,
     items: [
@@ -111,7 +119,6 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
 ];
 
 const TRAILING_ITEMS: MenuLeaf[] = [
-  { key: 'reports', icon: HiOutlineDocumentReport, path: null },
   { key: 'settings', icon: HiOutlineCog, path: null },
 ];
 

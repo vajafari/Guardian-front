@@ -100,7 +100,9 @@
     "locations": "Locations",
     "userGroups": "User groups",
     "users": "Users",
-    "reports": "Reports",
+    "reportsGroup": "Reports",
+    "debtorsReport": "Debtors",
+    "statementReport": "Statement",
     "settings": "Settings"
   },
   "dashboard": {
@@ -2068,6 +2070,72 @@
       "loadError": "Couldn't load this forgiveness. Try again.",
       "notFound": "Forgiveness not found",
       "lines": "Forgiven charges"
+    }
+  },
+  "finReports": {
+    "loadError": "Couldn't load the report data. Try again.",
+    "selectAccountingEntity": "Pick an accounting entity to see the report.",
+    "fields": {
+      "accountingEntity": "Accounting entity"
+    },
+    "debtors": {
+      "title": "Debtors report",
+      "empty": "No rows found",
+      "fields": {
+        "debtorMode": "Mode",
+        "asOfDate": "As of date",
+        "party": "Party",
+        "target": "Unit / space",
+        "openAmount": "Open amount",
+        "overdueAmount": "Overdue amount",
+        "oldestDueDate": "Oldest due date",
+        "openChargeMonths": "Open months"
+      },
+      "debtorModes": {
+        "1": "Overdue debtors",
+        "2": "All debtors",
+        "3": "Creditors"
+      }
+    },
+    "statement": {
+      "title": "Statement",
+      "empty": "No rows found",
+      "selectTarget": "Pick a target to see the statement.",
+      "fields": {
+        "dateFrom": "From date",
+        "dateTo": "To date",
+        "targetType": "Target type",
+        "party": "Party",
+        "building": "Building",
+        "buildingUnit": "Unit",
+        "buildingSpace": "Space",
+        "entryDate": "Entry date",
+        "sourceDocument": "Document #",
+        "rowGroup": "Group",
+        "description": "Description",
+        "debit": "Debit",
+        "credit": "Credit",
+        "balance": "Balance",
+        "depositBalance": "Deposit balance"
+      },
+      "targetTypes": {
+        "party": "Party",
+        "unit": "Unit",
+        "space": "Space"
+      },
+      "rowGroups": {
+        "1": "Charge",
+        "2": "Deposit"
+      },
+      "summary": {
+        "openAmount": "Open amount",
+        "overdueAmount": "Overdue amount",
+        "notDueAmount": "Not yet due",
+        "creditAmount": "Credit balance",
+        "depositHeldAmount": "Deposit held",
+        "pendingChequeAmount": "Pending cheques",
+        "partiesBreakdown": "Parties breakdown"
+      }
     }
   },
   "deviceDoors": {

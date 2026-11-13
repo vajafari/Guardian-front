@@ -354,3 +354,9 @@ export const BUILDING_DEPOSIT_ENDPOINTS = {
   movementAdd: '/api/fin/BuildingDeposit/MovementAdd',
   movementCancel: '/api/fin/BuildingDeposit/MovementCancel',
 } as const;
+
+export const FIN_REPORT_ENDPOINTS = {
+  debtorGridView: '/api/fin/FinReport/DebtorGridView',
+  statementGridView: '/api/fin/FinReport/StatementGridView',
+  statementSummary: '/api/fin/FinReport/StatementSummary',
+} as const;

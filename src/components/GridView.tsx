@@ -18,6 +18,8 @@ interface GridViewProps<TRow extends object> {
   actions?: (row: TRow) => React.ReactNode;
   onRowClick?: (row: TRow) => void;
   emptyText: string;
+  /** Extra static filter params (e.g. FinReport's Pa-packed report filters), serialized into the `Pa` query param. */
+  extraParams?: Record<string, string>;
   ref?: React.Ref<GridViewHandle>;
 }
 
@@ -31,6 +33,7 @@ export function GridView<TRow extends object = GridViewRow>({
   actions,
   onRowClick,
   emptyText,
+  extraParams,
   ref,
 }: GridViewProps<TRow>) {
   const { t } = useTranslation();
@@ -55,7 +58,10 @@ export function GridView<TRow extends object = GridViewRow>({
           operator: column.filterOperator!,
           value: appliedFilters[column.propertyName] ?? '',
         }));
-      const params = buildGridViewQueryParams(filters, sort, page, itemsPerPage);
+      const params: Record<string, string | number> = { ...buildGridViewQueryParams(filters, sort, page, itemsPerPage) };
+      if (extraParams) {
+        params.Pa = JSON.stringify(extraParams);
+      }
       const { data } = await httpClient.get<GridViewResponse<TRow>>(dataUrl, { params });
       setRows(data.rows);
       setTotalRows(data.totalRows);
@@ -69,10 +75,12 @@ export function GridView<TRow extends object = GridViewRow>({
     }
   };
 
+  const extraParamsKey = extraParams ? JSON.stringify(extraParams) : '';
+
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataUrl, page, sort, appliedFilters, reloadCounter]);
+  }, [dataUrl, page, sort, appliedFilters, reloadCounter, extraParamsKey]);
 
   useImperativeHandle(ref, () => ({ reload: () => setReloadCounter((count) => count + 1) }), []);
 

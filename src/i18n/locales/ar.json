@@ -100,7 +100,9 @@
     "locations": "المناطق",
     "userGroups": "المجموعات",
     "users": "المستخدمون",
-    "reports": "التقارير",
+    "reportsGroup": "التقارير",
+    "debtorsReport": "تقرير المدينين",
+    "statementReport": "كشف الحساب",
     "settings": "الإعدادات"
   },
   "dashboard": {
@@ -2068,6 +2070,72 @@
       "loadError": "تعذر تحميل هذا الإعفاء. حاول مرة أخرى.",
       "notFound": "الإعفاء غير موجود",
       "lines": "الرسوم المُعفاة"
+    }
+  },
+  "finReports": {
+    "loadError": "تعذر تحميل بيانات التقرير. حاول مرة أخرى.",
+    "selectAccountingEntity": "اختر كيانًا محاسبيًا لعرض التقرير.",
+    "fields": {
+      "accountingEntity": "الكيان المحاسبي"
+    },
+    "debtors": {
+      "title": "تقرير المدينين",
+      "empty": "لم يتم العثور على نتائج",
+      "fields": {
+        "debtorMode": "النمط",
+        "asOfDate": "كما في تاريخ",
+        "party": "الطرف",
+        "target": "الوحدة / الفضاء",
+        "openAmount": "المبلغ المستحق",
+        "overdueAmount": "المبلغ المتأخر",
+        "oldestDueDate": "أقدم تاريخ استحقاق",
+        "openChargeMonths": "الأشهر المفتوحة"
+      },
+      "debtorModes": {
+        "1": "المدينون المتأخرون",
+        "2": "جميع المدينين",
+        "3": "الدائنون"
+      }
+    },
+    "statement": {
+      "title": "كشف الحساب",
+      "empty": "لم يتم العثور على سجلات",
+      "selectTarget": "اختر الهدف لعرض كشف الحساب.",
+      "fields": {
+        "dateFrom": "من تاريخ",
+        "dateTo": "إلى تاريخ",
+        "targetType": "نوع الهدف",
+        "party": "الطرف",
+        "building": "المبنى",
+        "buildingUnit": "الوحدة",
+        "buildingSpace": "الفضاء",
+        "entryDate": "تاريخ القيد",
+        "sourceDocument": "رقم المستند",
+        "rowGroup": "المجموعة",
+        "description": "الوصف",
+        "debit": "مدين",
+        "credit": "دائن",
+        "balance": "الرصيد",
+        "depositBalance": "رصيد الودائع"
+      },
+      "targetTypes": {
+        "party": "الطرف",
+        "unit": "الوحدة",
+        "space": "الفضاء"
+      },
+      "rowGroups": {
+        "1": "الرسم",
+        "2": "الودائع"
+      },
+      "summary": {
+        "openAmount": "المبلغ المستحق",
+        "overdueAmount": "المبلغ المتأخر",
+        "notDueAmount": "غير مستحق بعد",
+        "creditAmount": "الرصيد الدائن",
+        "depositHeldAmount": "الودائع المحتفظ بها",
+        "pendingChequeAmount": "الشيكات المعلقة",
+        "partiesBreakdown": "تفصيل الأطراف"
+      }
     }
   },
   "deviceDoors": {

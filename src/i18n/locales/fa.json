@@ -100,7 +100,9 @@
     "locations": "مناطق",
     "userGroups": "گروه‌های کاربری",
     "users": "کاربران",
-    "reports": "گزارش‌ها",
+    "reportsGroup": "گزارش‌ها",
+    "debtorsReport": "گزارش بدهکاران",
+    "statementReport": "صورت حساب",
     "settings": "تنظیمات"
   },
   "dashboard": {
@@ -2068,6 +2070,72 @@
       "loadError": "بارگذاری این بخشودگی ناموفق بود. دوباره تلاش کنید.",
       "notFound": "بخشودگی پیدا نشد",
       "lines": "مطالبات بخشیده‌شده"
+    }
+  },
+  "finReports": {
+    "loadError": "دریافت اطلاعات گزارش با خطا مواجه شد. دوباره تلاش کنید.",
+    "selectAccountingEntity": "برای مشاهده گزارش، مجموعه حسابداری را انتخاب کنید.",
+    "fields": {
+      "accountingEntity": "مجموعه حسابداری"
+    },
+    "debtors": {
+      "title": "گزارش بدهکاران",
+      "empty": "موردی یافت نشد",
+      "fields": {
+        "debtorMode": "حالت گزارش",
+        "asOfDate": "تاریخ محاسبه",
+        "party": "طرف حساب",
+        "target": "واحد / فضا",
+        "openAmount": "مانده باز",
+        "overdueAmount": "مانده معوق",
+        "oldestDueDate": "قدیمی‌ترین سررسید",
+        "openChargeMonths": "ماه‌های باز"
+      },
+      "debtorModes": {
+        "1": "بدهکاران معوق",
+        "2": "همه بدهکاران",
+        "3": "بستانکاران"
+      }
+    },
+    "statement": {
+      "title": "صورت حساب",
+      "empty": "رکوردی یافت نشد",
+      "selectTarget": "برای مشاهده صورت حساب، هدف را انتخاب کنید.",
+      "fields": {
+        "dateFrom": "از تاریخ",
+        "dateTo": "تا تاریخ",
+        "targetType": "نوع هدف",
+        "party": "طرف حساب",
+        "building": "ساختمان",
+        "buildingUnit": "واحد",
+        "buildingSpace": "فضا",
+        "entryDate": "تاریخ سند",
+        "sourceDocument": "شماره سند",
+        "rowGroup": "گروه",
+        "description": "شرح",
+        "debit": "بدهکار",
+        "credit": "بستانکار",
+        "balance": "مانده",
+        "depositBalance": "مانده ودیعه"
+      },
+      "targetTypes": {
+        "party": "طرف حساب",
+        "unit": "واحد",
+        "space": "فضا"
+      },
+      "rowGroups": {
+        "1": "شارژ",
+        "2": "ودیعه"
+      },
+      "summary": {
+        "openAmount": "مانده باز",
+        "overdueAmount": "مانده معوق",
+        "notDueAmount": "مانده غیرمعوق",
+        "creditAmount": "مانده بستانکار",
+        "depositHeldAmount": "ودیعه نگه‌داشته‌شده",
+        "pendingChequeAmount": "چک‌های در جریان",
+        "partiesBreakdown": "تفکیک طرف‌های حساب"
+      }
     }
   },
   "deviceDoors": {
