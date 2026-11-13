@@ -1,5 +1,22 @@
 # Guardian frontend — remaining work
 
+## fin: Forgiveness — done and verified end-to-end
+
+Phase 5's first item, deliberately built last in the original plan since it depends on receivables from Phase 2/3 — now unblocked. Backend fully researched via a fork pass (`ForgivenessController.cs`, `ForgivenessSaveModel`, `ReceiptComponent.cs`'s posting/validation methods) — **no backend bugs found**, both AutoMapper maps present.
+
+**What it is**: a document that writes off one or more of a party's open receivables (full or partial), with zero cash movement. Backed by `ReceiptComponent` — the fourth and final member of the `FinReceiptManagement` menu group (8008) built this session, alongside `Receipt`/`BuildingDeposit`/`UnidentifiedDeposit`. No Draft, no Update/Delete — `Add` posts immediately, `Cancel` re-opens the forgiven receivables via a reversing `JournalEntry` (confirmed by doc comment and by testing).
+
+**Relationship to `Receivable`**: reuses the exact `ReceivableComponent.ReceivableBuildAllocationsAsync` engine `Receipt`'s allocation table and `BuildingDepositMovement`'s `Settled` kind already drive, with its own `ReceivableSettlementKindEnumeration.Forgiveness=3` — completing the picture of that enum this session (`1 Receipt, 2 OverpaymentUse, 3 Forgiveness, 4 DepositSettlement, 5/6 reversal-only negatives`). Unlike those two, `AutoAllocate` is hardcoded `false` server-side — every line is always an explicit manual pick, so the frontend form has no auto-allocate toggle at all, just the manual table shown once a party is picked.
+
+**Built**: `ForgivenessesPage`/`DetailPage`/`FormDialog`/`CancelDialog` — essentially `ReceiptFormDialog.tsx`'s manual-allocation branch with the entire payment-method/cash-account/cheque machinery stripped out, since nothing here involves cash. Smallest of the four `FinReceiptManagement` entities built this session.
+
+**Verified end-to-end (Edge via Playwright + SQL)**:
+- Forgave 30,000 of a party's open receivable (partial) → confirmed via SQL: `fin.Forgiveness.Status=2`, a `fin.ReceivableSettlement` row (`SettlementKind=3`), journal debits the forgiveness expense account (5120) and credits the receivable's own account (1210) for exactly 30,000, and the receivable's open amount dropped by exactly that much.
+- Attempted to forgive more than the receivable's open amount → correctly blocked client-side by the same HTML5 `max` constraint pattern already used in `Receipt`'s and `BuildingDepositMovement`'s allocation tables (confirmed no request even reached the network).
+- Cancelled the forgiveness → confirmed via SQL the receivable's open amount was fully restored and a real reversing `JournalEntry` was created.
+- Detail page confirmed rendering correctly in Persian (RTL), including the cancelled-status/cancel-reason display and the forgiven-charges table.
+- Incidentally reconfirmed this session's own discovery (from the `BuildingDeposit`/`UnidentifiedDeposit` passes) that this dev DB's resident test party now carries a large standing credit from earlier test rounds — any fresh receivable created for it gets partially auto-netted against that credit immediately, before any manual test action touches it. Not a bug; just means fresh test receivables for this specific party need to be sized larger than its remaining credit to leave anything genuinely open to test against.
+
 ## fin: Payroll — done and verified end-to-end (Phase 4 now complete)
 
 The last Phase 4 item. Backend fully researched via a fork pass (`PayrollController.cs`, `PayrollSaveModel`/`PayrollLineSaveModel`, `PayrollComponent.cs`'s posting/validation/cancel methods, `AutoMapperProfile.cs`) — **no backend bugs found**, both AutoMapper maps present.

@@ -89,6 +89,7 @@
     "receipts": "إيصالات القبض",
   "buildingDeposits": "ودائع المبنى",
   "unidentifiedDeposits": "ودائع غير محددة الهوية",
+  "forgivenesses": "الإعفاءات",
     "cheques": "الشيكات",
     "chequeFates": "مصير الشيك",
     "partyPayments": "دفعات الأطراف",
@@ -2009,6 +2010,64 @@
       "back": "رجوع",
       "loadError": "تعذر تحميل كشف الرواتب هذا. حاول مرة أخرى.",
       "notFound": "كشف الرواتب غير موجود"
+    }
+  },
+  "forgivenesses": {
+    "title": "الإعفاءات",
+    "addButton": "إعفاء جديد",
+    "addTitle": "تسجيل إعفاء",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ...",
+    "empty": "لم يتم العثور على إعفاءات",
+    "loadError": "تعذر تحميل الإعفاءات. حاول مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "fields": {
+      "accountingEntity": "الكيان المحاسبي",
+      "party": "الطرف",
+      "forgivenessKind": "النوع",
+      "amount": "المبلغ",
+      "documentDate": "تاريخ المستند",
+      "description": "الوصف",
+      "documentNumber": "رقم المستند",
+      "status": "الحالة",
+      "cancelReason": "سبب الإلغاء"
+    },
+    "forgivenessKinds": {
+      "1": "إعفاء",
+      "2": "شطب"
+    },
+    "statuses": {
+      "1": "مسودة",
+      "2": "مرحّل",
+      "3": "ملغى"
+    },
+    "allocation": {
+      "title": "إعفاء الرسوم المفتوحة",
+      "noOpenReceivables": "لا توجد مستحقات مفتوحة لهذا الطرف",
+      "receivableTitle": "الرسم",
+      "dueDate": "تاريخ الاستحقاق",
+      "openAmount": "المبلغ المستحق",
+      "forgiveAmount": "إعفاء",
+      "forgivenTotal": "المُعفى حتى الآن: {{total}}"
+    },
+    "cancel": {
+      "title": "إلغاء الإعفاء",
+      "reason": "سبب الإلغاء",
+      "reversalDate": "تاريخ القيد العكسي",
+      "confirm": "إلغاء الإعفاء"
+    },
+    "errors": {
+      "missing-fields": "تحقق من الحقول المطلوبة — الوصف ورسم واحد مُعفى على الأقل مطلوبان",
+      "not-found": "الإعفاء غير موجود أو لا تملك صلاحية الوصول إليه",
+      "cancel-reason-required": "سبب الإلغاء مطلوب",
+      "network-error": "تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى",
+      "unknown": "حدث خطأ ما"
+    },
+    "detail": {
+      "back": "رجوع",
+      "loadError": "تعذر تحميل هذا الإعفاء. حاول مرة أخرى.",
+      "notFound": "الإعفاء غير موجود",
+      "lines": "الرسوم المُعفاة"
     }
   },
   "deviceDoors": {

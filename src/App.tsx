@@ -46,6 +46,8 @@ import { UnidentifiedDepositsPage } from './pages/UnidentifiedDepositsPage';
 import { UnidentifiedDepositDetailPage } from './pages/UnidentifiedDepositDetailPage';
 import { PayrollsPage } from './pages/PayrollsPage';
 import { PayrollDetailPage } from './pages/PayrollDetailPage';
+import { ForgivenessesPage } from './pages/ForgivenessesPage';
+import { ForgivenessDetailPage } from './pages/ForgivenessDetailPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
 import { ElevatorDetailPage } from './pages/ElevatorDetailPage';
@@ -126,6 +128,8 @@ function App() {
               <Route path="/fin/unidentified-deposits/:id" element={<UnidentifiedDepositDetailPage />} />
               <Route path="/fin/payrolls" element={<PayrollsPage />} />
               <Route path="/fin/payrolls/:id" element={<PayrollDetailPage />} />
+              <Route path="/fin/forgivenesses" element={<ForgivenessesPage />} />
+              <Route path="/fin/forgivenesses/:id" element={<ForgivenessDetailPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
               <Route path="/person-groups" element={<PersonGroupsPage />} />

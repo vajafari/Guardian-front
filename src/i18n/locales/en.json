@@ -89,6 +89,7 @@
     "receipts": "Receipts",
   "buildingDeposits": "Building deposits",
   "unidentifiedDeposits": "Unidentified deposits",
+  "forgivenesses": "Forgivenesses",
     "cheques": "Cheques",
     "chequeFates": "Cheque fates",
     "partyPayments": "Party payments",
@@ -2009,6 +2010,64 @@
       "back": "Back",
       "loadError": "Couldn't load this payroll. Try again.",
       "notFound": "Payroll not found"
+    }
+  },
+  "forgivenesses": {
+    "title": "Forgivenesses",
+    "addButton": "New forgiveness",
+    "addTitle": "Record a forgiveness",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No forgivenesses found",
+    "loadError": "Couldn't load forgivenesses. Try again.",
+    "retry": "Retry",
+    "fields": {
+      "accountingEntity": "Accounting entity",
+      "party": "Party",
+      "forgivenessKind": "Kind",
+      "amount": "Amount",
+      "documentDate": "Document date",
+      "description": "Description",
+      "documentNumber": "Document #",
+      "status": "Status",
+      "cancelReason": "Cancellation reason"
+    },
+    "forgivenessKinds": {
+      "1": "Forgiveness",
+      "2": "Write-off"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted",
+      "3": "Cancelled"
+    },
+    "allocation": {
+      "title": "Forgive open charges",
+      "noOpenReceivables": "No open receivables for this party",
+      "receivableTitle": "Charge",
+      "dueDate": "Due date",
+      "openAmount": "Open amount",
+      "forgiveAmount": "Forgive",
+      "forgivenTotal": "Forgiven so far: {{total}}"
+    },
+    "cancel": {
+      "title": "Cancel forgiveness",
+      "reason": "Cancellation reason",
+      "reversalDate": "Reversal date",
+      "confirm": "Cancel forgiveness"
+    },
+    "errors": {
+      "missing-fields": "Check the required fields — a description and at least one forgiven charge are required",
+      "not-found": "Forgiveness not found or you're not authorized to access it",
+      "cancel-reason-required": "A cancellation reason is required",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    },
+    "detail": {
+      "back": "Back",
+      "loadError": "Couldn't load this forgiveness. Try again.",
+      "notFound": "Forgiveness not found",
+      "lines": "Forgiven charges"
     }
   },
   "deviceDoors": {

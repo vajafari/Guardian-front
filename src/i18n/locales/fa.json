@@ -89,6 +89,7 @@
     "receipts": "رسیدهای دریافت",
   "buildingDeposits": "ودیعه ساختمان",
   "unidentifiedDeposits": "واریزی نامشخص",
+  "forgivenesses": "بخشودگی",
     "cheques": "چک‌ها",
     "chequeFates": "سرنوشت چک",
     "partyPayments": "پرداخت‌ها",
@@ -2009,6 +2010,64 @@
       "back": "بازگشت",
       "loadError": "بارگذاری این فیش حقوقی ناموفق بود. دوباره تلاش کنید.",
       "notFound": "فیش حقوقی پیدا نشد"
+    }
+  },
+  "forgivenesses": {
+    "title": "بخشودگی",
+    "addButton": "بخشودگی جدید",
+    "addTitle": "ثبت بخشودگی",
+    "save": "ذخیره",
+    "saving": "در حال ذخیره...",
+    "empty": "بخشودگی‌ای یافت نشد",
+    "loadError": "بارگذاری بخشودگی‌ها ناموفق بود. دوباره تلاش کنید.",
+    "retry": "تلاش دوباره",
+    "fields": {
+      "accountingEntity": "مجموعه حسابداری",
+      "party": "طرف حساب",
+      "forgivenessKind": "نوع",
+      "amount": "مبلغ",
+      "documentDate": "تاریخ سند",
+      "description": "توضیحات",
+      "documentNumber": "شماره سند",
+      "status": "وضعیت",
+      "cancelReason": "دلیل ابطال"
+    },
+    "forgivenessKinds": {
+      "1": "بخشودگی",
+      "2": "حذف مطالبه"
+    },
+    "statuses": {
+      "1": "پیش‌نویس",
+      "2": "ثبت قطعی",
+      "3": "ابطال شده"
+    },
+    "allocation": {
+      "title": "بخشیدن مطالبات باز",
+      "noOpenReceivables": "مطالبه بازی برای این طرف حساب وجود ندارد",
+      "receivableTitle": "شارژ",
+      "dueDate": "سررسید",
+      "openAmount": "مانده باز",
+      "forgiveAmount": "بخشش",
+      "forgivenTotal": "بخشیده‌شده تا الان: {{total}}"
+    },
+    "cancel": {
+      "title": "ابطال بخشودگی",
+      "reason": "دلیل ابطال",
+      "reversalDate": "تاریخ سند معکوس",
+      "confirm": "ابطال بخشودگی"
+    },
+    "errors": {
+      "missing-fields": "فیلدهای الزامی را بررسی کنید — توضیحات و حداقل یک مطالبه بخشیده‌شده الزامی است",
+      "not-found": "بخشودگی پیدا نشد یا دسترسی ندارید",
+      "cancel-reason-required": "دلیل ابطال الزامی است",
+      "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
+      "unknown": "خطایی رخ داد"
+    },
+    "detail": {
+      "back": "بازگشت",
+      "loadError": "بارگذاری این بخشودگی ناموفق بود. دوباره تلاش کنید.",
+      "notFound": "بخشودگی پیدا نشد",
+      "lines": "مطالبات بخشیده‌شده"
     }
   },
   "deviceDoors": {
