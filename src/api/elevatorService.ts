@@ -130,3 +130,21 @@ export async function saveElevatorFloorPersons(
     throw mapElevatorError(err);
   }
 }
+
+/** Floor-centric full replacement of the building units this ElevatorFloor is given to. */
+export async function saveElevatorFloorBuildingUnits(elevatorFloorId: string, buildingUnitIds: string[]): Promise<void> {
+  try {
+    await httpClient.post(ELEVATOR_ENDPOINTS.saveElevatorFloorBuildingUnits, { elevatorFloorId, buildingUnitIds });
+  } catch (err) {
+    throw mapElevatorError(err);
+  }
+}
+
+/** Floor-centric full replacement of the building spaces this ElevatorFloor is given to. */
+export async function saveElevatorFloorBuildingSpaces(elevatorFloorId: string, buildingSpaceIds: string[]): Promise<void> {
+  try {
+    await httpClient.post(ELEVATOR_ENDPOINTS.saveElevatorFloorBuildingSpaces, { elevatorFloorId, buildingSpaceIds });
+  } catch (err) {
+    throw mapElevatorError(err);
+  }
+}

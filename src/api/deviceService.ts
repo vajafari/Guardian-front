@@ -13,6 +13,7 @@ const DEVICE_STATUS_DEVICE_TYPE_NOT_FOUND_IN_DATABASE = 13506;
 const DEVICE_STATUS_DEVICE_NOT_FOUND = 13507;
 const DEVICE_STATUS_DEVICE_CONNECTION_MODE_IS_NOT_VALID = 13521;
 const DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE = 13541;
+const DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE = 13545;
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
@@ -100,6 +101,9 @@ function mapDeviceError(err: unknown): DeviceError {
   }
   if (errorCodes.includes(DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE)) {
     return new DeviceError('serial-number-must-be-unique');
+  }
+  if (errorCodes.includes(DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE)) {
+    return new DeviceError('device-number-already-exists');
   }
   if (errorCodes.includes(DEVICE_LIMIT)) {
     return new DeviceError('device-limit-reached');

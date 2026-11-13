@@ -14,10 +14,15 @@ export type ModuleFlag = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256;
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;
 
+/** ProducerEnumeration. */
+export type Producer = 1 | 2 | 3 | 4;
+export const PRODUCER_VIRDI: Producer = 4;
+
 /** Read-only catalog row from GET /api/core/DeviceType/GetAllDeviceTypes. */
 export interface DeviceType {
   id: string;
   title: string;
+  producerNumber: Producer;
 }
 
 /** Row shape from GET /api/core/Device/GetById/{id} and the mapped grid row. */
@@ -80,6 +85,7 @@ export type DeviceErrorCode =
   | 'not-found'
   | 'connection-mode-invalid'
   | 'serial-number-must-be-unique'
+  | 'device-number-already-exists'
   | 'device-limit-reached'
   | 'network-error'
   | 'unknown';

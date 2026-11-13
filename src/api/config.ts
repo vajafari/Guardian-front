@@ -110,6 +110,8 @@ export const ELEVATOR_ENDPOINTS = {
   save: (editMode: 0 | 1) => `/api/core/Elevator/Save/${editMode}`,
   delete: (id: string) => `/api/core/Elevator/Delete/${id}`,
   saveElevatorFloorPersons: '/api/core/Elevator/SaveElevatorFloorPersons',
+  saveElevatorFloorBuildingUnits: '/api/core/Elevator/SaveElevatorFloorBuildingUnits',
+  saveElevatorFloorBuildingSpaces: '/api/core/Elevator/SaveElevatorFloorBuildingSpaces',
 } as const;
 
 export const ELEVATOR_FLOOR_ENDPOINTS = {
@@ -128,12 +130,51 @@ export const CABINET_ROOM_ENDPOINTS = {
   saveCabinetPersons: '/api/core/CabinetRoom/SaveCabinetPersons',
 } as const;
 
-export const PERSON_GROUP_ENDPOINTS = {
-  gridView: '/api/core/PersonGroup/GridViewData',
-  getById: (id: string) => `/api/core/PersonGroup/GetById/${id}`,
-  add: '/api/core/PersonGroup/Add',
-  update: '/api/core/PersonGroup/Save',
-  delete: (id: string) => `/api/core/PersonGroup/Delete/${id}`,
+export const PARKING_ENDPOINTS = {
+  getById: (id: string) => `/api/core/Parking/GetById/${id}`,
+  getAll: '/api/core/Parking/GetAll',
+  gridView: '/api/core/Parking/GridViewData',
+  add: '/api/core/Parking/Add',
+  update: '/api/core/Parking/Update',
+  delete: (id: string) => `/api/core/Parking/Delete/${id}`,
+} as const;
+
+export const PARK_PLACE_GROUP_ENDPOINTS = {
+  getById: (id: string) => `/api/core/ParkPlaceGroup/GetById/${id}`,
+  getAll: '/api/core/ParkPlaceGroup/GetAll',
+  gridView: '/api/core/ParkPlaceGroup/GridViewData',
+  add: '/api/core/ParkPlaceGroup/Add',
+  update: '/api/core/ParkPlaceGroup/Update',
+  delete: (id: string) => `/api/core/ParkPlaceGroup/Delete/${id}`,
+} as const;
+
+export const TEMP_PERMISSION_ENDPOINTS = {
+  getById: (id: string) => `/api/core/TempPermission/GetById/${id}`,
+  gridView: '/api/core/TempPermission/GridViewData',
+  save: '/api/core/TempPermission/Save',
+  send: (id: string) => `/api/core/TempPermission/SendTempPermission/${id}`,
+  delete: (id: string) => `/api/core/TempPermission/Delete/${id}`,
+} as const;
+
+export const ATTENDANCE_ENDPOINTS = {
+  gridView: '/api/core/Attendance/GridViewData',
+  gridViewInvalid: '/api/core/Attendance/GridViewInvalidAttendance',
+  gridViewParking: '/api/core/Attendance/GridViewParkingAttendance',
+  gridViewCarsInParking: '/api/core/Attendance/GridViewCarsInParking',
+} as const;
+
+export const PERSON_LOCATION_ACCESS_REPORT_ENDPOINTS = {
+  report: '/api/core/Person/LocationAccessReport',
+} as const;
+
+export const CAR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/Car/GetById/${id}`,
+  getByPersonId: (personId: string) => `/api/core/Car/GetByPersonId/${personId}`,
+  gridView: '/api/core/Car/GridViewData',
+  addPersonCar: (personId: string) => `/api/core/Car/AddPersonCar/${personId}`,
+  updatePersonCar: (personId: string) => `/api/core/Car/UpdatePersonCar/${personId}`,
+  delete: (id: string) => `/api/core/Car/Delete/${id}`,
+  saveCarParkPlaceGroups: '/api/core/Car/SaveCarParkPlaceGroups',
 } as const;
 
 export const CONTRACT_ENDPOINTS = {

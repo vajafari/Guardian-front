@@ -68,7 +68,6 @@
     "accessGroup": "Access management",
     "dashboard": "Dashboard",
     "persons": "Personnel",
-    "personGroups": "Groups",
     "buildings": "Buildings",
     "buildingSpaces": "Building spaces",
     "contracts": "Contracts",
@@ -98,6 +97,17 @@
     "elevators": "Elevators",
     "contractors": "Contractors",
     "locations": "Locations",
+    "parkingGroup": "Parking",
+    "parkings": "Parking lots",
+    "parkPlaceGroups": "Park place groups",
+    "cars": "Cars",
+    "tempPermissions": "Temporary permits",
+    "accessReportsGroup": "Attendance & access reports",
+    "attendance": "Attendance",
+    "invalidAttendance": "Invalid attendance",
+    "parkingAttendance": "Parking attendance",
+    "carsInParking": "Cars in parking",
+    "locationAccessReport": "Location access report",
     "userGroups": "User groups",
     "users": "Users",
     "reportsGroup": "Reports",
@@ -252,7 +262,8 @@
       "description": "Description",
       "isEmpty": "Vacant",
       "buildingArea": "Area (m²)",
-      "residancePersons": "Residents"
+      "residancePersons": "Residents",
+      "locations": "Access-control locations"
     },
     "unitTypes": {
       "1": "Residential",
@@ -457,6 +468,7 @@
       "title-invalid": "Title is required",
       "max-sessions-invalid": "Max concurrent sessions must be a positive number",
       "cidr-invalid": "The IP range prefix is not a valid IP address",
+      "buildings-or-persons-required": "A \"some buildings and persons\" access group must have at least one building or one person",
       "has-users": "This user group can't be deleted because it still has users assigned to it",
       "has-related-data": "This user group can't be deleted because it still has related data (buildings, persons, locations, contractors, menus or accesses)",
       "network-error": "Couldn't reach the server. Check your connection and try again",
@@ -694,6 +706,7 @@
       "not-found": "Device not found or you're not authorized to access it",
       "connection-mode-invalid": "Connection mode is not valid",
       "serial-number-must-be-unique": "This serial number is already used by another active device",
+      "device-number-already-exists": "This device number is already in use",
       "device-limit-reached": "You've reached the allowed device limit",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -864,6 +877,197 @@
       "back": "Back",
       "loadError": "Couldn't load this cabinet room. Try again.",
       "notFound": "Cabinet room not found"
+    }
+  },
+  "parkings": {
+    "title": "Parking lots",
+    "addButton": "Add parking lot",
+    "addTitle": "Add parking lot",
+    "editTitle": "Edit parking lot",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No parking lots found",
+    "loadError": "Couldn't load parking lots. Try again.",
+    "deleteConfirm": "Delete parking lot \"{{title}}\"?",
+    "fields": {
+      "title": "Title",
+      "location": "Location"
+    },
+    "errors": {
+      "missing-fields": "Title and location are required",
+      "title-required": "Title is required",
+      "location-already-has-parking": "This location is already assigned to another parking lot",
+      "has-park-place-group": "This parking lot has a park place group and can't be deleted",
+      "not-found": "Parking lot not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "parkPlaceGroups": {
+    "title": "Park place groups",
+    "addButton": "Add group",
+    "addTitle": "Add park place group",
+    "editTitle": "Edit park place group",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No groups found",
+    "loadError": "Couldn't load groups. Try again.",
+    "deleteConfirm": "Delete group \"{{title}}\"?",
+    "fields": {
+      "parking": "Parking lot",
+      "title": "Title",
+      "simultaneousCarCount": "Simultaneous car count",
+      "priority": "Priority"
+    },
+    "errors": {
+      "missing-fields": "Parking lot and title are required",
+      "parking-not-found": "The selected parking lot was not found",
+      "not-found": "Group not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "cars": {
+    "title": "Cars",
+    "addButton": "Add car",
+    "addTitle": "Add car",
+    "editTitle": "Edit car",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No cars found",
+    "loadError": "Couldn't load cars. Try again.",
+    "deleteConfirm": "Delete car \"{{title}}\"?",
+    "fields": {
+      "person": "Person",
+      "title": "Title",
+      "carType": "Car type",
+      "plateString": "Plate number",
+      "plateType": "Plate type",
+      "modelName": "Model",
+      "color": "Color",
+      "tagNumber": "Tag number",
+      "carDescription": "Description",
+      "autoOpenDoor": "Auto-open door",
+      "isActive": "Active",
+      "parkPlaceGroups": "Park place groups"
+    },
+    "carTypes": {
+      "1": "Person",
+      "2": "Visitor"
+    },
+    "plateTypes": {
+      "0": "National",
+      "1": "Free format",
+      "2": "Motorcycle",
+      "3": "Temporary access",
+      "4": "Free zone",
+      "5": "Historical",
+      "6": "Diplomatic",
+      "7": "Protocol"
+    },
+    "errors": {
+      "missing-fields": "Person, title and plate number are required",
+      "plate-string-required": "Plate number is required",
+      "tag-number-must-be-unique": "This tag number is already in use",
+      "plate-string-must-be-unique": "This plate number is already in use",
+      "car-type-invalid": "Invalid car type",
+      "plate-type-invalid": "Invalid plate type",
+      "start-date-after-end-date": "Start date must be before end date",
+      "not-found": "Car not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "tempPermissions": {
+    "title": "Temporary permits",
+    "addButton": "Add permit",
+    "addTitle": "Record a temporary permit",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No permits found",
+    "loadError": "Couldn't load permits. Try again.",
+    "deleteConfirm": "Delete this temporary permit?",
+    "sendButton": "Send to devices",
+    "fields": {
+      "person": "Person",
+      "location": "Location",
+      "startDateTime": "From",
+      "endDateTime": "To",
+      "description": "Description"
+    },
+    "errors": {
+      "missing-fields": "Person, location and the time window are required",
+      "end-date-invalid": "End date is invalid or before the start date",
+      "already-has-access": "This person already has permanent access to this location",
+      "overlaps-other-permission": "This window overlaps another temporary permit for the same person and location",
+      "not-found": "Permit not found or you're not authorized to access it",
+      "expired": "This permit's time window has already passed",
+      "start-date-invalid": "Start date is invalid",
+      "person-has-unended-permission": "This person has a not-yet-ended temporary permit for this location",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "attendanceReports": {
+    "empty": "No rows found",
+    "fields": {
+      "person": "Person",
+      "dateTime": "Date/time",
+      "location": "Location",
+      "device": "Device",
+      "door": "Door",
+      "ioType": "Direction",
+      "source": "Source",
+      "reason": "Reason",
+      "plate": "Plate",
+      "parking": "Parking",
+      "entranceTime": "Entrance time",
+      "exitTime": "Exit time"
+    },
+    "ioTypes": {
+      "0": "Unspecified",
+      "1": "In",
+      "2": "Out",
+      "3": "In & out"
+    },
+    "sources": {
+      "1": "Device",
+      "2": "Plate detection camera",
+      "3": "Manual",
+      "4": "Device/server match"
+    },
+    "attendance": {
+      "title": "Attendance"
+    },
+    "invalidAttendance": {
+      "title": "Invalid attendance"
+    },
+    "parkingAttendance": {
+      "title": "Parking attendance"
+    },
+    "carsInParking": {
+      "title": "Cars currently in parking"
+    }
+  },
+  "locationAccessReport": {
+    "title": "Location access report",
+    "runButton": "Run report",
+    "runHint": "Run the report to see results.",
+    "empty": "No rows found",
+    "loadError": "Couldn't run the report. Try again.",
+    "fields": {
+      "person": "Person",
+      "location": "Location",
+      "source": "Access source",
+      "window": "Time window"
+    },
+    "sources": {
+      "1": "Manual",
+      "2": "Contract",
+      "3": "Contract elevator",
+      "4": "Temporary permit",
+      "5": "Elevator floor",
+      "6": "Cabinet"
     }
   },
   "finSetup": {
@@ -2327,6 +2531,16 @@
       "persons": "People with access",
       "manageButton": "Manage people"
     },
+    "floorBuildingUnits": {
+      "title": "Units on floor \"{{floor}}\"",
+      "units": "Units with access",
+      "manageButton": "Manage units"
+    },
+    "floorBuildingSpaces": {
+      "title": "Spaces on floor \"{{floor}}\"",
+      "spaces": "Spaces with access",
+      "manageButton": "Manage spaces"
+    },
     "errors": {
       "missing-fields": "Building, location, title and floor count are required",
       "not-found": "Elevator not found or you're not authorized to access it",
@@ -2342,31 +2556,6 @@
       "back": "Back",
       "loadError": "Couldn't load this elevator. Try again.",
       "notFound": "Elevator not found"
-    }
-  },
-  "personGroups": {
-    "title": "Personnel groups",
-    "addButton": "Add group",
-    "addTitle": "Add group",
-    "editTitle": "Edit group",
-    "save": "Save",
-    "saving": "Saving...",
-    "empty": "No personnel groups found",
-    "loadError": "Couldn't load personnel groups. Try again.",
-    "deleteConfirm": "Delete group \"{{title}}\"?",
-    "fields": {
-      "title": "Title",
-      "description": "Description",
-      "persons": "People",
-      "personCount": "People"
-    },
-    "errors": {
-      "missing-fields": "Title is required",
-      "title-already-exists": "This title is already used by another group",
-      "title-invalid": "The group must have a title",
-      "not-found": "Personnel group not found",
-      "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
     }
   },
   "footer": {

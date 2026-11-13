@@ -53,7 +53,8 @@ export function LocationFormDialog({ isOpen, location, locations, onClose, onSav
       parentLocationId: parentLocationId || null,
       isAutoSyncDisabled,
       personLocations: [] as [],
-      personGroupLocations: [] as [],
+      buildingUnitLocations: [] as [],
+      buildingSpaceLocations: [] as [],
     };
 
     try {

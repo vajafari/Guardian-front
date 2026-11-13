@@ -1,0 +1,51 @@
+import { useTranslation } from 'react-i18next';
+import { ATTENDANCE_ENDPOINTS } from '../api/config';
+import { Card } from '../components/ui';
+import { GridView } from '../components/GridView';
+
+interface CarsInParkingGridRow {
+  Id: number;
+  PlateString: string;
+  LocationTitle: string;
+  AttendanceDateTime: string;
+  FirstName: string;
+  LastName: string;
+}
+
+export function CarsInParkingPage() {
+  const { t } = useTranslation();
+
+  return (
+    <Card>
+      <h1 className="mb-4">{t('attendanceReports.carsInParking.title')}</h1>
+
+      <GridView<CarsInParkingGridRow>
+        dataUrl={ATTENDANCE_ENDPOINTS.gridViewCarsInParking}
+        rowKey={(row) => String(row.Id)}
+        emptyText={t('attendanceReports.empty')}
+        columns={[
+          {
+            propertyName: 'PlateString',
+            header: t('attendanceReports.fields.plate'),
+            filterOperator: 'like',
+          },
+          {
+            propertyName: 'FirstName',
+            header: t('attendanceReports.fields.person'),
+            render: (row) => [row.FirstName, row.LastName].filter(Boolean).join(' ') || '—',
+          },
+          {
+            propertyName: 'LocationTitle',
+            header: t('attendanceReports.fields.parking'),
+            render: (row) => row.LocationTitle || '—',
+          },
+          {
+            propertyName: 'AttendanceDateTime',
+            header: t('attendanceReports.fields.entranceTime'),
+            sortable: true,
+          },
+        ]}
+      />
+    </Card>
+  );
+}

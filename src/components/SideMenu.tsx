@@ -14,7 +14,6 @@ import {
   HiOutlineClipboardList,
   HiOutlineServer,
   HiOutlineSwitchVertical,
-  HiOutlineCollection,
   HiOutlineVideoCamera,
   HiOutlineAcademicCap,
   HiOutlineIdentification,
@@ -44,6 +43,14 @@ import {
   HiOutlineDocumentDuplicate,
   HiOutlineBookOpen,
   HiOutlineHome,
+  HiOutlineMap,
+  HiOutlineTruck,
+  HiOutlineFingerPrint,
+  HiOutlineEye,
+  HiOutlineCalendar,
+  HiOutlineExclamationCircle,
+  HiOutlineClipboardCheck,
+  HiOutlineViewBoards,
 } from 'react-icons/hi';
 import { Menu, MenuItem } from './ui';
 
@@ -57,7 +64,6 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineUsers,
     items: [
       { key: 'persons', icon: HiOutlineUsers, path: '/persons' },
-      { key: 'personGroups', icon: HiOutlineCollection, path: '/person-groups' },
       { key: 'fieldOfStudies', icon: HiOutlineAcademicCap, path: '/field-of-studies' },
       { key: 'positions', icon: HiOutlineIdentification, path: '/positions' },
     ],
@@ -81,6 +87,27 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
       { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
       { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
+    ],
+  },
+  {
+    key: 'parkingGroup',
+    icon: HiOutlineMap,
+    items: [
+      { key: 'parkings', icon: HiOutlineMap, path: '/parkings' },
+      { key: 'parkPlaceGroups', icon: HiOutlineViewBoards, path: '/park-place-groups' },
+      { key: 'cars', icon: HiOutlineTruck, path: '/cars' },
+      { key: 'tempPermissions', icon: HiOutlineFingerPrint, path: '/temp-permissions' },
+    ],
+  },
+  {
+    key: 'accessReportsGroup',
+    icon: HiOutlineEye,
+    items: [
+      { key: 'attendance', icon: HiOutlineCalendar, path: '/attendance' },
+      { key: 'invalidAttendance', icon: HiOutlineExclamationCircle, path: '/attendance/invalid' },
+      { key: 'parkingAttendance', icon: HiOutlineMap, path: '/attendance/parking' },
+      { key: 'carsInParking', icon: HiOutlineTruck, path: '/attendance/cars-in-parking' },
+      { key: 'locationAccessReport', icon: HiOutlineClipboardCheck, path: '/location-access-report' },
     ],
   },
   {

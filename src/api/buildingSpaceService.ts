@@ -43,14 +43,13 @@ export interface BuildingSpaceGridRow {
   Capacity: number | null;
   IsChargeable: boolean;
   IsReservable: boolean;
-  LocationId: string | null;
   IsActive: boolean;
   Description: string;
   BuildingTitle: string;
   BuildingNumber: number;
   BuildingFloorTitle: string;
   OwnerBuildingUnitTitle: string;
-  LocationTitle: string;
+  BuildingSpaceLocationsFullInfo: Array<{ LocationId: string; LocationTitle: string }>;
 }
 
 function emptyToNull(value: string): string | null {
@@ -71,14 +70,17 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     capacity: row.Capacity,
     isChargeable: row.IsChargeable,
     isReservable: row.IsReservable,
-    locationId: row.LocationId,
+    buildingSpaceLocations: row.BuildingSpaceLocationsFullInfo.map((location) => ({ locationId: location.LocationId })),
     isActive: row.IsActive,
     description: emptyToNull(row.Description),
     buildingTitle: row.BuildingTitle,
     buildingNumber: row.BuildingNumber,
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     ownerBuildingUnitTitle: emptyToNull(row.OwnerBuildingUnitTitle),
-    locationTitle: emptyToNull(row.LocationTitle),
+    buildingSpaceLocationsFullInfo: row.BuildingSpaceLocationsFullInfo.map((location) => ({
+      locationId: location.LocationId,
+      locationTitle: location.LocationTitle,
+    })),
   };
 }
 

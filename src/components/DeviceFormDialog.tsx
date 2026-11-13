@@ -5,6 +5,7 @@ import { listDeviceTypes } from '../api/deviceTypeService';
 import { listLocations } from '../api/locationService';
 import {
   DeviceError,
+  PRODUCER_VIRDI,
   type ConnectionMode,
   type Device,
   type DeviceErrorCode,
@@ -53,6 +54,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
   const [error, setError] = useState<DeviceErrorCode | null>(null);
 
   const isEdit = device !== null;
+  const isVirdiDeviceType = deviceTypes.find((deviceType) => deviceType.id === deviceTypeId)?.producerNumber === PRODUCER_VIRDI;
 
   const reset = () => {
     setDeviceNumber(device ? String(device.deviceNumber) : '');
@@ -150,6 +152,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
                 value={deviceNumber}
                 onChange={(event) => setDeviceNumber(event.target.value)}
                 required
+                disabled={isEdit}
               />
             </FormItem>
             <FormItem label={t('devices.fields.deviceType')} htmlFor="deviceType">
@@ -193,6 +196,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
                 className="input"
                 value={connectionMode}
                 onChange={(event) => setConnectionMode(Number(event.target.value) as ConnectionMode)}
+                disabled={isEdit && isVirdiDeviceType}
               >
                 {CONNECTION_MODE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
@@ -211,7 +215,13 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('devices.fields.connectTimeout')} htmlFor="connectTimeout">
-              <Input id="connectTimeout" type="number" value={connectTimeout} onChange={(event) => setConnectTimeout(event.target.value)} />
+              <Input
+                id="connectTimeout"
+                type="number"
+                value={connectTimeout}
+                onChange={(event) => setConnectTimeout(event.target.value)}
+                disabled={isEdit}
+              />
             </FormItem>
             <FormItem label={t('devices.fields.ioType')} htmlFor="ioType">
               <select id="ioType" className="input" value={ioType} onChange={(event) => setIoType(Number(event.target.value) as IoType)}>

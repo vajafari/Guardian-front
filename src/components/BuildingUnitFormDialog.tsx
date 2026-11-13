@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addBuildingUnit, updateBuildingUnit } from '../api/buildingUnitService';
+import { listLocations } from '../api/locationService';
 import { BuildingUnitError, type BuildingUnit, type BuildingUnitErrorCode, type UnitType } from '../types/buildingUnit';
+import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { MultiSelectDropdown } from './MultiSelectDropdown';
 
 interface BuildingUnitFormDialogProps {
   isOpen: boolean;
@@ -24,6 +27,8 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   const [isEmpty, setIsEmpty] = useState(false);
   const [buildingArea, setBuildingArea] = useState('');
   const [residancePersons, setResidancePersons] = useState('0');
+  const [locationIds, setLocationIds] = useState<string[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<BuildingUnitErrorCode | null>(null);
 
@@ -38,12 +43,14 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setIsEmpty(unit?.isEmpty ?? false);
     setBuildingArea(unit ? String(unit.buildingArea) : '');
     setResidancePersons(unit ? String(unit.residancePersons) : '0');
+    setLocationIds(unit?.buildingUnitLocations.map((location) => location.locationId) ?? []);
     setError(null);
   };
 
   useEffect(() => {
     if (isOpen) {
       reset();
+      listLocations().then(setLocations);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, unit]);
@@ -53,8 +60,9 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setError(null);
     setIsSubmitting(true);
 
+    const id = unit?.id ?? crypto.randomUUID();
     const payload = {
-      id: unit?.id ?? crypto.randomUUID(),
+      id,
       buildingFloorId,
       title: Number(title),
       description: description || null,
@@ -64,6 +72,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
       unitType,
       buildingArea: Number(buildingArea),
       residancePersons: Number(residancePersons),
+      buildingUnitLocations: locationIds.map((locationId) => ({ buildingUnitId: id, locationId })),
     };
 
     try {
@@ -140,6 +149,15 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
               />
             </FormItem>
           </div>
+
+          <FormItem label={t('buildingUnits.fields.locations')} htmlFor="unitLocations">
+            <MultiSelectDropdown
+              id="unitLocations"
+              options={locations.map((location) => ({ value: location.id, label: location.title }))}
+              selectedValues={locationIds}
+              onChange={setLocationIds}
+            />
+          </FormItem>
 
           <FormItem label={t('buildingUnits.fields.description')} htmlFor="unitDescription">
             <Input id="unitDescription" textArea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />

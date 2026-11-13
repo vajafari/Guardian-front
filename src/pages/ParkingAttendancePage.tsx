@@ -1,0 +1,62 @@
+import { useTranslation } from 'react-i18next';
+import { ATTENDANCE_ENDPOINTS } from '../api/config';
+import { Card } from '../components/ui';
+import { GridView } from '../components/GridView';
+
+interface ParkingAttendanceGridRow {
+  Id: number;
+  PlateString: string;
+  CarTitle: string;
+  LocationTitle: string;
+  ParkingTitle: string;
+  EntranceAttendanceDateTime: string | null;
+  ExitAttendanceDateTime: string | null;
+  FirstName: string;
+  LastName: string;
+  PersonCurrentNumberOnDevice: number;
+}
+
+export function ParkingAttendancePage() {
+  const { t } = useTranslation();
+
+  return (
+    <Card>
+      <h1 className="mb-4">{t('attendanceReports.parkingAttendance.title')}</h1>
+
+      <GridView<ParkingAttendanceGridRow>
+        dataUrl={ATTENDANCE_ENDPOINTS.gridViewParking}
+        rowKey={(row) => String(row.Id)}
+        emptyText={t('attendanceReports.empty')}
+        columns={[
+          {
+            propertyName: 'PlateString',
+            header: t('attendanceReports.fields.plate'),
+            filterOperator: 'like',
+          },
+          {
+            propertyName: 'FirstName',
+            header: t('attendanceReports.fields.person'),
+            render: (row) => [row.FirstName, row.LastName].filter(Boolean).join(' ') || String(row.PersonCurrentNumberOnDevice),
+          },
+          {
+            propertyName: 'ParkingTitle',
+            header: t('attendanceReports.fields.parking'),
+            render: (row) => row.ParkingTitle || row.LocationTitle || '—',
+          },
+          {
+            propertyName: 'EntranceAttendanceDateTime',
+            header: t('attendanceReports.fields.entranceTime'),
+            sortable: true,
+            render: (row) => row.EntranceAttendanceDateTime ?? '—',
+          },
+          {
+            propertyName: 'ExitAttendanceDateTime',
+            header: t('attendanceReports.fields.exitTime'),
+            sortable: true,
+            render: (row) => row.ExitAttendanceDateTime ?? '—',
+          },
+        ]}
+      />
+    </Card>
+  );
+}

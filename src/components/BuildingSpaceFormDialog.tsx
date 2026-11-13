@@ -16,6 +16,7 @@ import type { BuildingFloor } from '../types/buildingFloor';
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { MultiSelectDropdown } from './MultiSelectDropdown';
 
 interface BuildingSpaceFormDialogProps {
   isOpen: boolean;
@@ -42,7 +43,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
   const [capacity, setCapacity] = useState('');
   const [isChargeable, setIsChargeable] = useState(false);
   const [isReservable, setIsReservable] = useState(false);
-  const [locationId, setLocationId] = useState('');
+  const [locationIds, setLocationIds] = useState<string[]>([]);
   const [isActive, setIsActive] = useState(true);
   const [description, setDescription] = useState('');
 
@@ -79,7 +80,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     setCapacity(space?.capacity != null ? String(space.capacity) : '');
     setIsChargeable(space?.isChargeable ?? false);
     setIsReservable(space?.isReservable ?? false);
-    setLocationId(space?.locationId ?? '');
+    setLocationIds(space?.buildingSpaceLocations.map((location) => location.locationId) ?? []);
     setIsActive(space?.isActive ?? true);
     setDescription(space?.description ?? '');
     setError(null);
@@ -119,8 +120,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     setError(null);
     setIsSubmitting(true);
 
+    const id = space?.id ?? crypto.randomUUID();
     const payload = {
-      id: space?.id ?? crypto.randomUUID(),
+      id,
       buildingId,
       buildingFloorId: buildingFloorId || null,
       ownerBuildingUnitId: spaceNature === EXCLUSIVE ? ownerBuildingUnitId || null : null,
@@ -132,7 +134,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
       capacity: capacity === '' ? null : Number(capacity),
       isChargeable: spaceNature === EXCLUSIVE ? isChargeable : false,
       isReservable: spaceNature === SHARED ? isReservable : false,
-      locationId: locationId || null,
+      buildingSpaceLocations: locationIds.map((locationId) => ({ buildingSpaceId: id, locationId })),
       isActive,
       description: description || null,
       settingsInJson: null,
@@ -262,14 +264,12 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
               <Input id="spaceCapacity" type="number" value={capacity} onChange={(event) => setCapacity(event.target.value)} />
             </FormItem>
             <FormItem label={t('buildingSpaces.fields.location')} htmlFor="spaceLocation">
-              <select id="spaceLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)}>
-                <option value="">—</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.title}
-                  </option>
-                ))}
-              </select>
+              <MultiSelectDropdown
+                id="spaceLocation"
+                options={locations.map((location) => ({ value: location.id, label: location.title }))}
+                selectedValues={locationIds}
+                onChange={setLocationIds}
+              />
             </FormItem>
           </div>
 

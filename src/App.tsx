@@ -57,10 +57,18 @@ import { FundsAndCashReportPage } from './pages/FundsAndCashReportPage';
 import { ChequesReportPage } from './pages/ChequesReportPage';
 import { PartyLedgerReportPage } from './pages/PartyLedgerReportPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
+import { ParkingsPage } from './pages/ParkingsPage';
+import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
+import { CarsPage } from './pages/CarsPage';
+import { TempPermissionsPage } from './pages/TempPermissionsPage';
+import { AttendancePage } from './pages/AttendancePage';
+import { InvalidAttendancePage } from './pages/InvalidAttendancePage';
+import { ParkingAttendancePage } from './pages/ParkingAttendancePage';
+import { CarsInParkingPage } from './pages/CarsInParkingPage';
+import { LocationAccessReportPage } from './pages/LocationAccessReportPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
 import { ElevatorDetailPage } from './pages/ElevatorDetailPage';
-import { PersonGroupsPage } from './pages/PersonGroupsPage';
 import { PersonDetailPage } from './pages/PersonDetailPage';
 import { EditPersonPage } from './pages/EditPersonPage';
 import { ContractorsPage } from './pages/ContractorsPage';
@@ -150,12 +158,20 @@ function App() {
               <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
-              <Route path="/person-groups" element={<PersonGroupsPage />} />
               <Route path="/persons/:id" element={<PersonDetailPage />} />
               <Route path="/persons/:id/edit" element={<EditPersonPage />} />
               <Route path="/contractors" element={<ContractorsPage />} />
               <Route path="/contractors/:id" element={<ContractorDetailPage />} />
               <Route path="/locations" element={<LocationsPage />} />
+              <Route path="/parkings" element={<ParkingsPage />} />
+              <Route path="/park-place-groups" element={<ParkPlaceGroupsPage />} />
+              <Route path="/cars" element={<CarsPage />} />
+              <Route path="/temp-permissions" element={<TempPermissionsPage />} />
+              <Route path="/attendance" element={<AttendancePage />} />
+              <Route path="/attendance/invalid" element={<InvalidAttendancePage />} />
+              <Route path="/attendance/parking" element={<ParkingAttendancePage />} />
+              <Route path="/attendance/cars-in-parking" element={<CarsInParkingPage />} />
+              <Route path="/location-access-report" element={<LocationAccessReportPage />} />
               <Route path="/user-groups" element={<UserGroupsPage />} />
               <Route path="/users" element={<UsersPage />} />
             </Route>

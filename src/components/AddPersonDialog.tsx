@@ -83,7 +83,6 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
       inactiveDescription: null,
       description: null,
       locationIds: null,
-      personGroupIds: null,
       hasImage: false,
       imagePath: null,
       isImageChanged: false,

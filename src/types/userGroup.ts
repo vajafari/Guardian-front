@@ -46,6 +46,7 @@ export type UserGroupErrorCode =
   | 'title-invalid'
   | 'max-sessions-invalid'
   | 'cidr-invalid'
+  | 'buildings-or-persons-required'
   | 'has-users'
   | 'has-related-data'
   | 'network-error'

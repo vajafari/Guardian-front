@@ -1,0 +1,53 @@
+import { useTranslation } from 'react-i18next';
+import { ATTENDANCE_ENDPOINTS } from '../api/config';
+import { Card } from '../components/ui';
+import { GridView } from '../components/GridView';
+
+interface InvalidAttendanceGridRow {
+  Id: string;
+  AttendanceDateTime: string;
+  LocationTitle: string;
+  AttendanceDescription: string;
+  FirstName: string;
+  LastName: string;
+  PersonCurrentNumberOnDevice: number;
+}
+
+export function InvalidAttendancePage() {
+  const { t } = useTranslation();
+
+  return (
+    <Card>
+      <h1 className="mb-4">{t('attendanceReports.invalidAttendance.title')}</h1>
+
+      <GridView<InvalidAttendanceGridRow>
+        dataUrl={ATTENDANCE_ENDPOINTS.gridViewInvalid}
+        rowKey={(row) => row.Id}
+        emptyText={t('attendanceReports.empty')}
+        columns={[
+          {
+            propertyName: 'FirstName',
+            header: t('attendanceReports.fields.person'),
+            render: (row) => [row.FirstName, row.LastName].filter(Boolean).join(' ') || String(row.PersonCurrentNumberOnDevice),
+          },
+          {
+            propertyName: 'AttendanceDateTime',
+            header: t('attendanceReports.fields.dateTime'),
+            sortable: true,
+          },
+          {
+            propertyName: 'LocationTitle',
+            header: t('attendanceReports.fields.location'),
+            filterOperator: 'like',
+            render: (row) => row.LocationTitle || '—',
+          },
+          {
+            propertyName: 'AttendanceDescription',
+            header: t('attendanceReports.fields.reason'),
+            render: (row) => row.AttendanceDescription || '—',
+          },
+        ]}
+      />
+    </Card>
+  );
+}

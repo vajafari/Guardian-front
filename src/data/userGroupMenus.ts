@@ -35,7 +35,6 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 14, backendKeyName: 'FieldOfStudyManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'رشته‌های تحصیلی' },
   { code: 15, backendKeyName: 'StorehouseDefinitions', section: '1 اطلاعات پایه > 1 عمومی', title: 'انبار' },
   { code: 16, backendKeyName: 'DiseaseDefinitions', section: '1 اطلاعات پایه > 1 عمومی', title: 'سیستم سلامت' },
-  { code: 17, backendKeyName: 'PersonGroupManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'گروه‌های پرسنلی' },
   { code: 99, backendKeyName: 'SoftwareConfig', section: '1 اطلاعات پایه > 1 عمومی', title: 'تنظیمات نرم افزار' },
   { code: 100, backendKeyName: 'WorkflowFormFinalState', section: '1 اطلاعات پایه > 100 گردش کار', title: 'وضعیت‌ها' },
   { code: 101, backendKeyName: 'WorkFlowPersonSubstitute', section: '1 اطلاعات پایه > 100 گردش کار', title: 'جانشینان پرسنل' },

@@ -120,7 +120,6 @@ export function EditPersonPage() {
       inactiveDescription: person.inactiveDescription,
       description: description || null,
       locationIds: null,
-      personGroupIds: null,
       hasImage: false,
       imagePath: null,
       isImageChanged: false,

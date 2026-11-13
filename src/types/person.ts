@@ -42,7 +42,6 @@ export interface PersonPayload {
   inactiveDescription: string | null;
   description: string | null;
   locationIds: string[] | null;
-  personGroupIds: string[] | null;
   hasImage: boolean;
   imagePath: string | null;
   isImageChanged: boolean;
