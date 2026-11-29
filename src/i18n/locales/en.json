@@ -120,6 +120,8 @@
     "fundsAndCashReport": "Funds & cash",
     "chequesReport": "Cheques report",
     "partyLedgerReport": "Party ledger",
+    "trialBalanceReport": "Trial balance",
+    "ledgerReport": "Account ledger",
     "settings": "Settings"
   },
   "dashboard": {
@@ -2454,6 +2456,55 @@
         "openInvoiceAmount": "Open invoice amount",
         "unsettledPaymentAmount": "Unsettled payment amount",
         "pendingChequeAmount": "Pending cheque amount"
+      }
+    },
+    "trialBalance": {
+      "title": "Trial balance",
+      "empty": "No rows found",
+      "fields": {
+        "asOfDate": "As of date",
+        "dateFrom": "Date from",
+        "excludeClosingEntries": "Exclude closing entries",
+        "fund": "Fund",
+        "building": "Building",
+        "accountCode": "Account code",
+        "account": "Account",
+        "accountType": "Account type",
+        "debitTotal": "Debit total",
+        "creditTotal": "Credit total",
+        "debitBalance": "Debit balance",
+        "creditBalance": "Credit balance"
+      },
+      "accountTypes": {
+        "1": "Asset",
+        "2": "Liability",
+        "3": "Fund balance",
+        "4": "Income",
+        "5": "Expense"
+      }
+    },
+    "ledger": {
+      "title": "Account ledger",
+      "empty": "No rows found",
+      "selectAccount": "To view the ledger, pick an accounting entity and an account.",
+      "fields": {
+        "account": "Account",
+        "dateFrom": "Date from",
+        "dateTo": "Date to",
+        "entryDate": "Entry date",
+        "entryNumber": "Entry number",
+        "sourceDocument": "Source document",
+        "description": "Description",
+        "party": "Party",
+        "target": "Unit / space",
+        "fund": "Fund",
+        "costCategory": "Cost category",
+        "building": "Building",
+        "cashAccount": "Cash/bank account",
+        "chequeNumber": "Cheque number",
+        "debit": "Debit",
+        "credit": "Credit",
+        "balance": "Balance"
       }
     },
     "chargeIssueReport": {

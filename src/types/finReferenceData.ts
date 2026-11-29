@@ -40,3 +40,15 @@ export interface FinAccountingEntityBuilding {
   buildingId: string;
   buildingTitle: string;
 }
+
+/** FinAccountTypeEnumeration. */
+export type FinAccountType = 1 | 2 | 3 | 4 | 5; // 1 Asset, 2 Liability, 3 FundBalance, 4 Income, 5 Expense
+
+/** DtoAccount — ChartOfAccount is a flat list, no parent/child hierarchy. */
+export interface FinAccount {
+  id: string;
+  code: number;
+  title: string;
+  accountType: FinAccountType;
+  isActive: boolean;
+}

@@ -57,6 +57,7 @@ export interface StatementSummary {
   parties: StatementSummaryParty[];
 }
 
+import type { FinAccountType } from './finReferenceData';
 import type { ExpenseInvoiceFullInfo } from './expenseInvoice';
 import type { PartyPaymentFullInfo } from './partyPayment';
 import type { ChequeFullInfo } from './cheque';
@@ -221,4 +222,39 @@ export interface ChargeIssueReportData {
   skippedItems: ChargeIssueReportSkippedRow[];
   chargeTotal: number;
   rentTotal: number;
+}
+
+/** GET TrialBalanceGridView row — PascalCase, matches DtoFinReportTrialBalanceRow. No account picker — lists every account. */
+export interface TrialBalanceRow {
+  AccountId: string;
+  AccountCode: number;
+  AccountTitle: string;
+  AccountType: FinAccountType;
+  DebitTotal: number;
+  CreditTotal: number;
+  DebitBalance: number;
+  CreditBalance: number;
+}
+
+/** GET LedgerGridView row — PascalCase, matches DtoFinReportLedgerRow. Requires a single accountId — same running-balance shape as Statement/PartyLedger. */
+export interface LedgerRow {
+  JournalLineId: string;
+  JournalEntryId: string;
+  EntryNumber: string | null;
+  EntryDate: string;
+  EntryKind: number;
+  SourceDocumentType: number | null;
+  SourceDocumentNumber: string;
+  Description: string;
+  PartyDisplayName: string;
+  BuildingUnitTitle: string;
+  BuildingSpaceTitle: string;
+  FundTitle: string;
+  CostCategoryTitle: string;
+  BuildingTitle: string;
+  CashAccountTitle: string;
+  ChequeNumber: string;
+  Debit: number;
+  Credit: number;
+  Balance: number;
 }

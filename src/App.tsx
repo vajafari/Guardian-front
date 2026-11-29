@@ -56,6 +56,8 @@ import { SpaceProfitReportPage } from './pages/SpaceProfitReportPage';
 import { FundsAndCashReportPage } from './pages/FundsAndCashReportPage';
 import { ChequesReportPage } from './pages/ChequesReportPage';
 import { PartyLedgerReportPage } from './pages/PartyLedgerReportPage';
+import { TrialBalanceReportPage } from './pages/TrialBalanceReportPage';
+import { LedgerReportPage } from './pages/LedgerReportPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
 import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
@@ -155,6 +157,8 @@ function App() {
               <Route path="/fin/reports/funds-and-cash" element={<FundsAndCashReportPage />} />
               <Route path="/fin/reports/cheques" element={<ChequesReportPage />} />
               <Route path="/fin/reports/party-ledger" element={<PartyLedgerReportPage />} />
+              <Route path="/fin/reports/trial-balance" element={<TrialBalanceReportPage />} />
+              <Route path="/fin/reports/ledger" element={<LedgerReportPage />} />
               <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />

@@ -410,4 +410,6 @@ export const FIN_REPORT_ENDPOINTS = {
   myStatementGridView: '/api/fin/FinReport/MyStatementGridView',
   myStatementSummary: '/api/fin/FinReport/MyStatementSummary',
   chargeIssueReport: (id: string) => `/api/fin/FinReport/ChargeIssue/${id}`,
+  trialBalanceGridView: '/api/fin/FinReport/TrialBalanceGridView',
+  ledgerGridView: '/api/fin/FinReport/LedgerGridView',
 } as const;

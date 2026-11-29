@@ -147,6 +147,8 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'fundsAndCashReport', icon: HiOutlineLibrary, path: '/fin/reports/funds-and-cash' },
       { key: 'chequesReport', icon: HiOutlineDocumentDuplicate, path: '/fin/reports/cheques' },
       { key: 'partyLedgerReport', icon: HiOutlineBookOpen, path: '/fin/reports/party-ledger' },
+      { key: 'trialBalanceReport', icon: HiOutlineDocumentReport, path: '/fin/reports/trial-balance' },
+      { key: 'ledgerReport', icon: HiOutlineBookOpen, path: '/fin/reports/ledger' },
     ],
   },
   {

@@ -120,6 +120,8 @@
     "fundsAndCashReport": "الصناديق والسيولة",
     "chequesReport": "تقرير الشيكات",
     "partyLedgerReport": "دفتر الطرف",
+    "trialBalanceReport": "ميزان المراجعة",
+    "ledgerReport": "دفتر الحساب",
     "settings": "الإعدادات"
   },
   "dashboard": {
@@ -2454,6 +2456,55 @@
         "openInvoiceAmount": "مبلغ الفواتير المفتوحة",
         "unsettledPaymentAmount": "مبلغ المدفوعات غير المسواة",
         "pendingChequeAmount": "مبلغ الشيكات المعلقة"
+      }
+    },
+    "trialBalance": {
+      "title": "ميزان المراجعة",
+      "empty": "لم يتم العثور على سجلات",
+      "fields": {
+        "asOfDate": "بتاريخ",
+        "dateFrom": "من تاريخ",
+        "excludeClosingEntries": "استثناء قيود الإقفال",
+        "fund": "الصندوق",
+        "building": "المبنى",
+        "accountCode": "رمز الحساب",
+        "account": "الحساب",
+        "accountType": "نوع الحساب",
+        "debitTotal": "إجمالي المدين",
+        "creditTotal": "إجمالي الدائن",
+        "debitBalance": "رصيد مدين",
+        "creditBalance": "رصيد دائن"
+      },
+      "accountTypes": {
+        "1": "أصول",
+        "2": "خصوم",
+        "3": "رصيد الصندوق",
+        "4": "دخل",
+        "5": "مصروف"
+      }
+    },
+    "ledger": {
+      "title": "دفتر الحساب",
+      "empty": "لم يتم العثور على سجلات",
+      "selectAccount": "لعرض دفتر الحساب، اختر المجموعة المحاسبية والحساب.",
+      "fields": {
+        "account": "الحساب",
+        "dateFrom": "من تاريخ",
+        "dateTo": "إلى تاريخ",
+        "entryDate": "تاريخ القيد",
+        "entryNumber": "رقم القيد",
+        "sourceDocument": "المستند المرتبط",
+        "description": "الوصف",
+        "party": "الطرف",
+        "target": "الوحدة / الفضاء",
+        "fund": "الصندوق",
+        "costCategory": "فئة التكلفة",
+        "building": "المبنى",
+        "cashAccount": "حساب نقدي/بنكي",
+        "chequeNumber": "رقم الشيك",
+        "debit": "مدين",
+        "credit": "دائن",
+        "balance": "الرصيد"
       }
     },
     "chargeIssueReport": {

@@ -120,6 +120,8 @@
     "fundsAndCashReport": "صندوق‌ها و نقدینگی",
     "chequesReport": "گزارش چک‌ها",
     "partyLedgerReport": "دفتر طرف حساب",
+    "trialBalanceReport": "تراز آزمایشی",
+    "ledgerReport": "دفتر حساب",
     "settings": "تنظیمات"
   },
   "dashboard": {
@@ -2454,6 +2456,55 @@
         "openInvoiceAmount": "مبلغ فاکتورهای باز",
         "unsettledPaymentAmount": "مبلغ پرداخت‌های تسویه‌نشده",
         "pendingChequeAmount": "مبلغ چک‌های در جریان"
+      }
+    },
+    "trialBalance": {
+      "title": "تراز آزمایشی",
+      "empty": "موردی یافت نشد",
+      "fields": {
+        "asOfDate": "تاریخ محاسبه",
+        "dateFrom": "از تاریخ",
+        "excludeClosingEntries": "بدون اسناد افتتاحیه/اختتامیه",
+        "fund": "صندوق",
+        "building": "ساختمان",
+        "accountCode": "کد حساب",
+        "account": "عنوان حساب",
+        "accountType": "نوع حساب",
+        "debitTotal": "جمع بدهکار",
+        "creditTotal": "جمع بستانکار",
+        "debitBalance": "مانده بدهکار",
+        "creditBalance": "مانده بستانکار"
+      },
+      "accountTypes": {
+        "1": "دارایی",
+        "2": "بدهی",
+        "3": "مانده صندوق",
+        "4": "درآمد",
+        "5": "هزینه"
+      }
+    },
+    "ledger": {
+      "title": "دفتر حساب",
+      "empty": "رکوردی یافت نشد",
+      "selectAccount": "برای مشاهده دفتر، مجموعه حسابداری و حساب را انتخاب کنید.",
+      "fields": {
+        "account": "حساب",
+        "dateFrom": "از تاریخ",
+        "dateTo": "تا تاریخ",
+        "entryDate": "تاریخ سند",
+        "entryNumber": "شماره سند",
+        "sourceDocument": "سند مرتبط",
+        "description": "شرح",
+        "party": "طرف حساب",
+        "target": "واحد / فضا",
+        "fund": "صندوق",
+        "costCategory": "گروه هزینه",
+        "building": "ساختمان",
+        "cashAccount": "حساب نقد/بانک",
+        "chequeNumber": "شماره چک",
+        "debit": "بدهکار",
+        "credit": "بستانکار",
+        "balance": "مانده"
       }
     },
     "chargeIssueReport": {
