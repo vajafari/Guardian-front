@@ -9,6 +9,8 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "add": "Add",
+    "yes": "Yes",
+    "no": "No",
     "selectedCount": "{{count}} selected"
   },
   "gridView": {
@@ -98,11 +100,12 @@
     "elevators": "Elevators",
     "contractors": "Contractors",
     "locations": "Locations",
+    "calendarTemplates": "Calendar templates",
+    "calendars": "Calendars",
     "parkingGroup": "Parking",
     "parkings": "Parking lots",
     "parkPlaceGroups": "Park place groups",
     "cars": "Cars",
-    "tempPermissions": "Temporary permits",
     "accessReportsGroup": "Attendance & access reports",
     "attendance": "Attendance",
     "invalidAttendance": "Invalid attendance",
@@ -144,6 +147,10 @@
     "save": "Save",
     "saving": "Saving...",
     "personTypeOption": "Type {{value}}",
+    "genders": {
+      "1": "Male",
+      "2": "Female"
+    },
     "columns": {
       "personNumber": "Personnel #",
       "fullName": "Full name",
@@ -154,6 +161,7 @@
       "firstName": "First name",
       "lastName": "Last name",
       "personType": "Person type",
+      "gender": "Gender",
       "personNumberOnDevice": "Personnel #",
       "startDate": "Start date",
       "nationalId": "National ID",
@@ -162,7 +170,7 @@
       "isActive": "Active"
     },
     "errors": {
-      "missing-fields": "First and last name are required",
+      "missing-fields": "First name, last name, and gender are required",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -978,36 +986,6 @@
       "plate-type-invalid": "Invalid plate type",
       "start-date-after-end-date": "Start date must be before end date",
       "not-found": "Car not found or you're not authorized to access it",
-      "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
-    }
-  },
-  "tempPermissions": {
-    "title": "Temporary permits",
-    "addButton": "Add permit",
-    "addTitle": "Record a temporary permit",
-    "save": "Save",
-    "saving": "Saving...",
-    "empty": "No permits found",
-    "loadError": "Couldn't load permits. Try again.",
-    "deleteConfirm": "Delete this temporary permit?",
-    "sendButton": "Send to devices",
-    "fields": {
-      "person": "Person",
-      "location": "Location",
-      "startDateTime": "From",
-      "endDateTime": "To",
-      "description": "Description"
-    },
-    "errors": {
-      "missing-fields": "Person, location and the time window are required",
-      "end-date-invalid": "End date is invalid or before the start date",
-      "already-has-access": "This person already has permanent access to this location",
-      "overlaps-other-permission": "This window overlaps another temporary permit for the same person and location",
-      "not-found": "Permit not found or you're not authorized to access it",
-      "expired": "This permit's time window has already passed",
-      "start-date-invalid": "Start date is invalid",
-      "person-has-unended-permission": "This person has a not-yet-ended temporary permit for this location",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
@@ -2268,6 +2246,125 @@
     "statuses": {
       "1": "Draft",
       "2": "Posted"
+    }
+  },
+  "calendarTemplates": {
+    "title": "Calendar templates",
+    "addButton": "New template",
+    "addTitle": "Add calendar template",
+    "editTitle": "Edit calendar template",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No templates found",
+    "loadError": "Couldn't load templates. Try again.",
+    "deleteConfirm": "Delete template \"{{title}}\"?",
+    "addRow": "Add interval",
+    "fields": {
+      "calendarTemplateNumber": "Template number",
+      "title": "Title",
+      "dayCount": "Cycle day count",
+      "calendarUsage": "Usage",
+      "dayIndex": "Cycle day",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "audience": "Audience",
+      "purpose": "Purpose"
+    },
+    "usages": {
+      "1": "General",
+      "2": "Space"
+    },
+    "audiences": {
+      "1": "Men",
+      "2": "Women",
+      "3": "Both"
+    },
+    "purposes": {
+      "1": "Membership",
+      "2": "Reservation"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "details-required": "The template must have at least one interval",
+      "day-count-invalid": "Cycle day count is invalid (1 to 60)",
+      "day-index-invalid": "The interval's cycle day is invalid",
+      "start-time-invalid": "The interval's start or end time is invalid",
+      "end-time-invalid": "The interval's end time is invalid",
+      "overlap": "Intervals on the same day overlap",
+      "number-invalid": "Template number is invalid",
+      "number-duplicate": "This template number is already in use",
+      "usage-invalid": "Template usage is invalid",
+      "general-can-not-have-labels": "General-template intervals can't have audience/purpose labels",
+      "space-labels-invalid": "Every space-template interval needs a valid audience and purpose",
+      "used-in-calendar": "This template is used by a calendar and can't be deleted",
+      "not-found": "Template not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "calendars": {
+    "title": "Calendars",
+    "addButton": "New calendar",
+    "addTitle": "Add calendar",
+    "editTitle": "Edit calendar",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No calendars found",
+    "loadError": "Couldn't load calendars. Try again.",
+    "deleteConfirm": "Delete calendar \"{{title}}\"?",
+    "addRow": "Add day",
+    "generalCalendarOption": "General calendar (no space)",
+    "fields": {
+      "calendarNumber": "Calendar number",
+      "title": "Title",
+      "calendarType": "Calendar type",
+      "buildingSpace": "Building space",
+      "calendarTemplate": "Calendar template",
+      "cycleStartDate": "Cycle start date",
+      "isActive": "Active",
+      "date": "Date",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "audience": "Audience",
+      "purpose": "Purpose"
+    },
+    "types": {
+      "1": "Specific",
+      "2": "Template-based"
+    },
+    "audiences": {
+      "1": "Men",
+      "2": "Women",
+      "3": "Both"
+    },
+    "purposes": {
+      "1": "Membership",
+      "2": "Reservation"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "details-required": "A specific calendar must have at least one day",
+      "start-time-invalid": "The interval's start time is invalid",
+      "end-time-invalid": "The interval's end time is invalid",
+      "overlap": "Intervals on the same day overlap",
+      "number-invalid": "Calendar number is invalid",
+      "number-duplicate": "This calendar number is already in use",
+      "type-invalid": "Calendar type is invalid",
+      "template-needs-cycle-start-date": "A template-based calendar needs a template and a cycle start date",
+      "template-can-not-have-details": "A template-based calendar can't have daily details",
+      "specific-can-not-have-template": "A specific calendar can't have a template or cycle start date",
+      "template-usage-mismatch": "A general calendar only accepts a general template; a space calendar only a space template",
+      "space-not-reservable-or-membership": "Only a reservable or membership-enabled space can have a space calendar",
+      "space-already-has-calendar": "This space already has a calendar",
+      "general-can-not-have-labels": "General-calendar intervals can't have audience/purpose labels",
+      "space-labels-invalid": "Every space-calendar interval needs a valid audience and purpose",
+      "label-does-not-fit-space": "A \"reservation\" interval needs a reservable space; a \"membership\" interval needs a membership-enabled space",
+      "used-in-access-group": "This calendar is used by an access group and can't be deleted",
+      "used-in-door": "This calendar is used by a door's calendar mode and can't be deleted",
+      "used-in-easy-access": "This calendar is used by an easy-access record and can't be deleted",
+      "not-found": "Calendar not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
     }
   },
   "forgivenesses": {

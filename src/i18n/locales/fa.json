@@ -9,6 +9,8 @@
     "cancel": "انصراف",
     "delete": "حذف",
     "add": "افزودن",
+    "yes": "بله",
+    "no": "خیر",
     "selectedCount": "{{count}} مورد انتخاب شده"
   },
   "gridView": {
@@ -98,11 +100,12 @@
     "elevators": "آسانسورها",
     "contractors": "پیمانکاران",
     "locations": "مناطق",
+    "calendarTemplates": "قالب‌های تقویم",
+    "calendars": "تقویم‌ها",
     "parkingGroup": "پارکینگ",
     "parkings": "پارکینگ‌ها",
     "parkPlaceGroups": "گروه‌های جای پارک",
     "cars": "خودروها",
-    "tempPermissions": "مجوزهای دسترسی موقت",
     "accessReportsGroup": "گزارش‌های تردد و دسترسی",
     "attendance": "گزارش تردد",
     "invalidAttendance": "گزارش ترددهای نامجاز",
@@ -144,6 +147,10 @@
     "save": "ذخیره",
     "saving": "در حال ذخیره...",
     "personTypeOption": "نوع {{value}}",
+    "genders": {
+      "1": "آقا",
+      "2": "خانم"
+    },
     "columns": {
       "personNumber": "شماره پرسنلی",
       "fullName": "نام کامل",
@@ -154,6 +161,7 @@
       "firstName": "نام",
       "lastName": "نام خانوادگی",
       "personType": "نوع پرسنل",
+      "gender": "جنسیت",
       "personNumberOnDevice": "شماره پرسنلی",
       "startDate": "تاریخ شروع",
       "nationalId": "کد ملی",
@@ -162,7 +170,7 @@
       "isActive": "فعال"
     },
     "errors": {
-      "missing-fields": "نام و نام خانوادگی الزامی است",
+      "missing-fields": "نام، نام خانوادگی و جنسیت الزامی است",
       "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
       "unknown": "خطای ناشناخته‌ای رخ داد"
     },
@@ -978,36 +986,6 @@
       "plate-type-invalid": "نوع پلاک معتبر نیست",
       "start-date-after-end-date": "تاریخ شروع باید قبل از تاریخ پایان باشد",
       "not-found": "خودرو پیدا نشد یا دسترسی ندارید",
-      "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
-      "unknown": "خطایی رخ داد"
-    }
-  },
-  "tempPermissions": {
-    "title": "مجوزهای دسترسی موقت",
-    "addButton": "افزودن مجوز",
-    "addTitle": "ثبت مجوز دسترسی موقت",
-    "save": "ذخیره",
-    "saving": "در حال ذخیره...",
-    "empty": "مجوزی یافت نشد",
-    "loadError": "بارگذاری مجوزها ناموفق بود. دوباره تلاش کنید.",
-    "deleteConfirm": "این مجوز دسترسی موقت حذف شود؟",
-    "sendButton": "ارسال به دستگاه‌ها",
-    "fields": {
-      "person": "شخص",
-      "location": "منطقه",
-      "startDateTime": "از تاریخ/ساعت",
-      "endDateTime": "تا تاریخ/ساعت",
-      "description": "توضیحات"
-    },
-    "errors": {
-      "missing-fields": "شخص، منطقه و بازه زمانی الزامی هستند",
-      "end-date-invalid": "تاریخ پایان معتبر نیست یا قبل از تاریخ شروع است",
-      "already-has-access": "این شخص از قبل دسترسی دائم به این منطقه دارد",
-      "overlaps-other-permission": "این بازه با مجوز موقت دیگری برای همین شخص و منطقه تداخل دارد",
-      "not-found": "مجوز پیدا نشد یا دسترسی ندارید",
-      "expired": "بازه زمانی این مجوز گذشته است",
-      "start-date-invalid": "تاریخ شروع معتبر نیست",
-      "person-has-unended-permission": "این شخص یک مجوز موقت پایان‌نیافته برای این منطقه دارد",
       "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
       "unknown": "خطایی رخ داد"
     }
@@ -2268,6 +2246,125 @@
     "statuses": {
       "1": "پیش‌نویس",
       "2": "قطعی"
+    }
+  },
+  "calendarTemplates": {
+    "title": "قالب‌های تقویم",
+    "addButton": "قالب جدید",
+    "addTitle": "افزودن قالب تقویم",
+    "editTitle": "ویرایش قالب تقویم",
+    "save": "ذخیره",
+    "saving": "در حال ذخیره...",
+    "empty": "قالبی یافت نشد",
+    "loadError": "بارگذاری قالب‌ها ناموفق بود. دوباره تلاش کنید.",
+    "deleteConfirm": "قالب «{{title}}» حذف شود؟",
+    "addRow": "افزودن بازه",
+    "fields": {
+      "calendarTemplateNumber": "شماره قالب",
+      "title": "عنوان",
+      "dayCount": "تعداد روزهای چرخه",
+      "calendarUsage": "کاربرد",
+      "dayIndex": "روز چرخه",
+      "startTime": "ساعت شروع",
+      "endTime": "ساعت پایان",
+      "audience": "مخصوص",
+      "purpose": "برای"
+    },
+    "usages": {
+      "1": "عمومی",
+      "2": "فضا"
+    },
+    "audiences": {
+      "1": "آقایان",
+      "2": "بانوان",
+      "3": "هر دو"
+    },
+    "purposes": {
+      "1": "عضویت",
+      "2": "رزرو"
+    },
+    "errors": {
+      "title-invalid": "عنوان معتبر نیست",
+      "details-required": "قالب باید دست‌کم یک بازه داشته باشد",
+      "day-count-invalid": "تعداد روزهای چرخه معتبر نیست (۱ تا ۶۰)",
+      "day-index-invalid": "روز چرخه بازه معتبر نیست",
+      "start-time-invalid": "ساعت شروع یا پایان بازه معتبر نیست",
+      "end-time-invalid": "ساعت پایان بازه معتبر نیست",
+      "overlap": "بازه‌های یک روز هم‌پوشانی دارند",
+      "number-invalid": "شماره قالب معتبر نیست",
+      "number-duplicate": "این شماره قالب تکراری است",
+      "usage-invalid": "کاربرد قالب معتبر نیست",
+      "general-can-not-have-labels": "بازه‌های قالب عمومی برچسب «مخصوص» و «برای» ندارند",
+      "space-labels-invalid": "هر بازه قالب فضا باید «مخصوص» و «برای» معتبر داشته باشد",
+      "used-in-calendar": "این قالب در یک تقویم استفاده شده و حذف نمی‌شود",
+      "not-found": "قالب پیدا نشد یا دسترسی ندارید",
+      "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
+      "unknown": "خطایی رخ داد"
+    }
+  },
+  "calendars": {
+    "title": "تقویم‌ها",
+    "addButton": "تقویم جدید",
+    "addTitle": "افزودن تقویم",
+    "editTitle": "ویرایش تقویم",
+    "save": "ذخیره",
+    "saving": "در حال ذخیره...",
+    "empty": "تقویمی یافت نشد",
+    "loadError": "بارگذاری تقویم‌ها ناموفق بود. دوباره تلاش کنید.",
+    "deleteConfirm": "تقویم «{{title}}» حذف شود؟",
+    "addRow": "افزودن روز",
+    "generalCalendarOption": "تقویم عمومی (بدون فضا)",
+    "fields": {
+      "calendarNumber": "شماره تقویم",
+      "title": "عنوان",
+      "calendarType": "نوع تقویم",
+      "buildingSpace": "فضای ساختمان",
+      "calendarTemplate": "قالب تقویم",
+      "cycleStartDate": "تاریخ شروع چرخه",
+      "isActive": "فعال",
+      "date": "تاریخ",
+      "startTime": "ساعت شروع",
+      "endTime": "ساعت پایان",
+      "audience": "مخصوص",
+      "purpose": "برای"
+    },
+    "types": {
+      "1": "خاص",
+      "2": "بر اساس الگو"
+    },
+    "audiences": {
+      "1": "آقایان",
+      "2": "بانوان",
+      "3": "هر دو"
+    },
+    "purposes": {
+      "1": "عضویت",
+      "2": "رزرو"
+    },
+    "errors": {
+      "title-invalid": "عنوان معتبر نیست",
+      "details-required": "تقویم خاص باید دست‌کم یک روز داشته باشد",
+      "start-time-invalid": "ساعت شروع بازه معتبر نیست",
+      "end-time-invalid": "ساعت پایان بازه معتبر نیست",
+      "overlap": "بازه‌های یک روز هم‌پوشانی دارند",
+      "number-invalid": "شماره تقویم معتبر نیست",
+      "number-duplicate": "این شماره تقویم تکراری است",
+      "type-invalid": "نوع تقویم معتبر نیست",
+      "template-needs-cycle-start-date": "تقویم بر اساس الگو باید قالب و تاریخ شروع چرخه داشته باشد",
+      "template-can-not-have-details": "تقویم بر اساس الگو جزئیات روزانه ندارد",
+      "specific-can-not-have-template": "تقویم خاص قالب و تاریخ شروع چرخه ندارد",
+      "template-usage-mismatch": "تقویم عمومی فقط قالب عمومی و تقویم فضا فقط قالب فضا می‌گیرد",
+      "space-not-reservable-or-membership": "فقط فضای قابل رزرو یا عضویت‌پذیر تقویم فضا دارد",
+      "space-already-has-calendar": "این فضا قبلاً تقویم دارد",
+      "general-can-not-have-labels": "بازه‌های تقویم عمومی برچسب «مخصوص» و «برای» ندارند",
+      "space-labels-invalid": "هر بازه تقویم فضا باید «مخصوص» و «برای» معتبر داشته باشد",
+      "label-does-not-fit-space": "بازه «رزرو» فقط برای فضای قابل رزرو و بازه «عضویت» فقط برای فضای عضویت‌پذیر است",
+      "used-in-access-group": "این تقویم در یک گروه دسترسی استفاده شده و حذف نمی‌شود",
+      "used-in-door": "این تقویم در حالت تقویمی یک درب استفاده شده و حذف نمی‌شود",
+      "used-in-easy-access": "این تقویم در یک دسترسی آسان استفاده شده و حذف نمی‌شود",
+      "not-found": "تقویم پیدا نشد یا دسترسی ندارید",
+      "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
+      "unknown": "خطایی رخ داد"
     }
   },
   "forgivenesses": {

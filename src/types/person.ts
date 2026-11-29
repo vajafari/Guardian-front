@@ -16,10 +16,14 @@ export interface PersonSummary {
  */
 export type PersonType = 1 | 2 | 3 | 4;
 
+/** GenderEnumeration — now mandatory on Add/Update (error 6079 if missing/invalid). */
+export type PersonGender = 1 | 2; // 1 Male, 2 Female
+
 /** POST /api/core/Person/Add and /api/core/Person/Update body. */
 export interface PersonPayload {
   id: string;
   personType: PersonType;
+  gender: PersonGender;
   contractorContractId: string | null;
   personNumberOnDevice: number;
   firstName: string;
@@ -51,6 +55,8 @@ export interface PersonPayload {
 export interface PersonFullInfo {
   id: string;
   personType: PersonType;
+  /** 0 on rows created before this field was mandatory — treat as "not set" and force a selection on edit. */
+  gender: PersonGender | 0;
   contractorContractId: string | null;
   personNumberOnDevice: number;
   firstName: string | null;

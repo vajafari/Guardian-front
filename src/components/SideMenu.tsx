@@ -45,8 +45,8 @@ import {
   HiOutlineHome,
   HiOutlineMap,
   HiOutlineTruck,
-  HiOutlineFingerPrint,
   HiOutlineEye,
+  HiOutlineTemplate,
   HiOutlineCalendar,
   HiOutlineExclamationCircle,
   HiOutlineClipboardCheck,
@@ -87,6 +87,8 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
       { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
       { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
+      { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },
+      { key: 'calendars', icon: HiOutlineCalendar, path: '/calendars' },
     ],
   },
   {
@@ -96,7 +98,6 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'parkings', icon: HiOutlineMap, path: '/parkings' },
       { key: 'parkPlaceGroups', icon: HiOutlineViewBoards, path: '/park-place-groups' },
       { key: 'cars', icon: HiOutlineTruck, path: '/cars' },
-      { key: 'tempPermissions', icon: HiOutlineFingerPrint, path: '/temp-permissions' },
     ],
   },
   {

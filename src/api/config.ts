@@ -87,6 +87,24 @@ export const DEVICE_ENDPOINTS = {
   delete: (id: string) => `/api/core/Device/Delete/${id}`,
 } as const;
 
+export const CALENDAR_TEMPLATE_ENDPOINTS = {
+  getById: (id: string) => `/api/core/CalendarTemplate/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/CalendarTemplate/GetFirstUnusedNumber',
+  getAll: '/api/core/CalendarTemplate/GetAll',
+  gridView: '/api/core/CalendarTemplate/GridViewData',
+  save: '/api/core/CalendarTemplate/Save',
+  delete: (id: string) => `/api/core/CalendarTemplate/Delete/${id}`,
+} as const;
+
+export const CALENDAR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/Calendar/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/Calendar/GetFirstUnusedNumber',
+  getAll: '/api/core/Calendar/GetAll',
+  gridView: '/api/core/Calendar/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/Calendar/Save/${editMode}`,
+  delete: (id: string) => `/api/core/Calendar/Delete/${id}`,
+} as const;
+
 export const CAMERA_ENDPOINTS = {
   gridView: '/api/core/Camera/GridViewData',
   getById: (id: string) => `/api/core/Camera/GetById/${id}`,
@@ -146,14 +164,6 @@ export const PARK_PLACE_GROUP_ENDPOINTS = {
   add: '/api/core/ParkPlaceGroup/Add',
   update: '/api/core/ParkPlaceGroup/Update',
   delete: (id: string) => `/api/core/ParkPlaceGroup/Delete/${id}`,
-} as const;
-
-export const TEMP_PERMISSION_ENDPOINTS = {
-  getById: (id: string) => `/api/core/TempPermission/GetById/${id}`,
-  gridView: '/api/core/TempPermission/GridViewData',
-  save: '/api/core/TempPermission/Save',
-  send: (id: string) => `/api/core/TempPermission/SendTempPermission/${id}`,
-  delete: (id: string) => `/api/core/TempPermission/Delete/${id}`,
 } as const;
 
 export const ATTENDANCE_ENDPOINTS = {

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addPerson, getFirstUnusedPersonNumberOnDevice } from '../api/personService';
-import { PersonError, type PersonErrorCode, type PersonPayload, type PersonType } from '../types/person';
+import { PersonError, type PersonErrorCode, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 
 interface AddPersonDialogProps {
@@ -19,6 +19,7 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [personType, setPersonType] = useState<PersonType>(1);
+  const [gender, setGender] = useState<PersonGender | ''>('');
   const [personNumberOnDevice, setPersonNumberOnDevice] = useState('');
   const [startDate, setStartDate] = useState(todayIsoDate());
   const [nationalId, setNationalId] = useState('');
@@ -32,6 +33,7 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
     setFirstName('');
     setLastName('');
     setPersonType(1);
+    setGender('');
     setPersonNumberOnDevice('');
     setStartDate(todayIsoDate());
     setNationalId('');
@@ -61,6 +63,7 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
     const payload: PersonPayload = {
       id: crypto.randomUUID(),
       personType,
+      gender: gender as PersonGender,
       contractorContractId: null,
       personNumberOnDevice: Number(personNumberOnDevice),
       firstName,
@@ -140,6 +143,19 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
                     {t('persons.personTypeOption', { value })}
                   </option>
                 ))}
+              </select>
+            </FormItem>
+            <FormItem label={t('persons.fields.gender')} htmlFor="personGender">
+              <select
+                id="personGender"
+                className="input"
+                value={gender}
+                onChange={(event) => setGender(event.target.value ? (Number(event.target.value) as PersonGender) : '')}
+                required
+              >
+                <option value="">—</option>
+                <option value={1}>{t('persons.genders.1')}</option>
+                <option value={2}>{t('persons.genders.2')}</option>
               </select>
             </FormItem>
 

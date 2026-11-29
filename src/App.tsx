@@ -61,11 +61,12 @@ import { LedgerReportPage } from './pages/LedgerReportPage';
 import { AnnualReportPage } from './pages/AnnualReportPage';
 import { JournalEntriesPage } from './pages/JournalEntriesPage';
 import { JournalEntryDetailPage } from './pages/JournalEntryDetailPage';
+import { CalendarTemplatesPage } from './pages/CalendarTemplatesPage';
+import { CalendarsPage } from './pages/CalendarsPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
 import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
 import { CarsPage } from './pages/CarsPage';
-import { TempPermissionsPage } from './pages/TempPermissionsPage';
 import { AttendancePage } from './pages/AttendancePage';
 import { InvalidAttendancePage } from './pages/InvalidAttendancePage';
 import { ParkingAttendancePage } from './pages/ParkingAttendancePage';
@@ -165,6 +166,8 @@ function App() {
               <Route path="/fin/reports/annual" element={<AnnualReportPage />} />
               <Route path="/fin/journal-entries" element={<JournalEntriesPage />} />
               <Route path="/fin/journal-entries/:id" element={<JournalEntryDetailPage />} />
+              <Route path="/calendar-templates" element={<CalendarTemplatesPage />} />
+              <Route path="/calendars" element={<CalendarsPage />} />
               <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
@@ -176,7 +179,6 @@ function App() {
               <Route path="/parkings" element={<ParkingsPage />} />
               <Route path="/park-place-groups" element={<ParkPlaceGroupsPage />} />
               <Route path="/cars" element={<CarsPage />} />
-              <Route path="/temp-permissions" element={<TempPermissionsPage />} />
               <Route path="/attendance" element={<AttendancePage />} />
               <Route path="/attendance/invalid" element={<InvalidAttendancePage />} />
               <Route path="/attendance/parking" element={<ParkingAttendancePage />} />
