@@ -59,6 +59,8 @@ import { PartyLedgerReportPage } from './pages/PartyLedgerReportPage';
 import { TrialBalanceReportPage } from './pages/TrialBalanceReportPage';
 import { LedgerReportPage } from './pages/LedgerReportPage';
 import { AnnualReportPage } from './pages/AnnualReportPage';
+import { JournalEntriesPage } from './pages/JournalEntriesPage';
+import { JournalEntryDetailPage } from './pages/JournalEntryDetailPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
 import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
@@ -161,6 +163,8 @@ function App() {
               <Route path="/fin/reports/trial-balance" element={<TrialBalanceReportPage />} />
               <Route path="/fin/reports/ledger" element={<LedgerReportPage />} />
               <Route path="/fin/reports/annual" element={<AnnualReportPage />} />
+              <Route path="/fin/journal-entries" element={<JournalEntriesPage />} />
+              <Route path="/fin/journal-entries/:id" element={<JournalEntryDetailPage />} />
               <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />

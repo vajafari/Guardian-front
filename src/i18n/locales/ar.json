@@ -94,6 +94,7 @@
     "partyPayments": "دفعات الأطراف",
   "expenseInvoices": "فواتير المصروفات",
   "payrolls": "الرواتب",
+  "journalEntries": "القيود المحاسبية",
     "elevators": "المصاعد",
     "contractors": "المقاولون",
     "locations": "المناطق",
@@ -2226,6 +2227,47 @@
       "back": "رجوع",
       "loadError": "تعذر تحميل كشف الرواتب هذا. حاول مرة أخرى.",
       "notFound": "كشف الرواتب غير موجود"
+    }
+  },
+  "journalEntries": {
+    "title": "القيود المحاسبية",
+    "draftTitle": "مسودة",
+    "empty": "لم يتم العثور على قيود",
+    "loadError": "تعذر تحميل هذا القيد. حاول مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "notFound": "القيد غير موجود أو لا تملك صلاحية الوصول إليه",
+    "back": "رجوع",
+    "lines": "سطور القيد",
+    "isReversalOf": "هذا القيد عكس قيد آخر — اضغط لعرض القيد الأصلي",
+    "reversedBy": "تم عكس هذا القيد — اضغط لعرض القيد العاكس",
+    "reversedByNumbered": "تم عكس هذا القيد بالقيد رقم {{number}} — اضغط لعرضه",
+    "fields": {
+      "entryNumber": "رقم القيد",
+      "entryDate": "تاريخ القيد",
+      "accountingEntity": "المجموعة المحاسبية",
+      "fiscalYear": "السنة المالية",
+      "entryKind": "نوع القيد",
+      "status": "الحالة",
+      "description": "الوصف",
+      "postingRule": "قالب القيد",
+      "totalDebit": "إجمالي المدين",
+      "totalCredit": "إجمالي الدائن",
+      "lineCount": "عدد السطور",
+      "lineNumber": "السطر",
+      "account": "الحساب",
+      "debit": "مدين",
+      "credit": "دائن",
+      "breakdown": "التفصيل"
+    },
+    "kinds": {
+      "1": "عادي",
+      "2": "افتتاحي",
+      "3": "ختامي",
+      "4": "عكسي"
+    },
+    "statuses": {
+      "1": "مسودة",
+      "2": "نهائي"
     }
   },
   "forgivenesses": {

@@ -416,3 +416,8 @@ export const FIN_REPORT_ENDPOINTS = {
   annualExcel: '/api/fin/FinReport/AnnualExcel',
   annualPrint: '/api/fin/FinReport/AnnualPrint',
 } as const;
+
+export const JOURNAL_ENTRY_ENDPOINTS = {
+  gridView: '/api/fin/JournalEntry/GridView',
+  getById: (id: string) => `/api/fin/JournalEntry/GetById/${id}`,
+} as const;

@@ -132,6 +132,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'partyPayments', icon: HiOutlineScale, path: '/fin/party-payments' },
       { key: 'expenseInvoices', icon: HiOutlineShoppingCart, path: '/fin/expense-invoices' },
       { key: 'payrolls', icon: HiOutlineUserCircle, path: '/fin/payrolls' },
+      { key: 'journalEntries', icon: HiOutlineClipboardList, path: '/fin/journal-entries' },
     ],
   },
   {

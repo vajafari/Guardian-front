@@ -94,6 +94,7 @@
     "partyPayments": "Party payments",
   "expenseInvoices": "Expense invoices",
   "payrolls": "Payroll",
+  "journalEntries": "Journal entries",
     "elevators": "Elevators",
     "contractors": "Contractors",
     "locations": "Locations",
@@ -2226,6 +2227,47 @@
       "back": "Back",
       "loadError": "Couldn't load this payroll. Try again.",
       "notFound": "Payroll not found"
+    }
+  },
+  "journalEntries": {
+    "title": "Journal entries",
+    "draftTitle": "Draft",
+    "empty": "No entries found",
+    "loadError": "Couldn't load this entry. Try again.",
+    "retry": "Retry",
+    "notFound": "Entry not found or you don't have access",
+    "back": "Back",
+    "lines": "Entry lines",
+    "isReversalOf": "This entry reverses another entry — click to view the original",
+    "reversedBy": "This entry has been reversed — click to view the reversing entry",
+    "reversedByNumbered": "This entry was reversed by entry #{{number}} — click to view it",
+    "fields": {
+      "entryNumber": "Entry number",
+      "entryDate": "Entry date",
+      "accountingEntity": "Accounting entity",
+      "fiscalYear": "Fiscal year",
+      "entryKind": "Entry kind",
+      "status": "Status",
+      "description": "Description",
+      "postingRule": "Posting rule",
+      "totalDebit": "Total debit",
+      "totalCredit": "Total credit",
+      "lineCount": "Line count",
+      "lineNumber": "Line",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit",
+      "breakdown": "Breakdown"
+    },
+    "kinds": {
+      "1": "Normal",
+      "2": "Opening",
+      "3": "Closing",
+      "4": "Reversal"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted"
     }
   },
   "forgivenesses": {
