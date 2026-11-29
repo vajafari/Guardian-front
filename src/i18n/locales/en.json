@@ -122,6 +122,7 @@
     "partyLedgerReport": "Party ledger",
     "trialBalanceReport": "Trial balance",
     "ledgerReport": "Account ledger",
+    "annualReport": "Annual report",
     "settings": "Settings"
   },
   "dashboard": {
@@ -2505,6 +2506,42 @@
         "debit": "Debit",
         "credit": "Credit",
         "balance": "Balance"
+      }
+    },
+    "annual": {
+      "title": "Annual report",
+      "selectFiscalYear": "To view the report, pick an accounting entity and a fiscal year.",
+      "empty": "No rows found",
+      "print": "Print",
+      "excel": "Excel",
+      "fundsTitle": "Funds",
+      "incomesTitle": "Incomes",
+      "expensesTitle": "Expenses",
+      "serviceBillingsTitle": "Service income by type",
+      "debtorsTitle": "Year-end debtors",
+      "fields": {
+        "fiscalYear": "Fiscal year",
+        "accountingEntity": "Accounting entity",
+        "dateRange": "Fiscal year range",
+        "status": "Year status",
+        "reserveBalance": "Reserve funds balance",
+        "debtorsTotal": "Year-end debt total",
+        "openingBalance": "Opening balance",
+        "totalIncome": "Total income",
+        "totalExpense": "Total expense",
+        "transfersIn": "Transfers in",
+        "transfersOut": "Transfers out",
+        "closingBalance": "Closing balance",
+        "serviceBillingType": "Billing type",
+        "billingCount": "Count",
+        "amount": "Amount",
+        "party": "Party",
+        "target": "Unit / space",
+        "balance": "Balance"
+      },
+      "statuses": {
+        "1": "Open",
+        "2": "Closed"
       }
     },
     "chargeIssueReport": {

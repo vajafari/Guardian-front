@@ -149,6 +149,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'partyLedgerReport', icon: HiOutlineBookOpen, path: '/fin/reports/party-ledger' },
       { key: 'trialBalanceReport', icon: HiOutlineDocumentReport, path: '/fin/reports/trial-balance' },
       { key: 'ledgerReport', icon: HiOutlineBookOpen, path: '/fin/reports/ledger' },
+      { key: 'annualReport', icon: HiOutlineDocumentReport, path: '/fin/reports/annual' },
     ],
   },
   {

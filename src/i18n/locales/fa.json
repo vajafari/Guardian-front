@@ -122,6 +122,7 @@
     "partyLedgerReport": "دفتر طرف حساب",
     "trialBalanceReport": "تراز آزمایشی",
     "ledgerReport": "دفتر حساب",
+    "annualReport": "گزارش سالانه",
     "settings": "تنظیمات"
   },
   "dashboard": {
@@ -2505,6 +2506,42 @@
         "debit": "بدهکار",
         "credit": "بستانکار",
         "balance": "مانده"
+      }
+    },
+    "annual": {
+      "title": "گزارش سالانه",
+      "selectFiscalYear": "برای مشاهده گزارش، مجموعه حسابداری و سال مالی را انتخاب کنید.",
+      "empty": "موردی یافت نشد",
+      "print": "چاپ",
+      "excel": "اکسل",
+      "fundsTitle": "صندوق‌ها",
+      "incomesTitle": "درآمدها",
+      "expensesTitle": "هزینه‌ها",
+      "serviceBillingsTitle": "درآمد خدمات به تفکیک نوع",
+      "debtorsTitle": "بدهکاران آخر سال",
+      "fields": {
+        "fiscalYear": "سال مالی",
+        "accountingEntity": "مجموعه حسابداری",
+        "dateRange": "بازه سال مالی",
+        "status": "وضعیت سال",
+        "reserveBalance": "مانده صندوق‌های ذخیره",
+        "debtorsTotal": "جمع بدهی آخر سال",
+        "openingBalance": "مانده اول سال",
+        "totalIncome": "جمع درآمد",
+        "totalExpense": "جمع هزینه",
+        "transfersIn": "انتقال به این صندوق",
+        "transfersOut": "انتقال از این صندوق",
+        "closingBalance": "مانده آخر سال",
+        "serviceBillingType": "نوع صورت‌حساب",
+        "billingCount": "تعداد",
+        "amount": "مبلغ",
+        "party": "طرف حساب",
+        "target": "واحد / فضا",
+        "balance": "مانده"
+      },
+      "statuses": {
+        "1": "باز",
+        "2": "بسته‌شده"
       }
     },
     "chargeIssueReport": {

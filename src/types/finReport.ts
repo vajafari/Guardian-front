@@ -236,6 +236,85 @@ export interface TrialBalanceRow {
   CreditBalance: number;
 }
 
+/** FiscalYearStatusEnumeration. */
+export type FiscalYearStatus = 1 | 2; // 1 Open, 2 Closed
+
+/** Nested in GET Annual response — camelCase, matches DtoFiscalYear (subset used by the report). */
+export interface AnnualFiscalYear {
+  id: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  status: FiscalYearStatus;
+}
+
+/** Nested in GET Annual response — camelCase, matches DtoFinReportAmountRow. */
+export interface AnnualAmountRow {
+  title: string;
+  amount: number;
+}
+
+/** Nested in GET Annual response — camelCase, matches DtoFinReportAnnualFund. */
+export interface AnnualFundRow {
+  fundId: string;
+  fundTitle: string;
+  fundType: FundType;
+  openingBalance: number;
+  incomes: AnnualAmountRow[];
+  totalIncome: number;
+  expenses: AnnualAmountRow[];
+  totalExpense: number;
+  transfersIn: number;
+  transfersOut: number;
+  closingBalance: number;
+}
+
+/** Nested in GET Annual response — camelCase, matches DtoFinReportServiceBillingTypeRow. */
+export interface AnnualServiceBillingTypeRow {
+  serviceBillingTypeId: string;
+  serviceBillingTypeTitle: string;
+  billingCount: number;
+  amount: number;
+}
+
+/** Nested in GET Annual response — camelCase, matches DtoFinReportYearEndDebtorRow. */
+export interface AnnualYearEndDebtorRow {
+  partyId: string;
+  partyDisplayName: string;
+  buildingUnitId: string | null;
+  buildingUnitTitle: string | null;
+  buildingSpaceId: string | null;
+  buildingSpaceTitle: string | null;
+  balance: number;
+}
+
+/** Nested in GET Annual response — camelCase, matches DtoFinReportBudgetRow (same Dto as BudgetGridView's row, embedded here instead of paged). */
+export interface AnnualBudgetRow {
+  chargeComponentId: string;
+  componentTitle: string;
+  costCategoryId: string;
+  costCategoryTitle: string;
+  fundId: string;
+  fundTitle: string;
+  budgetAmount: number;
+  issuedAmount: number;
+  actualAmount: number;
+  difference: number;
+}
+
+/** GET Annual response (Pa: fiscalYearId) — camelCase, matches DtoFinReportAnnual. */
+export interface AnnualReportData {
+  fiscalYear: AnnualFiscalYear;
+  accountingEntityTitle: string;
+  funds: AnnualFundRow[];
+  untaggedFund: AnnualFundRow | null;
+  budget: AnnualBudgetRow[];
+  serviceBillingsByType: AnnualServiceBillingTypeRow[];
+  debtors: AnnualYearEndDebtorRow[];
+  debtorsTotal: number;
+  reserveBalance: number;
+}
+
 /** GET LedgerGridView row — PascalCase, matches DtoFinReportLedgerRow. Requires a single accountId — same running-balance shape as Statement/PartyLedger. */
 export interface LedgerRow {
   JournalLineId: string;

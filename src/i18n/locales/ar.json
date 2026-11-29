@@ -122,6 +122,7 @@
     "partyLedgerReport": "دفتر الطرف",
     "trialBalanceReport": "ميزان المراجعة",
     "ledgerReport": "دفتر الحساب",
+    "annualReport": "التقرير السنوي",
     "settings": "الإعدادات"
   },
   "dashboard": {
@@ -2505,6 +2506,42 @@
         "debit": "مدين",
         "credit": "دائن",
         "balance": "الرصيد"
+      }
+    },
+    "annual": {
+      "title": "التقرير السنوي",
+      "selectFiscalYear": "لعرض التقرير، اختر المجموعة المحاسبية والسنة المالية.",
+      "empty": "لم يتم العثور على سجلات",
+      "print": "طباعة",
+      "excel": "إكسل",
+      "fundsTitle": "الصناديق",
+      "incomesTitle": "الدخل",
+      "expensesTitle": "المصروفات",
+      "serviceBillingsTitle": "دخل الخدمات بحسب النوع",
+      "debtorsTitle": "المدينون في نهاية السنة",
+      "fields": {
+        "fiscalYear": "السنة المالية",
+        "accountingEntity": "المجموعة المحاسبية",
+        "dateRange": "فترة السنة المالية",
+        "status": "حالة السنة",
+        "reserveBalance": "رصيد صناديق الذخيرة",
+        "debtorsTotal": "إجمالي دين نهاية السنة",
+        "openingBalance": "الرصيد الافتتاحي",
+        "totalIncome": "إجمالي الدخل",
+        "totalExpense": "إجمالي المصروف",
+        "transfersIn": "تحويلات واردة",
+        "transfersOut": "تحويلات صادرة",
+        "closingBalance": "الرصيد الختامي",
+        "serviceBillingType": "نوع الفاتورة",
+        "billingCount": "العدد",
+        "amount": "المبلغ",
+        "party": "الطرف",
+        "target": "الوحدة / الفضاء",
+        "balance": "الرصيد"
+      },
+      "statuses": {
+        "1": "مفتوحة",
+        "2": "مغلقة"
       }
     },
     "chargeIssueReport": {
