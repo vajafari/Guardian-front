@@ -1,0 +1,274 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { HiOutlineTrash } from 'react-icons/hi';
+import { getFirstUnusedCalendarTemplateNumber, saveCalendarTemplate } from '../api/calendarTemplateService';
+import {
+  CalendarTemplateError,
+  type CalendarAudience,
+  type CalendarPurpose,
+  type CalendarTemplateDetailSaveModel,
+  type CalendarTemplateErrorCode,
+  type CalendarTemplateFullInfo,
+  type CalendarUsage,
+} from '../types/calendar';
+import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
+import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+
+interface CalendarTemplateFormDialogProps {
+  isOpen: boolean;
+  calendarTemplate: CalendarTemplateFullInfo | null;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+function createEmptyDetailRow(): CalendarTemplateDetailSaveModel {
+  return { id: crypto.randomUUID(), dayIndex: 0, startTime: 800, endTime: 1700, audience: null, purpose: null };
+}
+
+const GENERAL: CalendarUsage = 1;
+const SPACE: CalendarUsage = 2;
+const AUDIENCE_OPTIONS: CalendarAudience[] = [1, 2, 3];
+const PURPOSE_OPTIONS: CalendarPurpose[] = [1, 2];
+
+export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, onSaved }: CalendarTemplateFormDialogProps) {
+  const { t } = useTranslation();
+  const [calendarTemplateNumber, setCalendarTemplateNumber] = useState('');
+  const [title, setTitle] = useState('');
+  const [dayCount, setDayCount] = useState('7');
+  const [calendarUsage, setCalendarUsage] = useState<CalendarUsage>(GENERAL);
+  const [details, setDetails] = useState<CalendarTemplateDetailSaveModel[]>([createEmptyDetailRow()]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<CalendarTemplateErrorCode | null>(null);
+
+  const isEdit = calendarTemplate !== null;
+  const isSpace = calendarUsage === SPACE;
+
+  const reset = () => {
+    setCalendarTemplateNumber(calendarTemplate ? String(calendarTemplate.calendarTemplateNumber) : '');
+    setTitle(calendarTemplate?.title ?? '');
+    setDayCount(calendarTemplate ? String(calendarTemplate.dayCount) : '7');
+    setCalendarUsage(calendarTemplate?.calendarUsage ?? GENERAL);
+    setDetails(
+      calendarTemplate && calendarTemplate.calendarTemplateDetails.length > 0
+        ? calendarTemplate.calendarTemplateDetails.map((row) => ({ ...row }))
+        : [createEmptyDetailRow()],
+    );
+    setError(null);
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      reset();
+      if (!calendarTemplate) {
+        getFirstUnusedCalendarTemplateNumber()
+          .then((n) => setCalendarTemplateNumber(String(n)))
+          .catch(() => {
+            // Non-critical — the field stays empty and editable if this fails.
+          });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  const updateDetailRow = (id: string, patch: Partial<CalendarTemplateDetailSaveModel>) => {
+    setDetails((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  };
+  const addDetailRow = () => setDetails((rows) => [...rows, createEmptyDetailRow()]);
+  const removeDetailRow = (id: string) => setDetails((rows) => rows.filter((row) => row.id !== id));
+
+  const handleUsageChange = (newUsage: CalendarUsage) => {
+    setCalendarUsage(newUsage);
+    if (newUsage === GENERAL) {
+      setDetails((rows) => rows.map((row) => ({ ...row, audience: null, purpose: null })));
+    }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+
+    try {
+      await saveCalendarTemplate({
+        id: calendarTemplate?.id ?? crypto.randomUUID(),
+        calendarTemplateNumber: Number(calendarTemplateNumber),
+        title,
+        dayCount: Number(dayCount),
+        calendarUsage,
+        calendarTemplateDetails: details,
+      });
+      onSaved();
+      onClose();
+    } catch (err) {
+      setError(err instanceof CalendarTemplateError ? err.code : 'unknown');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={860}>
+      <h4 className="mb-4">{isEdit ? t('calendarTemplates.editTitle') : t('calendarTemplates.addTitle')}</h4>
+
+      <form onSubmit={handleSubmit}>
+        <FormContainer>
+          {error && (
+            <Alert type="danger" className="mb-4">
+              {t(`calendarTemplates.errors.${error}`)}
+            </Alert>
+          )}
+
+          <div className="grid grid-cols-4 gap-3">
+            <FormItem label={t('calendarTemplates.fields.calendarTemplateNumber')} htmlFor="calendarTemplateNumber">
+              <Input
+                id="calendarTemplateNumber"
+                type="number"
+                value={calendarTemplateNumber}
+                onChange={(event) => setCalendarTemplateNumber(event.target.value)}
+                disabled={isEdit}
+                required
+              />
+            </FormItem>
+            <FormItem label={t('calendarTemplates.fields.title')} htmlFor="calendarTemplateTitle">
+              <Input id="calendarTemplateTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
+            </FormItem>
+            <FormItem label={t('calendarTemplates.fields.dayCount')} htmlFor="calendarTemplateDayCount">
+              <Input
+                id="calendarTemplateDayCount"
+                type="number"
+                min={1}
+                max={60}
+                value={dayCount}
+                onChange={(event) => setDayCount(event.target.value)}
+                required
+              />
+            </FormItem>
+            <FormItem label={t('calendarTemplates.fields.calendarUsage')} htmlFor="calendarTemplateUsage">
+              <select
+                id="calendarTemplateUsage"
+                className="input"
+                value={calendarUsage}
+                onChange={(event) => handleUsageChange(Number(event.target.value) as CalendarUsage)}
+                disabled={isEdit}
+              >
+                <option value={GENERAL}>{t('calendarTemplates.usages.1')}</option>
+                <option value={SPACE}>{t('calendarTemplates.usages.2')}</option>
+              </select>
+            </FormItem>
+          </div>
+
+          <div className="mt-4">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                      {t('calendarTemplates.fields.dayIndex')}
+                    </th>
+                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                      {t('calendarTemplates.fields.startTime')}
+                    </th>
+                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                      {t('calendarTemplates.fields.endTime')}
+                    </th>
+                    {isSpace && (
+                      <>
+                        <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                          {t('calendarTemplates.fields.audience')}
+                        </th>
+                        <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                          {t('calendarTemplates.fields.purpose')}
+                        </th>
+                      </>
+                    )}
+                    <th className="py-2 px-2 w-10" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {details.map((row) => (
+                    <tr key={row.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                      <td className="py-1 px-2">
+                        <Input
+                          type="number"
+                          min={0}
+                          max={Number(dayCount) - 1 || 0}
+                          value={row.dayIndex}
+                          onChange={(event) => updateDetailRow(row.id, { dayIndex: Number(event.target.value) })}
+                          required
+                        />
+                      </td>
+                      <td className="py-1 px-2">
+                        <Input
+                          type="time"
+                          value={timeNumberToHHMM(row.startTime)}
+                          onChange={(event) => updateDetailRow(row.id, { startTime: hhmmToTimeNumber(event.target.value) })}
+                          required
+                        />
+                      </td>
+                      <td className="py-1 px-2">
+                        <Input
+                          type="time"
+                          value={timeNumberToHHMM(row.endTime)}
+                          onChange={(event) => updateDetailRow(row.id, { endTime: hhmmToTimeNumber(event.target.value) })}
+                          required
+                        />
+                      </td>
+                      {isSpace && (
+                        <>
+                          <td className="py-1 px-2">
+                            <select
+                              className="input"
+                              value={row.audience ?? ''}
+                              onChange={(event) =>
+                                updateDetailRow(row.id, { audience: event.target.value ? (Number(event.target.value) as CalendarAudience) : null })
+                              }
+                              required
+                            >
+                              <option value="">—</option>
+                              {AUDIENCE_OPTIONS.map((value) => (
+                                <option key={value} value={value}>
+                                  {t(`calendarTemplates.audiences.${value}`)}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-1 px-2">
+                            <select
+                              className="input"
+                              value={row.purpose ?? ''}
+                              onChange={(event) =>
+                                updateDetailRow(row.id, { purpose: event.target.value ? (Number(event.target.value) as CalendarPurpose) : null })
+                              }
+                              required
+                            >
+                              <option value="">—</option>
+                              {PURPOSE_OPTIONS.map((value) => (
+                                <option key={value} value={value}>
+                                  {t(`calendarTemplates.purposes.${value}`)}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                        </>
+                      )}
+                      <td className="py-1 px-2">
+                        <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removeDetailRow(row.id)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Button type="button" size="sm" className="mt-2" onClick={addDetailRow}>
+              {t('calendarTemplates.addRow')}
+            </Button>
+          </div>
+
+          <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
+            {isSubmitting ? t('calendarTemplates.saving') : t('calendarTemplates.save')}
+          </Button>
+        </FormContainer>
+      </form>
+    </Dialog>
+  );
+}
