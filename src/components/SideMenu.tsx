@@ -59,6 +59,8 @@ import {
   HiOutlineFingerPrint,
 } from 'react-icons/hi';
 import { Menu, MenuItem } from './ui';
+import { menuCodesForPath } from '../data/menuAccess';
+import { useMenuAccess } from '../context/useMenuAccess';
 
 type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null };
 
@@ -199,9 +201,13 @@ export function SideMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const { canAccess } = useMenuAccess();
+
+  const isVisible = (item: MenuLeaf) => item.path === null || canAccess(menuCodesForPath(item.path));
+  const visibleGroups = MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
 
   const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname)?.key ?? 'dashboard';
-  const activeGroup = MENU_GROUPS.find((group) => group.items.some((item) => item.key === activeKey));
+  const activeGroup = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey));
 
   const handleSelect = (key: string) => {
     const item = ALL_LEAVES.find((menuItem) => menuItem.key === key);
@@ -228,7 +234,7 @@ export function SideMenu() {
               </MenuItem>
             ))}
 
-            {MENU_GROUPS.map((group) => (
+            {visibleGroups.map((group) => (
               <Menu.MenuCollapse
                 key={group.key}
                 eventKey={group.key}

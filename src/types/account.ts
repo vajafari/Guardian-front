@@ -40,3 +40,11 @@ export class ChangePasswordError extends Error {
     this.name = 'ChangePasswordError';
   }
 }
+
+/** What the UI needs from Account/GetCurrentUser to decide which menus to show. */
+export interface CurrentUserAccess {
+  /** System admins and groups of the Admin access type pass every permission check on the backend. */
+  isUnrestricted: boolean;
+  /** Menu codes granted to the user's group (view or edit). */
+  menuCodes: number[];
+}

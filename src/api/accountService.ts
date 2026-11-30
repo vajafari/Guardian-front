@@ -6,6 +6,7 @@ import {
   ChangePasswordError,
   type ChangePasswordPayload,
   type ForceChangePasswordPayload,
+  type CurrentUserAccess,
 } from '../types/account';
 
 const SECURITY_IMAGE_IS_WRONG = 54;
@@ -72,4 +73,19 @@ export async function changePasswordOnForceChange(payload: ForceChangePasswordPa
   } catch (err) {
     throw mapChangePasswordError(err);
   }
+}
+
+const ADMIN_ACCESS_TYPE = 1; // AccessTypeEnumeration.Admin — the backend gives such groups the AdminGeneral role
+
+interface CurrentUserResponse {
+  user: { isSystemAdmin: boolean };
+  userGroup: { accessType: number; userGroupMenus: Array<{ menuCode: number; accessType: number }> } | null;
+}
+
+export async function getCurrentUserAccess(): Promise<CurrentUserAccess> {
+  const { data } = await httpClient.get<CurrentUserResponse>(ACCOUNT_ENDPOINTS.getCurrentUser);
+  return {
+    isUnrestricted: data.user.isSystemAdmin || data.userGroup?.accessType === ADMIN_ACCESS_TYPE,
+    menuCodes: (data.userGroup?.userGroupMenus ?? []).filter((menu) => menu.accessType > 0).map((menu) => menu.menuCode),
+  };
 }

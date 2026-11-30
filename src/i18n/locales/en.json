@@ -3461,5 +3461,9 @@
       "device": "Device",
       "result": "Result"
     }
+  },
+  "noAccess": {
+    "title": "No access",
+    "message": "Your user group doesn't have access to this section. Contact your system administrator if you need it."
   }
 }
