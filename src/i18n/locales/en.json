@@ -3188,5 +3188,71 @@
   },
   "footer": {
     "copyright": "© {{year}} Guardian — All rights reserved."
+  },
+  "rsvSettings": {
+    "title": "Reservation & membership settings",
+    "loading": "Loading...",
+    "loadError": "Could not load the settings",
+    "save": "Save settings",
+    "saved": "Settings saved",
+    "delete": "Delete settings",
+    "deleteConfirm": "Delete this section settings?",
+    "none": "None",
+    "unlimited": "Unlimited",
+    "serviceBillingType": "Service billing type",
+    "isApprovalRequired": "Resident requests wait for approval",
+    "noAccountingEntity": "The building of this space has no accounting entity; prices and deposits cannot be saved without one.",
+    "reservation": {
+      "tab": "Reservation",
+      "slotType": "Slot type",
+      "slotTypes": {
+        "1": "Minutes",
+        "2": "Daily (each reservation range is one slot)"
+      },
+      "slotLengthInMinutes": "Slot length (minutes)",
+      "minSlotCount": "Min slots per reservation",
+      "maxSlotCount": "Max slots per reservation",
+      "slotPrice": "Price per slot (rial, 0 = free)",
+      "depositAmount": "Deposit per reservation (rial)",
+      "cancelDeadlineInHours": "Cancel deadline (hours before start)",
+      "earlyEntryInMinutes": "Early entry (minutes)",
+      "maxDaysAhead": "Max days ahead",
+      "maxReservationsPerUnitPerMonth": "Reservations per unit per month",
+      "hint": "Changing settings does not change existing reservations; price and deposit are copied onto each reservation when it is made. A price above zero requires a billing type."
+    },
+    "membership": {
+      "tab": "Membership",
+      "maxActiveMemberCount": "Max active members",
+      "plans": "Plans",
+      "addPlan": "Add plan",
+      "planFields": {
+        "title": "Title",
+        "duration": "Duration",
+        "durationUnit": "Unit",
+        "trafficCount": "Traffic count",
+        "price": "Price (rial)",
+        "isActive": "Active"
+      },
+      "durationUnits": {
+        "1": "Day",
+        "2": "Persian month"
+      },
+      "hint": "Each plan needs a duration or a traffic count (or both). A plan removed from the list is deleted; a plan that has memberships cannot be deleted, deactivate it instead."
+    },
+    "errors": {
+      "setting-invalid": "The setting values are invalid",
+      "not-reservable": "This space is not reservable",
+      "not-membership-enabled": "This space is not membership-enabled",
+      "plan-invalid": "A plan is invalid (or a plan that has memberships was changed)",
+      "plan-needs-duration-or-traffic": "Each plan needs a duration or a traffic count",
+      "plan-title-duplicate": "Plan titles must be unique within a space",
+      "billing-type-required": "A price above zero requires a billing type",
+      "billing-type-invalid": "The billing type must be active and belong to the accounting entity of the space building",
+      "deposit-needs-accounting-entity": "A deposit requires the space building to have an accounting entity",
+      "has-dependents": "These settings or plans are used by a reservation or membership and cannot be deleted",
+      "not-found": "Settings not found or you are not authorized to access them",
+      "network-error": "Could not reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
   }
 }

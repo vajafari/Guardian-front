@@ -37,6 +37,7 @@ export interface FinCostCategory {
 }
 
 export interface FinAccountingEntityBuilding {
+  accountingEntityId: string;
   buildingId: string;
   buildingTitle: string;
 }

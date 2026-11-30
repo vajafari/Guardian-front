@@ -71,6 +71,15 @@ export const BUILDING_UNIT_ENDPOINTS = {
   delete: (id: string) => `/api/core/BuildingUnit/Delete/${id}`,
 } as const;
 
+export const RSV_SETTING_ENDPOINTS = {
+  getReservationSetting: (buildingSpaceId: string) => `/api/rsv/ReservationSetting/GetByBuildingSpaceId/${buildingSpaceId}`,
+  saveReservationSetting: '/api/rsv/ReservationSetting/Save',
+  deleteReservationSetting: (id: string) => `/api/rsv/ReservationSetting/Delete/${id}`,
+  getMembershipSetting: (buildingSpaceId: string) => `/api/rsv/MembershipSetting/GetByBuildingSpaceId/${buildingSpaceId}`,
+  saveMembershipSetting: '/api/rsv/MembershipSetting/Save',
+  deleteMembershipSetting: (id: string) => `/api/rsv/MembershipSetting/Delete/${id}`,
+} as const;
+
 export const BUILDING_SPACE_ENDPOINTS = {
   gridView: '/api/core/BuildingSpace/GridView',
   search: '/api/core/BuildingSpace/Search',
