@@ -147,6 +147,14 @@ export const GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS = {
   delete: (id: string) => `/api/core/GuardianControllerDeviceDoor/Delete/${id}`,
 } as const;
 
+export const GUARDIAN_CONTROLLER_BOARD_ENDPOINTS = {
+  sendHardwareConfig: (deviceId: string) => `/api/core/GuardianControllerBoard/SendHardwareConfig/${deviceId}`,
+  fullSync: (deviceId: string) => `/api/core/GuardianControllerBoard/FullSync/${deviceId}`,
+  openDoorPermanent: (doorId: string) => `/api/core/Communication/OpenDoorPermanentById/${doorId}`,
+  closeDoorPermanent: (doorId: string) => `/api/core/Communication/CloseDoorPermanentById/${doorId}`,
+  lockDoorPermanent: (doorId: string) => `/api/core/Communication/LockDoorPermanentById/${doorId}`,
+} as const;
+
 export const GUARDIAN_CONTROLLER_EASY_ACCESS_PERSON_ENDPOINTS = {
   getById: (id: string) => `/api/core/GuardianControllerEasyAccessPerson/GetById/${id}`,
   gridView: '/api/core/GuardianControllerEasyAccessPerson/GridViewData',

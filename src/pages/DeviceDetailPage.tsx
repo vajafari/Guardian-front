@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { getDeviceById, listAllDevices } from '../api/deviceService';
 import { deleteDeviceDoorBase, searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { listDeviceTypes } from '../api/deviceTypeService';
@@ -13,6 +13,8 @@ import { Alert, Button, Card, Spinner } from '../components/ui';
 import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { DeviceDoorBaseFormDialog } from '../components/DeviceDoorBaseFormDialog';
 import { GuardianControllerDeviceDoorFormDialog } from '../components/GuardianControllerDeviceDoorFormDialog';
+import { GuardianControllerBoardActions } from '../components/GuardianControllerBoardActions';
+import { GuardianControllerDoorCommandsDialog } from '../components/GuardianControllerDoorCommandsDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 
 export function DeviceDetailPage() {
@@ -31,6 +33,7 @@ export function DeviceDetailPage() {
   const [isGuardianDoorFormOpen, setIsGuardianDoorFormOpen] = useState(false);
   const [editingGuardianDoor, setEditingGuardianDoor] = useState<GuardianControllerDeviceDoor | null>(null);
   const [deletingDoor, setDeletingDoor] = useState<DeviceDoorBaseFullInfo | null>(null);
+  const [commandDoor, setCommandDoor] = useState<DeviceDoorBaseFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const load = async () => {
@@ -163,7 +166,9 @@ export function DeviceDetailPage() {
             ))}
           </div>
 
-          <div className="flex items-center justify-between mb-3 mt-2">
+          {isGuardianBoard && <GuardianControllerBoardActions deviceId={device.id} />}
+
+          <div className="flex items-center justify-between mb-3 mt-4">
             <h4>{t('deviceDoors.title')}</h4>
             <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={openAddDoor}>
               {t('deviceDoors.addButton')}
@@ -204,6 +209,9 @@ export function DeviceDetailPage() {
                       <td className="py-2 px-3">{door.isActive ? t('persons.detail.yes') : t('persons.detail.no')}</td>
                       <td className="py-2 px-3 text-end">
                         <div className="flex items-center justify-end gap-1">
+                          {isGuardianBoard && (
+                            <Button variant="plain" size="xs" icon={<HiOutlineLightningBolt />} onClick={() => setCommandDoor(door)} />
+                          )}
                           <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEditDoor(door)} />
                           <Button variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => setDeletingDoor(door)} />
                         </div>
@@ -232,6 +240,8 @@ export function DeviceDetailPage() {
             onClose={() => setIsGuardianDoorFormOpen(false)}
             onSaved={load}
           />
+
+          <GuardianControllerDoorCommandsDialog door={commandDoor} onClose={() => setCommandDoor(null)} />
 
           <ConfirmDialog
             isOpen={!!deletingDoor}

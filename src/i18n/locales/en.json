@@ -2652,6 +2652,34 @@
       "unknown": "Something went wrong"
     }
   },
+  "guardianBoard": {
+    "sendHardwareConfig": "Send hardware config",
+    "fullSync": "Full board sync",
+    "fullSyncStart": "Start sync",
+    "fullSyncConfirm": "The whole board will be re-sent (config, calendars, levels and groups, persons) and anything not in the system will be erased from the board at the end. Continue?",
+    "hardwareConfigSent": "Hardware config sent to the board",
+    "fullSyncDone": "Full sync finished ({{total}} persons, {{failed}} failed)",
+    "doorCommands": {
+      "title": "Permanent door commands",
+      "open": "Open permanently",
+      "lock": "Lock permanently",
+      "normal": "Return to normal",
+      "hint": "\"Open permanently\" and \"Lock permanently\" stay in effect until the next command; \"Return to normal\" cancels either.",
+      "done": {
+        "open": "Permanent-open command sent",
+        "lock": "Permanent-lock command sent",
+        "normal": "Door returned to normal"
+      }
+    },
+    "errors": {
+      "sync-not-active": "Auto-sync is turned off; turn it on first",
+      "door-settings-required": "These active doors have no board settings",
+      "main-lock-relay-required": "These doors have no main lock relay",
+      "not-supported": "This operation isn't supported for this device",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong (the board may be unreachable or didn't respond)"
+    }
+  },
   "easyAccessPersons": {
     "title": "Easy Access — persons",
     "addButton": "New access",
