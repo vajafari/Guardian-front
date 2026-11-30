@@ -61,6 +61,17 @@ export interface ContractFullInfo extends Contract {
   contractPersonCount: number;
 }
 
+/** GET /api/core/Contract/MySearch item — unfinished rent/owner-use contracts whose principal is the current user (camelCase). */
+export interface MyContract {
+  id: string;
+  title: string;
+  buildingId: string;
+  buildingTitle: string;
+  buildingUnitId: string | null;
+  buildingUnitTitle: string | null;
+  contractPersonsFullInfo: ContractPersonFullInfo[];
+}
+
 /** GET /api/core/Contract/GetById/{id} response — always includes the two nested full-info arrays. */
 export interface ContractWithChildren extends Contract {
   contractPersonsFullInfo: ContractPersonFullInfo[];

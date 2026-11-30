@@ -1,5 +1,6 @@
 import type { CalendarAudience } from './calendar';
 import type { PersonAndDeviceOperationResult } from './guardianControllerBoard';
+import type { ReservationSetting } from './rsvSetting';
 
 /** ReservationStatusEnumeration. */
 export type ReservationStatus = 1 | 2 | 3 | 4 | 5 | 6; // Pending, Confirmed, Rejected, Cancelled, Expired, Finished
@@ -99,3 +100,14 @@ export class ReservationError extends Error {
 }
 
 export type ReservationDeviceResults = PersonAndDeviceOperationResult[];
+
+/** Reservation/MySpaces item — the space's setting joined with its titles (DtoReservationSettingFullInfo). */
+export interface MyReservationSpace extends ReservationSetting {
+  buildingSpaceTitle: string;
+  buildingSpaceNumber: string;
+  buildingId: string;
+  buildingTitle: string;
+}
+
+/** POST Reservation/MyAdd body — the reserver is the current user's person. */
+export type MyReservationSavePayload = Omit<ReservationSavePayload, 'reserverPersonId'>;

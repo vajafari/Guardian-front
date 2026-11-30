@@ -9,6 +9,8 @@ import {
   type MembershipFullInfo,
   type MembershipSavePayload,
   type MembershipSearchFilter,
+  type MembershipStatus,
+  type MyMembershipSpace,
 } from '../types/membership';
 
 const CODE_TO_ERROR: Array<[number, MembershipErrorCode]> = [
@@ -77,6 +79,34 @@ export async function rejectMembership(id: string, rejectReason: string): Promis
   if (!rejectReason.trim()) throw new MembershipError('reject-reason-required');
   try {
     await httpClient.post(RSV_MEMBERSHIP_ENDPOINTS.reject, { id, rejectReason });
+  } catch (err) {
+    throw mapMembershipError(err);
+  }
+}
+
+export async function getMyMembershipSpaces(): Promise<MyMembershipSpace[]> {
+  const { data } = await httpClient.get<MyMembershipSpace[]>(RSV_MEMBERSHIP_ENDPOINTS.mySpaces);
+  return data;
+}
+
+/** Returns the created membership's status: 1 = waiting for approval, 2 = confirmed. */
+export async function addMyMembership(payload: MembershipSavePayload): Promise<MembershipStatus> {
+  try {
+    const { data } = await httpClient.post<{ status: MembershipStatus }>(RSV_MEMBERSHIP_ENDPOINTS.myAdd, payload);
+    return data.status;
+  } catch (err) {
+    throw mapMembershipError(err);
+  }
+}
+
+export async function searchMyMemberships(filter: MembershipSearchFilter): Promise<MembershipFullInfo[]> {
+  const { data } = await httpClient.post<MembershipFullInfo[]>(RSV_MEMBERSHIP_ENDPOINTS.mySearch, { filter });
+  return data;
+}
+
+export async function cancelMyMembership(id: string, cancelReason: string | null): Promise<void> {
+  try {
+    await httpClient.post(RSV_MEMBERSHIP_ENDPOINTS.myCancel, { id, cancelReason });
   } catch (err) {
     throw mapMembershipError(err);
   }

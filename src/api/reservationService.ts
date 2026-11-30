@@ -6,10 +6,13 @@ import type { PersonAndDeviceOperationResult } from '../types/guardianController
 import {
   ReservationError,
   type ReservationErrorCode,
+  type MyReservationSavePayload,
+  type MyReservationSpace,
   type ReservationFullInfo,
   type ReservationSavePayload,
   type ReservationSearchFilter,
   type ReservationSlot,
+  type ReservationStatus,
 } from '../types/reservation';
 
 const CODE_TO_ERROR: Array<[number, ReservationErrorCode]> = [
@@ -94,6 +97,44 @@ export async function rejectReservation(id: string, rejectReason: string): Promi
   if (!rejectReason.trim()) throw new ReservationError('reject-reason-required');
   try {
     await httpClient.post(RSV_RESERVATION_ENDPOINTS.reject, { id, rejectReason });
+  } catch (err) {
+    throw mapReservationError(err);
+  }
+}
+
+export async function getMyReservationSpaces(): Promise<MyReservationSpace[]> {
+  const { data } = await httpClient.get<MyReservationSpace[]>(RSV_RESERVATION_ENDPOINTS.mySpaces);
+  return data;
+}
+
+/** Same as the manager slot search, but another household's reservation only shows its status (no id, no name). */
+export async function searchMyReservationSlots(buildingSpaceId: string, fromDate: string, toDate: string): Promise<ReservationSlot[]> {
+  try {
+    const { data } = await httpClient.post<ReservationSlot[]>(RSV_RESERVATION_ENDPOINTS.mySlotSearch, { buildingSpaceId, fromDate, toDate });
+    return data;
+  } catch (err) {
+    throw mapReservationError(err);
+  }
+}
+
+/** Returns the created reservation's status: 1 = waiting for approval, 2 = confirmed. */
+export async function addMyReservation(payload: MyReservationSavePayload): Promise<ReservationStatus> {
+  try {
+    const { data } = await httpClient.post<{ status: ReservationStatus }>(RSV_RESERVATION_ENDPOINTS.myAdd, payload);
+    return data.status;
+  } catch (err) {
+    throw mapReservationError(err);
+  }
+}
+
+export async function searchMyReservations(filter: ReservationSearchFilter): Promise<ReservationFullInfo[]> {
+  const { data } = await httpClient.post<ReservationFullInfo[]>(RSV_RESERVATION_ENDPOINTS.mySearch, { filter });
+  return data;
+}
+
+export async function cancelMyReservation(id: string, cancelReason: string | null): Promise<void> {
+  try {
+    await httpClient.post(RSV_RESERVATION_ENDPOINTS.myCancel, { id, cancelReason });
   } catch (err) {
     throw mapReservationError(err);
   }

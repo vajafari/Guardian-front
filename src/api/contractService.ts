@@ -2,7 +2,7 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { CONTRACT_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { ContractError, type ContractFullInfo, type ContractPayload, type ContractWithChildren } from '../types/contract';
+import { ContractError, type ContractFullInfo, type ContractPayload, type ContractWithChildren, type MyContract } from '../types/contract';
 
 const CONTRACT_STATUS_CONTRACT_NOT_FOUND_IN_DATABASE = 4600;
 const CONTRACT_STATUS_CONTRACT_TITLE_IS_NOT_VALID = 4601;
@@ -197,4 +197,10 @@ export async function deleteContract(id: string): Promise<void> {
   } catch (err) {
     throw mapContractError(err);
   }
+}
+
+/** Contracts whose principal party is the current user's person (empty for a user without a person). */
+export async function getMyContracts(): Promise<MyContract[]> {
+  const { data } = await httpClient.get<MyContract[]>(CONTRACT_ENDPOINTS.mySearch);
+  return data;
 }

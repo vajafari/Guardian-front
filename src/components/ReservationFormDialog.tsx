@@ -11,15 +11,12 @@ import type { BuildingUnit } from '../types/buildingUnit';
 import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { ReservationSlotPicker } from './ReservationSlotPicker';
 
 interface ReservationFormDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved: (results: PersonAndDeviceOperationResult[]) => void;
-}
-
-function timeOf(dateTime: string): string {
-  return dateTime.slice(11, 16);
 }
 
 function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogProps, 'isOpen'>) {
@@ -137,28 +134,7 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
           {buildingSpaceId && date && (
             <div className="mt-3">
               <div className="text-sm font-semibold mb-2">{t('reservations.fields.slots')}</div>
-              {slots.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">{t('reservations.noSlots')}</p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {slots.map((slot) => {
-                    const isTaken = slot.reservationId !== null;
-                    return (
-                      <Button
-                        key={slot.startDateTime}
-                        type="button"
-                        size="sm"
-                        variant={slot.startDateTime === startDateTime ? 'solid' : 'default'}
-                        disabled={isTaken}
-                        onClick={() => setStartDateTime(slot.startDateTime)}
-                        title={isTaken ? t('reservations.slotTaken') : undefined}
-                      >
-                        {timeOf(slot.startDateTime)}–{timeOf(slot.endDateTime)}
-                      </Button>
-                    );
-                  })}
-                </div>
-              )}
+              <ReservationSlotPicker slots={slots} selectedStart={startDateTime} onSelect={setStartDateTime} />
             </div>
           )}
 

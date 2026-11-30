@@ -1,3 +1,5 @@
+import type { MembershipSetting } from './rsvSetting';
+
 /** MembershipStatusEnumeration. */
 export type MembershipStatus = 1 | 2 | 3 | 4 | 5 | 6 | 7; // Pending, Confirmed, Rejected, Cancelled, Expired, Closed, Finished
 /** MembershipRequestSourceEnumeration. */
@@ -42,6 +44,14 @@ export interface MembershipSavePayload {
   buildingUnitId: string;
   startDate: string;
   description: string | null;
+}
+
+/** Membership/MySpaces item — the space's setting with its active plans, joined with titles (DtoMembershipSettingFullInfo). */
+export interface MyMembershipSpace extends MembershipSetting {
+  buildingSpaceTitle: string;
+  buildingSpaceNumber: string;
+  buildingId: string;
+  buildingTitle: string;
 }
 
 export type MembershipErrorCode =

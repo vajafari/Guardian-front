@@ -137,7 +137,9 @@
     "settings": "Settings",
     "reservationGroup": "Space reservations & memberships",
     "reservations": "Reservations",
-    "memberships": "Memberships"
+    "memberships": "Memberships",
+    "myReservations": "My reservations",
+    "myMemberships": "My memberships"
   },
   "dashboard": {
     "welcome": "Welcome",
@@ -3414,5 +3416,30 @@
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
+  },
+  "myReservations": {
+    "title": "My reservations",
+    "addButton": "Request a reservation",
+    "addTitle": "Reserve a space",
+    "submit": "Submit request",
+    "empty": "You have no reservations",
+    "hint": "Only the principal person of the contract can reserve. If the space requires approval, your request waits for it.",
+    "requestPending": "Your request was submitted and is waiting for approval",
+    "confirmed": "Your reservation is confirmed",
+    "cancelled": "Reservation cancelled",
+    "cancelHint": "Cancelling is only possible before the space cancel deadline."
+  },
+  "myMemberships": {
+    "title": "My memberships",
+    "addButton": "Request a membership",
+    "addTitle": "Join a space",
+    "submit": "Submit request",
+    "empty": "You have no memberships",
+    "hint": "Only the principal person of the contract can request a membership, for themselves or a resident of the same contract; the start day is today or later.",
+    "requestPending": "Your membership request was submitted and is waiting for approval",
+    "confirmed": "Your membership is confirmed",
+    "cancelled": "Membership cancelled",
+    "cancelHint": "Cancelling is only possible before the start day.",
+    "remaining": "left"
   }
 }

@@ -88,6 +88,11 @@ export const RSV_RESERVATION_ENDPOINTS = {
   cancel: '/api/rsv/Reservation/Cancel',
   approve: (id: string) => `/api/rsv/Reservation/Approve/${id}`,
   reject: '/api/rsv/Reservation/Reject',
+  mySpaces: '/api/rsv/Reservation/MySpaces',
+  mySlotSearch: '/api/rsv/Reservation/MySlotSearch',
+  myAdd: '/api/rsv/Reservation/MyAdd',
+  mySearch: '/api/rsv/Reservation/MySearch',
+  myCancel: '/api/rsv/Reservation/MyCancel',
 } as const;
 
 export const RSV_MEMBERSHIP_ENDPOINTS = {
@@ -96,6 +101,10 @@ export const RSV_MEMBERSHIP_ENDPOINTS = {
   cancel: '/api/rsv/Membership/Cancel',
   approve: (id: string) => `/api/rsv/Membership/Approve/${id}`,
   reject: '/api/rsv/Membership/Reject',
+  mySpaces: '/api/rsv/Membership/MySpaces',
+  myAdd: '/api/rsv/Membership/MyAdd',
+  mySearch: '/api/rsv/Membership/MySearch',
+  myCancel: '/api/rsv/Membership/MyCancel',
 } as const;
 
 export const BUILDING_SPACE_ENDPOINTS = {
@@ -294,6 +303,7 @@ export const CONTRACT_ENDPOINTS = {
   aggregateSave: '/api/core/Contract/AggregateSave',
   aggregateUpdate: '/api/core/Contract/AggregateUpdate',
   aggregateDelete: (id: string) => `/api/core/Contract/AggregateDelete/${id}`,
+  mySearch: '/api/core/Contract/MySearch',
 } as const;
 
 export const CONTRACTOR_ENDPOINTS = {
