@@ -83,20 +83,20 @@
     "chargePlans": "برامج الرسوم",
     "serviceBillingTypes": "أنواع الفواتير",
     "cashAccounts": "النقد والبنك",
-  "cashTransfers": "تحويلات نقدية",
-  "fundTransfers": "تحويلات الصناديق",
+    "cashTransfers": "تحويلات نقدية",
+    "fundTransfers": "تحويلات الصناديق",
     "serviceBillings": "فواتير الخدمات",
     "lateFeeRuns": "عمليات الغرامة",
     "receipts": "إيصالات القبض",
-  "buildingDeposits": "ودائع المبنى",
-  "unidentifiedDeposits": "ودائع غير محددة الهوية",
-  "forgivenesses": "الإعفاءات",
+    "buildingDeposits": "ودائع المبنى",
+    "unidentifiedDeposits": "ودائع غير محددة الهوية",
+    "forgivenesses": "الإعفاءات",
     "cheques": "الشيكات",
     "chequeFates": "مصير الشيك",
     "partyPayments": "دفعات الأطراف",
-  "expenseInvoices": "فواتير المصروفات",
-  "payrolls": "الرواتب",
-  "journalEntries": "القيود المحاسبية",
+    "expenseInvoices": "فواتير المصروفات",
+    "payrolls": "الرواتب",
+    "journalEntries": "القيود المحاسبية",
     "elevators": "المصاعد",
     "contractors": "المقاولون",
     "locations": "المناطق",
@@ -323,7 +323,9 @@
       "isReservable": "قابل للحجز",
       "location": "منطقة التحكم بالدخول",
       "isActive": "نشط",
-      "description": "الوصف"
+      "description": "الوصف",
+      "isMembershipEnabled": "قابل للعضوية",
+      "accessLevel": "مستوى دخول اللوحة (للحجز والعضوية)"
     },
     "spaceTypes": {
       "1": "موقف سيارات",
@@ -361,8 +363,14 @@
       "area-invalid": "المساحة غير صالحة",
       "capacity-invalid": "السعة غير صالحة",
       "network-error": "تعذر الوصول إلى الخادم. تحقق من الاتصال وحاول مرة أخرى",
-      "unknown": "حدث خطأ غير متوقع"
-    }
+      "unknown": "حدث خطأ غير متوقع",
+      "membership-only-for-shared": "العضوية مسموحة للفضاء المشترك فقط",
+      "access-level-only-for-shared": "مستوى الدخول مسموح للفضاء المشترك فقط",
+      "calendar-uses-disabled-usage": "تقويم هذا الفضاء يحتوي من اليوم فصاعداً على فترات حجز أو عضوية تفقد معناها؛ عدّل التقويم أولاً",
+      "has-calendar": "هذا الفضاء له تقويم؛ احذفه قبل حذف الفضاء أو إيقاف الحجز والعضوية معاً",
+      "has-dependents": "لهذا الفضاء إعدادات حجز/عضوية أو تبعيات أخرى ولا يمكن حذفه"
+    },
+    "noAccessLevel": "بدون مستوى دخول"
   },
   "contractors": {
     "title": "المقاولون",
@@ -2035,7 +2043,8 @@
       "1": "تجديد",
       "2": "انتقال",
       "3": "مستأجر فضاء",
-      "9": "أخرى"
+      "9": "أخرى",
+      "4": "حجز فضاء"
     },
     "errors": {
       "missing-fields": "تحقق من الحقول المطلوبة",

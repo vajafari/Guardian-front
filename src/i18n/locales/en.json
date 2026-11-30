@@ -83,20 +83,20 @@
     "chargePlans": "Charge plans",
     "serviceBillingTypes": "Billing types",
     "cashAccounts": "Cash & bank",
-  "cashTransfers": "Cash transfers",
-  "fundTransfers": "Fund transfers",
+    "cashTransfers": "Cash transfers",
+    "fundTransfers": "Fund transfers",
     "serviceBillings": "Service billings",
     "lateFeeRuns": "Late fee runs",
     "receipts": "Receipts",
-  "buildingDeposits": "Building deposits",
-  "unidentifiedDeposits": "Unidentified deposits",
-  "forgivenesses": "Forgivenesses",
+    "buildingDeposits": "Building deposits",
+    "unidentifiedDeposits": "Unidentified deposits",
+    "forgivenesses": "Forgivenesses",
     "cheques": "Cheques",
     "chequeFates": "Cheque fates",
     "partyPayments": "Party payments",
-  "expenseInvoices": "Expense invoices",
-  "payrolls": "Payroll",
-  "journalEntries": "Journal entries",
+    "expenseInvoices": "Expense invoices",
+    "payrolls": "Payroll",
+    "journalEntries": "Journal entries",
     "elevators": "Elevators",
     "contractors": "Contractors",
     "locations": "Locations",
@@ -323,7 +323,9 @@
       "isReservable": "Reservable",
       "location": "Access control location",
       "isActive": "Active",
-      "description": "Description"
+      "description": "Description",
+      "isMembershipEnabled": "Membership enabled",
+      "accessLevel": "Board access level (for reservations & memberships)"
     },
     "spaceTypes": {
       "1": "Parking",
@@ -361,8 +363,14 @@
       "area-invalid": "Area is not valid",
       "capacity-invalid": "Capacity is not valid",
       "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
-    }
+      "unknown": "Something went wrong",
+      "membership-only-for-shared": "Membership is only allowed for shared spaces",
+      "access-level-only-for-shared": "An access level is only allowed for shared spaces",
+      "calendar-uses-disabled-usage": "This space's calendar has reservation or membership ranges from today onward that would become meaningless; fix the calendar first",
+      "has-calendar": "This space has a calendar; delete it before deleting the space or turning off both reservation and membership",
+      "has-dependents": "This space has reservation/membership settings or other dependents and cannot be deleted"
+    },
+    "noAccessLevel": "No access level"
   },
   "contractors": {
     "title": "Contractors",
@@ -2035,7 +2043,8 @@
       "1": "Renovation",
       "2": "Moving",
       "3": "Space tenant",
-      "9": "Other"
+      "9": "Other",
+      "4": "Space reservation"
     },
     "errors": {
       "missing-fields": "Check the required fields",

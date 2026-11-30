@@ -83,20 +83,20 @@
     "chargePlans": "برنامه‌های شارژ",
     "serviceBillingTypes": "انواع صورت‌حساب",
     "cashAccounts": "نقد و بانک",
-  "cashTransfers": "انتقال نقدی",
-  "fundTransfers": "انتقال صندوق",
+    "cashTransfers": "انتقال نقدی",
+    "fundTransfers": "انتقال صندوق",
     "serviceBillings": "صدور خدمات",
     "lateFeeRuns": "اجراهای دیرکرد",
     "receipts": "رسیدهای دریافت",
-  "buildingDeposits": "ودیعه ساختمان",
-  "unidentifiedDeposits": "واریزی نامشخص",
-  "forgivenesses": "بخشودگی",
+    "buildingDeposits": "ودیعه ساختمان",
+    "unidentifiedDeposits": "واریزی نامشخص",
+    "forgivenesses": "بخشودگی",
     "cheques": "چک‌ها",
     "chequeFates": "سرنوشت چک",
     "partyPayments": "پرداخت‌ها",
-  "expenseInvoices": "فاکتورهای هزینه",
-  "payrolls": "حقوق و دستمزد",
-  "journalEntries": "اسناد حسابداری",
+    "expenseInvoices": "فاکتورهای هزینه",
+    "payrolls": "حقوق و دستمزد",
+    "journalEntries": "اسناد حسابداری",
     "elevators": "آسانسورها",
     "contractors": "پیمانکاران",
     "locations": "مناطق",
@@ -323,7 +323,9 @@
       "isReservable": "قابل رزرو",
       "location": "ناحیه کنترل تردد",
       "isActive": "فعال",
-      "description": "شرح"
+      "description": "شرح",
+      "isMembershipEnabled": "عضویت‌پذیر",
+      "accessLevel": "سطح دسترسی برد (برای رزرو و عضویت)"
     },
     "spaceTypes": {
       "1": "پارکینگ",
@@ -361,8 +363,14 @@
       "area-invalid": "متراژ فضا معتبر نمی‌باشد",
       "capacity-invalid": "ظرفیت فضا معتبر نمی‌باشد",
       "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
-      "unknown": "خطای ناشناخته‌ای رخ داد"
-    }
+      "unknown": "خطای ناشناخته‌ای رخ داد",
+      "membership-only-for-shared": "عضویت‌پذیر بودن فقط برای فضای مشترک مجاز است",
+      "access-level-only-for-shared": "سطح دسترسی فقط برای فضای مشترک مجاز است",
+      "calendar-uses-disabled-usage": "تقویم این فضا از امروز به بعد بازه‌ی رزرو یا عضویتی دارد که با خاموش شدن این حالت بی‌معنا می‌شود؛ ابتدا تقویم را اصلاح کنید",
+      "has-calendar": "این فضا تقویم دارد؛ پیش از حذف فضا یا خاموش کردن هر دو حالت رزرو و عضویت، تقویمش را حذف کنید",
+      "has-dependents": "این فضا دارای تنظیمات رزرو/عضویت یا وابستگی دیگری است و حذف نمی‌شود"
+    },
+    "noAccessLevel": "بدون سطح دسترسی"
   },
   "contractors": {
     "title": "پیمانکاران",
@@ -2035,7 +2043,8 @@
       "1": "بازسازی",
       "2": "اسباب‌کشی",
       "3": "مستاجر فضا",
-      "9": "سایر"
+      "9": "سایر",
+      "4": "رزرو فضا"
     },
     "errors": {
       "missing-fields": "فیلدهای الزامی را بررسی کنید",

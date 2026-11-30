@@ -63,6 +63,17 @@ Full research pass (4 parallel fresh agents, read directly from `Guardian.Api/Co
 
 **Guardian Controller board subsystem: all items from the Reserve changelog are now built.** Remaining larger area: Space Reservation & Membership (below).
 
+## Audit of "تغییرات شاخهٔ Reserve(2).html" — "تغییرات ۸ آذر" table vs. the frontend
+
+Re-checked every row of that table against the code after the Guardian-controller work:
+- **Done**: TempPermission removal, Person gender, Calendar/CalendarTemplate, the whole Guardian controller (door/relay/Wiegand/IO/level/group/easy access/send/full-sync/permanent lock), and — added in the audit pass — the space form's `isMembershipEnabled` + `accessLevelId` (shared spaces only, access levels from `GuardianControllerAccessLevel/GetAll`) with errors `4522`–`4525` and `10`, and the "رزرو فضا" title for `BuildingDepositKind 4` (kept out of the manual deposit form on purpose). Verified live: created a shared space with both flags + an access level; edit reload shows them and SQL matches.
+- **Nothing to do**: comm-service config fields `notificationDispatch/ScheduleTimerInterval…` (this frontend never had them); invalid-attendance reasons 20/21 (the grid shows the server's `AttendanceDescription` text, not the enum); notification event codes 1101–1116 (no notification UI here); renamed/removed error codes (frontend maps by number, no Padis codes used).
+- **Not done**:
+  1. `Device/Save`, `PersonDeviceEnrollData/Add|Update|SaveCardInfo` now return `DtoPersonAndDeviceOperationResult[]` ("show per-device success/failure like the person form") — the frontend doesn't display per-device results for any of these today (the person form doesn't either); a small shared result list component would cover all four.
+  2. Before saving a **space calendar**, call `/api/rsv/Reservation/CalendarConflictSearch` (and `CalendarTemplateConflictSearch` for templates) and block the save if reservations conflict (`39120`) — belongs with the Reservation work below. Also: inactive calendar = delete for this check; `39207`.
+  3. "Put reservation & membership **settings** in the space form" (`ReservationSetting` / `MembershipSetting`) — part of the Reservation work below.
+  4. The whole **Space Reservation & Membership** subsystem (`/api/rsv/*`, menus 9000–9005, resident panel `Contract/MySearch`).
+
 ## Space Reservation & Membership — researched (see earlier pass), not yet built
 
 `/api/rsv/`: `ReservationSetting`/`MembershipSetting`/`Reservation`/`Membership` controllers, 6 menus (`9000`–`9005`), admin forms + an approval workflow, resident "my reservations"/"my memberships" panels (`Contract/MySearch` already added backend-side for this), notifications, scheduled jobs, payment integration, a new `BuildingDepositKindEnumeration` value `4` ("space reservation"). The largest of the two subsystems — depends on `BuildingSpace.isMembershipEnabled`/`accessLevelId` (needs the Guardian-controller work above, at least `AccessLevel`, which is now done) and on `Calendar` (already done).
