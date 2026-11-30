@@ -43,6 +43,14 @@ export async function searchDeviceDoorsByDevice(deviceId: string): Promise<Devic
   return data;
 }
 
+export async function searchDeviceDoorsByDevices(deviceIds: string[]): Promise<DeviceDoorBaseFullInfo[]> {
+  if (deviceIds.length === 0) return [];
+  const { data } = await httpClient.post<DeviceDoorBaseFullInfo[]>(DEVICE_DOOR_BASE_ENDPOINTS.searchFullInfo, {
+    filter: { deviceIds },
+  });
+  return data;
+}
+
 export async function saveDeviceDoorBase(payload: DeviceDoorBasePayload, isEdit: boolean): Promise<void> {
   if (!payload.title.trim() || payload.doorNumber <= 0 || !payload.readerDeviceId) {
     throw new DeviceDoorBaseError('missing-fields');

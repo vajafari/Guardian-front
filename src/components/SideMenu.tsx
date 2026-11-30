@@ -48,6 +48,7 @@ import {
   HiOutlineEye,
   HiOutlineTemplate,
   HiOutlineCalendar,
+  HiOutlineLockClosed,
   HiOutlineExclamationCircle,
   HiOutlineClipboardCheck,
   HiOutlineViewBoards,
@@ -89,6 +90,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
       { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },
       { key: 'calendars', icon: HiOutlineCalendar, path: '/calendars' },
+      { key: 'accessLevels', icon: HiOutlineLockClosed, path: '/access-levels' },
     ],
   },
   {

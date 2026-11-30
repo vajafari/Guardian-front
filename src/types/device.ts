@@ -15,8 +15,9 @@ export type ModuleFlag = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256;
 export type TimeZone = number;
 
 /** ProducerEnumeration. */
-export type Producer = 1 | 2 | 3 | 4;
+export type Producer = 1 | 2 | 3 | 4 | 32;
 export const PRODUCER_VIRDI: Producer = 4;
+export const PRODUCER_GUARDIAN: Producer = 32;
 
 /** Read-only catalog row from GET /api/core/DeviceType/GetAllDeviceTypes. */
 export interface DeviceType {

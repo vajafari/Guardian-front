@@ -102,6 +102,7 @@
     "locations": "Locations",
     "calendarTemplates": "Calendar templates",
     "calendars": "Calendars",
+    "accessLevels": "Board access levels",
     "parkingGroup": "Parking",
     "parkings": "Parking lots",
     "parkPlaceGroups": "Park place groups",
@@ -2363,6 +2364,42 @@
       "used-in-door": "This calendar is used by a door's calendar mode and can't be deleted",
       "used-in-easy-access": "This calendar is used by an easy-access record and can't be deleted",
       "not-found": "Calendar not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "accessLevels": {
+    "title": "Controller board access levels",
+    "addButton": "New level",
+    "addTitle": "Add access level",
+    "editTitle": "Edit access level",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No levels found",
+    "loadError": "Couldn't load access levels. Try again.",
+    "deleteConfirm": "Delete access level \"{{title}}\"?",
+    "fields": {
+      "accessLevelNumber": "Level number",
+      "title": "Title",
+      "isActive": "Active",
+      "doors": "Doors",
+      "doorsCount": "Door count"
+    },
+    "sendToDevice": {
+      "title": "Send to controller board",
+      "noBoards": "None of this level's doors are on an active board",
+      "confirm": "Send"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "number-invalid": "Level number is invalid",
+      "number-duplicate": "This level number is already in use",
+      "details-required": "An access level must have at least one door",
+      "door-invalid": "One of the selected doors is invalid",
+      "used-in-access-group": "This level is used by an access group and can't be deleted",
+      "used-in-easy-access": "This level is used by an easy-access record and can't be deleted",
+      "used-in-building-space": "This level is used by a building space and can't be deleted — remove it from that space's form first",
+      "not-found": "Access level not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }

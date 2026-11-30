@@ -105,6 +105,16 @@ export const CALENDAR_ENDPOINTS = {
   delete: (id: string) => `/api/core/Calendar/Delete/${id}`,
 } as const;
 
+export const GUARDIAN_CONTROLLER_ACCESS_LEVEL_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerAccessLevel/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/GuardianControllerAccessLevel/GetFirstUnusedNumber',
+  getAll: '/api/core/GuardianControllerAccessLevel/GetAll',
+  gridView: '/api/core/GuardianControllerAccessLevel/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerAccessLevel/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerAccessLevel/Delete/${id}`,
+  sendToDevice: (deviceId: string, id: string) => `/api/core/GuardianControllerAccessLevel/SendToDevice/${deviceId}/${id}`,
+} as const;
+
 export const CAMERA_ENDPOINTS = {
   gridView: '/api/core/Camera/GridViewData',
   getById: (id: string) => `/api/core/Camera/GetById/${id}`,
