@@ -16,6 +16,7 @@ import {
 } from '../types/calendar';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
+import { reservationConflictsText } from '../utils/reservationConflicts';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 
 interface CalendarFormDialogProps {
@@ -56,6 +57,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<CalendarErrorCode | null>(null);
+  const [conflictText, setConflictText] = useState('');
 
   const isEdit = calendar !== null;
   const isSpaceCalendar = Boolean(buildingSpaceId);
@@ -112,6 +114,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    setConflictText('');
     setIsSubmitting(true);
 
     try {
@@ -136,6 +139,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
       onClose();
     } catch (err) {
       setError(err instanceof CalendarError ? err.code : 'unknown');
+      setConflictText(err instanceof CalendarError ? reservationConflictsText(err.conflicts, t) : '');
     } finally {
       setIsSubmitting(false);
     }
@@ -150,6 +154,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
           {error && (
             <Alert type="danger" className="mb-4">
               {t(`calendars.errors.${error}`)}
+              {conflictText && <div className="mt-1 text-xs">{conflictText}</div>}
             </Alert>
           )}
 

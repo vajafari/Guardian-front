@@ -88,6 +88,8 @@ export const RSV_RESERVATION_ENDPOINTS = {
   cancel: '/api/rsv/Reservation/Cancel',
   approve: (id: string) => `/api/rsv/Reservation/Approve/${id}`,
   reject: '/api/rsv/Reservation/Reject',
+  calendarConflictSearch: '/api/rsv/Reservation/CalendarConflictSearch',
+  calendarTemplateConflictSearch: '/api/rsv/Reservation/CalendarTemplateConflictSearch',
   mySpaces: '/api/rsv/Reservation/MySpaces',
   mySlotSearch: '/api/rsv/Reservation/MySlotSearch',
   myAdd: '/api/rsv/Reservation/MyAdd',

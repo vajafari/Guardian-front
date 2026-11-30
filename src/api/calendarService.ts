@@ -3,6 +3,7 @@ import { httpClient } from './httpClient';
 import { CALENDAR_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
 import { CalendarError, type CalendarFullInfo, type CalendarListItem, type CalendarSavePayload } from '../types/calendar';
+import { searchCalendarConflicts } from './reservationService';
 
 const CALENDAR_STATUS_CALENDAR_NOT_FOUND_IN_DATABASE = 32008;
 const CALENDAR_STATUS_CALENDAR_TITLE_IS_NOT_VALID = 32009;
@@ -25,6 +26,7 @@ const CALENDAR_STATUS_CALENDAR_TEMPLATE_USAGE_DOES_NOT_MATCH_CALENDAR = 36252;
 const CALENDAR_STATUS_SPACE_IS_NEITHER_RESERVABLE_NOR_MEMBERSHIP = 36253;
 const CALENDAR_STATUS_SPACE_ALREADY_HAS_CALENDAR = 36254;
 const CALENDAR_STATUS_LABEL_DOES_NOT_FIT_SPACE = 36255;
+const RSV_STATUS_RESERVATION_CALENDAR_CHANGE_HITS_RESERVATIONS = 39120;
 
 function mapCalendarError(err: unknown): CalendarError {
   if (!(err instanceof AxiosError)) {
@@ -34,6 +36,9 @@ function mapCalendarError(err: unknown): CalendarError {
     return new CalendarError('network-error');
   }
   const errorCodes = extractErrorCodes(err.response.data);
+  if (errorCodes.includes(RSV_STATUS_RESERVATION_CALENDAR_CHANGE_HITS_RESERVATIONS)) {
+    return new CalendarError('hits-reservations');
+  }
   if (errorCodes.includes(CALENDAR_STATUS_CALENDAR_IS_USED_IN_ACCESS_GROUP)) {
     return new CalendarError('used-in-access-group');
   }
@@ -127,16 +132,38 @@ export async function saveCalendar(payload: CalendarSavePayload, isEdit: boolean
     throw new CalendarError('template-needs-cycle-start-date');
   }
   try {
+    if (isEdit && payload.buildingSpaceId) {
+      const conflicts = await searchCalendarConflicts(payload);
+      if (conflicts.length > 0) throw new CalendarError('hits-reservations', conflicts);
+    }
     await httpClient.post(CALENDAR_ENDPOINTS.save(isEdit ? 1 : 0), payload);
   } catch (err) {
+    if (err instanceof CalendarError) throw err;
     throw mapCalendarError(err);
   }
 }
 
 export async function deleteCalendar(id: string): Promise<void> {
   try {
+    const calendar = await getCalendarById(id);
+    if (calendar?.buildingSpaceId) {
+      // Deleting a space calendar is checked like deactivating it.
+      const conflicts = await searchCalendarConflicts({
+        id: calendar.id,
+        calendarNumber: calendar.calendarNumber,
+        title: calendar.title,
+        isActive: false,
+        calendarType: calendar.calendarType,
+        calendarTemplateId: calendar.calendarTemplateId,
+        cycleStartDate: calendar.cycleStartDate,
+        buildingSpaceId: calendar.buildingSpaceId,
+        calendarDetails: calendar.calendarDetails,
+      });
+      if (conflicts.length > 0) throw new CalendarError('hits-reservations', conflicts);
+    }
     await httpClient.post(CALENDAR_ENDPOINTS.delete(id));
   } catch (err) {
+    if (err instanceof CalendarError) throw err;
     throw mapCalendarError(err);
   }
 }

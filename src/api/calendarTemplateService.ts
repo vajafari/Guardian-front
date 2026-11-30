@@ -3,6 +3,7 @@ import { httpClient } from './httpClient';
 import { CALENDAR_TEMPLATE_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
 import { CalendarTemplateError, type CalendarTemplateFullInfo, type CalendarTemplateSavePayload } from '../types/calendar';
+import { searchCalendarTemplateConflicts } from './reservationService';
 
 const CALENDAR_STATUS_CALENDAR_TEMPLATE_NOT_FOUND_IN_DATABASE = 32000;
 const CALENDAR_STATUS_CALENDAR_TEMPLATE_TITLE_IS_NOT_VALID = 32001;
@@ -69,6 +70,9 @@ function mapCalendarTemplateError(err: unknown): CalendarTemplateError {
   if (errorCodes.includes(CALENDAR_STATUS_CALENDAR_TEMPLATE_NOT_FOUND_IN_DATABASE)) {
     return new CalendarTemplateError('not-found');
   }
+  if (errorCodes.includes(39120)) {
+    return new CalendarTemplateError('hits-reservations');
+  }
   return new CalendarTemplateError('unknown');
 }
 
@@ -92,8 +96,13 @@ export async function saveCalendarTemplate(payload: CalendarTemplateSavePayload)
     throw new CalendarTemplateError('details-required');
   }
   try {
+    if (payload.calendarUsage === 2) {
+      const conflicts = await searchCalendarTemplateConflicts(payload);
+      if (conflicts.length > 0) throw new CalendarTemplateError('hits-reservations', conflicts);
+    }
     await httpClient.post(CALENDAR_TEMPLATE_ENDPOINTS.save, payload);
   } catch (err) {
+    if (err instanceof CalendarTemplateError) throw err;
     throw mapCalendarTemplateError(err);
   }
 }

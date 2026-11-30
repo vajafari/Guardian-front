@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteCalendar, getCalendarById } from '../api/calendarService';
+import { reservationConflictsText } from '../utils/reservationConflicts';
 import { CALENDAR_ENDPOINTS } from '../api/config';
 import { CalendarError, type CalendarFullInfo, type CalendarGridRow } from '../types/calendar';
 import { Alert, Button, Card } from '../components/ui';
@@ -46,7 +47,8 @@ export function CalendarsPage() {
       setDeleting(null);
       gridRef.current?.reload();
     } catch (err) {
-      setDeleteError(t(`calendars.errors.${err instanceof CalendarError ? err.code : 'unknown'}`));
+      const conflicts = err instanceof CalendarError ? reservationConflictsText(err.conflicts, t) : '';
+      setDeleteError(t(`calendars.errors.${err instanceof CalendarError ? err.code : 'unknown'}`) + (conflicts ? ` — ${conflicts}` : ''));
     } finally {
       setIsDeleting(false);
     }

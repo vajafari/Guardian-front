@@ -14,6 +14,7 @@ import {
   type ReservationSlot,
   type ReservationStatus,
 } from '../types/reservation';
+import type { CalendarSavePayload, CalendarTemplateSavePayload } from '../types/calendar';
 
 const CODE_TO_ERROR: Array<[number, ReservationErrorCode]> = [
   [39100, 'not-found'],
@@ -138,4 +139,15 @@ export async function cancelMyReservation(id: string, cancelReason: string | nul
   } catch (err) {
     throw mapReservationError(err);
   }
+}
+
+/** Future reservations a space-calendar save would hit; for a delete send the calendar with isActive: false. */
+export async function searchCalendarConflicts(calendar: CalendarSavePayload): Promise<ReservationFullInfo[]> {
+  const { data } = await httpClient.post<ReservationFullInfo[]>(RSV_RESERVATION_ENDPOINTS.calendarConflictSearch, calendar);
+  return data;
+}
+
+export async function searchCalendarTemplateConflicts(template: CalendarTemplateSavePayload): Promise<ReservationFullInfo[]> {
+  const { data } = await httpClient.post<ReservationFullInfo[]>(RSV_RESERVATION_ENDPOINTS.calendarTemplateConflictSearch, template);
+  return data;
 }

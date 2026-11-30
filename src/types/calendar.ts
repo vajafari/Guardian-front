@@ -1,3 +1,5 @@
+import type { ReservationFullInfo } from './reservation';
+
 /** CalendarAudienceEnumeration — only set (and only required) on a space calendar/template's rows. */
 export type CalendarAudience = 1 | 2 | 3; // 1 Men, 2 Women, 3 Both
 
@@ -73,14 +75,18 @@ export type CalendarTemplateErrorCode =
   | 'space-labels-invalid'
   | 'used-in-calendar'
   | 'not-found'
+  | 'hits-reservations'
   | 'network-error'
   | 'unknown';
 
 export class CalendarTemplateError extends Error {
   code: CalendarTemplateErrorCode;
-  constructor(code: CalendarTemplateErrorCode) {
+  /** Future reservations the change would hit (only for 'hits-reservations'). */
+  conflicts: ReservationFullInfo[];
+  constructor(code: CalendarTemplateErrorCode, conflicts: ReservationFullInfo[] = []) {
     super(code);
     this.code = code;
+    this.conflicts = conflicts;
     this.name = 'CalendarTemplateError';
   }
 }
@@ -188,14 +194,18 @@ export type CalendarErrorCode =
   | 'used-in-door'
   | 'used-in-easy-access'
   | 'not-found'
+  | 'hits-reservations'
   | 'network-error'
   | 'unknown';
 
 export class CalendarError extends Error {
   code: CalendarErrorCode;
-  constructor(code: CalendarErrorCode) {
+  /** Future reservations the change would hit (only for 'hits-reservations'). */
+  conflicts: ReservationFullInfo[];
+  constructor(code: CalendarErrorCode, conflicts: ReservationFullInfo[] = []) {
     super(code);
     this.code = code;
+    this.conflicts = conflicts;
     this.name = 'CalendarError';
   }
 }

@@ -2320,7 +2320,8 @@
       "used-in-calendar": "This template is used by a calendar and can't be deleted",
       "not-found": "Template not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
+      "unknown": "Something went wrong",
+      "hits-reservations": "This calendar change hits future reservations; cancel those reservations first or change the calendar differently"
     }
   },
   "calendars": {
@@ -2385,7 +2386,8 @@
       "used-in-easy-access": "This calendar is used by an easy-access record and can't be deleted",
       "not-found": "Calendar not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
+      "unknown": "Something went wrong",
+      "hits-reservations": "This calendar change hits future reservations; cancel those reservations first or change the calendar differently"
     }
   },
   "accessLevels": {
@@ -3338,7 +3340,8 @@
       "calendar-change-hits-reservations": "This calendar change hits future reservations; cancel them first",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
-    }
+    },
+    "conflictMore": "and {{count}} more"
   },
   "memberships": {
     "title": "Space memberships",
