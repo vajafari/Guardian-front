@@ -3444,5 +3444,17 @@
     "cancelled": "Membership cancelled",
     "cancelHint": "Cancelling is only possible before the start day.",
     "remaining": "left"
+  },
+  "deviceResults": {
+    "title": "Device sync result",
+    "summary": "{{failed}} of {{total}} failed",
+    "success": "Succeeded",
+    "code": "Error (code {{code}})",
+    "close": "Close",
+    "columns": {
+      "person": "Person",
+      "device": "Device",
+      "result": "Result"
+    }
   }
 }

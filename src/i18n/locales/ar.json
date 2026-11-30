@@ -3444,5 +3444,17 @@
     "cancelled": "تم إلغاء العضوية",
     "cancelHint": "الإلغاء ممكن قبل يوم البدء فقط.",
     "remaining": "المتبقي"
+  },
+  "deviceResults": {
+    "title": "نتيجة مزامنة الأجهزة",
+    "summary": "فشل {{failed}} من {{total}}",
+    "success": "نجح",
+    "code": "خطأ (الرمز {{code}})",
+    "close": "إغلاق",
+    "columns": {
+      "person": "الشخص",
+      "device": "الجهاز",
+      "result": "النتيجة"
+    }
   }
 }

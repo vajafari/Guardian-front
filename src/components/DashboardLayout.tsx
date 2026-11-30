@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { SideMenu } from './SideMenu';
+import { DeviceResultsDialog } from './DeviceResultsDialog';
 
 export function DashboardLayout() {
   return (
@@ -14,6 +15,7 @@ export function DashboardLayout() {
         <SideMenu />
       </div>
       <Footer />
+      <DeviceResultsDialog />
     </div>
   );
 }

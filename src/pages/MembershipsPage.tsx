@@ -54,13 +54,9 @@ export function MembershipsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spaceFilter, statusFilter]);
 
-  const showDeviceResults = (results: PersonAndDeviceOperationResult[], doneKey: string) => {
-    const failed = results.filter((row) => row.operationResult !== 0).length;
-    setFeedback(
-      failed > 0
-        ? { type: 'warning', text: t('memberships.devicesFailed', { failed, total: results.length }) }
-        : { type: 'success', text: t(doneKey) },
-    );
+  // Failed device syncs open the central DeviceResultsDialog; here we only confirm the action itself.
+  const showDeviceResults = (_results: PersonAndDeviceOperationResult[], doneKey: string) => {
+    setFeedback({ type: 'success', text: t(doneKey) });
   };
 
   const errorText = (err: unknown) => t(`memberships.errors.${err instanceof MembershipError ? err.code : 'unknown'}`);

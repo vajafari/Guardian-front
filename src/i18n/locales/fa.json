@@ -3444,5 +3444,17 @@
     "cancelled": "عضویت لغو شد",
     "cancelHint": "لغو فقط پیش از روز شروع ممکن است.",
     "remaining": "مانده"
+  },
+  "deviceResults": {
+    "title": "نتیجه‌ی همگام‌سازی دستگاه‌ها",
+    "summary": "از {{total}} مورد، {{failed}} مورد ناموفق بود",
+    "success": "موفق",
+    "code": "خطا (کد {{code}})",
+    "close": "بستن",
+    "columns": {
+      "person": "شخص",
+      "device": "دستگاه",
+      "result": "نتیجه"
+    }
   }
 }
