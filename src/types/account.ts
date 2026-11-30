@@ -47,4 +47,6 @@ export interface CurrentUserAccess {
   isUnrestricted: boolean;
   /** Menu codes granted to the user's group (view or edit). */
   menuCodes: number[];
+  /** The subset granted with edit (not view-only) access. */
+  editMenuCodes: number[];
 }

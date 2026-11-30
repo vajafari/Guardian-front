@@ -31,6 +31,12 @@ export function MenuAccessProvider({ children }: { children: ReactNode }) {
         if (state.status === 'failed' || state.access.isUnrestricted) return true;
         return codes.some((code) => state.access.menuCodes.includes(code));
       },
+      canEdit: (codes) => {
+        if (codes === null) return true;
+        if (state.status === 'loading') return false;
+        if (state.status === 'failed' || state.access.isUnrestricted) return true;
+        return codes.some((code) => state.access.editMenuCodes.includes(code));
+      },
     }),
     [state],
   );

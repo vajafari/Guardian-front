@@ -5,6 +5,8 @@ export interface MenuAccessValue {
   isReady: boolean;
   /** Whether the user may open a page unlocked by any of these menu codes; `null` means the page needs no permission. */
   canAccess: (codes: number[] | null) => boolean;
+  /** Whether the user may change data on a page unlocked by these menu codes (edit access on any of them); `null` means no permission needed. */
+  canEdit: (codes: number[] | null) => boolean;
 }
 
 export const MenuAccessContext = createContext<MenuAccessValue | undefined>(undefined);

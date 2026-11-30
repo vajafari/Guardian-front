@@ -75,6 +75,7 @@ export async function changePasswordOnForceChange(payload: ForceChangePasswordPa
   }
 }
 
+const MENU_ACCESS_EDIT = 2; // MenuAccessTypes: 1 = view only, 2 = view and edit
 const ADMIN_ACCESS_TYPE = 1; // AccessTypeEnumeration.Admin — the backend gives such groups the AdminGeneral role
 
 interface CurrentUserResponse {
@@ -87,5 +88,6 @@ export async function getCurrentUserAccess(): Promise<CurrentUserAccess> {
   return {
     isUnrestricted: data.user.isSystemAdmin || data.userGroup?.accessType === ADMIN_ACCESS_TYPE,
     menuCodes: (data.userGroup?.userGroupMenus ?? []).filter((menu) => menu.accessType > 0).map((menu) => menu.menuCode),
+    editMenuCodes: (data.userGroup?.userGroupMenus ?? []).filter((menu) => menu.accessType === MENU_ACCESS_EDIT).map((menu) => menu.menuCode),
   };
 }
