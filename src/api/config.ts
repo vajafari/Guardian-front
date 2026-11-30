@@ -147,6 +147,22 @@ export const GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS = {
   delete: (id: string) => `/api/core/GuardianControllerDeviceDoor/Delete/${id}`,
 } as const;
 
+export const GUARDIAN_CONTROLLER_EASY_ACCESS_PERSON_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerEasyAccessPerson/GetById/${id}`,
+  gridView: '/api/core/GuardianControllerEasyAccessPerson/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerEasyAccessPerson/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerEasyAccessPerson/Delete/${id}`,
+  sync: '/api/core/GuardianControllerEasyAccessPerson/Sync',
+  deleteFromDevices: '/api/core/GuardianControllerEasyAccessPerson/DeleteFromDevices',
+} as const;
+
+export const GUARDIAN_CONTROLLER_EASY_ACCESS_CAR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerEasyAccessCar/GetById/${id}`,
+  gridView: '/api/core/GuardianControllerEasyAccessCar/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerEasyAccessCar/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerEasyAccessCar/Delete/${id}`,
+} as const;
+
 export const GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS = {
   getById: (id: string) => `/api/core/GuardianControllerWiegand/GetById/${id}`,
   getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerWiegand/GetAll/${deviceId}`,

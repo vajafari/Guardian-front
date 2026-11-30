@@ -68,6 +68,8 @@ import { IoPortsPage } from './pages/IoPortsPage';
 import { RelaysPage } from './pages/RelaysPage';
 import { WiegandsPage } from './pages/WiegandsPage';
 import { AccessGroupsPage } from './pages/AccessGroupsPage';
+import { EasyAccessPersonsPage } from './pages/EasyAccessPersonsPage';
+import { EasyAccessCarsPage } from './pages/EasyAccessCarsPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
 import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
@@ -178,6 +180,8 @@ function App() {
               <Route path="/relays" element={<RelaysPage />} />
               <Route path="/wiegands" element={<WiegandsPage />} />
               <Route path="/access-groups" element={<AccessGroupsPage />} />
+              <Route path="/easy-access-persons" element={<EasyAccessPersonsPage />} />
+              <Route path="/easy-access-cars" element={<EasyAccessCarsPage />} />
               <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
