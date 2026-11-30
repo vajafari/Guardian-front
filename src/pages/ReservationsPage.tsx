@@ -37,12 +37,11 @@ export function ReservationsPage() {
     setIsLoading(true);
     setHasError(false);
     try {
-      setRows(
-        await searchReservations({
-          buildingSpaceIds: spaceFilter ? [spaceFilter] : undefined,
-          statuses: statusFilter ? [Number(statusFilter) as ReservationStatus] : undefined,
-        }),
-      );
+      const result = await searchReservations({
+        buildingSpaceIds: spaceFilter ? [spaceFilter] : undefined,
+        statuses: statusFilter ? [Number(statusFilter) as ReservationStatus] : undefined,
+      });
+      setRows(result.sort((a, b) => b.startDateTime.localeCompare(a.startDateTime)));
     } catch {
       setHasError(true);
     } finally {
