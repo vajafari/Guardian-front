@@ -105,6 +105,13 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     ],
   },
   {
+    key: 'reservationGroup',
+    icon: HiOutlineCalendar,
+    items: [
+      { key: 'reservations', icon: HiOutlineClipboardCheck, path: '/reservations' },
+    ],
+  },
+  {
     key: 'parkingGroup',
     icon: HiOutlineMap,
     items: [

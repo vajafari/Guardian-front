@@ -80,6 +80,16 @@ export const RSV_SETTING_ENDPOINTS = {
   deleteMembershipSetting: (id: string) => `/api/rsv/MembershipSetting/Delete/${id}`,
 } as const;
 
+export const RSV_RESERVATION_ENDPOINTS = {
+  getById: (id: string) => `/api/rsv/Reservation/GetById/${id}`,
+  search: '/api/rsv/Reservation/Search',
+  slotSearch: '/api/rsv/Reservation/SlotSearch',
+  add: '/api/rsv/Reservation/Add',
+  cancel: '/api/rsv/Reservation/Cancel',
+  approve: (id: string) => `/api/rsv/Reservation/Approve/${id}`,
+  reject: '/api/rsv/Reservation/Reject',
+} as const;
+
 export const BUILDING_SPACE_ENDPOINTS = {
   gridView: '/api/core/BuildingSpace/GridView',
   search: '/api/core/BuildingSpace/Search',

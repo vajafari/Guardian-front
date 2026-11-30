@@ -134,7 +134,9 @@
     "trialBalanceReport": "Trial balance",
     "ledgerReport": "Account ledger",
     "annualReport": "Annual report",
-    "settings": "Settings"
+    "settings": "Settings",
+    "reservationGroup": "Space reservations & memberships",
+    "reservations": "Reservations"
   },
   "dashboard": {
     "welcome": "Welcome",
@@ -3251,6 +3253,86 @@
       "deposit-needs-accounting-entity": "A deposit requires the space building to have an accounting entity",
       "has-dependents": "These settings or plans are used by a reservation or membership and cannot be deleted",
       "not-found": "Settings not found or you are not authorized to access them",
+      "network-error": "Could not reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "reservations": {
+    "title": "Space reservations",
+    "addButton": "New reservation",
+    "addTitle": "Add reservation (manager)",
+    "save": "Add reservation",
+    "empty": "No reservations found",
+    "loadError": "Could not load reservations",
+    "allSpaces": "All spaces",
+    "allStatuses": "All statuses",
+    "noSlots": "No slots on this day (the space calendar has no reservation range)",
+    "slotTaken": "This slot is taken",
+    "managerHint": "A manager reservation is confirmed immediately. The reserver must be a resident of the unit; slots must be consecutive.",
+    "approved": "Reservation approved",
+    "rejected": "Reservation rejected",
+    "cancelled": "Reservation cancelled",
+    "created": "Reservation created",
+    "devicesFailed": "Done, but syncing {{failed}} of {{total}} device results failed",
+    "rejectTitle": "Reject request",
+    "cancelTitle": "Cancel reservation",
+    "rejectReasonRequired": "Reject reason (required)",
+    "cancelReasonOptional": "Cancel reason (optional)",
+    "confirm": "Confirm",
+    "fields": {
+      "space": "Space",
+      "date": "Day",
+      "slots": "Slots",
+      "slotCount": "Slot count",
+      "unit": "Unit",
+      "reserver": "Reserver",
+      "companions": "Companions",
+      "description": "Description"
+    },
+    "columns": {
+      "space": "Space",
+      "reserver": "Reserver",
+      "unit": "Unit",
+      "start": "Start",
+      "end": "End",
+      "slotCount": "Slots",
+      "amount": "Amount",
+      "status": "Status",
+      "source": "Source"
+    },
+    "statuses": {
+      "1": "Pending",
+      "2": "Confirmed",
+      "3": "Rejected",
+      "4": "Cancelled",
+      "5": "Expired",
+      "6": "Finished"
+    },
+    "sources": {
+      "1": "Manager",
+      "2": "Resident"
+    },
+    "errors": {
+      "not-found": "Reservation not found or you are not authorized to access it",
+      "setting-not-found": "This space has no reservation settings yet",
+      "space-not-active": "The space is not active",
+      "space-not-reservable": "The space is not reservable",
+      "slot-count-invalid": "The slot count is outside the space min/max",
+      "slots-not-available": "The slots are not available; pick a free slot and a count that stays consecutive and free",
+      "in-the-past": "The first slot has already ended",
+      "beyond-max-days-ahead": "The start is beyond the reservation horizon (max days ahead)",
+      "overlaps-another": "It overlaps another pending or confirmed reservation",
+      "reserver-not-resident": "The reserver is not a resident of the unit, or the unit is not in the space building",
+      "person-not-in-contract": "A companion is not in the unit contract",
+      "person-not-active": "One of the persons is not active",
+      "gender-does-not-fit": "One of the persons gender does not fit the slots audience",
+      "cannot-be-cancelled": "This reservation cannot be cancelled (finished or its status does not allow it)",
+      "cancel-deadline-passed": "The cancel deadline has passed; only a system admin or an approver can cancel",
+      "slot-range-invalid": "The slot search range is invalid (max 62 days)",
+      "not-pending": "Only a pending reservation can be approved or rejected",
+      "start-passed": "The reservation start time has passed",
+      "reject-reason-required": "A reject reason is required",
+      "calendar-change-hits-reservations": "This calendar change hits future reservations; cancel them first",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
