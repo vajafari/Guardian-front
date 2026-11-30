@@ -106,6 +106,14 @@ export async function getCarsByPersonId(personId: string): Promise<Car[]> {
   return data;
 }
 
+/** No plain "search all" endpoint exists with normal admin auth — reuses GridViewData with a large page size (same convention as listAllDevices). */
+export async function listAllCars(): Promise<CarFullInfo[]> {
+  const { data } = await httpClient.get<{ rows: CarGridRow[] }>(CAR_ENDPOINTS.gridView, {
+    params: { C: '', S: 'Title¤1', P: 1, I: 1000 },
+  });
+  return data.rows.map(mapCarGridRow);
+}
+
 function validatePayload(payload: Car) {
   if (!payload.title.trim() || !payload.plateString.trim()) {
     throw new CarError('missing-fields');

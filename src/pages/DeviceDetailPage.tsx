@@ -4,11 +4,15 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { getDeviceById, listAllDevices } from '../api/deviceService';
 import { deleteDeviceDoorBase, searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
-import type { DeviceFullInfo } from '../types/device';
+import { listDeviceTypes } from '../api/deviceTypeService';
+import { deleteGuardianControllerDeviceDoor, getGuardianControllerDeviceDoorById } from '../api/guardianControllerDeviceDoorService';
+import { PRODUCER_GUARDIAN, type DeviceFullInfo, type DeviceType } from '../types/device';
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
+import type { GuardianControllerDeviceDoor } from '../types/guardianControllerDeviceDoor';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { DeviceDoorBaseFormDialog } from '../components/DeviceDoorBaseFormDialog';
+import { GuardianControllerDeviceDoorFormDialog } from '../components/GuardianControllerDeviceDoorFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 
 export function DeviceDetailPage() {
@@ -18,11 +22,14 @@ export function DeviceDetailPage() {
   const [device, setDevice] = useState<DeviceFullInfo | null>(null);
   const [doors, setDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
   const [readerDeviceOptions, setReaderDeviceOptions] = useState<DeviceFullInfo[]>([]);
+  const [deviceTypes, setDeviceTypes] = useState<DeviceType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDoorFormOpen, setIsDoorFormOpen] = useState(false);
   const [editingDoor, setEditingDoor] = useState<DeviceDoorBaseFullInfo | null>(null);
+  const [isGuardianDoorFormOpen, setIsGuardianDoorFormOpen] = useState(false);
+  const [editingGuardianDoor, setEditingGuardianDoor] = useState<GuardianControllerDeviceDoor | null>(null);
   const [deletingDoor, setDeletingDoor] = useState<DeviceDoorBaseFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -31,14 +38,16 @@ export function DeviceDetailPage() {
     setIsLoading(true);
     setHasError(false);
     try {
-      const [deviceResult, doorsResult, allDevices] = await Promise.all([
+      const [deviceResult, doorsResult, allDevices, deviceTypesResult] = await Promise.all([
         getDeviceById(id),
         searchDeviceDoorsByDevice(id),
         listAllDevices(),
+        listDeviceTypes(),
       ]);
       setDevice(deviceResult);
       setDoors(doorsResult);
       setReaderDeviceOptions(allDevices.filter((candidate) => candidate.id !== id));
+      setDeviceTypes(deviceTypesResult);
     } catch {
       setHasError(true);
     } finally {
@@ -46,17 +55,37 @@ export function DeviceDetailPage() {
     }
   };
 
+  const isGuardianBoard = device ? deviceTypes.find((type) => type.id === device.deviceTypeId)?.producerNumber === PRODUCER_GUARDIAN : false;
+
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const openAddDoor = () => {
+    if (isGuardianBoard) {
+      setEditingGuardianDoor(null);
+      setIsGuardianDoorFormOpen(true);
+      return;
+    }
     setEditingDoor(null);
     setIsDoorFormOpen(true);
   };
 
-  const openEditDoor = (door: DeviceDoorBaseFullInfo) => {
+  const openEditDoor = async (door: DeviceDoorBaseFullInfo) => {
+    if (isGuardianBoard) {
+      setHasError(false);
+      try {
+        const full = await getGuardianControllerDeviceDoorById(door.id);
+        if (full) {
+          setEditingGuardianDoor(full);
+          setIsGuardianDoorFormOpen(true);
+        }
+      } catch {
+        setHasError(true);
+      }
+      return;
+    }
     setEditingDoor(door);
     setIsDoorFormOpen(true);
   };
@@ -65,7 +94,11 @@ export function DeviceDetailPage() {
     if (!deletingDoor) return;
     setIsDeleting(true);
     try {
-      await deleteDeviceDoorBase(deletingDoor.id);
+      if (isGuardianBoard) {
+        await deleteGuardianControllerDeviceDoor(deletingDoor.id);
+      } else {
+        await deleteDeviceDoorBase(deletingDoor.id);
+      }
       setDeletingDoor(null);
       load();
     } catch {
@@ -189,6 +222,14 @@ export function DeviceDetailPage() {
             readerDeviceOptions={readerDeviceOptions}
             door={editingDoor}
             onClose={() => setIsDoorFormOpen(false)}
+            onSaved={load}
+          />
+          <GuardianControllerDeviceDoorFormDialog
+            isOpen={isGuardianDoorFormOpen}
+            deviceId={device.id}
+            readerDeviceOptions={readerDeviceOptions}
+            door={editingGuardianDoor}
+            onClose={() => setIsGuardianDoorFormOpen(false)}
             onSaved={load}
           />
 

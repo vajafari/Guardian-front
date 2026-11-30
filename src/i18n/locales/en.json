@@ -103,6 +103,10 @@
     "calendarTemplates": "Calendar templates",
     "calendars": "Calendars",
     "accessLevels": "Board access levels",
+    "ioPorts": "Board IO ports",
+    "relays": "Board relays",
+    "wiegands": "Board Wiegands",
+    "accessGroups": "Board access groups",
     "parkingGroup": "Parking",
     "parkings": "Parking lots",
     "parkPlaceGroups": "Park place groups",
@@ -2400,6 +2404,223 @@
       "used-in-easy-access": "This level is used by an easy-access record and can't be deleted",
       "used-in-building-space": "This level is used by a building space and can't be deleted — remove it from that space's form first",
       "not-found": "Access level not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "ioPorts": {
+    "title": "Controller board IO ports",
+    "addButton": "New IO port",
+    "addTitle": "Add IO port",
+    "editTitle": "Edit IO port",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No rows found",
+    "loadError": "Couldn't load IO ports. Try again.",
+    "deleteConfirm": "Delete IO port \"{{title}}\"?",
+    "fields": {
+      "board": "Board",
+      "ioNumber": "Number",
+      "title": "Title",
+      "gpioType": "Type",
+      "contactType": "Contact type",
+      "door": "Door",
+      "description": "Description",
+      "isActive": "Active"
+    },
+    "gpioTypes": {
+      "1": "Door contact",
+      "2": "Fire detector",
+      "3": "Glass break",
+      "4": "Exit button",
+      "5": "Smoke detector",
+      "6": "Aux output"
+    },
+    "contactTypes": {
+      "1": "Normally open",
+      "2": "Normally closed"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "gpio-type-invalid": "Type is invalid",
+      "contact-type-invalid": "Contact type is invalid",
+      "number-invalid": "Number is invalid",
+      "number-out-of-board-model": "This number is outside the board model's capacity",
+      "number-duplicate": "This number is already used on this board",
+      "door-required": "A door is required for this type",
+      "door-wrong-board": "The selected door is on a different board",
+      "gpio-type-must-be-unique-per-door": "A door can only have one IO port of this type",
+      "not-found": "Not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "relays": {
+    "title": "Controller board relays",
+    "addButton": "New relay",
+    "addTitle": "Add relay",
+    "editTitle": "Edit relay",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No rows found",
+    "loadError": "Couldn't load relays. Try again.",
+    "deleteConfirm": "Delete relay \"{{title}}\"?",
+    "fields": {
+      "board": "Board",
+      "door": "Door",
+      "relayNumber": "Number",
+      "title": "Title",
+      "relayType": "Type",
+      "contactType": "Contact type",
+      "description": "Description",
+      "isActive": "Active"
+    },
+    "relayTypes": {
+      "1": "Main lock",
+      "2": "Alarm buzzer",
+      "3": "Aux device"
+    },
+    "contactTypes": {
+      "1": "Normally open",
+      "2": "Normally closed"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "relay-type-invalid": "Type is invalid",
+      "contact-type-invalid": "Contact type is invalid",
+      "number-invalid": "Number is invalid",
+      "number-out-of-board-model": "This number is outside the board model's capacity",
+      "number-duplicate": "This number is already used on this board",
+      "door-required": "A door is required",
+      "door-wrong-board": "The selected door is on a different board",
+      "relay-type-must-be-unique-per-door": "A door can only have one relay of this type",
+      "not-found": "Relay not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "wiegands": {
+    "title": "Controller board Wiegands",
+    "addButton": "New Wiegand",
+    "addTitle": "Add Wiegand",
+    "editTitle": "Edit Wiegand",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No rows found",
+    "loadError": "Couldn't load Wiegands. Try again.",
+    "deleteConfirm": "Delete Wiegand \"{{title}}\"?",
+    "fields": {
+      "board": "Board",
+      "door": "Door",
+      "wiegandNumber": "Number",
+      "title": "Title",
+      "wiegandDataType": "Data type",
+      "description": "Description",
+      "isActive": "Active"
+    },
+    "dataTypes": {
+      "1": "Card number",
+      "2": "Board user ID"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "data-type-invalid": "Data type is invalid",
+      "number-invalid": "Number is invalid",
+      "number-out-of-board-model": "This number is outside the board model's capacity",
+      "number-duplicate": "This number is already used on this board",
+      "door-required": "A door is required",
+      "door-wrong-board": "The selected door is on a different board",
+      "door-can-have-only-one-wiegand": "A door can only have one Wiegand",
+      "not-found": "Wiegand not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "guardianDoors": {
+    "addTitle": "Add controller board door",
+    "editTitle": "Edit controller board door",
+    "save": "Save",
+    "saving": "Saving...",
+    "fields": {
+      "doorNumber": "Door number",
+      "title": "Title",
+      "readerDevice": "Reader device",
+      "openDoorDelay": "Open door delay (seconds)",
+      "doorType": "Door type",
+      "doorHeldTimeoutInSecond": "Held-open alarm timeout (seconds)",
+      "doorHeldTimeoutDefault": "Board default",
+      "openCalendars": "Open-mode calendars",
+      "isActive": "Active",
+      "matchOnServerEnabled": "Match access on server",
+      "matchOnServerLocalCheckEnabled": "Also check locally on the board"
+    },
+    "doorTypes": {
+      "1": "Normal traffic",
+      "2": "Elevator",
+      "3": "Parking"
+    },
+    "openCalendarsHint": "The door stays open during these calendars' time ranges. \"Calendar-closed\" mode (restricted to one access group) isn't implemented in this form yet — it needs the Access Group module.",
+    "masterAccessPrimerNotBuiltYet": "Master Access Primer (manager override) isn't implemented in this form yet — it needs the Access Group module.",
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "door-number-invalid": "Door number is invalid",
+      "door-number-duplicate": "This door number is already used on this board",
+      "door-number-out-of-board-model": "This number is outside the board model's capacity",
+      "reader-invalid": "A reader device is required",
+      "door-type-invalid": "Door type is invalid",
+      "device-not-guardian-controller": "This device is not a Guardian controller board",
+      "calendar-not-found": "The selected calendar wasn't found",
+      "space-calendar-not-allowed": "A space calendar can't be used for door calendar mode",
+      "calendar-mode-invalid": "Calendar mode is invalid",
+      "open-close-same-calendar": "A calendar can't be in both open and closed mode",
+      "close-needs-access-group": "Closed calendar mode needs an access group",
+      "open-can-not-have-access-group": "Open calendar mode can't have an access group",
+      "conflicting-features": "Calendar mode and master access primer can't both be active on one door",
+      "not-found": "Door not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "accessGroups": {
+    "title": "Controller board access groups",
+    "addButton": "New group",
+    "addTitle": "Add access group",
+    "editTitle": "Edit access group",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No groups found",
+    "loadError": "Couldn't load groups. Try again.",
+    "deleteConfirm": "Delete access group \"{{title}}\"?",
+    "addRow": "Add row",
+    "fields": {
+      "accessGroupNumber": "Group number",
+      "title": "Title",
+      "isActive": "Active",
+      "accessData": "Access data (level + calendar)",
+      "accessLevel": "Access level",
+      "calendar": "Calendar",
+      "persons": "Member persons",
+      "cars": "Member cars",
+      "accessDataCount": "Access rows",
+      "personCount": "Persons",
+      "carCount": "Cars"
+    },
+    "sendToDevice": {
+      "title": "Send to controller board",
+      "noBoards": "No controller boards found",
+      "confirm": "Send"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "number-invalid": "Group number is invalid",
+      "number-duplicate": "This group number is already in use",
+      "details-required": "An access group must have at least one row (level + calendar)",
+      "access-level-invalid": "One of the selected access levels is invalid",
+      "calendar-invalid": "One of the selected calendars is invalid",
+      "person-invalid": "One of the selected persons is invalid or not accessible to you",
+      "car-invalid": "One of the selected cars is invalid",
+      "used-in-door": "This group is used by a door's settings and can't be deleted",
+      "not-found": "Access group not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }

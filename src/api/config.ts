@@ -115,6 +115,46 @@ export const GUARDIAN_CONTROLLER_ACCESS_LEVEL_ENDPOINTS = {
   sendToDevice: (deviceId: string, id: string) => `/api/core/GuardianControllerAccessLevel/SendToDevice/${deviceId}/${id}`,
 } as const;
 
+export const GUARDIAN_CONTROLLER_IO_PORT_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerIoPort/GetById/${id}`,
+  getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerIoPort/GetAll/${deviceId}`,
+  gridView: '/api/core/GuardianControllerIoPort/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerIoPort/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerIoPort/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_RELAY_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerRelay/GetById/${id}`,
+  getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerRelay/GetAll/${deviceId}`,
+  gridView: '/api/core/GuardianControllerRelay/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerRelay/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerRelay/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_ACCESS_GROUP_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerAccessGroup/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/GuardianControllerAccessGroup/GetFirstUnusedNumber',
+  getAll: '/api/core/GuardianControllerAccessGroup/GetAll',
+  gridView: '/api/core/GuardianControllerAccessGroup/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerAccessGroup/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerAccessGroup/Delete/${id}`,
+  sendToDevice: (deviceId: string, id: string) => `/api/core/GuardianControllerAccessGroup/SendToDevice/${deviceId}/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerDeviceDoor/GetById/${id}`,
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerDeviceDoor/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerDeviceDoor/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerWiegand/GetById/${id}`,
+  getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerWiegand/GetAll/${deviceId}`,
+  gridView: '/api/core/GuardianControllerWiegand/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerWiegand/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerWiegand/Delete/${id}`,
+} as const;
+
 export const CAMERA_ENDPOINTS = {
   gridView: '/api/core/Camera/GridViewData',
   getById: (id: string) => `/api/core/Camera/GetById/${id}`,

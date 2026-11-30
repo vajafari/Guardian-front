@@ -64,6 +64,10 @@ import { JournalEntryDetailPage } from './pages/JournalEntryDetailPage';
 import { CalendarTemplatesPage } from './pages/CalendarTemplatesPage';
 import { CalendarsPage } from './pages/CalendarsPage';
 import { AccessLevelsPage } from './pages/AccessLevelsPage';
+import { IoPortsPage } from './pages/IoPortsPage';
+import { RelaysPage } from './pages/RelaysPage';
+import { WiegandsPage } from './pages/WiegandsPage';
+import { AccessGroupsPage } from './pages/AccessGroupsPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
 import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
@@ -170,6 +174,10 @@ function App() {
               <Route path="/calendar-templates" element={<CalendarTemplatesPage />} />
               <Route path="/calendars" element={<CalendarsPage />} />
               <Route path="/access-levels" element={<AccessLevelsPage />} />
+              <Route path="/io-ports" element={<IoPortsPage />} />
+              <Route path="/relays" element={<RelaysPage />} />
+              <Route path="/wiegands" element={<WiegandsPage />} />
+              <Route path="/access-groups" element={<AccessGroupsPage />} />
               <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />

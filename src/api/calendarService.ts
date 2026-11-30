@@ -2,7 +2,7 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { CALENDAR_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { CalendarError, type CalendarFullInfo, type CalendarSavePayload } from '../types/calendar';
+import { CalendarError, type CalendarFullInfo, type CalendarListItem, type CalendarSavePayload } from '../types/calendar';
 
 const CALENDAR_STATUS_CALENDAR_NOT_FOUND_IN_DATABASE = 32008;
 const CALENDAR_STATUS_CALENDAR_TITLE_IS_NOT_VALID = 32009;
@@ -103,6 +103,12 @@ function mapCalendarError(err: unknown): CalendarError {
 export async function getCalendarById(id: string): Promise<CalendarFullInfo | null> {
   const { data } = await httpClient.get<CalendarFullInfo | null>(CALENDAR_ENDPOINTS.getById(id));
   return data ?? null;
+}
+
+/** All calendars without their days — used by pickers (board door CalendarCodes, AccessGroup's access data). */
+export async function getAllCalendars(): Promise<CalendarListItem[]> {
+  const { data } = await httpClient.get<CalendarListItem[]>(CALENDAR_ENDPOINTS.getAll);
+  return data;
 }
 
 export async function getFirstUnusedCalendarNumber(): Promise<number> {
