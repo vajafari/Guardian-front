@@ -21,8 +21,13 @@ interface CalendarTemplateFormDialogProps {
   onSaved: () => void;
 }
 
-function createEmptyDetailRow(): CalendarTemplateDetailSaveModel {
-  return { id: crypto.randomUUID(), dayIndex: 0, startTime: 800, endTime: 1700, audience: null, purpose: null };
+// A row's rowKey is only for React; the backend treats an empty-GUID id on update as "new row" and silently drops unknown non-empty ids.
+type DetailRow = CalendarTemplateDetailSaveModel & { rowKey: string };
+
+const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
+
+function createEmptyDetailRow(): DetailRow {
+  return { rowKey: crypto.randomUUID(), id: EMPTY_GUID, dayIndex: 0, startTime: 800, endTime: 1700, audience: null, purpose: null };
 }
 
 const GENERAL: CalendarUsage = 1;
@@ -36,7 +41,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
   const [title, setTitle] = useState('');
   const [dayCount, setDayCount] = useState('7');
   const [calendarUsage, setCalendarUsage] = useState<CalendarUsage>(GENERAL);
-  const [details, setDetails] = useState<CalendarTemplateDetailSaveModel[]>([createEmptyDetailRow()]);
+  const [details, setDetails] = useState<DetailRow[]>([createEmptyDetailRow()]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<CalendarTemplateErrorCode | null>(null);
 
@@ -50,7 +55,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
     setCalendarUsage(calendarTemplate?.calendarUsage ?? GENERAL);
     setDetails(
       calendarTemplate && calendarTemplate.calendarTemplateDetails.length > 0
-        ? calendarTemplate.calendarTemplateDetails.map((row) => ({ ...row }))
+        ? calendarTemplate.calendarTemplateDetails.map((row) => ({ ...row, rowKey: row.id }))
         : [createEmptyDetailRow()],
     );
     setError(null);
@@ -71,10 +76,10 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
   }, [isOpen]);
 
   const updateDetailRow = (id: string, patch: Partial<CalendarTemplateDetailSaveModel>) => {
-    setDetails((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    setDetails((rows) => rows.map((row) => (row.rowKey === id ? { ...row, ...patch } : row)));
   };
   const addDetailRow = () => setDetails((rows) => [...rows, createEmptyDetailRow()]);
-  const removeDetailRow = (id: string) => setDetails((rows) => rows.filter((row) => row.id !== id));
+  const removeDetailRow = (id: string) => setDetails((rows) => rows.filter((row) => row.rowKey !== id));
 
   const handleUsageChange = (newUsage: CalendarUsage) => {
     setCalendarUsage(newUsage);
@@ -95,7 +100,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
         title,
         dayCount: Number(dayCount),
         calendarUsage,
-        calendarTemplateDetails: details,
+        calendarTemplateDetails: details.map((row) => ({ id: row.id, dayIndex: row.dayIndex, startTime: row.startTime, endTime: row.endTime, audience: row.audience, purpose: row.purpose })),
       });
       onSaved();
       onClose();
@@ -186,14 +191,14 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                 </thead>
                 <tbody>
                   {details.map((row) => (
-                    <tr key={row.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                    <tr key={row.rowKey} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-1 px-2">
                         <Input
                           type="number"
                           min={0}
                           max={Number(dayCount) - 1 || 0}
                           value={row.dayIndex}
-                          onChange={(event) => updateDetailRow(row.id, { dayIndex: Number(event.target.value) })}
+                          onChange={(event) => updateDetailRow(row.rowKey, { dayIndex: Number(event.target.value) })}
                           required
                         />
                       </td>
@@ -201,7 +206,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                         <Input
                           type="time"
                           value={timeNumberToHHMM(row.startTime)}
-                          onChange={(event) => updateDetailRow(row.id, { startTime: hhmmToTimeNumber(event.target.value) })}
+                          onChange={(event) => updateDetailRow(row.rowKey, { startTime: hhmmToTimeNumber(event.target.value) })}
                           required
                         />
                       </td>
@@ -209,7 +214,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                         <Input
                           type="time"
                           value={timeNumberToHHMM(row.endTime)}
-                          onChange={(event) => updateDetailRow(row.id, { endTime: hhmmToTimeNumber(event.target.value) })}
+                          onChange={(event) => updateDetailRow(row.rowKey, { endTime: hhmmToTimeNumber(event.target.value) })}
                           required
                         />
                       </td>
@@ -220,7 +225,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                               className="input"
                               value={row.audience ?? ''}
                               onChange={(event) =>
-                                updateDetailRow(row.id, { audience: event.target.value ? (Number(event.target.value) as CalendarAudience) : null })
+                                updateDetailRow(row.rowKey, { audience: event.target.value ? (Number(event.target.value) as CalendarAudience) : null })
                               }
                               required
                             >
@@ -237,7 +242,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                               className="input"
                               value={row.purpose ?? ''}
                               onChange={(event) =>
-                                updateDetailRow(row.id, { purpose: event.target.value ? (Number(event.target.value) as CalendarPurpose) : null })
+                                updateDetailRow(row.rowKey, { purpose: event.target.value ? (Number(event.target.value) as CalendarPurpose) : null })
                               }
                               required
                             >
@@ -252,7 +257,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                         </>
                       )}
                       <td className="py-1 px-2">
-                        <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removeDetailRow(row.id)} />
+                        <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removeDetailRow(row.rowKey)} />
                       </td>
                     </tr>
                   ))}

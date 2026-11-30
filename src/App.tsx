@@ -71,6 +71,7 @@ import { AccessGroupsPage } from './pages/AccessGroupsPage';
 import { EasyAccessPersonsPage } from './pages/EasyAccessPersonsPage';
 import { EasyAccessCarsPage } from './pages/EasyAccessCarsPage';
 import { ReservationsPage } from './pages/ReservationsPage';
+import { MembershipsPage } from './pages/MembershipsPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
 import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
@@ -184,6 +185,7 @@ function App() {
               <Route path="/easy-access-persons" element={<EasyAccessPersonsPage />} />
               <Route path="/easy-access-cars" element={<EasyAccessCarsPage />} />
               <Route path="/reservations" element={<ReservationsPage />} />
+              <Route path="/memberships" element={<MembershipsPage />} />
               <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />

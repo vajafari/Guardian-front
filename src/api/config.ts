@@ -90,6 +90,14 @@ export const RSV_RESERVATION_ENDPOINTS = {
   reject: '/api/rsv/Reservation/Reject',
 } as const;
 
+export const RSV_MEMBERSHIP_ENDPOINTS = {
+  search: '/api/rsv/Membership/Search',
+  add: '/api/rsv/Membership/Add',
+  cancel: '/api/rsv/Membership/Cancel',
+  approve: (id: string) => `/api/rsv/Membership/Approve/${id}`,
+  reject: '/api/rsv/Membership/Reject',
+} as const;
+
 export const BUILDING_SPACE_ENDPOINTS = {
   gridView: '/api/core/BuildingSpace/GridView',
   search: '/api/core/BuildingSpace/Search',

@@ -136,7 +136,8 @@
     "annualReport": "Annual report",
     "settings": "Settings",
     "reservationGroup": "Space reservations & memberships",
-    "reservations": "Reservations"
+    "reservations": "Reservations",
+    "memberships": "Memberships"
   },
   "dashboard": {
     "welcome": "Welcome",
@@ -3333,6 +3334,83 @@
       "start-passed": "The reservation start time has passed",
       "reject-reason-required": "A reject reason is required",
       "calendar-change-hits-reservations": "This calendar change hits future reservations; cancel them first",
+      "network-error": "Could not reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "memberships": {
+    "title": "Space memberships",
+    "addButton": "New membership",
+    "addTitle": "Add membership (manager)",
+    "save": "Add membership",
+    "empty": "No memberships found",
+    "loadError": "Could not load memberships",
+    "allSpaces": "All spaces",
+    "allStatuses": "All statuses",
+    "managerHint": "A manager membership is confirmed immediately. The member must be a resident of the unit and the contract must cover the start day.",
+    "approved": "Membership approved",
+    "rejected": "Membership rejected",
+    "cancelled": "Membership cancelled or closed",
+    "created": "Membership created",
+    "devicesFailed": "Done, but syncing {{failed}} of {{total}} device results failed",
+    "rejectTitle": "Reject request",
+    "cancelTitle": "Cancel or close membership",
+    "rejectReasonRequired": "Reject reason (required)",
+    "cancelReasonOptional": "Reason (optional)",
+    "confirm": "Confirm",
+    "cancelHint": "Before the start day the membership is cancelled; from the start day on it is closed and nothing is refunded.",
+    "fields": {
+      "space": "Space",
+      "plan": "Plan",
+      "person": "Member",
+      "unit": "Unit",
+      "startDate": "Start day",
+      "description": "Description"
+    },
+    "columns": {
+      "space": "Space",
+      "plan": "Plan",
+      "person": "Member",
+      "unit": "Unit",
+      "start": "Start",
+      "end": "End",
+      "traffic": "Traffic (used/total)",
+      "price": "Price",
+      "status": "Status",
+      "source": "Source"
+    },
+    "statuses": {
+      "1": "Pending",
+      "2": "Confirmed",
+      "3": "Rejected",
+      "4": "Cancelled",
+      "5": "Expired",
+      "6": "Closed",
+      "7": "Finished"
+    },
+    "sources": {
+      "1": "Manager",
+      "2": "Resident"
+    },
+    "errors": {
+      "not-found": "Membership not found or you are not authorized to access it",
+      "setting-not-found": "This space has no membership settings yet",
+      "plan-not-of-space": "The plan must be active and belong to this space",
+      "person-not-resident": "The member is not a resident of the unit, the unit is not in the space building, or the contract does not cover the start day",
+      "person-not-active": "The member is not active",
+      "overlaps-another": "The member has another pending or confirmed membership in this space with an overlapping period",
+      "cap-reached": "The space active-member cap is reached on the start day",
+      "gender-has-no-window": "The space calendar has no membership range that accepts the member gender",
+      "period-passed": "The membership period has already ended",
+      "cannot-be-cancelled": "This membership cannot be cancelled",
+      "not-principal": "Only the principal person of the contract can request",
+      "start-day-passed": "The start day has passed",
+      "not-pending": "Only a pending membership can be approved or rejected",
+      "reject-reason-required": "A reject reason is required",
+      "cancel-only-before-start": "Cancelling is only possible before the start day",
+      "not-membership-enabled": "This space is not membership-enabled",
+      "space-not-active": "The space is not active",
+      "date-invalid": "The start day is not valid",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }

@@ -109,6 +109,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineCalendar,
     items: [
       { key: 'reservations', icon: HiOutlineClipboardCheck, path: '/reservations' },
+      { key: 'memberships', icon: HiOutlineIdentification, path: '/memberships' },
     ],
   },
   {
