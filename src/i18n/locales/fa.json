@@ -2550,6 +2550,17 @@
       "doorHeldTimeoutInSecond": "مهلت هشدار باز ماندن (ثانیه)",
       "doorHeldTimeoutDefault": "پیش‌فرض برد",
       "openCalendars": "تقویم‌های حالت باز",
+      "closeCalendars": "تقویم‌های حالت بسته",
+      "calendar": "تقویم",
+      "accessGroup": "گروه دسترسی مجاز",
+      "accessFeature": "ویژگی ویژه درب",
+      "masterAccessPrimerResetPeriod": "دوره ریست اجازه مدیر",
+      "masterAccessPrimerResetTime": "زمان ریست",
+      "masterAccessPrimerToggleMode": "حالت تاگل اجازه مدیر",
+      "masterAccessPrimerApplyToEnterOnly": "اجازه مدیر فقط برای ورود",
+      "masterAccessPrimerGroups": "گروه‌های مدیران",
+      "hours": "ساعت",
+      "minutes": "دقیقه",
       "isActive": "فعال",
       "matchOnServerEnabled": "تایید تردد از سرور",
       "matchOnServerLocalCheckEnabled": "بررسی اولیه روی خود برد"
@@ -2559,8 +2570,19 @@
       "2": "آسانسور",
       "3": "پارکینگ"
     },
-    "openCalendarsHint": "در بازه‌های این تقویم‌ها، درب همیشه باز می‌ماند. حالت «بسته تقویمی» (فقط برای یک گروه دسترسی خاص) هنوز در این فرم پیاده‌سازی نشده چون به ماژول «گروه دسترسی» نیاز دارد.",
-    "masterAccessPrimerNotBuiltYet": "اجازه مدیر (Master Access Primer) هنوز در این فرم پیاده‌سازی نشده چون به ماژول «گروه دسترسی» نیاز دارد.",
+    "accessFeatures": {
+      "none": "بدون ویژگی خاص",
+      "calendar": "تقویم‌های باز/بسته",
+      "masterAccessPrimer": "اجازه مدیر (Master Access Primer)"
+    },
+    "accessFeatureHint": "روی یک درب فقط یکی از «تقویم‌های باز/بسته» و «اجازه مدیر» هم‌زمان فعال می‌شود. حالت بسته تقویمی به یک گروه دسترسی مجاز نیاز دارد.",
+    "resetPeriods": {
+      "1": "بدون ریست خودکار",
+      "2": "پس از گذشت مدت مشخص",
+      "3": "روزانه در ساعت مشخص",
+      "4": "هفتگی در ساعت مشخص"
+    },
+    "addRow": "افزودن ردیف",
     "errors": {
       "title-invalid": "عنوان معتبر نیست",
       "door-number-invalid": "شماره درب معتبر نیست",
@@ -2576,6 +2598,9 @@
       "close-needs-access-group": "حالت بسته تقویمی به گروه دسترسی نیاز دارد",
       "open-can-not-have-access-group": "حالت باز تقویمی گروه دسترسی نمی‌گیرد",
       "conflicting-features": "حالت تقویمی و اجازه مدیر هم‌زمان روی یک درب فعال نمی‌شوند",
+      "access-group-not-found": "گروه دسترسی انتخاب‌شده پیدا نشد",
+      "master-access-primer-reset-period-invalid": "دوره ریست اجازه مدیر معتبر نیست",
+      "master-access-primer-reset-time-invalid": "زمان ریست اجازه مدیر معتبر نیست",
       "not-found": "درب پیدا نشد یا دسترسی ندارید",
       "network-error": "ارتباط با سرور برقرار نشد. اتصال خود را بررسی و دوباره تلاش کنید",
       "unknown": "خطایی رخ داد"

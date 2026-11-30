@@ -2550,6 +2550,17 @@
       "doorHeldTimeoutInSecond": "مهلة تنبيه بقاء الباب مفتوحاً (ثانية)",
       "doorHeldTimeoutDefault": "افتراضي اللوحة",
       "openCalendars": "تقاويم الوضع المفتوح",
+      "closeCalendars": "تقاويم الوضع المغلق",
+      "calendar": "التقويم",
+      "accessGroup": "مجموعة الدخول المسموحة",
+      "accessFeature": "ميزة الباب الخاصة",
+      "masterAccessPrimerResetPeriod": "دورة إعادة ضبط إذن المدير",
+      "masterAccessPrimerResetTime": "وقت إعادة الضبط",
+      "masterAccessPrimerToggleMode": "وضع التبديل",
+      "masterAccessPrimerApplyToEnterOnly": "التطبيق على الدخول فقط",
+      "masterAccessPrimerGroups": "مجموعات المدراء",
+      "hours": "ساعة",
+      "minutes": "دقيقة",
       "isActive": "نشط",
       "matchOnServerEnabled": "التحقق من الدخول عبر الخادم",
       "matchOnServerLocalCheckEnabled": "التحقق المحلي أيضاً على اللوحة"
@@ -2559,8 +2570,19 @@
       "2": "مصعد",
       "3": "موقف سيارات"
     },
-    "openCalendarsHint": "يبقى الباب مفتوحاً خلال فترات هذه التقاويم. وضع «الإغلاق التقويمي» (مقيد بمجموعة دخول واحدة) غير مُنفّذ في هذا النموذج بعد — يحتاج إلى وحدة مجموعة الدخول.",
-    "masterAccessPrimerNotBuiltYet": "إذن المدير (Master Access Primer) غير مُنفّذ في هذا النموذج بعد — يحتاج إلى وحدة مجموعة الدخول.",
+    "accessFeatures": {
+      "none": "بدون ميزة خاصة",
+      "calendar": "تقاويم الفتح/الإغلاق",
+      "masterAccessPrimer": "إذن المدير (Master Access Primer)"
+    },
+    "accessFeatureHint": "يمكن تفعيل واحدة فقط من «تقاويم الفتح/الإغلاق» و«إذن المدير» على باب واحد في نفس الوقت. وضع الإغلاق التقويمي يحتاج إلى مجموعة دخول مسموحة.",
+    "resetPeriods": {
+      "1": "بدون إعادة ضبط تلقائية",
+      "2": "بعد مدة محددة",
+      "3": "يومياً في وقت محدد",
+      "4": "أسبوعياً في وقت محدد"
+    },
+    "addRow": "إضافة صف",
     "errors": {
       "title-invalid": "العنوان غير صالح",
       "door-number-invalid": "رقم الباب غير صالح",
@@ -2576,6 +2598,9 @@
       "close-needs-access-group": "وضع الإغلاق التقويمي يحتاج إلى مجموعة دخول",
       "open-can-not-have-access-group": "وضع الفتح التقويمي لا يأخذ مجموعة دخول",
       "conflicting-features": "لا يمكن تفعيل وضع التقويم وإذن المدير معاً على باب واحد",
+      "access-group-not-found": "مجموعة الدخول المحددة غير موجودة",
+      "master-access-primer-reset-period-invalid": "دورة إعادة ضبط إذن المدير غير صالحة",
+      "master-access-primer-reset-time-invalid": "وقت إعادة ضبط إذن المدير غير صالح",
       "not-found": "الباب غير موجود أو لا تملك صلاحية الوصول إليه",
       "network-error": "تعذر الوصول إلى الخادم. تحقق من الاتصال وحاول مرة أخرى",
       "unknown": "حدث خطأ غير متوقع"

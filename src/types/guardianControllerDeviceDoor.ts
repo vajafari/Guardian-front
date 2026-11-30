@@ -1,8 +1,18 @@
 /** GuardianDoorTypeEnumeration — sent to the board as "door_type"; the board's own logic differs per type. */
 export type GuardianDoorType = 1 | 2 | 3; // 1 Normal, 2 Elevator, 3 Parking
 
-/** GuardianControllerDoorCalendarModeEnumeration. Only Open is exposed in this frontend today — Close needs an AccessGroup, which isn't built yet. */
+/** GuardianControllerDoorCalendarModeEnumeration. */
 export type DoorCalendarMode = 1 | 2; // 1 Open, 2 Close
+
+/** GuardianControllerMasterPrimerResetPeriodEnumeration. */
+export type MasterAccessPrimerResetPeriod = 1 | 2 | 3 | 4; // 1 Never, 2 Duration, 3 Daily, 4 Weekly
+
+/** Nested in GET GuardianControllerDeviceDoor/GetById — camelCase, matches DtoGuardianControllerDoorMasterAccessPrimerGroupFullInfo. */
+export interface MasterAccessPrimerGroupFullInfo {
+  accessGroupId: string;
+  accessGroupNumber: number;
+  accessGroupTitle: string;
+}
 
 /** Nested in GET GuardianControllerDeviceDoor/GetById — camelCase, matches DtoGuardianControllerDoorCalendarCodeFullInfo. */
 export interface DoorCalendarCodeFullInfo {
@@ -17,8 +27,7 @@ export interface DoorCalendarCodeFullInfo {
 
 /**
  * GET GuardianControllerDeviceDoor/GetById response — camelCase, matches DtoGuardianControllerDeviceDoor (extends DtoDeviceDoorBase).
- * MasterAccessPrimer* fields are tracked on the type for completeness but not exposed in the form yet — that whole feature
- * needs AccessGroup (not built), so this frontend always saves it "off" (empty MasterAccessPrimerGroups).
+ * Calendar codes (open/close) and Master Access Primer groups are mutually exclusive on one door (backend rejects both non-empty).
  */
 export interface GuardianControllerDeviceDoor {
   id: string;
@@ -33,7 +42,12 @@ export interface GuardianControllerDeviceDoor {
   doorHeldTimeoutInSecond: number | null;
   matchOnServerEnabled: boolean;
   matchOnServerLocalCheckEnabled: boolean;
+  masterAccessPrimerToggleMode: boolean;
+  masterAccessPrimerResetPeriod: MasterAccessPrimerResetPeriod;
+  masterAccessPrimerResetTime: number;
+  masterAccessPrimerApplyToEnterOnly: boolean;
   calendarCodesFullInfo: DoorCalendarCodeFullInfo[];
+  masterAccessPrimerGroupsFullInfo: MasterAccessPrimerGroupFullInfo[];
 }
 
 /** POST GuardianControllerDeviceDoor/Save/{editMode} body — matches GuardianControllerDeviceDoorSaveModel. Full-replace lists. */
@@ -48,7 +62,7 @@ export interface GuardianControllerDeviceDoorSavePayload {
   openDoorDelay: number;
   doorType: GuardianDoorType;
   masterAccessPrimerToggleMode: boolean;
-  masterAccessPrimerResetPeriod: number;
+  masterAccessPrimerResetPeriod: MasterAccessPrimerResetPeriod;
   masterAccessPrimerResetTime: number;
   masterAccessPrimerApplyToEnterOnly: boolean;
   matchOnServerEnabled: boolean;
@@ -73,6 +87,9 @@ export type GuardianControllerDeviceDoorErrorCode =
   | 'close-needs-access-group'
   | 'open-can-not-have-access-group'
   | 'conflicting-features'
+  | 'access-group-not-found'
+  | 'master-access-primer-reset-period-invalid'
+  | 'master-access-primer-reset-time-invalid'
   | 'not-found'
   | 'network-error'
   | 'unknown';

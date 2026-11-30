@@ -2550,6 +2550,17 @@
       "doorHeldTimeoutInSecond": "Held-open alarm timeout (seconds)",
       "doorHeldTimeoutDefault": "Board default",
       "openCalendars": "Open-mode calendars",
+      "closeCalendars": "Closed-mode calendars",
+      "calendar": "Calendar",
+      "accessGroup": "Allowed access group",
+      "accessFeature": "Door special feature",
+      "masterAccessPrimerResetPeriod": "Master access primer reset period",
+      "masterAccessPrimerResetTime": "Reset time",
+      "masterAccessPrimerToggleMode": "Toggle mode",
+      "masterAccessPrimerApplyToEnterOnly": "Apply to entry only",
+      "masterAccessPrimerGroups": "Manager groups",
+      "hours": "Hours",
+      "minutes": "Minutes",
       "isActive": "Active",
       "matchOnServerEnabled": "Match access on server",
       "matchOnServerLocalCheckEnabled": "Also check locally on the board"
@@ -2559,8 +2570,19 @@
       "2": "Elevator",
       "3": "Parking"
     },
-    "openCalendarsHint": "The door stays open during these calendars' time ranges. \"Calendar-closed\" mode (restricted to one access group) isn't implemented in this form yet — it needs the Access Group module.",
-    "masterAccessPrimerNotBuiltYet": "Master Access Primer (manager override) isn't implemented in this form yet — it needs the Access Group module.",
+    "accessFeatures": {
+      "none": "No special feature",
+      "calendar": "Open/closed calendars",
+      "masterAccessPrimer": "Master Access Primer"
+    },
+    "accessFeatureHint": "A door can only have one of \"open/closed calendars\" and \"master access primer\" active at a time. Closed calendar mode needs an allowed access group.",
+    "resetPeriods": {
+      "1": "No automatic reset",
+      "2": "After a fixed duration",
+      "3": "Daily at a set time",
+      "4": "Weekly at a set time"
+    },
+    "addRow": "Add row",
     "errors": {
       "title-invalid": "Title is invalid",
       "door-number-invalid": "Door number is invalid",
@@ -2576,6 +2598,9 @@
       "close-needs-access-group": "Closed calendar mode needs an access group",
       "open-can-not-have-access-group": "Open calendar mode can't have an access group",
       "conflicting-features": "Calendar mode and master access primer can't both be active on one door",
+      "access-group-not-found": "The selected access group wasn't found",
+      "master-access-primer-reset-period-invalid": "Master access primer reset period is invalid",
+      "master-access-primer-reset-time-invalid": "Master access primer reset time is invalid",
       "not-found": "Door not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"

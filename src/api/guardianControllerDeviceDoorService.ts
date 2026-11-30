@@ -25,6 +25,9 @@ const GUARDIAN_CONTROLLER_STATUS_DOOR_CALENDAR_CLOSE_ACCESS_GROUP_IS_REQUIRED = 
 const GUARDIAN_CONTROLLER_STATUS_DOOR_CALENDAR_MODE_IS_NOT_VALID = 36071;
 const GUARDIAN_CONTROLLER_STATUS_DOOR_CALENDAR_OPEN_ACCESS_GROUP_IS_NOT_ALLOWED = 36244;
 const GUARDIAN_CONTROLLER_STATUS_DOOR_CALENDAR_CAN_NOT_BE_SPACE_CALENDAR = 36256;
+const GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NOT_FOUND_IN_DATABASE = 32022;
+const GUARDIAN_CONTROLLER_STATUS_MASTER_ACCESS_PRIMER_RESET_PERIOD_IS_NOT_VALID = 36049;
+const GUARDIAN_CONTROLLER_STATUS_MASTER_ACCESS_PRIMER_RESET_TIME_IS_NOT_VALID = 36050;
 
 function mapGuardianControllerDeviceDoorError(err: unknown): GuardianControllerDeviceDoorError {
   if (!(err instanceof AxiosError)) return new GuardianControllerDeviceDoorError('unknown');
@@ -36,6 +39,9 @@ function mapGuardianControllerDeviceDoorError(err: unknown): GuardianControllerD
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_CALENDAR_OPEN_ACCESS_GROUP_IS_NOT_ALLOWED)) return new GuardianControllerDeviceDoorError('open-can-not-have-access-group');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_CALENDAR_CAN_NOT_BE_SPACE_CALENDAR)) return new GuardianControllerDeviceDoorError('space-calendar-not-allowed');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_CALENDAR_MODE_IS_NOT_VALID)) return new GuardianControllerDeviceDoorError('calendar-mode-invalid');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_MASTER_ACCESS_PRIMER_RESET_PERIOD_IS_NOT_VALID)) return new GuardianControllerDeviceDoorError('master-access-primer-reset-period-invalid');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_MASTER_ACCESS_PRIMER_RESET_TIME_IS_NOT_VALID)) return new GuardianControllerDeviceDoorError('master-access-primer-reset-time-invalid');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NOT_FOUND_IN_DATABASE)) return new GuardianControllerDeviceDoorError('access-group-not-found');
   if (errorCodes.includes(CALENDAR_STATUS_CALENDAR_NOT_FOUND_IN_DATABASE)) return new GuardianControllerDeviceDoorError('calendar-not-found');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_NUMBER_IS_OUT_OF_BOARD_MODEL)) return new GuardianControllerDeviceDoorError('door-number-out-of-board-model');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_TYPE_IS_NOT_VALID)) return new GuardianControllerDeviceDoorError('door-type-invalid');
