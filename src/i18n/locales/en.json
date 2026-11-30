@@ -37,13 +37,17 @@
     "missing-credentials": "Username and password are required",
     "invalid-credentials": "Incorrect username or password",
     "otp-required": "This account requires OTP verification, which isn't supported yet",
-    "password-expired": "Your password has expired",
+    "password-expired": "Your password must be changed; enter a new one",
     "network-error": "Couldn't reach the server. Check your connection and try again",
     "missing-fields": "All fields are required",
     "passwords-do-not-match": "New password and confirmation don't match",
     "invalid-old-password": "Current password is incorrect",
     "invalid-captcha": "Incorrect captcha — try again",
-    "unknown": "Something went wrong"
+    "unknown": "Something went wrong",
+    "account-expired": "This account has expired; contact your system administrator",
+    "password-equals-username": "The new password cannot be the same as the username",
+    "password-same-as-previous": "The new password cannot be the same as the previous one",
+    "password-policy": "The new password does not meet the system password policy (length, number, upper/lower case, symbol)"
   },
   "header": {
     "logout": "Log out"
@@ -59,7 +63,8 @@
     "submit": "Change password",
     "submitting": "Changing...",
     "success": "Password changed successfully",
-    "close": "Close"
+    "close": "Close",
+    "captchaUnavailable": "Security code could not be loaded"
   },
   "menu": {
     "groupTitle": "Main Menu",

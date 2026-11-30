@@ -24,6 +24,10 @@ export type ChangePasswordErrorCode =
   | 'passwords-do-not-match'
   | 'invalid-old-password'
   | 'invalid-captcha'
+  | 'invalid-credentials'
+  | 'password-equals-username'
+  | 'password-same-as-previous'
+  | 'password-policy'
   | 'network-error'
   | 'unknown';
 

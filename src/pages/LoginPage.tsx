@@ -227,7 +227,9 @@ export function LoginPage() {
                             alt={t('account.captcha')}
                             className="h-full w-full object-contain"
                           />
-                        ) : null}
+                        ) : (
+                          <span className="px-2 text-center text-xs text-gray-500 dark:text-gray-400">{t('account.captchaUnavailable')}</span>
+                        )}
                       </div>
                       <button
                         type="button"
