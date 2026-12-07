@@ -13,6 +13,9 @@ export interface BuildingUnit {
   unitType: UnitType;
   buildingArea: number;
   residancePersons: number;
+  /** Access-control locations this unit's occupants get into. */
+  buildingUnitLocations: { locationId: string }[];
+  buildingUnitLocationsFullInfo: { locationId: string; locationTitle: string }[];
 }
 
 /** POST /api/core/BuildingUnit/Add and /Update body. */
@@ -27,6 +30,7 @@ export interface BuildingUnitPayload {
   unitType: UnitType;
   buildingArea: number;
   residancePersons: number;
+  buildingUnitLocations: { buildingUnitId: string; locationId: string }[];
 }
 
 export type BuildingUnitErrorCode = 'missing-fields' | 'network-error' | 'unknown';

@@ -24,6 +24,11 @@ const BUILDING_STATUS_BUILDING_SPACE_IS_CHARGEABLE_IS_ONLY_ALLOWED_FOR_EXCLUSIVE
 const BUILDING_STATUS_BUILDING_SPACE_IS_RESERVABLE_IS_ONLY_ALLOWED_FOR_SHARED_SPACE = 4519;
 const BUILDING_STATUS_BUILDING_SPACE_AREA_IS_NOT_VALID = 4520;
 const BUILDING_STATUS_BUILDING_SPACE_CAPACITY_IS_NOT_VALID = 4521;
+const BUILDING_STATUS_BUILDING_SPACE_IS_MEMBERSHIP_ENABLED_IS_ONLY_ALLOWED_FOR_SHARED_SPACE = 4522;
+const BUILDING_STATUS_BUILDING_SPACE_CALENDAR_USES_THE_DISABLED_USAGE = 4523;
+const BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR = 4524;
+const BUILDING_STATUS_BUILDING_SPACE_ACCESS_LEVEL_IS_ONLY_ALLOWED_FOR_SHARED_SPACE = 4525;
+const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
@@ -43,14 +48,16 @@ export interface BuildingSpaceGridRow {
   Capacity: number | null;
   IsChargeable: boolean;
   IsReservable: boolean;
-  LocationId: string | null;
+  IsMembershipEnabled: boolean;
+  AccessLevelId: string | null;
+  AccessLevelTitle: string | null;
   IsActive: boolean;
   Description: string;
   BuildingTitle: string;
   BuildingNumber: number;
   BuildingFloorTitle: string;
   OwnerBuildingUnitTitle: string;
-  LocationTitle: string;
+  BuildingSpaceLocationsFullInfo: Array<{ LocationId: string; LocationTitle: string }>;
 }
 
 function emptyToNull(value: string): string | null {
@@ -71,14 +78,19 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     capacity: row.Capacity,
     isChargeable: row.IsChargeable,
     isReservable: row.IsReservable,
-    locationId: row.LocationId,
+    isMembershipEnabled: row.IsMembershipEnabled,
+    accessLevelId: row.AccessLevelId,
+    buildingSpaceLocations: row.BuildingSpaceLocationsFullInfo.map((location) => ({ locationId: location.LocationId })),
     isActive: row.IsActive,
     description: emptyToNull(row.Description),
     buildingTitle: row.BuildingTitle,
     buildingNumber: row.BuildingNumber,
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     ownerBuildingUnitTitle: emptyToNull(row.OwnerBuildingUnitTitle),
-    locationTitle: emptyToNull(row.LocationTitle),
+    buildingSpaceLocationsFullInfo: row.BuildingSpaceLocationsFullInfo.map((location) => ({
+      locationId: location.LocationId,
+      locationTitle: location.LocationTitle,
+    })),
   };
 }
 
@@ -131,6 +143,21 @@ function mapBuildingSpaceError(err: unknown): BuildingSpaceError {
   }
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_CAPACITY_IS_NOT_VALID)) {
     return new BuildingSpaceError('capacity-invalid');
+  }
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_IS_MEMBERSHIP_ENABLED_IS_ONLY_ALLOWED_FOR_SHARED_SPACE)) {
+    return new BuildingSpaceError('membership-only-for-shared');
+  }
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_ACCESS_LEVEL_IS_ONLY_ALLOWED_FOR_SHARED_SPACE)) {
+    return new BuildingSpaceError('access-level-only-for-shared');
+  }
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_CALENDAR_USES_THE_DISABLED_USAGE)) {
+    return new BuildingSpaceError('calendar-uses-disabled-usage');
+  }
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR)) {
+    return new BuildingSpaceError('has-calendar');
+  }
+  if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
+    return new BuildingSpaceError('has-dependents');
   }
   return new BuildingSpaceError('unknown');
 }

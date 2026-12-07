@@ -9,6 +9,7 @@ export const AUTH_ENDPOINTS = {
 export const ACCOUNT_ENDPOINTS = {
   changePassword: '/api/core/Account/ChangePasswordByUser',
   changePasswordOnForceChange: '/api/core/Account/ChangePasswordOnForceChangeByUser',
+  getCurrentUser: '/api/core/Account/GetCurrentUser',
 } as const;
 
 export const CAPTCHA_ENDPOINTS = {
@@ -71,6 +72,44 @@ export const BUILDING_UNIT_ENDPOINTS = {
   delete: (id: string) => `/api/core/BuildingUnit/Delete/${id}`,
 } as const;
 
+export const RSV_SETTING_ENDPOINTS = {
+  getReservationSetting: (buildingSpaceId: string) => `/api/rsv/ReservationSetting/GetByBuildingSpaceId/${buildingSpaceId}`,
+  saveReservationSetting: '/api/rsv/ReservationSetting/Save',
+  deleteReservationSetting: (id: string) => `/api/rsv/ReservationSetting/Delete/${id}`,
+  getMembershipSetting: (buildingSpaceId: string) => `/api/rsv/MembershipSetting/GetByBuildingSpaceId/${buildingSpaceId}`,
+  saveMembershipSetting: '/api/rsv/MembershipSetting/Save',
+  deleteMembershipSetting: (id: string) => `/api/rsv/MembershipSetting/Delete/${id}`,
+} as const;
+
+export const RSV_RESERVATION_ENDPOINTS = {
+  getById: (id: string) => `/api/rsv/Reservation/GetById/${id}`,
+  search: '/api/rsv/Reservation/Search',
+  slotSearch: '/api/rsv/Reservation/SlotSearch',
+  add: '/api/rsv/Reservation/Add',
+  cancel: '/api/rsv/Reservation/Cancel',
+  approve: (id: string) => `/api/rsv/Reservation/Approve/${id}`,
+  reject: '/api/rsv/Reservation/Reject',
+  calendarConflictSearch: '/api/rsv/Reservation/CalendarConflictSearch',
+  calendarTemplateConflictSearch: '/api/rsv/Reservation/CalendarTemplateConflictSearch',
+  mySpaces: '/api/rsv/Reservation/MySpaces',
+  mySlotSearch: '/api/rsv/Reservation/MySlotSearch',
+  myAdd: '/api/rsv/Reservation/MyAdd',
+  mySearch: '/api/rsv/Reservation/MySearch',
+  myCancel: '/api/rsv/Reservation/MyCancel',
+} as const;
+
+export const RSV_MEMBERSHIP_ENDPOINTS = {
+  search: '/api/rsv/Membership/Search',
+  add: '/api/rsv/Membership/Add',
+  cancel: '/api/rsv/Membership/Cancel',
+  approve: (id: string) => `/api/rsv/Membership/Approve/${id}`,
+  reject: '/api/rsv/Membership/Reject',
+  mySpaces: '/api/rsv/Membership/MySpaces',
+  myAdd: '/api/rsv/Membership/MyAdd',
+  mySearch: '/api/rsv/Membership/MySearch',
+  myCancel: '/api/rsv/Membership/MyCancel',
+} as const;
+
 export const BUILDING_SPACE_ENDPOINTS = {
   gridView: '/api/core/BuildingSpace/GridView',
   search: '/api/core/BuildingSpace/Search',
@@ -85,6 +124,98 @@ export const DEVICE_ENDPOINTS = {
   getById: (id: string) => `/api/core/Device/GetById/${id}`,
   save: (editMode: 0 | 1) => `/api/core/Device/Save/${editMode}`,
   delete: (id: string) => `/api/core/Device/Delete/${id}`,
+} as const;
+
+export const CALENDAR_TEMPLATE_ENDPOINTS = {
+  getById: (id: string) => `/api/core/CalendarTemplate/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/CalendarTemplate/GetFirstUnusedNumber',
+  getAll: '/api/core/CalendarTemplate/GetAll',
+  gridView: '/api/core/CalendarTemplate/GridViewData',
+  save: '/api/core/CalendarTemplate/Save',
+  delete: (id: string) => `/api/core/CalendarTemplate/Delete/${id}`,
+} as const;
+
+export const CALENDAR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/Calendar/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/Calendar/GetFirstUnusedNumber',
+  getAll: '/api/core/Calendar/GetAll',
+  gridView: '/api/core/Calendar/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/Calendar/Save/${editMode}`,
+  delete: (id: string) => `/api/core/Calendar/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_ACCESS_LEVEL_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerAccessLevel/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/GuardianControllerAccessLevel/GetFirstUnusedNumber',
+  getAll: '/api/core/GuardianControllerAccessLevel/GetAll',
+  gridView: '/api/core/GuardianControllerAccessLevel/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerAccessLevel/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerAccessLevel/Delete/${id}`,
+  sendToDevice: (deviceId: string, id: string) => `/api/core/GuardianControllerAccessLevel/SendToDevice/${deviceId}/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_IO_PORT_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerIoPort/GetById/${id}`,
+  getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerIoPort/GetAll/${deviceId}`,
+  gridView: '/api/core/GuardianControllerIoPort/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerIoPort/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerIoPort/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_RELAY_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerRelay/GetById/${id}`,
+  getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerRelay/GetAll/${deviceId}`,
+  gridView: '/api/core/GuardianControllerRelay/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerRelay/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerRelay/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_ACCESS_GROUP_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerAccessGroup/GetById/${id}`,
+  getFirstUnusedNumber: '/api/core/GuardianControllerAccessGroup/GetFirstUnusedNumber',
+  getAll: '/api/core/GuardianControllerAccessGroup/GetAll',
+  gridView: '/api/core/GuardianControllerAccessGroup/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerAccessGroup/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerAccessGroup/Delete/${id}`,
+  sendToDevice: (deviceId: string, id: string) => `/api/core/GuardianControllerAccessGroup/SendToDevice/${deviceId}/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerDeviceDoor/GetById/${id}`,
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerDeviceDoor/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerDeviceDoor/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_BOARD_ENDPOINTS = {
+  sendHardwareConfig: (deviceId: string) => `/api/core/GuardianControllerBoard/SendHardwareConfig/${deviceId}`,
+  fullSync: (deviceId: string) => `/api/core/GuardianControllerBoard/FullSync/${deviceId}`,
+  openDoorPermanent: (doorId: string) => `/api/core/Communication/OpenDoorPermanentById/${doorId}`,
+  closeDoorPermanent: (doorId: string) => `/api/core/Communication/CloseDoorPermanentById/${doorId}`,
+  lockDoorPermanent: (doorId: string) => `/api/core/Communication/LockDoorPermanentById/${doorId}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_EASY_ACCESS_PERSON_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerEasyAccessPerson/GetById/${id}`,
+  gridView: '/api/core/GuardianControllerEasyAccessPerson/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerEasyAccessPerson/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerEasyAccessPerson/Delete/${id}`,
+  sync: '/api/core/GuardianControllerEasyAccessPerson/Sync',
+  deleteFromDevices: '/api/core/GuardianControllerEasyAccessPerson/DeleteFromDevices',
+} as const;
+
+export const GUARDIAN_CONTROLLER_EASY_ACCESS_CAR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerEasyAccessCar/GetById/${id}`,
+  gridView: '/api/core/GuardianControllerEasyAccessCar/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerEasyAccessCar/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerEasyAccessCar/Delete/${id}`,
+} as const;
+
+export const GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerWiegand/GetById/${id}`,
+  getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerWiegand/GetAll/${deviceId}`,
+  gridView: '/api/core/GuardianControllerWiegand/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerWiegand/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerWiegand/Delete/${id}`,
 } as const;
 
 export const CAMERA_ENDPOINTS = {
@@ -110,6 +241,8 @@ export const ELEVATOR_ENDPOINTS = {
   save: (editMode: 0 | 1) => `/api/core/Elevator/Save/${editMode}`,
   delete: (id: string) => `/api/core/Elevator/Delete/${id}`,
   saveElevatorFloorPersons: '/api/core/Elevator/SaveElevatorFloorPersons',
+  saveElevatorFloorBuildingUnits: '/api/core/Elevator/SaveElevatorFloorBuildingUnits',
+  saveElevatorFloorBuildingSpaces: '/api/core/Elevator/SaveElevatorFloorBuildingSpaces',
 } as const;
 
 export const ELEVATOR_FLOOR_ENDPOINTS = {
@@ -128,12 +261,43 @@ export const CABINET_ROOM_ENDPOINTS = {
   saveCabinetPersons: '/api/core/CabinetRoom/SaveCabinetPersons',
 } as const;
 
-export const PERSON_GROUP_ENDPOINTS = {
-  gridView: '/api/core/PersonGroup/GridViewData',
-  getById: (id: string) => `/api/core/PersonGroup/GetById/${id}`,
-  add: '/api/core/PersonGroup/Add',
-  update: '/api/core/PersonGroup/Save',
-  delete: (id: string) => `/api/core/PersonGroup/Delete/${id}`,
+export const PARKING_ENDPOINTS = {
+  getById: (id: string) => `/api/core/Parking/GetById/${id}`,
+  getAll: '/api/core/Parking/GetAll',
+  gridView: '/api/core/Parking/GridViewData',
+  add: '/api/core/Parking/Add',
+  update: '/api/core/Parking/Update',
+  delete: (id: string) => `/api/core/Parking/Delete/${id}`,
+} as const;
+
+export const PARK_PLACE_GROUP_ENDPOINTS = {
+  getById: (id: string) => `/api/core/ParkPlaceGroup/GetById/${id}`,
+  getAll: '/api/core/ParkPlaceGroup/GetAll',
+  gridView: '/api/core/ParkPlaceGroup/GridViewData',
+  add: '/api/core/ParkPlaceGroup/Add',
+  update: '/api/core/ParkPlaceGroup/Update',
+  delete: (id: string) => `/api/core/ParkPlaceGroup/Delete/${id}`,
+} as const;
+
+export const ATTENDANCE_ENDPOINTS = {
+  gridView: '/api/core/Attendance/GridViewData',
+  gridViewInvalid: '/api/core/Attendance/GridViewInvalidAttendance',
+  gridViewParking: '/api/core/Attendance/GridViewParkingAttendance',
+  gridViewCarsInParking: '/api/core/Attendance/GridViewCarsInParking',
+} as const;
+
+export const PERSON_LOCATION_ACCESS_REPORT_ENDPOINTS = {
+  report: '/api/core/Person/LocationAccessReport',
+} as const;
+
+export const CAR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/Car/GetById/${id}`,
+  getByPersonId: (personId: string) => `/api/core/Car/GetByPersonId/${personId}`,
+  gridView: '/api/core/Car/GridViewData',
+  addPersonCar: (personId: string) => `/api/core/Car/AddPersonCar/${personId}`,
+  updatePersonCar: (personId: string) => `/api/core/Car/UpdatePersonCar/${personId}`,
+  delete: (id: string) => `/api/core/Car/Delete/${id}`,
+  saveCarParkPlaceGroups: '/api/core/Car/SaveCarParkPlaceGroups',
 } as const;
 
 export const CONTRACT_ENDPOINTS = {
@@ -142,6 +306,7 @@ export const CONTRACT_ENDPOINTS = {
   aggregateSave: '/api/core/Contract/AggregateSave',
   aggregateUpdate: '/api/core/Contract/AggregateUpdate',
   aggregateDelete: (id: string) => `/api/core/Contract/AggregateDelete/${id}`,
+  mySearch: '/api/core/Contract/MySearch',
 } as const;
 
 export const CONTRACTOR_ENDPOINTS = {
@@ -323,6 +488,28 @@ export const FUND_TRANSFER_ENDPOINTS = {
   cancel: '/api/fin/FundTransfer/Cancel',
 } as const;
 
+export const FORGIVENESS_ENDPOINTS = {
+  gridView: '/api/fin/Forgiveness/GridView',
+  getById: (id: string) => `/api/fin/Forgiveness/GetById/${id}`,
+  add: '/api/fin/Forgiveness/Add',
+  cancel: '/api/fin/Forgiveness/Cancel',
+} as const;
+
+export const PAYROLL_ENDPOINTS = {
+  gridView: '/api/fin/Payroll/GridView',
+  getById: (id: string) => `/api/fin/Payroll/GetById/${id}`,
+  add: '/api/fin/Payroll/Add',
+  cancel: '/api/fin/Payroll/Cancel',
+} as const;
+
+export const UNIDENTIFIED_DEPOSIT_ENDPOINTS = {
+  gridView: '/api/fin/UnidentifiedDeposit/GridView',
+  getById: (id: string) => `/api/fin/UnidentifiedDeposit/GetById/${id}`,
+  searchFullInfo: '/api/fin/UnidentifiedDeposit/SearchFullInfo',
+  add: '/api/fin/UnidentifiedDeposit/Add',
+  cancel: '/api/fin/UnidentifiedDeposit/Cancel',
+} as const;
+
 export const BUILDING_DEPOSIT_ENDPOINTS = {
   gridView: '/api/fin/BuildingDeposit/GridView',
   getById: (id: string) => `/api/fin/BuildingDeposit/GetById/${id}`,
@@ -331,4 +518,30 @@ export const BUILDING_DEPOSIT_ENDPOINTS = {
   delete: (id: string) => `/api/fin/BuildingDeposit/${id}`,
   movementAdd: '/api/fin/BuildingDeposit/MovementAdd',
   movementCancel: '/api/fin/BuildingDeposit/MovementCancel',
+} as const;
+
+export const FIN_REPORT_ENDPOINTS = {
+  debtorGridView: '/api/fin/FinReport/DebtorGridView',
+  statementGridView: '/api/fin/FinReport/StatementGridView',
+  statementSummary: '/api/fin/FinReport/StatementSummary',
+  expenseGroupGridView: '/api/fin/FinReport/ExpenseGroupGridView',
+  budgetGridView: '/api/fin/FinReport/BudgetGridView',
+  spaceProfitGridView: '/api/fin/FinReport/SpaceProfitGridView',
+  funds: '/api/fin/FinReport/Funds',
+  chequeGridView: '/api/fin/FinReport/ChequeGridView',
+  partyLedgerGridView: '/api/fin/FinReport/PartyLedgerGridView',
+  partyLedgerSummary: '/api/fin/FinReport/PartySummary',
+  myStatementGridView: '/api/fin/FinReport/MyStatementGridView',
+  myStatementSummary: '/api/fin/FinReport/MyStatementSummary',
+  chargeIssueReport: (id: string) => `/api/fin/FinReport/ChargeIssue/${id}`,
+  trialBalanceGridView: '/api/fin/FinReport/TrialBalanceGridView',
+  ledgerGridView: '/api/fin/FinReport/LedgerGridView',
+  annual: '/api/fin/FinReport/Annual',
+  annualExcel: '/api/fin/FinReport/AnnualExcel',
+  annualPrint: '/api/fin/FinReport/AnnualPrint',
+} as const;
+
+export const JOURNAL_ENTRY_ENDPOINTS = {
+  gridView: '/api/fin/JournalEntry/GridView',
+  getById: (id: string) => `/api/fin/JournalEntry/GetById/${id}`,
 } as const;

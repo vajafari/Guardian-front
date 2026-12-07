@@ -9,6 +9,8 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "add": "Add",
+    "yes": "Yes",
+    "no": "No",
     "selectedCount": "{{count}} selected"
   },
   "gridView": {
@@ -35,13 +37,17 @@
     "missing-credentials": "Username and password are required",
     "invalid-credentials": "Incorrect username or password",
     "otp-required": "This account requires OTP verification, which isn't supported yet",
-    "password-expired": "Your password has expired",
+    "password-expired": "Your password must be changed; enter a new one",
     "network-error": "Couldn't reach the server. Check your connection and try again",
     "missing-fields": "All fields are required",
     "passwords-do-not-match": "New password and confirmation don't match",
     "invalid-old-password": "Current password is incorrect",
     "invalid-captcha": "Incorrect captcha — try again",
-    "unknown": "Something went wrong"
+    "unknown": "Something went wrong",
+    "account-expired": "This account has expired; contact your system administrator",
+    "password-equals-username": "The new password cannot be the same as the username",
+    "password-same-as-previous": "The new password cannot be the same as the previous one",
+    "password-policy": "The new password does not meet the system password policy (length, number, upper/lower case, symbol)"
   },
   "header": {
     "logout": "Log out"
@@ -57,7 +63,8 @@
     "submit": "Change password",
     "submitting": "Changing...",
     "success": "Password changed successfully",
-    "close": "Close"
+    "close": "Close",
+    "captchaUnavailable": "Security code could not be loaded"
   },
   "menu": {
     "groupTitle": "Main Menu",
@@ -68,7 +75,6 @@
     "accessGroup": "Access management",
     "dashboard": "Dashboard",
     "persons": "Personnel",
-    "personGroups": "Groups",
     "buildings": "Buildings",
     "buildingSpaces": "Building spaces",
     "contracts": "Contracts",
@@ -82,23 +88,63 @@
     "chargePlans": "Charge plans",
     "serviceBillingTypes": "Billing types",
     "cashAccounts": "Cash & bank",
-  "cashTransfers": "Cash transfers",
-  "fundTransfers": "Fund transfers",
+    "cashTransfers": "Cash transfers",
+    "fundTransfers": "Fund transfers",
     "serviceBillings": "Service billings",
     "lateFeeRuns": "Late fee runs",
     "receipts": "Receipts",
-  "buildingDeposits": "Building deposits",
+    "buildingDeposits": "Building deposits",
+    "unidentifiedDeposits": "Unidentified deposits",
+    "forgivenesses": "Forgivenesses",
     "cheques": "Cheques",
     "chequeFates": "Cheque fates",
     "partyPayments": "Party payments",
-  "expenseInvoices": "Expense invoices",
+    "expenseInvoices": "Expense invoices",
+    "payrolls": "Payroll",
+    "journalEntries": "Journal entries",
     "elevators": "Elevators",
     "contractors": "Contractors",
     "locations": "Locations",
+    "calendarTemplates": "Calendar templates",
+    "calendars": "Calendars",
+    "accessLevels": "Board access levels",
+    "ioPorts": "Board IO ports",
+    "relays": "Board relays",
+    "wiegands": "Board Wiegands",
+    "accessGroups": "Board access groups",
+    "easyAccessPersons": "Easy Access (persons)",
+    "easyAccessCars": "Easy Access (cars)",
+    "parkingGroup": "Parking",
+    "parkings": "Parking lots",
+    "parkPlaceGroups": "Park place groups",
+    "cars": "Cars",
+    "accessReportsGroup": "Attendance & access reports",
+    "attendance": "Attendance",
+    "invalidAttendance": "Invalid attendance",
+    "parkingAttendance": "Parking attendance",
+    "carsInParking": "Cars in parking",
+    "locationAccessReport": "Location access report",
     "userGroups": "User groups",
     "users": "Users",
-    "reports": "Reports",
-    "settings": "Settings"
+    "reportsGroup": "Reports",
+    "debtorsReport": "Debtors",
+    "statementReport": "Statement",
+    "myStatementReport": "My statement",
+    "expensesByGroupReport": "Expenses by group",
+    "budgetReport": "Budget vs actual",
+    "spaceProfitReport": "Space profit/loss",
+    "fundsAndCashReport": "Funds & cash",
+    "chequesReport": "Cheques report",
+    "partyLedgerReport": "Party ledger",
+    "trialBalanceReport": "Trial balance",
+    "ledgerReport": "Account ledger",
+    "annualReport": "Annual report",
+    "settings": "Settings",
+    "reservationGroup": "Space reservations & memberships",
+    "reservations": "Reservations",
+    "memberships": "Memberships",
+    "myReservations": "My reservations",
+    "myMemberships": "My memberships"
   },
   "dashboard": {
     "welcome": "Welcome",
@@ -118,6 +164,10 @@
     "save": "Save",
     "saving": "Saving...",
     "personTypeOption": "Type {{value}}",
+    "genders": {
+      "1": "Male",
+      "2": "Female"
+    },
     "columns": {
       "personNumber": "Personnel #",
       "fullName": "Full name",
@@ -128,6 +178,7 @@
       "firstName": "First name",
       "lastName": "Last name",
       "personType": "Person type",
+      "gender": "Gender",
       "personNumberOnDevice": "Personnel #",
       "startDate": "Start date",
       "nationalId": "National ID",
@@ -136,7 +187,7 @@
       "isActive": "Active"
     },
     "errors": {
-      "missing-fields": "First and last name are required",
+      "missing-fields": "First name, last name, and gender are required",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -240,7 +291,8 @@
       "description": "Description",
       "isEmpty": "Vacant",
       "buildingArea": "Area (m²)",
-      "residancePersons": "Residents"
+      "residancePersons": "Residents",
+      "locations": "Access-control locations"
     },
     "unitTypes": {
       "1": "Residential",
@@ -281,7 +333,9 @@
       "isReservable": "Reservable",
       "location": "Access control location",
       "isActive": "Active",
-      "description": "Description"
+      "description": "Description",
+      "isMembershipEnabled": "Membership enabled",
+      "accessLevel": "Board access level (for reservations & memberships)"
     },
     "spaceTypes": {
       "1": "Parking",
@@ -319,8 +373,14 @@
       "area-invalid": "Area is not valid",
       "capacity-invalid": "Capacity is not valid",
       "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
-    }
+      "unknown": "Something went wrong",
+      "membership-only-for-shared": "Membership is only allowed for shared spaces",
+      "access-level-only-for-shared": "An access level is only allowed for shared spaces",
+      "calendar-uses-disabled-usage": "This space's calendar has reservation or membership ranges from today onward that would become meaningless; fix the calendar first",
+      "has-calendar": "This space has a calendar; delete it before deleting the space or turning off both reservation and membership",
+      "has-dependents": "This space has reservation/membership settings or other dependents and cannot be deleted"
+    },
+    "noAccessLevel": "No access level"
   },
   "contractors": {
     "title": "Contractors",
@@ -445,6 +505,7 @@
       "title-invalid": "Title is required",
       "max-sessions-invalid": "Max concurrent sessions must be a positive number",
       "cidr-invalid": "The IP range prefix is not a valid IP address",
+      "buildings-or-persons-required": "A \"some buildings and persons\" access group must have at least one building or one person",
       "has-users": "This user group can't be deleted because it still has users assigned to it",
       "has-related-data": "This user group can't be deleted because it still has related data (buildings, persons, locations, contractors, menus or accesses)",
       "network-error": "Couldn't reach the server. Check your connection and try again",
@@ -682,6 +743,7 @@
       "not-found": "Device not found or you're not authorized to access it",
       "connection-mode-invalid": "Connection mode is not valid",
       "serial-number-must-be-unique": "This serial number is already used by another active device",
+      "device-number-already-exists": "This device number is already in use",
       "device-limit-reached": "You've reached the allowed device limit",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -852,6 +914,167 @@
       "back": "Back",
       "loadError": "Couldn't load this cabinet room. Try again.",
       "notFound": "Cabinet room not found"
+    }
+  },
+  "parkings": {
+    "title": "Parking lots",
+    "addButton": "Add parking lot",
+    "addTitle": "Add parking lot",
+    "editTitle": "Edit parking lot",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No parking lots found",
+    "loadError": "Couldn't load parking lots. Try again.",
+    "deleteConfirm": "Delete parking lot \"{{title}}\"?",
+    "fields": {
+      "title": "Title",
+      "location": "Location"
+    },
+    "errors": {
+      "missing-fields": "Title and location are required",
+      "title-required": "Title is required",
+      "location-already-has-parking": "This location is already assigned to another parking lot",
+      "has-park-place-group": "This parking lot has a park place group and can't be deleted",
+      "not-found": "Parking lot not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "parkPlaceGroups": {
+    "title": "Park place groups",
+    "addButton": "Add group",
+    "addTitle": "Add park place group",
+    "editTitle": "Edit park place group",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No groups found",
+    "loadError": "Couldn't load groups. Try again.",
+    "deleteConfirm": "Delete group \"{{title}}\"?",
+    "fields": {
+      "parking": "Parking lot",
+      "title": "Title",
+      "simultaneousCarCount": "Simultaneous car count",
+      "priority": "Priority"
+    },
+    "errors": {
+      "missing-fields": "Parking lot and title are required",
+      "parking-not-found": "The selected parking lot was not found",
+      "not-found": "Group not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "cars": {
+    "title": "Cars",
+    "addButton": "Add car",
+    "addTitle": "Add car",
+    "editTitle": "Edit car",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No cars found",
+    "loadError": "Couldn't load cars. Try again.",
+    "deleteConfirm": "Delete car \"{{title}}\"?",
+    "fields": {
+      "person": "Person",
+      "title": "Title",
+      "carType": "Car type",
+      "plateString": "Plate number",
+      "plateType": "Plate type",
+      "modelName": "Model",
+      "color": "Color",
+      "tagNumber": "Tag number",
+      "carDescription": "Description",
+      "autoOpenDoor": "Auto-open door",
+      "isActive": "Active",
+      "parkPlaceGroups": "Park place groups"
+    },
+    "carTypes": {
+      "1": "Person",
+      "2": "Visitor"
+    },
+    "plateTypes": {
+      "0": "National",
+      "1": "Free format",
+      "2": "Motorcycle",
+      "3": "Temporary access",
+      "4": "Free zone",
+      "5": "Historical",
+      "6": "Diplomatic",
+      "7": "Protocol"
+    },
+    "errors": {
+      "missing-fields": "Person, title and plate number are required",
+      "plate-string-required": "Plate number is required",
+      "tag-number-must-be-unique": "This tag number is already in use",
+      "plate-string-must-be-unique": "This plate number is already in use",
+      "car-type-invalid": "Invalid car type",
+      "plate-type-invalid": "Invalid plate type",
+      "start-date-after-end-date": "Start date must be before end date",
+      "not-found": "Car not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "attendanceReports": {
+    "empty": "No rows found",
+    "fields": {
+      "person": "Person",
+      "dateTime": "Date/time",
+      "location": "Location",
+      "device": "Device",
+      "door": "Door",
+      "ioType": "Direction",
+      "source": "Source",
+      "reason": "Reason",
+      "plate": "Plate",
+      "parking": "Parking",
+      "entranceTime": "Entrance time",
+      "exitTime": "Exit time"
+    },
+    "ioTypes": {
+      "0": "Unspecified",
+      "1": "In",
+      "2": "Out",
+      "3": "In & out"
+    },
+    "sources": {
+      "1": "Device",
+      "2": "Plate detection camera",
+      "3": "Manual",
+      "4": "Device/server match"
+    },
+    "attendance": {
+      "title": "Attendance"
+    },
+    "invalidAttendance": {
+      "title": "Invalid attendance"
+    },
+    "parkingAttendance": {
+      "title": "Parking attendance"
+    },
+    "carsInParking": {
+      "title": "Cars currently in parking"
+    }
+  },
+  "locationAccessReport": {
+    "title": "Location access report",
+    "runButton": "Run report",
+    "runHint": "Run the report to see results.",
+    "empty": "No rows found",
+    "loadError": "Couldn't run the report. Try again.",
+    "fields": {
+      "person": "Person",
+      "location": "Location",
+      "source": "Access source",
+      "window": "Time window"
+    },
+    "sources": {
+      "1": "Manual",
+      "2": "Contract",
+      "3": "Contract elevator",
+      "4": "Temporary permit",
+      "5": "Elevator floor",
+      "6": "Cabinet"
     }
   },
   "finSetup": {
@@ -1386,7 +1609,16 @@
       "allocatedAmount": "Allocated",
       "overpaymentAmount": "Overpayment",
       "status": "Status",
-      "cancelReason": "Cancellation reason"
+      "cancelReason": "Cancellation reason",
+      "receiptKind": "Receipt kind"
+    },
+    "receiptKinds": {
+      "1": "Collection",
+      "2": "Identify a deposit"
+    },
+    "depositPicker": {
+      "label": "Unidentified deposit",
+      "noneAvailable": "This entity has no unidentified deposits left to identify"
     },
     "paymentMethods": {
       "1": "Cash",
@@ -1425,6 +1657,7 @@
       "overpayment-target-required": "This payment exceeds the open charges — pick a unit or space for the overpayment credit",
       "cheques-invalid": "The cheque total must equal the receipt amount",
       "sayad-not-unique": "One of these Sayad IDs is already used by another cheque",
+      "deposit-invalid": "Pick an unidentified deposit that hasn't already been identified",
       "cancel-reason-required": "A cancellation reason is required",
       "credit-in-use": "This receipt's overpayment credit has already been used elsewhere and can't be cancelled",
       "not-found": "Receipt not found or you're not authorized to access it",
@@ -1820,7 +2053,8 @@
       "1": "Renovation",
       "2": "Moving",
       "3": "Space tenant",
-      "9": "Other"
+      "9": "Other",
+      "4": "Space reservation"
     },
     "errors": {
       "missing-fields": "Check the required fields",
@@ -1888,6 +2122,997 @@
       }
     }
   },
+  "unidentifiedDeposits": {
+    "title": "Unidentified deposits",
+    "addButton": "New deposit",
+    "addTitle": "Add an unidentified deposit",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No deposits found",
+    "loadError": "Couldn't load deposits. Try again.",
+    "retry": "Retry",
+    "fields": {
+      "accountingEntity": "Accounting entity",
+      "cashAccount": "Cash account",
+      "amount": "Amount",
+      "documentDate": "Document date",
+      "bankReference": "Bank reference",
+      "description": "Description",
+      "documentNumber": "Document #",
+      "identified": "Identified",
+      "status": "Status",
+      "cancelReason": "Cancellation reason"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted",
+      "3": "Cancelled"
+    },
+    "identified": {
+      "yes": "Yes",
+      "no": "No",
+      "viewReceipt": "View identifying receipt"
+    },
+    "cancel": {
+      "title": "Cancel deposit",
+      "reason": "Cancellation reason",
+      "reversalDate": "Reversal date",
+      "confirm": "Cancel deposit"
+    },
+    "errors": {
+      "missing-fields": "Check the required fields",
+      "not-found": "Deposit not found or you're not authorized to access it",
+      "identified-can-not-cancel": "This deposit has already been identified — cancel that receipt first",
+      "cancel-reason-required": "A cancellation reason is required",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    },
+    "detail": {
+      "back": "Back",
+      "loadError": "Couldn't load this deposit. Try again.",
+      "notFound": "Deposit not found"
+    }
+  },
+  "payrolls": {
+    "title": "Payroll",
+    "addButton": "New payroll",
+    "addTitle": "Record a payroll",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No payrolls found",
+    "loadError": "Couldn't load payrolls. Try again.",
+    "retry": "Retry",
+    "fields": {
+      "accountingEntity": "Accounting entity",
+      "fiscalYear": "Fiscal year",
+      "fiscalPeriod": "Fiscal period",
+      "fund": "Fund",
+      "building": "Building",
+      "salary": "Salary",
+      "insurance": "Insurance",
+      "bonusAccrual": "Bonus accrual",
+      "documentDate": "Document date",
+      "description": "Description",
+      "documentNumber": "Document #",
+      "periodStart": "Period",
+      "status": "Status",
+      "cancelReason": "Cancellation reason"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted",
+      "3": "Cancelled"
+    },
+    "lines": {
+      "title": "Employees",
+      "employee": "Employee",
+      "addLine": "Add line",
+      "onboardButton": "Onboard new employee",
+      "onboardTitle": "Onboard a new employee",
+      "onboarding": "Adding employee...",
+      "totals": "Totals — Salary: {{salary}}, Insurance: {{insurance}}, Bonus accrual: {{bonusAccrual}}"
+    },
+    "cancel": {
+      "title": "Cancel payroll",
+      "reason": "Cancellation reason",
+      "reversalDate": "Reversal date",
+      "confirm": "Cancel payroll"
+    },
+    "errors": {
+      "missing-fields": "Check the required fields — every line needs an employee and at least one nonzero amount, and no employee can repeat",
+      "not-found": "Payroll not found or you're not authorized to access it",
+      "already-paid-can-not-cancel": "Part of this payroll has already been paid out and can't be cancelled",
+      "already-exists-for-month": "This building already has a posted payroll for this month",
+      "cancel-reason-required": "A cancellation reason is required",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    },
+    "detail": {
+      "back": "Back",
+      "loadError": "Couldn't load this payroll. Try again.",
+      "notFound": "Payroll not found"
+    }
+  },
+  "journalEntries": {
+    "title": "Journal entries",
+    "draftTitle": "Draft",
+    "empty": "No entries found",
+    "loadError": "Couldn't load this entry. Try again.",
+    "retry": "Retry",
+    "notFound": "Entry not found or you don't have access",
+    "back": "Back",
+    "lines": "Entry lines",
+    "isReversalOf": "This entry reverses another entry — click to view the original",
+    "reversedBy": "This entry has been reversed — click to view the reversing entry",
+    "reversedByNumbered": "This entry was reversed by entry #{{number}} — click to view it",
+    "fields": {
+      "entryNumber": "Entry number",
+      "entryDate": "Entry date",
+      "accountingEntity": "Accounting entity",
+      "fiscalYear": "Fiscal year",
+      "entryKind": "Entry kind",
+      "status": "Status",
+      "description": "Description",
+      "postingRule": "Posting rule",
+      "totalDebit": "Total debit",
+      "totalCredit": "Total credit",
+      "lineCount": "Line count",
+      "lineNumber": "Line",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit",
+      "breakdown": "Breakdown"
+    },
+    "kinds": {
+      "1": "Normal",
+      "2": "Opening",
+      "3": "Closing",
+      "4": "Reversal"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted"
+    }
+  },
+  "calendarTemplates": {
+    "title": "Calendar templates",
+    "addButton": "New template",
+    "addTitle": "Add calendar template",
+    "editTitle": "Edit calendar template",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No templates found",
+    "loadError": "Couldn't load templates. Try again.",
+    "deleteConfirm": "Delete template \"{{title}}\"?",
+    "addRow": "Add interval",
+    "fields": {
+      "calendarTemplateNumber": "Template number",
+      "title": "Title",
+      "dayCount": "Cycle day count",
+      "calendarUsage": "Usage",
+      "dayIndex": "Cycle day",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "audience": "Audience",
+      "purpose": "Purpose"
+    },
+    "usages": {
+      "1": "General",
+      "2": "Space"
+    },
+    "audiences": {
+      "1": "Men",
+      "2": "Women",
+      "3": "Both"
+    },
+    "purposes": {
+      "1": "Membership",
+      "2": "Reservation"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "details-required": "The template must have at least one interval",
+      "day-count-invalid": "Cycle day count is invalid (1 to 60)",
+      "day-index-invalid": "The interval's cycle day is invalid",
+      "start-time-invalid": "The interval's start or end time is invalid",
+      "end-time-invalid": "The interval's end time is invalid",
+      "overlap": "Intervals on the same day overlap",
+      "number-invalid": "Template number is invalid",
+      "number-duplicate": "This template number is already in use",
+      "usage-invalid": "Template usage is invalid",
+      "general-can-not-have-labels": "General-template intervals can't have audience/purpose labels",
+      "space-labels-invalid": "Every space-template interval needs a valid audience and purpose",
+      "used-in-calendar": "This template is used by a calendar and can't be deleted",
+      "not-found": "Template not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong",
+      "hits-reservations": "This calendar change hits future reservations; cancel those reservations first or change the calendar differently"
+    }
+  },
+  "calendars": {
+    "title": "Calendars",
+    "addButton": "New calendar",
+    "addTitle": "Add calendar",
+    "editTitle": "Edit calendar",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No calendars found",
+    "loadError": "Couldn't load calendars. Try again.",
+    "deleteConfirm": "Delete calendar \"{{title}}\"?",
+    "addRow": "Add day",
+    "generalCalendarOption": "General calendar (no space)",
+    "fields": {
+      "calendarNumber": "Calendar number",
+      "title": "Title",
+      "calendarType": "Calendar type",
+      "buildingSpace": "Building space",
+      "calendarTemplate": "Calendar template",
+      "cycleStartDate": "Cycle start date",
+      "isActive": "Active",
+      "date": "Date",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "audience": "Audience",
+      "purpose": "Purpose"
+    },
+    "types": {
+      "1": "Specific",
+      "2": "Template-based"
+    },
+    "audiences": {
+      "1": "Men",
+      "2": "Women",
+      "3": "Both"
+    },
+    "purposes": {
+      "1": "Membership",
+      "2": "Reservation"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "details-required": "A specific calendar must have at least one day",
+      "start-time-invalid": "The interval's start time is invalid",
+      "end-time-invalid": "The interval's end time is invalid",
+      "overlap": "Intervals on the same day overlap",
+      "number-invalid": "Calendar number is invalid",
+      "number-duplicate": "This calendar number is already in use",
+      "type-invalid": "Calendar type is invalid",
+      "template-needs-cycle-start-date": "A template-based calendar needs a template and a cycle start date",
+      "template-can-not-have-details": "A template-based calendar can't have daily details",
+      "specific-can-not-have-template": "A specific calendar can't have a template or cycle start date",
+      "template-usage-mismatch": "A general calendar only accepts a general template; a space calendar only a space template",
+      "space-not-reservable-or-membership": "Only a reservable or membership-enabled space can have a space calendar",
+      "space-already-has-calendar": "This space already has a calendar",
+      "general-can-not-have-labels": "General-calendar intervals can't have audience/purpose labels",
+      "space-labels-invalid": "Every space-calendar interval needs a valid audience and purpose",
+      "label-does-not-fit-space": "A \"reservation\" interval needs a reservable space; a \"membership\" interval needs a membership-enabled space",
+      "used-in-access-group": "This calendar is used by an access group and can't be deleted",
+      "used-in-door": "This calendar is used by a door's calendar mode and can't be deleted",
+      "used-in-easy-access": "This calendar is used by an easy-access record and can't be deleted",
+      "not-found": "Calendar not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong",
+      "hits-reservations": "This calendar change hits future reservations; cancel those reservations first or change the calendar differently"
+    }
+  },
+  "accessLevels": {
+    "title": "Controller board access levels",
+    "addButton": "New level",
+    "addTitle": "Add access level",
+    "editTitle": "Edit access level",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No levels found",
+    "loadError": "Couldn't load access levels. Try again.",
+    "deleteConfirm": "Delete access level \"{{title}}\"?",
+    "fields": {
+      "accessLevelNumber": "Level number",
+      "title": "Title",
+      "isActive": "Active",
+      "doors": "Doors",
+      "doorsCount": "Door count"
+    },
+    "sendToDevice": {
+      "title": "Send to controller board",
+      "noBoards": "None of this level's doors are on an active board",
+      "confirm": "Send"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "number-invalid": "Level number is invalid",
+      "number-duplicate": "This level number is already in use",
+      "details-required": "An access level must have at least one door",
+      "door-invalid": "One of the selected doors is invalid",
+      "used-in-access-group": "This level is used by an access group and can't be deleted",
+      "used-in-easy-access": "This level is used by an easy-access record and can't be deleted",
+      "used-in-building-space": "This level is used by a building space and can't be deleted — remove it from that space's form first",
+      "not-found": "Access level not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "ioPorts": {
+    "title": "Controller board IO ports",
+    "addButton": "New IO port",
+    "addTitle": "Add IO port",
+    "editTitle": "Edit IO port",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No rows found",
+    "loadError": "Couldn't load IO ports. Try again.",
+    "deleteConfirm": "Delete IO port \"{{title}}\"?",
+    "fields": {
+      "board": "Board",
+      "ioNumber": "Number",
+      "title": "Title",
+      "gpioType": "Type",
+      "contactType": "Contact type",
+      "door": "Door",
+      "description": "Description",
+      "isActive": "Active"
+    },
+    "gpioTypes": {
+      "1": "Door contact",
+      "2": "Fire detector",
+      "3": "Glass break",
+      "4": "Exit button",
+      "5": "Smoke detector",
+      "6": "Aux output"
+    },
+    "contactTypes": {
+      "1": "Normally open",
+      "2": "Normally closed"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "gpio-type-invalid": "Type is invalid",
+      "contact-type-invalid": "Contact type is invalid",
+      "number-invalid": "Number is invalid",
+      "number-out-of-board-model": "This number is outside the board model's capacity",
+      "number-duplicate": "This number is already used on this board",
+      "door-required": "A door is required for this type",
+      "door-wrong-board": "The selected door is on a different board",
+      "gpio-type-must-be-unique-per-door": "A door can only have one IO port of this type",
+      "not-found": "Not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "relays": {
+    "title": "Controller board relays",
+    "addButton": "New relay",
+    "addTitle": "Add relay",
+    "editTitle": "Edit relay",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No rows found",
+    "loadError": "Couldn't load relays. Try again.",
+    "deleteConfirm": "Delete relay \"{{title}}\"?",
+    "fields": {
+      "board": "Board",
+      "door": "Door",
+      "relayNumber": "Number",
+      "title": "Title",
+      "relayType": "Type",
+      "contactType": "Contact type",
+      "description": "Description",
+      "isActive": "Active"
+    },
+    "relayTypes": {
+      "1": "Main lock",
+      "2": "Alarm buzzer",
+      "3": "Aux device"
+    },
+    "contactTypes": {
+      "1": "Normally open",
+      "2": "Normally closed"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "relay-type-invalid": "Type is invalid",
+      "contact-type-invalid": "Contact type is invalid",
+      "number-invalid": "Number is invalid",
+      "number-out-of-board-model": "This number is outside the board model's capacity",
+      "number-duplicate": "This number is already used on this board",
+      "door-required": "A door is required",
+      "door-wrong-board": "The selected door is on a different board",
+      "relay-type-must-be-unique-per-door": "A door can only have one relay of this type",
+      "not-found": "Relay not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "wiegands": {
+    "title": "Controller board Wiegands",
+    "addButton": "New Wiegand",
+    "addTitle": "Add Wiegand",
+    "editTitle": "Edit Wiegand",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No rows found",
+    "loadError": "Couldn't load Wiegands. Try again.",
+    "deleteConfirm": "Delete Wiegand \"{{title}}\"?",
+    "fields": {
+      "board": "Board",
+      "door": "Door",
+      "wiegandNumber": "Number",
+      "title": "Title",
+      "wiegandDataType": "Data type",
+      "description": "Description",
+      "isActive": "Active"
+    },
+    "dataTypes": {
+      "1": "Card number",
+      "2": "Board user ID"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "data-type-invalid": "Data type is invalid",
+      "number-invalid": "Number is invalid",
+      "number-out-of-board-model": "This number is outside the board model's capacity",
+      "number-duplicate": "This number is already used on this board",
+      "door-required": "A door is required",
+      "door-wrong-board": "The selected door is on a different board",
+      "door-can-have-only-one-wiegand": "A door can only have one Wiegand",
+      "not-found": "Wiegand not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "guardianDoors": {
+    "addTitle": "Add controller board door",
+    "editTitle": "Edit controller board door",
+    "save": "Save",
+    "saving": "Saving...",
+    "fields": {
+      "doorNumber": "Door number",
+      "title": "Title",
+      "readerDevice": "Reader device",
+      "openDoorDelay": "Open door delay (seconds)",
+      "doorType": "Door type",
+      "doorHeldTimeoutInSecond": "Held-open alarm timeout (seconds)",
+      "doorHeldTimeoutDefault": "Board default",
+      "openCalendars": "Open-mode calendars",
+      "closeCalendars": "Closed-mode calendars",
+      "calendar": "Calendar",
+      "accessGroup": "Allowed access group",
+      "accessFeature": "Door special feature",
+      "masterAccessPrimerResetPeriod": "Master access primer reset period",
+      "masterAccessPrimerResetTime": "Reset time",
+      "masterAccessPrimerToggleMode": "Toggle mode",
+      "masterAccessPrimerApplyToEnterOnly": "Apply to entry only",
+      "masterAccessPrimerGroups": "Manager groups",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "isActive": "Active",
+      "matchOnServerEnabled": "Match access on server",
+      "matchOnServerLocalCheckEnabled": "Also check locally on the board"
+    },
+    "doorTypes": {
+      "1": "Normal traffic",
+      "2": "Elevator",
+      "3": "Parking"
+    },
+    "accessFeatures": {
+      "none": "No special feature",
+      "calendar": "Open/closed calendars",
+      "masterAccessPrimer": "Master Access Primer"
+    },
+    "accessFeatureHint": "A door can only have one of \"open/closed calendars\" and \"master access primer\" active at a time. Closed calendar mode needs an allowed access group.",
+    "resetPeriods": {
+      "1": "No automatic reset",
+      "2": "After a fixed duration",
+      "3": "Daily at a set time",
+      "4": "Weekly at a set time"
+    },
+    "addRow": "Add row",
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "door-number-invalid": "Door number is invalid",
+      "door-number-duplicate": "This door number is already used on this board",
+      "door-number-out-of-board-model": "This number is outside the board model's capacity",
+      "reader-invalid": "A reader device is required",
+      "door-type-invalid": "Door type is invalid",
+      "device-not-guardian-controller": "This device is not a Guardian controller board",
+      "calendar-not-found": "The selected calendar wasn't found",
+      "space-calendar-not-allowed": "A space calendar can't be used for door calendar mode",
+      "calendar-mode-invalid": "Calendar mode is invalid",
+      "open-close-same-calendar": "A calendar can't be in both open and closed mode",
+      "close-needs-access-group": "Closed calendar mode needs an access group",
+      "open-can-not-have-access-group": "Open calendar mode can't have an access group",
+      "conflicting-features": "Calendar mode and master access primer can't both be active on one door",
+      "access-group-not-found": "The selected access group wasn't found",
+      "master-access-primer-reset-period-invalid": "Master access primer reset period is invalid",
+      "master-access-primer-reset-time-invalid": "Master access primer reset time is invalid",
+      "not-found": "Door not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "accessGroups": {
+    "title": "Controller board access groups",
+    "addButton": "New group",
+    "addTitle": "Add access group",
+    "editTitle": "Edit access group",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No groups found",
+    "loadError": "Couldn't load groups. Try again.",
+    "deleteConfirm": "Delete access group \"{{title}}\"?",
+    "addRow": "Add row",
+    "fields": {
+      "accessGroupNumber": "Group number",
+      "title": "Title",
+      "isActive": "Active",
+      "accessData": "Access data (level + calendar)",
+      "accessLevel": "Access level",
+      "calendar": "Calendar",
+      "persons": "Member persons",
+      "cars": "Member cars",
+      "accessDataCount": "Access rows",
+      "personCount": "Persons",
+      "carCount": "Cars"
+    },
+    "sendToDevice": {
+      "title": "Send to controller board",
+      "noBoards": "No controller boards found",
+      "confirm": "Send"
+    },
+    "errors": {
+      "title-invalid": "Title is invalid",
+      "number-invalid": "Group number is invalid",
+      "number-duplicate": "This group number is already in use",
+      "details-required": "An access group must have at least one row (level + calendar)",
+      "access-level-invalid": "One of the selected access levels is invalid",
+      "calendar-invalid": "One of the selected calendars is invalid",
+      "person-invalid": "One of the selected persons is invalid or not accessible to you",
+      "car-invalid": "One of the selected cars is invalid",
+      "used-in-door": "This group is used by a door's settings and can't be deleted",
+      "not-found": "Access group not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "guardianBoard": {
+    "sendHardwareConfig": "Send hardware config",
+    "fullSync": "Full board sync",
+    "fullSyncStart": "Start sync",
+    "fullSyncConfirm": "The whole board will be re-sent (config, calendars, levels and groups, persons) and anything not in the system will be erased from the board at the end. Continue?",
+    "hardwareConfigSent": "Hardware config sent to the board",
+    "fullSyncDone": "Full sync finished ({{total}} persons, {{failed}} failed)",
+    "doorCommands": {
+      "title": "Permanent door commands",
+      "open": "Open permanently",
+      "lock": "Lock permanently",
+      "normal": "Return to normal",
+      "hint": "\"Open permanently\" and \"Lock permanently\" stay in effect until the next command; \"Return to normal\" cancels either.",
+      "done": {
+        "open": "Permanent-open command sent",
+        "lock": "Permanent-lock command sent",
+        "normal": "Door returned to normal"
+      }
+    },
+    "errors": {
+      "sync-not-active": "Auto-sync is turned off; turn it on first",
+      "door-settings-required": "These active doors have no board settings",
+      "main-lock-relay-required": "These doors have no main lock relay",
+      "not-supported": "This operation isn't supported for this device",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong (the board may be unreachable or didn't respond)"
+    }
+  },
+  "easyAccessPersons": {
+    "title": "Easy Access — persons",
+    "addButton": "New access",
+    "addTitle": "Add easy access",
+    "editTitle": "Edit easy access",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No easy access entries found",
+    "loadError": "Couldn't load the list. Try again.",
+    "deleteConfirm": "Delete this easy access entry?",
+    "allHours": "All hours",
+    "endOrAttendanceHint": "At least one of \"end date\" or \"attendance count ceiling\" must be set.",
+    "fields": {
+      "person": "Person",
+      "accessLevel": "Access level",
+      "calendar": "Calendar",
+      "startDateTime": "Valid from",
+      "startDateTimeNow": "Now",
+      "endDateTime": "Valid until",
+      "attendanceCount": "Attendance count ceiling",
+      "attendanceCountUnlimited": "Unlimited",
+      "description": "Description"
+    },
+    "syncDialog": {
+      "title": "Sync with boards",
+      "sync": "Send to boards",
+      "removeFromDevices": "Remove from boards",
+      "synced": "Sent to the relevant boards successfully",
+      "removed": "Removed from the relevant boards successfully"
+    },
+    "errors": {
+      "person-invalid": "The selected person is invalid or not accessible to you",
+      "access-level-invalid": "The selected access level is invalid",
+      "calendar-invalid": "The selected calendar is invalid",
+      "date-range-invalid": "The start must be before the end",
+      "attendance-count-invalid": "Attendance count ceiling must be empty or greater than zero",
+      "needs-end-or-attendance-count": "At least one of \"end date\" or \"attendance count ceiling\" is required",
+      "no-door-on-any-device": "None of the selected entries has a door on any board",
+      "not-found": "Easy access entry not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "easyAccessCars": {
+    "title": "Easy Access — cars",
+    "addButton": "New access",
+    "addTitle": "Add easy access",
+    "editTitle": "Edit easy access",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No easy access entries found",
+    "loadError": "Couldn't load the list. Try again.",
+    "deleteConfirm": "Delete this easy access entry?",
+    "allHours": "All hours",
+    "endOrAttendanceHint": "At least one of \"end date\" or \"attendance count ceiling\" must be set. Car easy access isn't sent to boards yet (pending a parking design).",
+    "fields": {
+      "car": "Car",
+      "plate": "Plate",
+      "accessLevel": "Access level",
+      "calendar": "Calendar",
+      "startDateTime": "Valid from",
+      "startDateTimeNow": "Now",
+      "endDateTime": "Valid until",
+      "attendanceCount": "Attendance count ceiling",
+      "attendanceCountUnlimited": "Unlimited",
+      "description": "Description"
+    },
+    "errors": {
+      "car-invalid": "The selected car is invalid",
+      "access-level-invalid": "The selected access level is invalid",
+      "calendar-invalid": "The selected calendar is invalid",
+      "date-range-invalid": "The start must be before the end",
+      "attendance-count-invalid": "Attendance count ceiling must be empty or greater than zero",
+      "needs-end-or-attendance-count": "At least one of \"end date\" or \"attendance count ceiling\" is required",
+      "not-found": "Easy access entry not found or you're not authorized to access it",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "forgivenesses": {
+    "title": "Forgivenesses",
+    "addButton": "New forgiveness",
+    "addTitle": "Record a forgiveness",
+    "save": "Save",
+    "saving": "Saving...",
+    "empty": "No forgivenesses found",
+    "loadError": "Couldn't load forgivenesses. Try again.",
+    "retry": "Retry",
+    "fields": {
+      "accountingEntity": "Accounting entity",
+      "party": "Party",
+      "forgivenessKind": "Kind",
+      "amount": "Amount",
+      "documentDate": "Document date",
+      "description": "Description",
+      "documentNumber": "Document #",
+      "status": "Status",
+      "cancelReason": "Cancellation reason"
+    },
+    "forgivenessKinds": {
+      "1": "Forgiveness",
+      "2": "Write-off"
+    },
+    "statuses": {
+      "1": "Draft",
+      "2": "Posted",
+      "3": "Cancelled"
+    },
+    "allocation": {
+      "title": "Forgive open charges",
+      "noOpenReceivables": "No open receivables for this party",
+      "receivableTitle": "Charge",
+      "dueDate": "Due date",
+      "openAmount": "Open amount",
+      "forgiveAmount": "Forgive",
+      "forgivenTotal": "Forgiven so far: {{total}}"
+    },
+    "cancel": {
+      "title": "Cancel forgiveness",
+      "reason": "Cancellation reason",
+      "reversalDate": "Reversal date",
+      "confirm": "Cancel forgiveness"
+    },
+    "errors": {
+      "missing-fields": "Check the required fields — a description and at least one forgiven charge are required",
+      "not-found": "Forgiveness not found or you're not authorized to access it",
+      "cancel-reason-required": "A cancellation reason is required",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    },
+    "detail": {
+      "back": "Back",
+      "loadError": "Couldn't load this forgiveness. Try again.",
+      "notFound": "Forgiveness not found",
+      "lines": "Forgiven charges"
+    }
+  },
+  "finReports": {
+    "loadError": "Couldn't load the report data. Try again.",
+    "selectAccountingEntity": "Pick an accounting entity to see the report.",
+    "fields": {
+      "accountingEntity": "Accounting entity"
+    },
+    "debtors": {
+      "title": "Debtors report",
+      "empty": "No rows found",
+      "fields": {
+        "debtorMode": "Mode",
+        "asOfDate": "As of date",
+        "party": "Party",
+        "target": "Unit / space",
+        "openAmount": "Open amount",
+        "overdueAmount": "Overdue amount",
+        "oldestDueDate": "Oldest due date",
+        "openChargeMonths": "Open months"
+      },
+      "debtorModes": {
+        "1": "Overdue debtors",
+        "2": "All debtors",
+        "3": "Creditors"
+      }
+    },
+    "statement": {
+      "title": "Statement",
+      "empty": "No rows found",
+      "selectTarget": "Pick a target to see the statement.",
+      "fields": {
+        "dateFrom": "From date",
+        "dateTo": "To date",
+        "targetType": "Target type",
+        "party": "Party",
+        "building": "Building",
+        "buildingUnit": "Unit",
+        "buildingSpace": "Space",
+        "entryDate": "Entry date",
+        "sourceDocument": "Document #",
+        "rowGroup": "Group",
+        "description": "Description",
+        "debit": "Debit",
+        "credit": "Credit",
+        "balance": "Balance",
+        "depositBalance": "Deposit balance"
+      },
+      "targetTypes": {
+        "party": "Party",
+        "unit": "Unit",
+        "space": "Space"
+      },
+      "rowGroups": {
+        "1": "Charge",
+        "2": "Deposit"
+      },
+      "summary": {
+        "openAmount": "Open amount",
+        "overdueAmount": "Overdue amount",
+        "notDueAmount": "Not yet due",
+        "creditAmount": "Credit balance",
+        "depositHeldAmount": "Deposit held",
+        "pendingChequeAmount": "Pending cheques",
+        "partiesBreakdown": "Parties breakdown"
+      }
+    },
+    "myStatement": {
+      "title": "My statement",
+      "empty": "No rows found"
+    },
+    "expenseGroup": {
+      "title": "Expenses by group",
+      "empty": "No rows found",
+      "fields": {
+        "groupBy": "Group by",
+        "fund": "Fund",
+        "group": "Group",
+        "groupStartDate": "Period start",
+        "amount": "Amount",
+        "lineCount": "Line count"
+      },
+      "groupByModes": {
+        "1": "Cost category",
+        "2": "Party",
+        "3": "Fiscal period",
+        "4": "Building space"
+      }
+    },
+    "budget": {
+      "title": "Budget vs actual",
+      "empty": "No rows found",
+      "selectDateRange": "Pick an accounting entity and a date range to see the report.",
+      "fields": {
+        "component": "Charge component",
+        "costCategory": "Cost category",
+        "fund": "Fund",
+        "budgetAmount": "Budget amount",
+        "issuedAmount": "Issued amount",
+        "actualAmount": "Actual amount",
+        "difference": "Difference"
+      }
+    },
+    "spaceProfit": {
+      "title": "Space profit/loss",
+      "empty": "No rows found",
+      "fields": {
+        "space": "Space",
+        "income": "Income",
+        "expense": "Expense",
+        "net": "Net"
+      }
+    },
+    "fundsAndCash": {
+      "title": "Funds & cash",
+      "empty": "No rows found",
+      "fundsTitle": "Funds",
+      "cashAccountsTitle": "Cash accounts",
+      "reconciliationWarning": "Reconciliation difference: {{difference}}",
+      "fields": {
+        "fund": "Fund",
+        "fundType": "Fund type",
+        "openingBalance": "Opening balance",
+        "inflow": "Inflow",
+        "outflow": "Outflow",
+        "closingBalance": "Closing balance",
+        "cashAccount": "Account",
+        "cashAccountType": "Account type",
+        "balance": "Balance"
+      },
+      "fundTypes": {
+        "1": "Operating",
+        "2": "Reserve",
+        "3": "Other"
+      },
+      "cashAccountTypes": {
+        "1": "Bank",
+        "2": "Cash box",
+        "3": "Petty cash"
+      },
+      "summary": {
+        "fundsTotal": "Funds total",
+        "assetsTotal": "Assets total",
+        "liabilitiesTotal": "Liabilities total",
+        "untaggedFundAmount": "Untagged amount"
+      }
+    },
+    "chequesReport": {
+      "title": "Cheques report",
+      "empty": "No cheques found",
+      "fields": {
+        "party": "Party",
+        "dueWithinDays": "Due within (days)",
+        "daysToDue": "Days to due",
+        "clearedAmount": "Cleared amount",
+        "sourceDocument": "Source document"
+      }
+    },
+    "partyLedger": {
+      "title": "Party ledger",
+      "empty": "No rows found",
+      "openInvoices": "Open invoices",
+      "unsettledPayments": "Unsettled payments",
+      "pendingCheques": "Pending cheques",
+      "fields": {
+        "party": "Party",
+        "account": "Account"
+      },
+      "summary": {
+        "balance": "Balance",
+        "openInvoiceAmount": "Open invoice amount",
+        "unsettledPaymentAmount": "Unsettled payment amount",
+        "pendingChequeAmount": "Pending cheque amount"
+      }
+    },
+    "trialBalance": {
+      "title": "Trial balance",
+      "empty": "No rows found",
+      "fields": {
+        "asOfDate": "As of date",
+        "dateFrom": "Date from",
+        "excludeClosingEntries": "Exclude closing entries",
+        "fund": "Fund",
+        "building": "Building",
+        "accountCode": "Account code",
+        "account": "Account",
+        "accountType": "Account type",
+        "debitTotal": "Debit total",
+        "creditTotal": "Credit total",
+        "debitBalance": "Debit balance",
+        "creditBalance": "Credit balance"
+      },
+      "accountTypes": {
+        "1": "Asset",
+        "2": "Liability",
+        "3": "Fund balance",
+        "4": "Income",
+        "5": "Expense"
+      }
+    },
+    "ledger": {
+      "title": "Account ledger",
+      "empty": "No rows found",
+      "selectAccount": "To view the ledger, pick an accounting entity and an account.",
+      "fields": {
+        "account": "Account",
+        "dateFrom": "Date from",
+        "dateTo": "Date to",
+        "entryDate": "Entry date",
+        "entryNumber": "Entry number",
+        "sourceDocument": "Source document",
+        "description": "Description",
+        "party": "Party",
+        "target": "Unit / space",
+        "fund": "Fund",
+        "costCategory": "Cost category",
+        "building": "Building",
+        "cashAccount": "Cash/bank account",
+        "chequeNumber": "Cheque number",
+        "debit": "Debit",
+        "credit": "Credit",
+        "balance": "Balance"
+      }
+    },
+    "annual": {
+      "title": "Annual report",
+      "selectFiscalYear": "To view the report, pick an accounting entity and a fiscal year.",
+      "empty": "No rows found",
+      "print": "Print",
+      "excel": "Excel",
+      "fundsTitle": "Funds",
+      "incomesTitle": "Incomes",
+      "expensesTitle": "Expenses",
+      "serviceBillingsTitle": "Service income by type",
+      "debtorsTitle": "Year-end debtors",
+      "fields": {
+        "fiscalYear": "Fiscal year",
+        "accountingEntity": "Accounting entity",
+        "dateRange": "Fiscal year range",
+        "status": "Year status",
+        "reserveBalance": "Reserve funds balance",
+        "debtorsTotal": "Year-end debt total",
+        "openingBalance": "Opening balance",
+        "totalIncome": "Total income",
+        "totalExpense": "Total expense",
+        "transfersIn": "Transfers in",
+        "transfersOut": "Transfers out",
+        "closingBalance": "Closing balance",
+        "serviceBillingType": "Billing type",
+        "billingCount": "Count",
+        "amount": "Amount",
+        "party": "Party",
+        "target": "Unit / space",
+        "balance": "Balance"
+      },
+      "statuses": {
+        "1": "Open",
+        "2": "Closed"
+      }
+    },
+    "chargeIssueReport": {
+      "componentsBreakdown": "Component breakdown",
+      "rents": "Rents",
+      "skippedItems": "Skipped items",
+      "fields": {
+        "target": "Target",
+        "costCategory": "Cost category",
+        "fund": "Fund",
+        "itemCount": "Items",
+        "skipReason": "Skip reason"
+      },
+      "targetKinds": {
+        "1": "Unit",
+        "2": "Space"
+      }
+    }
+  },
   "deviceDoors": {
     "title": "Doors",
     "addButton": "Add door",
@@ -1946,6 +3171,16 @@
       "persons": "People with access",
       "manageButton": "Manage people"
     },
+    "floorBuildingUnits": {
+      "title": "Units on floor \"{{floor}}\"",
+      "units": "Units with access",
+      "manageButton": "Manage units"
+    },
+    "floorBuildingSpaces": {
+      "title": "Spaces on floor \"{{floor}}\"",
+      "spaces": "Spaces with access",
+      "manageButton": "Manage spaces"
+    },
     "errors": {
       "missing-fields": "Building, location, title and floor count are required",
       "not-found": "Elevator not found or you're not authorized to access it",
@@ -1963,32 +3198,272 @@
       "notFound": "Elevator not found"
     }
   },
-  "personGroups": {
-    "title": "Personnel groups",
-    "addButton": "Add group",
-    "addTitle": "Add group",
-    "editTitle": "Edit group",
-    "save": "Save",
-    "saving": "Saving...",
-    "empty": "No personnel groups found",
-    "loadError": "Couldn't load personnel groups. Try again.",
-    "deleteConfirm": "Delete group \"{{title}}\"?",
-    "fields": {
-      "title": "Title",
-      "description": "Description",
-      "persons": "People",
-      "personCount": "People"
+  "footer": {
+    "copyright": "© {{year}} Guardian — All rights reserved."
+  },
+  "rsvSettings": {
+    "title": "Reservation & membership settings",
+    "loading": "Loading...",
+    "loadError": "Could not load the settings",
+    "save": "Save settings",
+    "saved": "Settings saved",
+    "delete": "Delete settings",
+    "deleteConfirm": "Delete this section settings?",
+    "none": "None",
+    "unlimited": "Unlimited",
+    "serviceBillingType": "Service billing type",
+    "isApprovalRequired": "Resident requests wait for approval",
+    "noAccountingEntity": "The building of this space has no accounting entity; prices and deposits cannot be saved without one.",
+    "reservation": {
+      "tab": "Reservation",
+      "slotType": "Slot type",
+      "slotTypes": {
+        "1": "Minutes",
+        "2": "Daily (each reservation range is one slot)"
+      },
+      "slotLengthInMinutes": "Slot length (minutes)",
+      "minSlotCount": "Min slots per reservation",
+      "maxSlotCount": "Max slots per reservation",
+      "slotPrice": "Price per slot (rial, 0 = free)",
+      "depositAmount": "Deposit per reservation (rial)",
+      "cancelDeadlineInHours": "Cancel deadline (hours before start)",
+      "earlyEntryInMinutes": "Early entry (minutes)",
+      "maxDaysAhead": "Max days ahead",
+      "maxReservationsPerUnitPerMonth": "Reservations per unit per month",
+      "hint": "Changing settings does not change existing reservations; price and deposit are copied onto each reservation when it is made. A price above zero requires a billing type."
+    },
+    "membership": {
+      "tab": "Membership",
+      "maxActiveMemberCount": "Max active members",
+      "plans": "Plans",
+      "addPlan": "Add plan",
+      "planFields": {
+        "title": "Title",
+        "duration": "Duration",
+        "durationUnit": "Unit",
+        "trafficCount": "Traffic count",
+        "price": "Price (rial)",
+        "isActive": "Active"
+      },
+      "durationUnits": {
+        "1": "Day",
+        "2": "Persian month"
+      },
+      "hint": "Each plan needs a duration or a traffic count (or both). A plan removed from the list is deleted; a plan that has memberships cannot be deleted, deactivate it instead."
     },
     "errors": {
-      "missing-fields": "Title is required",
-      "title-already-exists": "This title is already used by another group",
-      "title-invalid": "The group must have a title",
-      "not-found": "Personnel group not found",
-      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "setting-invalid": "The setting values are invalid",
+      "not-reservable": "This space is not reservable",
+      "not-membership-enabled": "This space is not membership-enabled",
+      "plan-invalid": "A plan is invalid (or a plan that has memberships was changed)",
+      "plan-needs-duration-or-traffic": "Each plan needs a duration or a traffic count",
+      "plan-title-duplicate": "Plan titles must be unique within a space",
+      "billing-type-required": "A price above zero requires a billing type",
+      "billing-type-invalid": "The billing type must be active and belong to the accounting entity of the space building",
+      "deposit-needs-accounting-entity": "A deposit requires the space building to have an accounting entity",
+      "has-dependents": "These settings or plans are used by a reservation or membership and cannot be deleted",
+      "not-found": "Settings not found or you are not authorized to access them",
+      "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
   },
-  "footer": {
-    "copyright": "© {{year}} Guardian — All rights reserved."
+  "reservations": {
+    "title": "Space reservations",
+    "addButton": "New reservation",
+    "addTitle": "Add reservation (manager)",
+    "save": "Add reservation",
+    "empty": "No reservations found",
+    "loadError": "Could not load reservations",
+    "allSpaces": "All spaces",
+    "allStatuses": "All statuses",
+    "noSlots": "No slots on this day (the space calendar has no reservation range)",
+    "slotTaken": "This slot is taken",
+    "managerHint": "A manager reservation is confirmed immediately. The reserver must be a resident of the unit; slots must be consecutive.",
+    "approved": "Reservation approved",
+    "rejected": "Reservation rejected",
+    "cancelled": "Reservation cancelled",
+    "created": "Reservation created",
+    "devicesFailed": "Done, but syncing {{failed}} of {{total}} device results failed",
+    "rejectTitle": "Reject request",
+    "cancelTitle": "Cancel reservation",
+    "rejectReasonRequired": "Reject reason (required)",
+    "cancelReasonOptional": "Cancel reason (optional)",
+    "confirm": "Confirm",
+    "fields": {
+      "space": "Space",
+      "date": "Day",
+      "slots": "Slots",
+      "slotCount": "Slot count",
+      "unit": "Unit",
+      "reserver": "Reserver",
+      "companions": "Companions",
+      "description": "Description"
+    },
+    "columns": {
+      "space": "Space",
+      "reserver": "Reserver",
+      "unit": "Unit",
+      "start": "Start",
+      "end": "End",
+      "slotCount": "Slots",
+      "amount": "Amount",
+      "status": "Status",
+      "source": "Source"
+    },
+    "statuses": {
+      "1": "Pending",
+      "2": "Confirmed",
+      "3": "Rejected",
+      "4": "Cancelled",
+      "5": "Expired",
+      "6": "Finished"
+    },
+    "sources": {
+      "1": "Manager",
+      "2": "Resident"
+    },
+    "errors": {
+      "not-found": "Reservation not found or you are not authorized to access it",
+      "setting-not-found": "This space has no reservation settings yet",
+      "space-not-active": "The space is not active",
+      "space-not-reservable": "The space is not reservable",
+      "slot-count-invalid": "The slot count is outside the space min/max",
+      "slots-not-available": "The slots are not available; pick a free slot and a count that stays consecutive and free",
+      "in-the-past": "The first slot has already ended",
+      "beyond-max-days-ahead": "The start is beyond the reservation horizon (max days ahead)",
+      "overlaps-another": "It overlaps another pending or confirmed reservation",
+      "reserver-not-resident": "The reserver is not a resident of the unit, or the unit is not in the space building",
+      "person-not-in-contract": "A companion is not in the unit contract",
+      "person-not-active": "One of the persons is not active",
+      "gender-does-not-fit": "One of the persons gender does not fit the slots audience",
+      "cannot-be-cancelled": "This reservation cannot be cancelled (finished or its status does not allow it)",
+      "cancel-deadline-passed": "The cancel deadline has passed; only a system admin or an approver can cancel",
+      "slot-range-invalid": "The slot search range is invalid (max 62 days)",
+      "not-pending": "Only a pending reservation can be approved or rejected",
+      "start-passed": "The reservation start time has passed",
+      "reject-reason-required": "A reject reason is required",
+      "calendar-change-hits-reservations": "This calendar change hits future reservations; cancel them first",
+      "network-error": "Could not reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    },
+    "conflictMore": "and {{count}} more"
+  },
+  "memberships": {
+    "title": "Space memberships",
+    "addButton": "New membership",
+    "addTitle": "Add membership (manager)",
+    "save": "Add membership",
+    "empty": "No memberships found",
+    "loadError": "Could not load memberships",
+    "allSpaces": "All spaces",
+    "allStatuses": "All statuses",
+    "managerHint": "A manager membership is confirmed immediately. The member must be a resident of the unit and the contract must cover the start day.",
+    "approved": "Membership approved",
+    "rejected": "Membership rejected",
+    "cancelled": "Membership cancelled or closed",
+    "created": "Membership created",
+    "devicesFailed": "Done, but syncing {{failed}} of {{total}} device results failed",
+    "rejectTitle": "Reject request",
+    "cancelTitle": "Cancel or close membership",
+    "rejectReasonRequired": "Reject reason (required)",
+    "cancelReasonOptional": "Reason (optional)",
+    "confirm": "Confirm",
+    "cancelHint": "Before the start day the membership is cancelled; from the start day on it is closed and nothing is refunded.",
+    "fields": {
+      "space": "Space",
+      "plan": "Plan",
+      "person": "Member",
+      "unit": "Unit",
+      "startDate": "Start day",
+      "description": "Description"
+    },
+    "columns": {
+      "space": "Space",
+      "plan": "Plan",
+      "person": "Member",
+      "unit": "Unit",
+      "start": "Start",
+      "end": "End",
+      "traffic": "Traffic (used/total)",
+      "price": "Price",
+      "status": "Status",
+      "source": "Source"
+    },
+    "statuses": {
+      "1": "Pending",
+      "2": "Confirmed",
+      "3": "Rejected",
+      "4": "Cancelled",
+      "5": "Expired",
+      "6": "Closed",
+      "7": "Finished"
+    },
+    "sources": {
+      "1": "Manager",
+      "2": "Resident"
+    },
+    "errors": {
+      "not-found": "Membership not found or you are not authorized to access it",
+      "setting-not-found": "This space has no membership settings yet",
+      "plan-not-of-space": "The plan must be active and belong to this space",
+      "person-not-resident": "The member is not a resident of the unit, the unit is not in the space building, or the contract does not cover the start day",
+      "person-not-active": "The member is not active",
+      "overlaps-another": "The member has another pending or confirmed membership in this space with an overlapping period",
+      "cap-reached": "The space active-member cap is reached on the start day",
+      "gender-has-no-window": "The space calendar has no membership range that accepts the member gender",
+      "period-passed": "The membership period has already ended",
+      "cannot-be-cancelled": "This membership cannot be cancelled",
+      "not-principal": "Only the principal person of the contract can request",
+      "start-day-passed": "The start day has passed",
+      "not-pending": "Only a pending membership can be approved or rejected",
+      "reject-reason-required": "A reject reason is required",
+      "cancel-only-before-start": "Cancelling is only possible before the start day",
+      "not-membership-enabled": "This space is not membership-enabled",
+      "space-not-active": "The space is not active",
+      "date-invalid": "The start day is not valid",
+      "network-error": "Could not reach the server. Check your connection and try again",
+      "unknown": "Something went wrong"
+    }
+  },
+  "myReservations": {
+    "title": "My reservations",
+    "addButton": "Request a reservation",
+    "addTitle": "Reserve a space",
+    "submit": "Submit request",
+    "empty": "You have no reservations",
+    "hint": "Only the principal person of the contract can reserve. If the space requires approval, your request waits for it.",
+    "requestPending": "Your request was submitted and is waiting for approval",
+    "confirmed": "Your reservation is confirmed",
+    "cancelled": "Reservation cancelled",
+    "cancelHint": "Cancelling is only possible before the space cancel deadline."
+  },
+  "myMemberships": {
+    "title": "My memberships",
+    "addButton": "Request a membership",
+    "addTitle": "Join a space",
+    "submit": "Submit request",
+    "empty": "You have no memberships",
+    "hint": "Only the principal person of the contract can request a membership, for themselves or a resident of the same contract; the start day is today or later.",
+    "requestPending": "Your membership request was submitted and is waiting for approval",
+    "confirmed": "Your membership is confirmed",
+    "cancelled": "Membership cancelled",
+    "cancelHint": "Cancelling is only possible before the start day.",
+    "remaining": "left"
+  },
+  "deviceResults": {
+    "title": "Device sync result",
+    "summary": "{{failed}} of {{total}} failed",
+    "success": "Succeeded",
+    "code": "Error (code {{code}})",
+    "close": "Close",
+    "columns": {
+      "person": "Person",
+      "device": "Device",
+      "result": "Result"
+    }
+  },
+  "noAccess": {
+    "title": "No access",
+    "message": "Your user group doesn't have access to this section. Contact your system administrator if you need it."
   }
 }

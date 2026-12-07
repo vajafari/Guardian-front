@@ -42,10 +42,50 @@ import { FundTransfersPage } from './pages/FundTransfersPage';
 import { FundTransferDetailPage } from './pages/FundTransferDetailPage';
 import { BuildingDepositsPage } from './pages/BuildingDepositsPage';
 import { BuildingDepositDetailPage } from './pages/BuildingDepositDetailPage';
+import { UnidentifiedDepositsPage } from './pages/UnidentifiedDepositsPage';
+import { UnidentifiedDepositDetailPage } from './pages/UnidentifiedDepositDetailPage';
+import { PayrollsPage } from './pages/PayrollsPage';
+import { PayrollDetailPage } from './pages/PayrollDetailPage';
+import { ForgivenessesPage } from './pages/ForgivenessesPage';
+import { ForgivenessDetailPage } from './pages/ForgivenessDetailPage';
+import { DebtorsReportPage } from './pages/DebtorsReportPage';
+import { StatementReportPage } from './pages/StatementReportPage';
+import { ExpensesByGroupReportPage } from './pages/ExpensesByGroupReportPage';
+import { BudgetReportPage } from './pages/BudgetReportPage';
+import { SpaceProfitReportPage } from './pages/SpaceProfitReportPage';
+import { FundsAndCashReportPage } from './pages/FundsAndCashReportPage';
+import { ChequesReportPage } from './pages/ChequesReportPage';
+import { PartyLedgerReportPage } from './pages/PartyLedgerReportPage';
+import { TrialBalanceReportPage } from './pages/TrialBalanceReportPage';
+import { LedgerReportPage } from './pages/LedgerReportPage';
+import { AnnualReportPage } from './pages/AnnualReportPage';
+import { JournalEntriesPage } from './pages/JournalEntriesPage';
+import { JournalEntryDetailPage } from './pages/JournalEntryDetailPage';
+import { CalendarTemplatesPage } from './pages/CalendarTemplatesPage';
+import { CalendarsPage } from './pages/CalendarsPage';
+import { AccessLevelsPage } from './pages/AccessLevelsPage';
+import { IoPortsPage } from './pages/IoPortsPage';
+import { RelaysPage } from './pages/RelaysPage';
+import { WiegandsPage } from './pages/WiegandsPage';
+import { AccessGroupsPage } from './pages/AccessGroupsPage';
+import { EasyAccessPersonsPage } from './pages/EasyAccessPersonsPage';
+import { EasyAccessCarsPage } from './pages/EasyAccessCarsPage';
+import { ReservationsPage } from './pages/ReservationsPage';
+import { MembershipsPage } from './pages/MembershipsPage';
+import { MyReservationsPage } from './pages/MyReservationsPage';
+import { MyMembershipsPage } from './pages/MyMembershipsPage';
+import { MyStatementReportPage } from './pages/MyStatementReportPage';
+import { ParkingsPage } from './pages/ParkingsPage';
+import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
+import { CarsPage } from './pages/CarsPage';
+import { AttendancePage } from './pages/AttendancePage';
+import { InvalidAttendancePage } from './pages/InvalidAttendancePage';
+import { ParkingAttendancePage } from './pages/ParkingAttendancePage';
+import { CarsInParkingPage } from './pages/CarsInParkingPage';
+import { LocationAccessReportPage } from './pages/LocationAccessReportPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
 import { ElevatorDetailPage } from './pages/ElevatorDetailPage';
-import { PersonGroupsPage } from './pages/PersonGroupsPage';
 import { PersonDetailPage } from './pages/PersonDetailPage';
 import { EditPersonPage } from './pages/EditPersonPage';
 import { ContractorsPage } from './pages/ContractorsPage';
@@ -118,14 +158,54 @@ function App() {
               <Route path="/fin/fund-transfers/:id" element={<FundTransferDetailPage />} />
               <Route path="/fin/building-deposits" element={<BuildingDepositsPage />} />
               <Route path="/fin/building-deposits/:id" element={<BuildingDepositDetailPage />} />
+              <Route path="/fin/unidentified-deposits" element={<UnidentifiedDepositsPage />} />
+              <Route path="/fin/unidentified-deposits/:id" element={<UnidentifiedDepositDetailPage />} />
+              <Route path="/fin/payrolls" element={<PayrollsPage />} />
+              <Route path="/fin/payrolls/:id" element={<PayrollDetailPage />} />
+              <Route path="/fin/forgivenesses" element={<ForgivenessesPage />} />
+              <Route path="/fin/forgivenesses/:id" element={<ForgivenessDetailPage />} />
+              <Route path="/fin/reports/debtors" element={<DebtorsReportPage />} />
+              <Route path="/fin/reports/statement" element={<StatementReportPage />} />
+              <Route path="/fin/reports/expenses-by-group" element={<ExpensesByGroupReportPage />} />
+              <Route path="/fin/reports/budget" element={<BudgetReportPage />} />
+              <Route path="/fin/reports/space-profit" element={<SpaceProfitReportPage />} />
+              <Route path="/fin/reports/funds-and-cash" element={<FundsAndCashReportPage />} />
+              <Route path="/fin/reports/cheques" element={<ChequesReportPage />} />
+              <Route path="/fin/reports/party-ledger" element={<PartyLedgerReportPage />} />
+              <Route path="/fin/reports/trial-balance" element={<TrialBalanceReportPage />} />
+              <Route path="/fin/reports/ledger" element={<LedgerReportPage />} />
+              <Route path="/fin/reports/annual" element={<AnnualReportPage />} />
+              <Route path="/fin/journal-entries" element={<JournalEntriesPage />} />
+              <Route path="/fin/journal-entries/:id" element={<JournalEntryDetailPage />} />
+              <Route path="/calendar-templates" element={<CalendarTemplatesPage />} />
+              <Route path="/calendars" element={<CalendarsPage />} />
+              <Route path="/access-levels" element={<AccessLevelsPage />} />
+              <Route path="/io-ports" element={<IoPortsPage />} />
+              <Route path="/relays" element={<RelaysPage />} />
+              <Route path="/wiegands" element={<WiegandsPage />} />
+              <Route path="/access-groups" element={<AccessGroupsPage />} />
+              <Route path="/easy-access-persons" element={<EasyAccessPersonsPage />} />
+              <Route path="/easy-access-cars" element={<EasyAccessCarsPage />} />
+              <Route path="/reservations" element={<ReservationsPage />} />
+              <Route path="/memberships" element={<MembershipsPage />} />
+              <Route path="/my-reservations" element={<MyReservationsPage />} />
+              <Route path="/my-memberships" element={<MyMembershipsPage />} />
+              <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
               <Route path="/elevators" element={<ElevatorsPage />} />
               <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
-              <Route path="/person-groups" element={<PersonGroupsPage />} />
               <Route path="/persons/:id" element={<PersonDetailPage />} />
               <Route path="/persons/:id/edit" element={<EditPersonPage />} />
               <Route path="/contractors" element={<ContractorsPage />} />
               <Route path="/contractors/:id" element={<ContractorDetailPage />} />
               <Route path="/locations" element={<LocationsPage />} />
+              <Route path="/parkings" element={<ParkingsPage />} />
+              <Route path="/park-place-groups" element={<ParkPlaceGroupsPage />} />
+              <Route path="/cars" element={<CarsPage />} />
+              <Route path="/attendance" element={<AttendancePage />} />
+              <Route path="/attendance/invalid" element={<InvalidAttendancePage />} />
+              <Route path="/attendance/parking" element={<ParkingAttendancePage />} />
+              <Route path="/attendance/cars-in-parking" element={<CarsInParkingPage />} />
+              <Route path="/location-access-report" element={<LocationAccessReportPage />} />
               <Route path="/user-groups" element={<UserGroupsPage />} />
               <Route path="/users" element={<UsersPage />} />
             </Route>

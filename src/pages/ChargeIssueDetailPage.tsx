@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft, HiOutlineBan } from 'react-icons/hi';
 import { getChargeIssueById } from '../api/chargeIssueService';
+import { getChargeIssueReport } from '../api/finReportService';
 import type { ChargeIssueFullInfo } from '../types/chargeIssue';
+import type { ChargeIssueReportData } from '../types/finReport';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ChargeIssueCancelDialog } from '../components/ChargeIssueCancelDialog';
 
@@ -15,6 +17,8 @@ export function ChargeIssueDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [report, setReport] = useState<ChargeIssueReportData | null>(null);
+  const [reportError, setReportError] = useState(false);
 
   const load = async () => {
     if (!id) return;
@@ -33,6 +37,14 @@ export function ChargeIssueDetailPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    setReportError(false);
+    getChargeIssueReport(id)
+      .then(setReport)
+      .catch(() => setReportError(true));
   }, [id]);
 
   const infoFields: Array<{ label: string; value: string }> = chargeIssue
@@ -155,6 +167,100 @@ export function ChargeIssueDetailPage() {
                 </tbody>
               </table>
             </div>
+          )}
+
+          {reportError && (
+            <Alert type="danger" className="mt-6">
+              {t('finReports.loadError')}
+            </Alert>
+          )}
+
+          {report && (
+            <>
+              {(report.unitComponents.length > 0 || report.spaceComponents.length > 0) && (
+                <>
+                  <h4 className="mt-8 mb-3">{t('finReports.chargeIssueReport.componentsBreakdown')}</h4>
+                  <div className="overflow-x-auto mb-6">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('finReports.chargeIssueReport.fields.target')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('chargeIssues.preview.componentTitle')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('finReports.chargeIssueReport.fields.costCategory')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('finReports.chargeIssueReport.fields.fund')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('chargeIssues.preview.issuedTotal')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('finReports.chargeIssueReport.fields.itemCount')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...report.unitComponents, ...report.spaceComponents].map((component, index) => (
+                          <tr key={index} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                            <td className="py-2 px-3">{t(`finReports.chargeIssueReport.targetKinds.${component.targetKind}`)}</td>
+                            <td className="py-2 px-3">{component.title}</td>
+                            <td className="py-2 px-3">{component.costCategoryTitle}</td>
+                            <td className="py-2 px-3">{component.fundTitle}</td>
+                            <td className="py-2 px-3">{component.issuedTotal.toLocaleString()}</td>
+                            <td className="py-2 px-3">{component.itemCount}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+
+              {report.rents.length > 0 && (
+                <>
+                  <h4 className="mb-3">{t('finReports.chargeIssueReport.rents')}</h4>
+                  <div className="overflow-x-auto mb-6">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('chargeIssues.detail.unitOrSpace')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('chargeIssues.detail.payer')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.totalAmount')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.dueDate')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.rents.map((rent) => (
+                          <tr key={rent.receivableId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                            <td className="py-2 px-3">{rent.buildingUnitTitle ?? rent.buildingSpaceTitle ?? '—'}</td>
+                            <td className="py-2 px-3">{rent.partyDisplayName}</td>
+                            <td className="py-2 px-3">{rent.amount.toLocaleString()}</td>
+                            <td className="py-2 px-3">{rent.dueDate}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+
+              {report.skippedItems.length > 0 && (
+                <>
+                  <h4 className="mb-3">{t('finReports.chargeIssueReport.skippedItems')}</h4>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('chargeIssues.detail.unitOrSpace')}</th>
+                          <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">{t('finReports.chargeIssueReport.fields.skipReason')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.skippedItems.map((item, index) => (
+                          <tr key={index} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                            <td className="py-2 px-3">{item.buildingUnitTitle ?? item.buildingSpaceTitle ?? '—'}</td>
+                            <td className="py-2 px-3">{item.skipReason}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </>
           )}
 
           <ChargeIssueCancelDialog

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlineUserGroup } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlineUserGroup, HiOutlineOfficeBuilding, HiOutlineCube } from 'react-icons/hi';
 import { getElevatorById } from '../api/elevatorService';
 import { searchElevatorFloorsByElevator } from '../api/elevatorFloorService';
 import { searchBuildings } from '../api/buildingService';
@@ -10,6 +10,8 @@ import type { Elevator, ElevatorFloorFullInfo } from '../types/elevator';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ElevatorFormDialog } from '../components/ElevatorFormDialog';
 import { ElevatorFloorPersonsDialog } from '../components/ElevatorFloorPersonsDialog';
+import { ElevatorFloorBuildingUnitsDialog } from '../components/ElevatorFloorBuildingUnitsDialog';
+import { ElevatorFloorBuildingSpacesDialog } from '../components/ElevatorFloorBuildingSpacesDialog';
 
 export function ElevatorDetailPage() {
   const { t } = useTranslation();
@@ -23,6 +25,8 @@ export function ElevatorDetailPage() {
   const [hasError, setHasError] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [managingFloor, setManagingFloor] = useState<ElevatorFloorFullInfo | null>(null);
+  const [managingUnitsFloor, setManagingUnitsFloor] = useState<ElevatorFloorFullInfo | null>(null);
+  const [managingSpacesFloor, setManagingSpacesFloor] = useState<ElevatorFloorFullInfo | null>(null);
 
   const load = async () => {
     if (!id) return;
@@ -145,6 +149,22 @@ export function ElevatorDetailPage() {
                         >
                           {t('elevators.floorPersons.manageButton')}
                         </Button>
+                        <Button
+                          variant="plain"
+                          size="xs"
+                          icon={<HiOutlineOfficeBuilding />}
+                          onClick={() => setManagingUnitsFloor(floor)}
+                        >
+                          {t('elevators.floorBuildingUnits.manageButton')}
+                        </Button>
+                        <Button
+                          variant="plain"
+                          size="xs"
+                          icon={<HiOutlineCube />}
+                          onClick={() => setManagingSpacesFloor(floor)}
+                        >
+                          {t('elevators.floorBuildingSpaces.manageButton')}
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -159,6 +179,24 @@ export function ElevatorDetailPage() {
             elevatorFloorId={managingFloor?.id ?? null}
             floorTitle={managingFloor?.title ?? ''}
             onClose={() => setManagingFloor(null)}
+            onSaved={load}
+          />
+          <ElevatorFloorBuildingUnitsDialog
+            isOpen={!!managingUnitsFloor}
+            elevatorFloorId={managingUnitsFloor?.id ?? null}
+            floorTitle={managingUnitsFloor?.title ?? ''}
+            buildingId={elevator.buildingId}
+            currentBuildingUnitIds={managingUnitsFloor?.buildingUnitElevatorFloorsFullInfo.map((row) => row.buildingUnitId) ?? []}
+            onClose={() => setManagingUnitsFloor(null)}
+            onSaved={load}
+          />
+          <ElevatorFloorBuildingSpacesDialog
+            isOpen={!!managingSpacesFloor}
+            elevatorFloorId={managingSpacesFloor?.id ?? null}
+            floorTitle={managingSpacesFloor?.title ?? ''}
+            buildingId={elevator.buildingId}
+            currentBuildingSpaceIds={managingSpacesFloor?.buildingSpaceElevatorFloorsFullInfo.map((row) => row.buildingSpaceId) ?? []}
+            onClose={() => setManagingSpacesFloor(null)}
             onSaved={load}
           />
         </>

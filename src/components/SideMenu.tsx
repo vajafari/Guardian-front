@@ -14,7 +14,6 @@ import {
   HiOutlineClipboardList,
   HiOutlineServer,
   HiOutlineSwitchVertical,
-  HiOutlineCollection,
   HiOutlineVideoCamera,
   HiOutlineAcademicCap,
   HiOutlineIdentification,
@@ -34,8 +33,34 @@ import {
   HiOutlineRefresh,
   HiOutlineTrendingUp,
   HiOutlineShieldCheck,
+  HiOutlineQuestionMarkCircle,
+  HiOutlineUserCircle,
+  HiOutlineGift,
+  HiOutlineChartPie,
+  HiOutlineChartBar,
+  HiOutlineChartSquareBar,
+  HiOutlineLibrary,
+  HiOutlineDocumentDuplicate,
+  HiOutlineBookOpen,
+  HiOutlineHome,
+  HiOutlineMap,
+  HiOutlineTruck,
+  HiOutlineEye,
+  HiOutlineTemplate,
+  HiOutlineCalendar,
+  HiOutlineLockClosed,
+  HiOutlineChip,
+  HiOutlineLightningBolt,
+  HiOutlineWifi,
+  HiOutlineCollection,
+  HiOutlineExclamationCircle,
+  HiOutlineClipboardCheck,
+  HiOutlineViewBoards,
+  HiOutlineFingerPrint,
 } from 'react-icons/hi';
 import { Menu, MenuItem } from './ui';
+import { menuCodesForPath } from '../data/menuAccess';
+import { useMenuAccess } from '../context/useMenuAccess';
 
 type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null };
 
@@ -47,7 +72,6 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineUsers,
     items: [
       { key: 'persons', icon: HiOutlineUsers, path: '/persons' },
-      { key: 'personGroups', icon: HiOutlineCollection, path: '/person-groups' },
       { key: 'fieldOfStudies', icon: HiOutlineAcademicCap, path: '/field-of-studies' },
       { key: 'positions', icon: HiOutlineIdentification, path: '/positions' },
     ],
@@ -71,6 +95,45 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
       { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
       { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
+      { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },
+      { key: 'calendars', icon: HiOutlineCalendar, path: '/calendars' },
+      { key: 'accessLevels', icon: HiOutlineLockClosed, path: '/access-levels' },
+      { key: 'ioPorts', icon: HiOutlineChip, path: '/io-ports' },
+      { key: 'relays', icon: HiOutlineLightningBolt, path: '/relays' },
+      { key: 'wiegands', icon: HiOutlineWifi, path: '/wiegands' },
+      { key: 'accessGroups', icon: HiOutlineCollection, path: '/access-groups' },
+      { key: 'easyAccessPersons', icon: HiOutlineFingerPrint, path: '/easy-access-persons' },
+      { key: 'easyAccessCars', icon: HiOutlineClock, path: '/easy-access-cars' },
+    ],
+  },
+  {
+    key: 'reservationGroup',
+    icon: HiOutlineCalendar,
+    items: [
+      { key: 'reservations', icon: HiOutlineClipboardCheck, path: '/reservations' },
+      { key: 'memberships', icon: HiOutlineIdentification, path: '/memberships' },
+      { key: 'myReservations', icon: HiOutlineTicket, path: '/my-reservations' },
+      { key: 'myMemberships', icon: HiOutlineUserCircle, path: '/my-memberships' },
+    ],
+  },
+  {
+    key: 'parkingGroup',
+    icon: HiOutlineMap,
+    items: [
+      { key: 'parkings', icon: HiOutlineMap, path: '/parkings' },
+      { key: 'parkPlaceGroups', icon: HiOutlineViewBoards, path: '/park-place-groups' },
+      { key: 'cars', icon: HiOutlineTruck, path: '/cars' },
+    ],
+  },
+  {
+    key: 'accessReportsGroup',
+    icon: HiOutlineEye,
+    items: [
+      { key: 'attendance', icon: HiOutlineCalendar, path: '/attendance' },
+      { key: 'invalidAttendance', icon: HiOutlineExclamationCircle, path: '/attendance/invalid' },
+      { key: 'parkingAttendance', icon: HiOutlineMap, path: '/attendance/parking' },
+      { key: 'carsInParking', icon: HiOutlineTruck, path: '/attendance/cars-in-parking' },
+      { key: 'locationAccessReport', icon: HiOutlineClipboardCheck, path: '/location-access-report' },
     ],
   },
   {
@@ -88,10 +151,32 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'fundTransfers', icon: HiOutlineTrendingUp, path: '/fin/fund-transfers' },
       { key: 'receipts', icon: HiOutlineCash, path: '/fin/receipts' },
       { key: 'buildingDeposits', icon: HiOutlineShieldCheck, path: '/fin/building-deposits' },
+      { key: 'unidentifiedDeposits', icon: HiOutlineQuestionMarkCircle, path: '/fin/unidentified-deposits' },
+      { key: 'forgivenesses', icon: HiOutlineGift, path: '/fin/forgivenesses' },
       { key: 'cheques', icon: HiOutlineDocumentText, path: '/fin/cheques' },
       { key: 'chequeFates', icon: HiOutlineSwitchHorizontal, path: '/fin/cheque-fates' },
       { key: 'partyPayments', icon: HiOutlineScale, path: '/fin/party-payments' },
       { key: 'expenseInvoices', icon: HiOutlineShoppingCart, path: '/fin/expense-invoices' },
+      { key: 'payrolls', icon: HiOutlineUserCircle, path: '/fin/payrolls' },
+      { key: 'journalEntries', icon: HiOutlineClipboardList, path: '/fin/journal-entries' },
+    ],
+  },
+  {
+    key: 'reportsGroup',
+    icon: HiOutlineDocumentReport,
+    items: [
+      { key: 'debtorsReport', icon: HiOutlineDocumentReport, path: '/fin/reports/debtors' },
+      { key: 'statementReport', icon: HiOutlineDocumentReport, path: '/fin/reports/statement' },
+      { key: 'myStatementReport', icon: HiOutlineHome, path: '/fin/reports/my-statement' },
+      { key: 'expensesByGroupReport', icon: HiOutlineChartPie, path: '/fin/reports/expenses-by-group' },
+      { key: 'budgetReport', icon: HiOutlineChartBar, path: '/fin/reports/budget' },
+      { key: 'spaceProfitReport', icon: HiOutlineChartSquareBar, path: '/fin/reports/space-profit' },
+      { key: 'fundsAndCashReport', icon: HiOutlineLibrary, path: '/fin/reports/funds-and-cash' },
+      { key: 'chequesReport', icon: HiOutlineDocumentDuplicate, path: '/fin/reports/cheques' },
+      { key: 'partyLedgerReport', icon: HiOutlineBookOpen, path: '/fin/reports/party-ledger' },
+      { key: 'trialBalanceReport', icon: HiOutlineDocumentReport, path: '/fin/reports/trial-balance' },
+      { key: 'ledgerReport', icon: HiOutlineBookOpen, path: '/fin/reports/ledger' },
+      { key: 'annualReport', icon: HiOutlineDocumentReport, path: '/fin/reports/annual' },
     ],
   },
   {
@@ -105,7 +190,6 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
 ];
 
 const TRAILING_ITEMS: MenuLeaf[] = [
-  { key: 'reports', icon: HiOutlineDocumentReport, path: null },
   { key: 'settings', icon: HiOutlineCog, path: null },
 ];
 
@@ -117,9 +201,13 @@ export function SideMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const { canAccess } = useMenuAccess();
+
+  const isVisible = (item: MenuLeaf) => item.path === null || canAccess(menuCodesForPath(item.path));
+  const visibleGroups = MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
 
   const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname)?.key ?? 'dashboard';
-  const activeGroup = MENU_GROUPS.find((group) => group.items.some((item) => item.key === activeKey));
+  const activeGroup = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey));
 
   const handleSelect = (key: string) => {
     const item = ALL_LEAVES.find((menuItem) => menuItem.key === key);
@@ -146,7 +234,7 @@ export function SideMenu() {
               </MenuItem>
             ))}
 
-            {MENU_GROUPS.map((group) => (
+            {visibleGroups.map((group) => (
               <Menu.MenuCollapse
                 key={group.key}
                 eventKey={group.key}

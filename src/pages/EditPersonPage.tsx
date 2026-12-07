@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft } from 'react-icons/hi';
 import { getPersonById, updatePerson } from '../api/personService';
 import { getFieldOfStudies, getPositions } from '../api/referenceDataService';
-import { PersonError, type PersonErrorCode, type PersonFullInfo, type PersonPayload, type PersonType } from '../types/person';
+import { PersonError, type PersonErrorCode, type PersonFullInfo, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import type { FieldOfStudy, Position } from '../types/referenceData';
 import { Alert, Button, Card, FormContainer, FormItem, Input, Spinner } from '../components/ui';
 
@@ -24,6 +24,7 @@ export function EditPersonPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [personType, setPersonType] = useState<PersonType>(1);
+  const [gender, setGender] = useState<PersonGender | ''>('');
   const [personNumberOnDevice, setPersonNumberOnDevice] = useState('');
   const [startDate, setStartDate] = useState('');
   const [nationalId, setNationalId] = useState('');
@@ -61,6 +62,7 @@ export function EditPersonPage() {
         setFirstName(personResult.firstName ?? '');
         setLastName(personResult.lastName ?? '');
         setPersonType(personResult.personType);
+        setGender(personResult.gender || '');
         setPersonNumberOnDevice(String(personResult.personNumberOnDevice));
         setStartDate(personResult.startDate);
         setNationalId(personResult.nationalId ?? '');
@@ -98,6 +100,7 @@ export function EditPersonPage() {
     const payload: PersonPayload = {
       id: person.id,
       personType,
+      gender: gender as PersonGender,
       contractorContractId: person.contractorContractId,
       personNumberOnDevice: Number(personNumberOnDevice),
       firstName,
@@ -120,7 +123,6 @@ export function EditPersonPage() {
       inactiveDescription: person.inactiveDescription,
       description: description || null,
       locationIds: null,
-      personGroupIds: null,
       hasImage: false,
       imagePath: null,
       isImageChanged: false,
@@ -193,6 +195,19 @@ export function EditPersonPage() {
                       {t('persons.personTypeOption', { value })}
                     </option>
                   ))}
+                </select>
+              </FormItem>
+              <FormItem label={t('persons.fields.gender')} htmlFor="editPersonGender">
+                <select
+                  id="editPersonGender"
+                  className="input"
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value ? (Number(e.target.value) as PersonGender) : '')}
+                  required
+                >
+                  <option value="">—</option>
+                  <option value={1}>{t('persons.genders.1')}</option>
+                  <option value={2}>{t('persons.genders.2')}</option>
                 </select>
               </FormItem>
 

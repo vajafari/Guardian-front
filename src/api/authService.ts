@@ -4,15 +4,13 @@ import { extractErrorCodes } from './errorCodes';
 import { AuthError, type AuthTokenResponse, type LoginCredentials, type LoginResult } from '../types/auth';
 
 /**
- * Error code the backend reports when the password has expired and must be
- * changed before signing in. Confirmed against the real backend: 1039 is a
- * plain invalid-credentials failure (VerifyUserForLoginAsync ->
- * DoUsernameAndPasswordVerify, CentralAuthComponent.cs:334), while 1009 is
- * the expired-password path (-> VerifyGeneralUserAndPersonAsync,
- * CentralAuthComponent.cs:415) — reproduced by logging in with the correct
- * but expired password.
+ * Codes the backend reports for a correct username/password that still can't sign in (CentralAuthComponent):
+ * 1051 AccountingStatusPasswordMustBeChanged — the password was never changed (every user created by an admin) or is older than the
+ * configured interval; the forced-change flow fixes it. 1009 AccountingStatusUserVerificationUserIsExpired — the account's own
+ * ExpireDate has passed; changing the password does NOT help. (1039 is a plain invalid-credentials failure.)
  */
-const PASSWORD_EXPIRED_ERROR_CODE = 1009;
+const PASSWORD_MUST_BE_CHANGED_ERROR_CODE = 1051;
+const ACCOUNT_EXPIRED_ERROR_CODE = 1009;
 
 function mapAuthError(err: unknown): AuthError {
   if (!(err instanceof AxiosError)) {
@@ -22,8 +20,11 @@ function mapAuthError(err: unknown): AuthError {
     return new AuthError('network-error');
   }
   const errorCodes = extractErrorCodes(err.response.data);
-  if (errorCodes.includes(PASSWORD_EXPIRED_ERROR_CODE)) {
+  if (errorCodes.includes(PASSWORD_MUST_BE_CHANGED_ERROR_CODE)) {
     return new AuthError('password-expired');
+  }
+  if (errorCodes.includes(ACCOUNT_EXPIRED_ERROR_CODE)) {
+    return new AuthError('account-expired');
   }
   if (errorCodes.length > 0 || err.response.status === 401 || err.response.status === 400) {
     return new AuthError('invalid-credentials');

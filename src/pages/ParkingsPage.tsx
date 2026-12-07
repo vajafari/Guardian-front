@@ -1,57 +1,50 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import {
-  deletePersonGroup,
-  getPersonGroupById,
-  mapPersonGroupGridRow,
-  type PersonGroupGridRow,
-} from '../api/personGroupService';
-import { PERSON_GROUP_ENDPOINTS } from '../api/config';
-import type { PersonGroupDetail, PersonGroupFullInfo } from '../types/personGroup';
+import { deleteParking, getParkingById, mapParkingGridRow, type ParkingGridRow } from '../api/parkingService';
+import { PARKING_ENDPOINTS } from '../api/config';
+import { ParkingError, type Parking, type ParkingFullInfo } from '../types/parking';
 import { Alert, Button, Card } from '../components/ui';
-import { PersonGroupFormDialog } from '../components/PersonGroupFormDialog';
+import { ParkingFormDialog } from '../components/ParkingFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 
-export function PersonGroupsPage() {
+export function ParkingsPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingPersonGroup, setEditingPersonGroup] = useState<PersonGroupDetail | null>(null);
-  const [deletingPersonGroup, setDeletingPersonGroup] = useState<PersonGroupFullInfo | null>(null);
+  const [editingParking, setEditingParking] = useState<Parking | null>(null);
+  const [deletingParking, setDeletingParking] = useState<ParkingFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const openAdd = () => {
-    setEditingPersonGroup(null);
+    setEditingParking(null);
     setIsFormOpen(true);
   };
 
-  const openEdit = async (row: PersonGroupGridRow) => {
+  const openEdit = async (row: ParkingGridRow) => {
     setHasError(false);
     try {
-      const full = await getPersonGroupById(row.Id);
-      if (full) {
-        setEditingPersonGroup(full);
-        setIsFormOpen(true);
-      } else {
-        setHasError(true);
-      }
+      const full = await getParkingById(row.Id);
+      setEditingParking(full ?? mapParkingGridRow(row));
+      setIsFormOpen(true);
     } catch {
       setHasError(true);
     }
   };
 
   const confirmDelete = async () => {
-    if (!deletingPersonGroup) return;
+    if (!deletingParking) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
-      await deletePersonGroup(deletingPersonGroup.id);
-      setDeletingPersonGroup(null);
+      await deleteParking(deletingParking.id);
+      setDeletingParking(null);
       gridRef.current?.reload();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(t(`parkings.errors.${err instanceof ParkingError ? err.code : 'unknown'}`));
     } finally {
       setIsDeleting(false);
     }
@@ -60,34 +53,30 @@ export function PersonGroupsPage() {
   return (
     <Card>
       <div className="flex items-center justify-between mb-4">
-        <h1>{t('personGroups.title')}</h1>
+        <h1>{t('parkings.title')}</h1>
         <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={openAdd}>
-          {t('personGroups.addButton')}
+          {t('parkings.addButton')}
         </Button>
       </div>
 
-      <GridView<PersonGroupGridRow>
+      <GridView<ParkingGridRow>
         ref={gridRef}
-        dataUrl={PERSON_GROUP_ENDPOINTS.gridView}
+        dataUrl={PARKING_ENDPOINTS.gridView}
         rowKey={(row) => row.Id}
-        emptyText={t('personGroups.empty')}
+        emptyText={t('parkings.empty')}
         columns={[
           {
             propertyName: 'Title',
-            header: t('personGroups.fields.title'),
+            header: t('parkings.fields.title'),
             sortable: true,
             filterOperator: 'like',
           },
           {
-            propertyName: 'Description',
-            header: t('personGroups.fields.description'),
-            filterOperator: 'like',
-            render: (row) => row.Description || '—',
-          },
-          {
-            propertyName: 'PersonCount',
-            header: t('personGroups.fields.personCount'),
+            propertyName: 'LocationTitle',
+            header: t('parkings.fields.location'),
             sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.LocationTitle || '—',
           },
         ]}
         actions={(row) => (
@@ -97,7 +86,7 @@ export function PersonGroupsPage() {
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
-              onClick={() => setDeletingPersonGroup(mapPersonGroupGridRow(row))}
+              onClick={() => setDeletingParking(mapParkingGridRow(row))}
             />
           </>
         )}
@@ -105,23 +94,29 @@ export function PersonGroupsPage() {
 
       {hasError && (
         <Alert type="danger" className="mt-2">
-          {t('personGroups.loadError')}
+          {t('parkings.loadError')}
         </Alert>
       )}
 
-      <PersonGroupFormDialog
+      <ParkingFormDialog
         isOpen={isFormOpen}
-        personGroup={editingPersonGroup}
+        parking={editingParking}
         onClose={() => setIsFormOpen(false)}
         onSaved={() => gridRef.current?.reload()}
       />
 
+      {deleteError && (
+        <Alert type="danger" className="mt-2">
+          {deleteError}
+        </Alert>
+      )}
+
       <ConfirmDialog
-        isOpen={!!deletingPersonGroup}
-        message={t('personGroups.deleteConfirm', { title: deletingPersonGroup?.title })}
+        isOpen={!!deletingParking}
+        message={t('parkings.deleteConfirm', { title: deletingParking?.title })}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
-        onClose={() => setDeletingPersonGroup(null)}
+        onClose={() => setDeletingParking(null)}
       />
     </Card>
   );

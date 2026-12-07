@@ -1,5 +1,6 @@
 export { default as Alert } from './Alert';
-export { default as Button } from './Button';
+// The app-wide Button hides write buttons from view-only users (see GuardedButton); the raw kit button is './Button'.
+export { GuardedButton as Button } from '../GuardedButton';
 export { default as Card } from './Card';
 export { default as CloseButton } from './CloseButton';
 export { default as ConfigProvider, useConfig } from './ConfigProvider';

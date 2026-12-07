@@ -3,6 +3,7 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { API_BASE_URL, AUTH_ENDPOINTS } from './config';
 import { getRefreshToken, getToken, forceSessionExpired, updateTokens } from './tokenStorage';
 import type { AuthTokenResponse } from '../types/auth';
+import { isDeviceResultList, publishDeviceResults } from './deviceResultsBus';
 
 /**
  * Authenticated client for calling the backend once signed in. Requests get a
@@ -44,7 +45,13 @@ function flushQueue(error: unknown, token: string | null) {
 }
 
 httpClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Save/delete endpoints that sync people to devices answer with per-person, per-device outcomes; surface them centrally.
+    if (isDeviceResultList(response.data)) {
+      publishDeviceResults(response.data);
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableRequestConfig | undefined;
 

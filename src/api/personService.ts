@@ -63,7 +63,7 @@ function mapPersonError(err: unknown): PersonError {
 }
 
 export async function addPerson(payload: PersonPayload): Promise<void> {
-  if (!payload.firstName.trim() || !payload.lastName.trim()) {
+  if (!payload.firstName.trim() || !payload.lastName.trim() || (payload.gender !== 1 && payload.gender !== 2)) {
     throw new PersonError('missing-fields');
   }
 
@@ -75,7 +75,7 @@ export async function addPerson(payload: PersonPayload): Promise<void> {
 }
 
 export async function updatePerson(payload: PersonPayload): Promise<void> {
-  if (!payload.firstName.trim() || !payload.lastName.trim()) {
+  if (!payload.firstName.trim() || !payload.lastName.trim() || (payload.gender !== 1 && payload.gender !== 2)) {
     throw new PersonError('missing-fields');
   }
 

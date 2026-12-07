@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlineCog, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteBuildingSpace, mapBuildingSpaceGridRow, type BuildingSpaceGridRow } from '../api/buildingSpaceService';
 import { BUILDING_SPACE_ENDPOINTS } from '../api/config';
 import type { BuildingSpaceFullInfo } from '../types/buildingSpace';
 import { Alert, Button, Card } from '../components/ui';
 import { BuildingSpaceFormDialog } from '../components/BuildingSpaceFormDialog';
+import { SpaceRsvSettingsDialog } from '../components/SpaceRsvSettingsDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 
@@ -15,6 +16,7 @@ export function BuildingSpacesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<BuildingSpaceFullInfo | null>(null);
   const [deletingSpace, setDeletingSpace] = useState<BuildingSpaceFullInfo | null>(null);
+  const [settingsSpace, setSettingsSpace] = useState<BuildingSpaceFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasError, setHasError] = useState(false);
 
@@ -104,6 +106,9 @@ export function BuildingSpacesPage() {
         ]}
         actions={(row) => (
           <>
+            {(row.IsReservable || row.IsMembershipEnabled) && (
+              <Button variant="plain" size="xs" icon={<HiOutlineCog />} onClick={() => setSettingsSpace(mapBuildingSpaceGridRow(row))} />
+            )}
             <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(row)} />
             <Button
               variant="plain"
@@ -127,6 +132,8 @@ export function BuildingSpacesPage() {
         onClose={() => setIsFormOpen(false)}
         onSaved={() => gridRef.current?.reload()}
       />
+
+      <SpaceRsvSettingsDialog space={settingsSpace} onClose={() => setSettingsSpace(null)} />
 
       <ConfirmDialog
         isOpen={!!deletingSpace}

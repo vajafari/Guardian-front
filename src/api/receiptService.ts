@@ -9,6 +9,7 @@ const FIN_STATUS_RECEIPT_IS_NOT_VALID = 37901;
 const FIN_STATUS_RECEIPT_CHEQUES_ARE_NOT_VALID = 37902;
 const FIN_STATUS_RECEIPT_ALLOCATION_IS_NOT_VALID = 37903;
 const FIN_STATUS_RECEIPT_OVERPAYMENT_ITEM_IS_REQUIRED = 37904;
+const FIN_STATUS_RECEIPT_UNIDENTIFIED_DEPOSIT_IS_NOT_VALID = 37905;
 const FIN_STATUS_RECEIPT_CREDIT_IS_USED_AND_CAN_NOT_BE_CANCELLED = 37908;
 const FIN_STATUS_CHEQUE_SAYAD_ID_MUST_BE_UNIQUE = 37313;
 const FIN_STATUS_DOCUMENT_DATE_IS_NOT_VALID = 37613;
@@ -44,6 +45,9 @@ function mapReceiptError(err: unknown): ReceiptError {
   if (errorCodes.includes(FIN_STATUS_RECEIPT_OVERPAYMENT_ITEM_IS_REQUIRED)) {
     return new ReceiptError('overpayment-target-required');
   }
+  if (errorCodes.includes(FIN_STATUS_RECEIPT_UNIDENTIFIED_DEPOSIT_IS_NOT_VALID)) {
+    return new ReceiptError('deposit-invalid');
+  }
   if (errorCodes.includes(FIN_STATUS_CHEQUE_SAYAD_ID_MUST_BE_UNIQUE)) {
     return new ReceiptError('sayad-not-unique');
   }
@@ -68,7 +72,16 @@ export async function getReceiptById(id: string): Promise<ReceiptFullInfo | null
 }
 
 function validatePayload(payload: ReceiptRequestPayload) {
-  if (!payload.accountingEntityId || !payload.documentDate || !payload.partyId || !payload.amount) {
+  if (!payload.accountingEntityId || !payload.documentDate || !payload.partyId) {
+    throw new ReceiptError('missing-fields');
+  }
+  if (payload.receiptKind === 2) {
+    if (!payload.unidentifiedDepositId) {
+      throw new ReceiptError('deposit-invalid');
+    }
+    return;
+  }
+  if (!payload.amount) {
     throw new ReceiptError('missing-fields');
   }
   if (payload.paymentMethod === 4) {
@@ -83,10 +96,7 @@ function validatePayload(payload: ReceiptRequestPayload) {
 export async function addReceipt(payload: ReceiptRequestPayload): Promise<ReceiptFullInfo> {
   validatePayload(payload);
   try {
-    const { data } = await httpClient.post<ReceiptFullInfo>(RECEIPT_ENDPOINTS.add, {
-      ...payload,
-      receiptKind: 1,
-    });
+    const { data } = await httpClient.post<ReceiptFullInfo>(RECEIPT_ENDPOINTS.add, payload);
     return data;
   } catch (err) {
     throw mapReceiptError(err);

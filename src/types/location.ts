@@ -17,7 +17,8 @@ export interface LocationPayload {
   parentLocationId: string | null;
   isAutoSyncDisabled: boolean;
   personLocations: [];
-  personGroupLocations: [];
+  buildingUnitLocations: [];
+  buildingSpaceLocations: [];
 }
 
 export type LocationErrorCode =

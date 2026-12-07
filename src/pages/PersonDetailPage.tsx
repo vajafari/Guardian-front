@@ -44,6 +44,7 @@ export function PersonDetailPage() {
         { label: t('persons.fields.firstName'), value: person.firstName ?? '—' },
         { label: t('persons.fields.lastName'), value: person.lastName ?? '—' },
         { label: t('persons.fields.personType'), value: t('persons.personTypeOption', { value: person.personType }) },
+        { label: t('persons.fields.gender'), value: person.gender ? t(`persons.genders.${person.gender}`) : '—' },
         { label: t('persons.fields.personNumberOnDevice'), value: String(person.personNumberOnDevice) },
         { label: t('persons.fields.startDate'), value: person.startDate },
         { label: t('persons.detail.endDate'), value: person.endDate ?? '—' },

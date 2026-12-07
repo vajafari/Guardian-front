@@ -4,6 +4,7 @@ import { addBuildingSpace, updateBuildingSpace } from '../api/buildingSpaceServi
 import { getBuildingById, searchBuildings } from '../api/buildingService';
 import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
 import { listLocations } from '../api/locationService';
+import { getAllAccessLevels } from '../api/guardianControllerAccessLevelService';
 import {
   BuildingSpaceError,
   type BuildingSpaceErrorCode,
@@ -15,7 +16,9 @@ import type { Building } from '../types/building';
 import type { BuildingFloor } from '../types/buildingFloor';
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { Location } from '../types/location';
+import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { MultiSelectDropdown } from './MultiSelectDropdown';
 
 interface BuildingSpaceFormDialogProps {
   isOpen: boolean;
@@ -42,7 +45,10 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
   const [capacity, setCapacity] = useState('');
   const [isChargeable, setIsChargeable] = useState(false);
   const [isReservable, setIsReservable] = useState(false);
-  const [locationId, setLocationId] = useState('');
+  const [isMembershipEnabled, setIsMembershipEnabled] = useState(false);
+  const [accessLevelId, setAccessLevelId] = useState('');
+  const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
+  const [locationIds, setLocationIds] = useState<string[]>([]);
   const [isActive, setIsActive] = useState(true);
   const [description, setDescription] = useState('');
 
@@ -79,7 +85,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     setCapacity(space?.capacity != null ? String(space.capacity) : '');
     setIsChargeable(space?.isChargeable ?? false);
     setIsReservable(space?.isReservable ?? false);
-    setLocationId(space?.locationId ?? '');
+    setIsMembershipEnabled(space?.isMembershipEnabled ?? false);
+    setAccessLevelId(space?.accessLevelId ?? '');
+    setLocationIds(space?.buildingSpaceLocations.map((location) => location.locationId) ?? []);
     setIsActive(space?.isActive ?? true);
     setDescription(space?.description ?? '');
     setError(null);
@@ -88,9 +96,10 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([searchBuildings(), listLocations()]).then(([buildingsResult, locationsResult]) => {
+      Promise.all([searchBuildings(), listLocations(), getAllAccessLevels()]).then(([buildingsResult, locationsResult, accessLevelsResult]) => {
         setBuildings(buildingsResult);
         setLocations(locationsResult);
+        setAccessLevels(accessLevelsResult);
       });
       loadBuildingScopedData(space?.buildingId ?? '');
     }
@@ -111,6 +120,8 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
       setIsChargeable(false);
     } else {
       setIsReservable(false);
+      setIsMembershipEnabled(false);
+      setAccessLevelId('');
     }
   };
 
@@ -119,8 +130,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     setError(null);
     setIsSubmitting(true);
 
+    const id = space?.id ?? crypto.randomUUID();
     const payload = {
-      id: space?.id ?? crypto.randomUUID(),
+      id,
       buildingId,
       buildingFloorId: buildingFloorId || null,
       ownerBuildingUnitId: spaceNature === EXCLUSIVE ? ownerBuildingUnitId || null : null,
@@ -132,7 +144,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
       capacity: capacity === '' ? null : Number(capacity),
       isChargeable: spaceNature === EXCLUSIVE ? isChargeable : false,
       isReservable: spaceNature === SHARED ? isReservable : false,
-      locationId: locationId || null,
+      isMembershipEnabled: spaceNature === SHARED ? isMembershipEnabled : false,
+      accessLevelId: spaceNature === SHARED ? accessLevelId || null : null,
+      buildingSpaceLocations: locationIds.map((locationId) => ({ buildingSpaceId: id, locationId })),
       isActive,
       description: description || null,
       settingsInJson: null,
@@ -262,15 +276,25 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
               <Input id="spaceCapacity" type="number" value={capacity} onChange={(event) => setCapacity(event.target.value)} />
             </FormItem>
             <FormItem label={t('buildingSpaces.fields.location')} htmlFor="spaceLocation">
-              <select id="spaceLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)}>
-                <option value="">—</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.title}
-                  </option>
-                ))}
-              </select>
+              <MultiSelectDropdown
+                id="spaceLocation"
+                options={locations.map((location) => ({ value: location.id, label: location.title }))}
+                selectedValues={locationIds}
+                onChange={setLocationIds}
+              />
             </FormItem>
+            {spaceNature === SHARED && (
+              <FormItem label={t('buildingSpaces.fields.accessLevel')} htmlFor="spaceAccessLevel">
+                <select id="spaceAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)}>
+                  <option value="">{t('buildingSpaces.noAccessLevel')}</option>
+                  {accessLevels.map((level) => (
+                    <option key={level.id} value={level.id}>
+                      {level.title}
+                    </option>
+                  ))}
+                </select>
+              </FormItem>
+            )}
           </div>
 
           <div className="flex items-center gap-6 mb-3">
@@ -294,6 +318,17 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
                   className="accent-primary"
                 />
                 {t('buildingSpaces.fields.isReservable')}
+              </label>
+            )}
+            {spaceNature === SHARED && (
+              <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
+                <input
+                  type="checkbox"
+                  checked={isMembershipEnabled}
+                  onChange={(event) => setIsMembershipEnabled(event.target.checked)}
+                  className="accent-primary"
+                />
+                {t('buildingSpaces.fields.isMembershipEnabled')}
               </label>
             )}
             <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">

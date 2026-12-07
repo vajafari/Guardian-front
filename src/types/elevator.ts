@@ -10,6 +10,8 @@ export interface ElevatorFloor {
 export interface ElevatorFloorFullInfo extends ElevatorFloor {
   elevatorTitle: string;
   personCount: number;
+  buildingUnitElevatorFloorsFullInfo: { buildingUnitId: string; buildingUnitTitle: string }[];
+  buildingSpaceElevatorFloorsFullInfo: { buildingSpaceId: string; buildingSpaceTitle: string }[];
 }
 
 /** Row shape from GET /api/core/Elevator/GetById/{id} and POST Search. */

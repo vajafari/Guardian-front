@@ -18,7 +18,12 @@ export interface BuildingSpace {
   capacity: number | null;
   isChargeable: boolean;
   isReservable: boolean;
-  locationId: string | null;
+  /** Shared spaces only. */
+  isMembershipEnabled: boolean;
+  /** Guardian-controller access level whose doors reservations/memberships open — optional, shared spaces only. */
+  accessLevelId: string | null;
+  /** Access-control locations this space's occupants get into — replaces the old single locationId. */
+  buildingSpaceLocations: { locationId: string }[];
   isActive: boolean;
   description: string | null;
 }
@@ -29,7 +34,7 @@ export interface BuildingSpaceFullInfo extends BuildingSpace {
   buildingNumber: number;
   buildingFloorTitle: string | null;
   ownerBuildingUnitTitle: string | null;
-  locationTitle: string | null;
+  buildingSpaceLocationsFullInfo: { locationId: string; locationTitle: string }[];
 }
 
 /** POST /api/core/BuildingSpace/Add and /Update body. */
@@ -46,7 +51,9 @@ export interface BuildingSpacePayload {
   capacity: number | null;
   isChargeable: boolean;
   isReservable: boolean;
-  locationId: string | null;
+  isMembershipEnabled: boolean;
+  accessLevelId: string | null;
+  buildingSpaceLocations: { buildingSpaceId: string; locationId: string }[];
   isActive: boolean;
   description: string | null;
   settingsInJson: string | null;
@@ -74,6 +81,11 @@ export type BuildingSpaceErrorCode =
   | 'owner-unit-only-for-exclusive'
   | 'chargeable-only-for-exclusive'
   | 'reservable-only-for-shared'
+  | 'membership-only-for-shared'
+  | 'access-level-only-for-shared'
+  | 'calendar-uses-disabled-usage'
+  | 'has-calendar'
+  | 'has-dependents'
   | 'area-invalid'
   | 'capacity-invalid'
   | 'network-error'

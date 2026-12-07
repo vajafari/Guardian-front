@@ -1,6 +1,7 @@
 import { httpClient } from './httpClient';
 import { FIN_REFERENCE_DATA_ENDPOINTS } from './config';
 import type {
+  FinAccount,
   FinAccountingEntity,
   FinAccountingEntityBuilding,
   FinCostCategory,
@@ -44,6 +45,19 @@ export async function searchAccountingEntityBuildings(accountingEntityId: string
   const { data } = await httpClient.post<FinAccountingEntityBuilding[]>(FIN_REFERENCE_DATA_ENDPOINTS.searchAccountingEntityBuildings, {
     filter: { accountingEntityIds: [accountingEntityId] },
   });
+  return data;
+}
+
+export async function searchAccountingEntityBuildingsByBuilding(buildingId: string): Promise<FinAccountingEntityBuilding[]> {
+  const { data } = await httpClient.post<FinAccountingEntityBuilding[]>(FIN_REFERENCE_DATA_ENDPOINTS.searchAccountingEntityBuildings, {
+    filter: { buildingIds: [buildingId] },
+  });
+  return data;
+}
+
+/** Chart of accounts is a flat list (no parent/child hierarchy) — used as a plain picker, e.g. for the Ledger report. */
+export async function searchChartOfAccounts(): Promise<FinAccount[]> {
+  const { data } = await httpClient.post<FinAccount[]>(FIN_REFERENCE_DATA_ENDPOINTS.searchChartOfAccounts, { filter: {} });
   return data;
 }
 

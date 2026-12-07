@@ -27,6 +27,7 @@ export type AuthErrorCode =
   | 'invalid-credentials'
   | 'otp-required'
   | 'password-expired'
+  | 'account-expired'
   | 'network-error'
   | 'unknown';
 

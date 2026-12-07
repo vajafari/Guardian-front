@@ -1,0 +1,191 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { getRelaysByDevice, saveRelay } from '../api/guardianControllerPortService';
+import { listAllDevices } from '../api/deviceService';
+import { listDeviceTypes } from '../api/deviceTypeService';
+import { searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
+import { PRODUCER_GUARDIAN, type DeviceFullInfo } from '../types/device';
+import { RelayError, type ContactType, type Relay, type RelayErrorCode, type RelayType } from '../types/guardianControllerPort';
+import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
+import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
+import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+
+interface RelayFormDialogProps {
+  isOpen: boolean;
+  relay: Relay | null;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+const RELAY_TYPE_OPTIONS: RelayType[] = [1, 2, 3];
+const CONTACT_TYPE_OPTIONS: ContactType[] = [1, 2];
+
+export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDialogProps) {
+  const { t } = useTranslation();
+  const [boards, setBoards] = useState<DeviceFullInfo[]>([]);
+  const [deviceId, setDeviceId] = useState('');
+  const [doors, setDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
+  const [doorId, setDoorId] = useState('');
+  const [relayNumber, setRelayNumber] = useState('');
+  const [title, setTitle] = useState('');
+  const [relayType, setRelayType] = useState<RelayType>(1);
+  const [contactType, setContactType] = useState<ContactType>(1);
+  const [description, setDescription] = useState('');
+  const [isActive, setIsActive] = useState(true);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<RelayErrorCode | null>(null);
+
+  const isEdit = relay !== null;
+
+  const reset = () => {
+    setDeviceId(relay?.deviceId ?? '');
+    setDoorId(relay?.doorId ?? '');
+    setRelayNumber(relay ? String(relay.relayNumber) : '');
+    setTitle(relay?.title ?? '');
+    setRelayType(relay?.relayType ?? 1);
+    setContactType(relay?.contactType ?? 1);
+    setDescription(relay?.description ?? '');
+    setIsActive(relay?.isActive ?? true);
+    setDoors([]);
+    setError(null);
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      reset();
+      Promise.all([listDeviceTypes(), listAllDevices()]).then(([deviceTypes, devices]) => {
+        const guardianDeviceTypeIds = new Set(deviceTypes.filter((type) => type.producerNumber === PRODUCER_GUARDIAN).map((type) => type.id));
+        setBoards(devices.filter((device) => guardianDeviceTypeIds.has(device.deviceTypeId)));
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, relay]);
+
+  useEffect(() => {
+    if (!deviceId) {
+      setDoors([]);
+      return;
+    }
+    searchDeviceDoorsByDevice(deviceId).then(setDoors);
+    if (!relay) {
+      getRelaysByDevice(deviceId).then((existing) => {
+        const firstFree = firstUnusedPortNumber(existing.map((r) => r.relayNumber), GUARDIAN_C3_CAPACITY.relayCount);
+        if (firstFree) setRelayNumber(String(firstFree));
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deviceId]);
+
+  const handleDeviceChange = (newDeviceId: string) => {
+    setDeviceId(newDeviceId);
+    setDoorId('');
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+
+    try {
+      await saveRelay(
+        {
+          id: relay?.id ?? crypto.randomUUID(),
+          deviceId,
+          doorId,
+          relayNumber: Number(relayNumber),
+          title,
+          relayType,
+          contactType,
+          description: description || null,
+          isActive,
+        },
+        isEdit,
+      );
+      onSaved();
+      onClose();
+    } catch (err) {
+      setError(err instanceof RelayError ? err.code : 'unknown');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
+      <h4 className="mb-4">{isEdit ? t('relays.editTitle') : t('relays.addTitle')}</h4>
+
+      <form onSubmit={handleSubmit}>
+        <FormContainer>
+          {error && (
+            <Alert type="danger" className="mb-4">
+              {t(`relays.errors.${error}`)}
+            </Alert>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormItem label={t('relays.fields.board')} htmlFor="relayDevice">
+              <select id="relayDevice" className="input" value={deviceId} onChange={(event) => handleDeviceChange(event.target.value)} disabled={isEdit} required>
+                <option value="">—</option>
+                {boards.map((board) => (
+                  <option key={board.id} value={board.id}>
+                    {board.title}
+                  </option>
+                ))}
+              </select>
+            </FormItem>
+            <FormItem label={t('relays.fields.door')} htmlFor="relayDoor">
+              <select id="relayDoor" className="input" value={doorId} onChange={(event) => setDoorId(event.target.value)} disabled={!deviceId} required>
+                <option value="">—</option>
+                {doors.map((door) => (
+                  <option key={door.id} value={door.id}>
+                    {door.title}
+                  </option>
+                ))}
+              </select>
+            </FormItem>
+            <FormItem label={t('relays.fields.relayNumber')} htmlFor="relayNumber">
+              <Input id="relayNumber" type="number" value={relayNumber} onChange={(event) => setRelayNumber(event.target.value)} disabled={isEdit} required />
+            </FormItem>
+            <FormItem label={t('relays.fields.title')} htmlFor="relayTitle">
+              <Input id="relayTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
+            </FormItem>
+            <FormItem label={t('relays.fields.relayType')} htmlFor="relayType">
+              <select id="relayType" className="input" value={relayType} onChange={(event) => setRelayType(Number(event.target.value) as RelayType)}>
+                {RELAY_TYPE_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`relays.relayTypes.${value}`)}
+                  </option>
+                ))}
+              </select>
+            </FormItem>
+            <FormItem label={t('relays.fields.contactType')} htmlFor="relayContactType">
+              <select id="relayContactType" className="input" value={contactType} onChange={(event) => setContactType(Number(event.target.value) as ContactType)}>
+                {CONTACT_TYPE_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`relays.contactTypes.${value}`)}
+                  </option>
+                ))}
+              </select>
+            </FormItem>
+          </div>
+
+          <FormItem label={t('relays.fields.description')} htmlFor="relayDescription" className="mt-3">
+            <Input id="relayDescription" textArea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
+          </FormItem>
+
+          <div className="flex items-center gap-2 mt-3">
+            <input id="relayIsActive" type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
+            <label htmlFor="relayIsActive" className="text-sm text-gray-600 dark:text-gray-300 select-none">
+              {t('relays.fields.isActive')}
+            </label>
+          </div>
+
+          <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
+            {isSubmitting ? t('relays.saving') : t('relays.save')}
+          </Button>
+        </FormContainer>
+      </form>
+    </Dialog>
+  );
+}
