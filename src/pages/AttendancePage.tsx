@@ -37,6 +37,7 @@ export function AttendancePage() {
             propertyName: 'AttendanceDateTime',
             header: t('attendanceReports.fields.dateTime'),
             sortable: true,
+            filter: { type: 'dateTimeRange' },
           },
           {
             propertyName: 'LocationTitle',

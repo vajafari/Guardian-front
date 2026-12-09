@@ -4,10 +4,8 @@ import type { GridViewOperator, GridViewSortDirection } from '../types/gridView'
  * Wire-format encoders for Guardian's GridView query protocol
  * (Guardian.Shared.Helpers.MdsGridViewHelper / MdsGridViewConditions on the backend).
  *
- * Condition string grammar: each AND-group is prefixed with "α" and contains one
- * "PropertyName=value¤operatorNumber" clause (OR-groups within an AND-group would be
- * joined with "β", but this client only ever emits one clause per column).
- * Sort string grammar: "PropertyName¤directionNumber" (1=asc, 2=desc).
+ * Each AND group starts with "α". Alternatives within the group are joined by
+ * "β". Sort fields also use "β", with "¤" separating a field from its direction.
  */
 
 const OPERATOR_CODES: Record<GridViewOperator, number> = {
@@ -25,6 +23,11 @@ const OPERATOR_CODES: Record<GridViewOperator, number> = {
   greaterThanOrEqual: 12,
   lessThan: 13,
   lessThanOrEqual: 14,
+  isNull: 15,
+  isNotNull: 16,
+  bitwiseAnd: 17,
+  bitwiseOr: 18,
+  fullTextSearchContain: 20,
 };
 
 const SORT_DIRECTION_CODES: Record<GridViewSortDirection, number> = {
@@ -43,16 +46,48 @@ export interface GridViewSortValue {
   direction: GridViewSortDirection;
 }
 
-export function buildConditionString(filters: GridViewFilterValue[]): string {
+/** A single condition or a group of alternatives for the same AND clause. */
+export type GridViewFilterGroup = GridViewFilterValue | readonly GridViewFilterValue[];
+
+export function isValueFreeOperator(operator: GridViewOperator): boolean {
+  return operator === 'isNull' || operator === 'isNotNull';
+}
+
+export function isGridViewFilterValueValid(value: string): boolean {
+  // The backend splits on these delimiters after URL decoding and has no escaping syntax.
+  return !/[αβ¤=]/u.test(value);
+}
+
+function isFilterGroup(group: GridViewFilterGroup): group is readonly GridViewFilterValue[] {
+  return Array.isArray(group);
+}
+
+export function buildConditionString(filters: readonly GridViewFilterGroup[]): string {
   return filters
-    .filter((filter) => filter.value.trim() !== '')
-    .map((filter) => `α${filter.propertyName}=${filter.value}¤${OPERATOR_CODES[filter.operator]}`)
+    .map((group) => (isFilterGroup(group) ? group : [group])
+      .map(({ propertyName, operator, value }) => {
+        const conditionValue = isValueFreeOperator(operator) ? 'null' : value.trim();
+        if (!conditionValue) return '';
+        if (!/^[\w.]+$/u.test(propertyName) || !isGridViewFilterValueValid(conditionValue)) {
+          throw new Error('Invalid grid filter');
+        }
+        if ((operator === 'contain' || operator === 'notContain') && conditionValue.split(',').length > 1000) {
+          throw new Error('Too many values in grid filter');
+        }
+        return `${propertyName}=${conditionValue}¤${OPERATOR_CODES[operator]}`;
+      })
+      .filter(Boolean)
+      .join('β'))
+    .filter(Boolean)
+    .map((group) => `α${group}`)
     .join('');
 }
 
-export function buildSortString(sort: GridViewSortValue | null): string {
-  if (!sort) return '';
-  return `${sort.propertyName}¤${SORT_DIRECTION_CODES[sort.direction]}`;
+export function buildSortString(sort: readonly GridViewSortValue[]): string {
+  return sort.map(({ propertyName, direction }) => {
+    if (!/^[\w.]+$/u.test(propertyName)) throw new Error('Invalid grid sort');
+    return `${propertyName}¤${SORT_DIRECTION_CODES[direction]}`;
+  }).join('β');
 }
 
 export interface GridViewQueryParams {
@@ -63,8 +98,8 @@ export interface GridViewQueryParams {
 }
 
 export function buildGridViewQueryParams(
-  filters: GridViewFilterValue[],
-  sort: GridViewSortValue | null,
+  filters: readonly GridViewFilterGroup[],
+  sort: readonly GridViewSortValue[],
   page: number,
   itemsPerPage: number,
 ): GridViewQueryParams {
