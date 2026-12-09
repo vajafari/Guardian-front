@@ -79,6 +79,7 @@ export function UsersPage() {
             header: t('users.fields.username'),
             sortable: true,
             filterOperator: 'like',
+            className: 'font-semibold',
           },
           {
             propertyName: 'FirstName',
@@ -103,14 +104,22 @@ export function UsersPage() {
             header: t('users.fields.isActive'),
             sortable: true,
             filter: booleanFilter,
-            render: (row) => (row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')),
+            render: (row) => (
+              <span className="grid-view-status" data-tone={row.IsActive ? 'success' : undefined}>
+                {row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')}
+              </span>
+            ),
           },
           {
             propertyName: 'IsSystemAdmin',
             header: t('users.fields.isSystemAdmin'),
             sortable: true,
             filter: booleanFilter,
-            render: (row) => (row.IsSystemAdmin ? t('persons.detail.yes') : t('persons.detail.no')),
+            render: (row) => (
+              <span className="grid-view-status" data-tone={row.IsSystemAdmin ? 'accent' : undefined}>
+                {row.IsSystemAdmin ? t('persons.detail.yes') : t('persons.detail.no')}
+              </span>
+            ),
           },
         ]}
         actions={(row) => (

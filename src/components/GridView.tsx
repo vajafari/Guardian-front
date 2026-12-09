@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiChevronUp, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineRefresh } from 'react-icons/hi';
+import { HiArrowsUpDown, HiOutlineArrowDownTray, HiOutlineFunnel, HiOutlineTableCells, HiOutlineXMark } from 'react-icons/hi2';
 import { httpClient } from '../api/httpClient';
 import { getStoredUser } from '../api/tokenStorage';
 import { buildConditionString, buildGridViewQueryParams, type GridViewFilterGroup, type GridViewSortValue } from '../api/gridViewProtocol';
@@ -159,6 +160,7 @@ function GridViewContent<TRow extends object>({
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const page = data?.currentPage ?? requestedPage;
   const isRtl = i18n.dir() === 'rtl';
+  const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage);
 
   useEffect(() => {
     if (draftError || filterDrafts === appliedFilters) return;
@@ -309,40 +311,52 @@ function GridViewContent<TRow extends object>({
   const showActions = Boolean(toolbar || exports.length || hasDrafts || selection?.selectedKeys.size);
 
   return (
-    <div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div className="grid-view">
+      <div className="grid-view-toolbar">
         {showActions && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {toolbar}
-            {hasDrafts && <Button type="button" size="xs" variant="plain" onClick={clearFilters}>{t('gridView.clearFilters')}</Button>}
+            {hasDrafts && (
+              <button type="button" className="grid-view-control grid-view-control-accent" onClick={clearFilters}>
+                <HiOutlineFunnel aria-hidden="true" />
+                {t('gridView.clearFilters')}
+              </button>
+            )}
             {selection && selection.selectedKeys.size > 0 && (
-              <>
-                <span className="text-sm">{t('gridView.selectionCount', { count: selection.selectedKeys.size })}</span>
-                <Button type="button" size="xs" variant="plain" onClick={() => selection.onChange(new Set())}>
-                  {t('gridView.clearSelection')}
-                </Button>
-              </>
+              <div className="grid-view-selection">
+                <span>{t('gridView.selectionCount', { count: selection.selectedKeys.size })}</span>
+                <button type="button" aria-label={t('gridView.clearSelection')} title={t('gridView.clearSelection')}
+                  onClick={() => selection.onChange(new Set())}>
+                  <HiOutlineXMark aria-hidden="true" />
+                </button>
+              </div>
             )}
             {exports.flatMap((option) => {
               const label = t(`gridView.export.${option.format}`);
               return [
-                <Button key={option.format} type="button" size="xs"
+                <button key={option.format} type="button" className="grid-view-control"
                   disabled={Boolean(exporting) || totalRows === 0 || isLoading || draftError || filterDrafts !== appliedFilters}
-                  loading={exporting === option.format} onClick={() => void exportRows(option)}>{label}</Button>,
+                  onClick={() => void exportRows(option)}>
+                  {exporting === option.format ? <Spinner size={15} /> : <HiOutlineArrowDownTray aria-hidden="true" />}
+                  {label}
+                </button>,
                 ...(option.selectedBy && selection?.selectedKeys.size ? [
-                  <Button key={`${option.format}-selected`} type="button" size="xs"
-                    disabled={Boolean(exporting)} loading={exporting === `${option.format}-selected`}
+                  <button key={`${option.format}-selected`} type="button" className="grid-view-control grid-view-control-accent"
+                    disabled={Boolean(exporting)}
                     onClick={() => void exportRows(option, true)}>
+                    {exporting === `${option.format}-selected` ? <Spinner size={15} /> : <HiOutlineArrowDownTray aria-hidden="true" />}
                     {t('gridView.exportSelected', { format: label })}
-                  </Button>,
+                  </button>,
                 ] : []),
               ];
             })}
           </div>
         )}
-        <div className="ms-auto flex items-center gap-2">
-          <Button type="button" size="xs" variant="plain" icon={<HiOutlineRefresh />}
-            aria-label={t('gridView.refresh')} title={t('gridView.refresh')} disabled={isLoading || hasInvalidExternalFilter} onClick={reload} />
+        <div className="ms-auto flex max-w-full flex-wrap items-center gap-2">
+          <button type="button" className="grid-view-control grid-view-control-icon"
+            aria-label={t('gridView.refresh')} title={t('gridView.refresh')} disabled={isLoading || hasInvalidExternalFilter} onClick={reload}>
+            <HiOutlineRefresh aria-hidden="true" className={isLoading ? 'motion-safe:animate-spin' : undefined} />
+          </button>
           {columns.length > 1 && (
             <GridViewColumnSettings columns={orderedColumns}
               hidden={orderedColumns.filter((column) => !visibleColumns.includes(column)).map((column) => column.propertyName)}
@@ -352,32 +366,32 @@ function GridViewContent<TRow extends object>({
         </div>
       </div>
       {(hasError || hasInvalidExternalFilter || actionError) && (
-        <Alert type="danger" className="mb-2">
+        <Alert type="danger" className="m-3">
           <div role="alert" className="flex items-center justify-between gap-4">
             <span>{t(hasError ? 'gridView.loadError' : hasInvalidExternalFilter ? 'gridView.invalidFilter' : `gridView.${actionError}`)}</span>
             {hasError && <Button type="button" size="xs" onClick={reload}>{t('gridView.retry')}</Button>}
           </div>
         </Alert>
       )}
-      <div className="relative max-h-[65vh] overflow-auto" aria-busy={isLoading}>
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-white dark:bg-gray-800">
+      <div className="grid-view-scroll" aria-busy={isLoading}>
+        <table className="grid-view-table">
+          <thead>
             {hasGroups && (
-              <tr className="border-b border-gray-200 text-start dark:border-gray-700">
+              <tr className="grid-view-groups">
                 {selection && <th />}
                 {getHeaderGroups(visibleColumns).map((group) => (
-                  <th key={group.start} scope={group.label ? 'colgroup' : undefined} colSpan={group.count} className="px-3 py-1 text-start">
+                  <th key={group.start} scope={group.label ? 'colgroup' : undefined} colSpan={group.count}>
                     {group.label}
                   </th>
                 ))}
                 {actions && <th />}
               </tr>
             )}
-            <tr className="border-b border-gray-200 text-start dark:border-gray-700">
+            <tr className="grid-view-headings">
               {selection && (
-                <th scope="col" className="px-3">
+                <th scope="col" className="grid-view-checkbox-cell">
                   {isMultiSelect && (
-                    <input type="checkbox" aria-label={t('gridView.selectPage')} disabled={pageKeys.length === 0 || isLoading}
+                    <input className="grid-view-checkbox" type="checkbox" aria-label={t('gridView.selectPage')} disabled={pageKeys.length === 0 || isLoading}
                       ref={(input) => { if (input) input.indeterminate = selectedOnPage > 0 && selectedOnPage < pageKeys.length; }}
                       checked={pageKeys.length > 0 && selectedOnPage === pageKeys.length}
                       onChange={(event) => changeSelection(pageKeys, event.target.checked)} />
@@ -390,14 +404,15 @@ function GridViewContent<TRow extends object>({
                 return (
                   <th key={column.propertyName} scope="col"
                     aria-sort={index === 0 ? direction === 'asc' ? 'ascending' : 'descending' : undefined}
-                    className={`px-3 py-2 text-start font-semibold text-gray-500 dark:text-gray-400 ${column.className ?? ''}`}>
+                    className={column.className}>
                     {column.sortable ? (
-                      <button type="button" className="inline-flex cursor-pointer items-center gap-1 text-start"
+                      <button type="button" className="grid-view-sort" data-sorted={Boolean(direction)}
                         title={t('gridView.sortHelp')} onClick={(event) => toggleSort(column.propertyName, event.shiftKey)}>
                         {column.header}
                         {direction === 'asc' && <HiChevronUp aria-hidden="true" />}
                         {direction === 'desc' && <HiChevronDown aria-hidden="true" />}
-                        {index >= 0 && sort.length > 1 && <span className="text-xs">{index + 1}</span>}
+                        {!direction && <HiArrowsUpDown aria-hidden="true" />}
+                        {index >= 0 && sort.length > 1 && <span className="grid-view-sort-order">{numberFormat.format(index + 1)}</span>}
                       </button>
                     ) : column.header}
                   </th>
@@ -406,10 +421,10 @@ function GridViewContent<TRow extends object>({
               {actions && <th scope="col" />}
             </tr>
             {hasFilters && (
-              <tr className="border-b border-gray-100 dark:border-gray-800">
+              <tr className="grid-view-filters">
                 {selection && <td />}
                 {visibleColumns.map((column) => (
-                  <td key={column.propertyName} className="px-3 py-1.5 align-top">
+                  <td key={column.propertyName}>
                     <GridViewFilter column={column} value={filterDrafts[column.propertyName]}
                       onChange={(value) => setFilterDrafts((drafts) => ({ ...drafts, [column.propertyName]: value }))} />
                   </td>
@@ -419,9 +434,16 @@ function GridViewContent<TRow extends object>({
             )}
           </thead>
           <tbody>
-            {isLoading && rows.length === 0 && <tr><td colSpan={colspan} className="py-6 text-center"><Spinner size={24} /></td></tr>}
+            {isLoading && rows.length === 0 && (
+              <tr><td colSpan={colspan}><div className="grid-view-state"><Spinner size={24} /></div></td></tr>
+            )}
             {!isLoading && data && rows.length === 0 && (
-              <tr><td colSpan={colspan} className="py-6 text-center text-gray-500 dark:text-gray-400">{emptyText}</td></tr>
+              <tr><td colSpan={colspan}>
+                <div className="grid-view-state">
+                  <span className="grid-view-empty-icon"><HiOutlineTableCells aria-hidden="true" /></span>
+                  {emptyText}
+                </div>
+              </td></tr>
             )}
             {rows.map((row) => {
               const key = rowKey(row);
@@ -432,22 +454,23 @@ function GridViewContent<TRow extends object>({
                     if (onRowClick && event.target === event.currentTarget && event.key === 'Enter') onRowClick(row);
                   }}
                   onClick={() => onRowClick?.(row)} onDoubleClick={() => onRowDoubleClick?.(row)}
-                  className={`border-b border-gray-100 last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-700/40 ${onRowClick || onRowDoubleClick ? 'cursor-pointer' : ''} ${selected ? 'bg-primary-subtle' : ''}`}>
+                  className={`grid-view-row ${onRowClick || onRowDoubleClick ? 'cursor-pointer' : ''}`}
+                  data-selected={selected}>
                   {selection && (
-                    <td className="px-3" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-                      <input type="checkbox" checked={selected} disabled={!canSelect(row) || isLoading}
+                    <td className="grid-view-checkbox-cell" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+                      <input className="grid-view-checkbox" type="checkbox" checked={selected} disabled={!canSelect(row) || isLoading}
                         aria-label={t('gridView.selectRow', { row: key })}
                         onChange={(event) => changeSelection([key], event.target.checked)} />
                     </td>
                   )}
                   {visibleColumns.map((column) => (
-                    <td key={column.propertyName} className={`px-3 py-2 ${column.className ?? ''}`}
+                    <td key={column.propertyName} className={column.className}
                       onContextMenu={cellMenu ? (event) => openCellMenu(event, row, column.propertyName) : undefined}>
                       {column.render ? column.render(row) : String((row as GridViewRow)[column.propertyName] ?? '—')}
                     </td>
                   ))}
                   {actions && (
-                    <td className="px-3 py-2 text-end" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+                    <td className="grid-view-row-actions" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">{actions(row)}</div>
                     </td>
                   )}
@@ -462,22 +485,32 @@ function GridViewContent<TRow extends object>({
           onCopyError={() => setActionError('copyError')} />
       )}
       {totalRows > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400">
-          <label className="flex items-center gap-2">
-            <span>{t('gridView.totalRows', { count: totalRows })}</span>
-            <select className="input w-auto px-2 py-1" aria-label={t('gridView.pageSize')} value={pageSize}
+        <div className="grid-view-footer">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="grid-view-row-range">{rows.length > 0 ? t('gridView.rowRange', {
+              start: numberFormat.format((page - 1) * pageSize + 1),
+              end: numberFormat.format(Math.min((page - 1) * pageSize + rows.length, totalRows)),
+              total: numberFormat.format(totalRows),
+            }) : t('gridView.totalRows', { count: numberFormat.format(totalRows) })}</span>
+            <select className="grid-view-field grid-view-select" aria-label={t('gridView.pageSize')} value={pageSize}
               onChange={(event) => setPreferences((current) => ({ ...current, pageSize: Number(event.target.value) }))}>
               {[...new Set([...DEFAULT_PAGE_SIZES, itemsPerPage])].sort((a, b) => a - b).map((size) => (
-                <option key={size} value={size}>{t('gridView.rowsPerPage', { count: size })}</option>
+                <option key={size} value={size}>{t('gridView.rowsPerPage', { count: numberFormat.format(size) })}</option>
               ))}
             </select>
-          </label>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="xs" variant="plain" icon={isRtl ? <HiOutlineChevronRight /> : <HiOutlineChevronLeft />}
-              aria-label={t('gridView.previousPage')} disabled={page <= 1 || isLoading} onClick={() => setPage(page - 1)} />
-            <span>{t('gridView.pageOf', { page, totalPages })}</span>
-            <Button type="button" size="xs" variant="plain" icon={isRtl ? <HiOutlineChevronLeft /> : <HiOutlineChevronRight />}
-              aria-label={t('gridView.nextPage')} disabled={page >= totalPages || isLoading} onClick={() => setPage(page + 1)} />
+            <div className="grid-view-pagination">
+              <button className="grid-view-control grid-view-control-icon" type="button"
+                aria-label={t('gridView.previousPage')} disabled={page <= 1 || isLoading} onClick={() => setPage(page - 1)}>
+                {isRtl ? <HiOutlineChevronRight aria-hidden="true" /> : <HiOutlineChevronLeft aria-hidden="true" />}
+              </button>
+              <span>{t('gridView.pageOf', { page: numberFormat.format(page), totalPages: numberFormat.format(totalPages) })}</span>
+              <button className="grid-view-control grid-view-control-icon" type="button"
+                aria-label={t('gridView.nextPage')} disabled={page >= totalPages || isLoading} onClick={() => setPage(page + 1)}>
+                {isRtl ? <HiOutlineChevronLeft aria-hidden="true" /> : <HiOutlineChevronRight aria-hidden="true" />}
+              </button>
+            </div>
             {totalPages > 1 && <GridViewPageJump key={page} page={page} totalPages={totalPages} onGo={setPage} />}
           </div>
         </div>
@@ -494,15 +527,15 @@ function GridViewPageJump({ page, totalPages, onGo }: { page: number; totalPages
     if (value !== undefined) onGo(value);
   };
   return (
-    <div className="flex items-center gap-1">
-      <input ref={inputRef} className="input w-16 px-2 py-1" type="number" min={1} max={totalPages} defaultValue={page}
+    <div className="grid-view-page-jump">
+      <input ref={inputRef} className="grid-view-field" type="number" min={1} max={totalPages} defaultValue={page}
         aria-label={t('gridView.pageNumber')} onKeyDown={(event) => {
           if (event.key === 'Enter') {
             event.preventDefault();
             go();
           }
         }} />
-      <Button type="button" size="xs" onClick={go}>{t('gridView.goToPage')}</Button>
+      <button type="button" className="grid-view-control" onClick={go}>{t('gridView.goToPage')}</button>
     </div>
   );
 }

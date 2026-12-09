@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { HiOutlinePlus } from 'react-icons/hi';
+import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { PERSON_ENDPOINTS } from '../api/config';
 import type { GridViewFilterGroup } from '../api/gridViewProtocol';
 import { searchPersonsByFullName } from '../api/personService';
-import { Alert, Button, Card, Input, Spinner } from '../components/ui';
+import { Alert, Button, Card, Spinner } from '../components/ui';
 import { AddPersonDialog } from '../components/AddPersonDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 
@@ -73,17 +74,6 @@ export function PersonsPage() {
         </Button>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Input size="sm" value={query} onChange={(event) => setQuery(event.target.value)}
-          aria-label={t('persons.searchPlaceholder')} placeholder={t('persons.searchPlaceholder')} className="sm:max-w-xs" />
-        <select className="input w-auto" aria-label={t('persons.fields.isActive')} value={status}
-          onChange={(event) => setStatus(event.target.value as PersonStatus)}>
-          <option value="active">{t('persons.activeOnly')}</option>
-          <option value="inactive">{t('persons.inactiveOnly')}</option>
-          <option value="all">{t('gridView.allValues')}</option>
-        </select>
-        {isSearching && <Spinner size={18} />}
-      </div>
       {searchFailed && (
         <Alert type="danger" className="mb-3">
           <div className="flex items-center justify-between gap-3" role="alert">
@@ -103,12 +93,28 @@ export function PersonsPage() {
         defaultSort={[{ propertyName: 'PersonNumberOnDevice', direction: 'asc' }]}
         selection={{ selectedKeys, onChange: setSelectedKeys }}
         exports={[{ format: 'excel', url: PERSON_ENDPOINTS.gridExcel, filename: 'people.xlsx', includeVisibleColumns: true, selectedBy: 'Id' }]}
+        toolbar={(
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <label className="grid-view-search">
+              <HiOutlineMagnifyingGlass aria-hidden="true" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)}
+                aria-label={t('persons.searchPlaceholder')} placeholder={t('persons.searchPlaceholder')} />
+              {isSearching && <Spinner size={15} />}
+            </label>
+            <select className="grid-view-field grid-view-select" aria-label={t('persons.fields.isActive')} value={status}
+              onChange={(event) => setStatus(event.target.value as PersonStatus)}>
+              <option value="active">{t('persons.activeOnly')}</option>
+              <option value="inactive">{t('persons.inactiveOnly')}</option>
+              <option value="all">{t('gridView.allValues')}</option>
+            </select>
+          </div>
+        )}
         cellMenu
         columns={[
-          { propertyName: 'PersonNumberOnDevice', header: t('persons.columns.personNumber'), sortable: true, filter: { type: 'numberRange' } },
-          { propertyName: 'FirstName', header: t('persons.fields.firstName'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'LastName', header: t('persons.fields.lastName'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'NationalId', header: t('persons.columns.nationalId'), sortable: true, filterOperator: 'like' },
+          { propertyName: 'PersonNumberOnDevice', header: t('persons.columns.personNumber'), sortable: true, filter: { type: 'numberRange' }, className: 'tabular-nums' },
+          { propertyName: 'FirstName', header: t('persons.fields.firstName'), sortable: true, filterOperator: 'like', className: 'font-semibold' },
+          { propertyName: 'LastName', header: t('persons.fields.lastName'), sortable: true, filterOperator: 'like', className: 'font-semibold' },
+          { propertyName: 'NationalId', header: t('persons.columns.nationalId'), sortable: true, filterOperator: 'like', className: 'tabular-nums' },
           { propertyName: 'OtherUniqueIdentificationCode', header: t('persons.columns.otherId'), sortable: true, filterOperator: 'like' },
         ]}
       />
