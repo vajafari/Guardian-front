@@ -1,6 +1,11 @@
+import { setDefaultResultOrder } from 'node:dns'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { defineConfig } from 'vite'
+
+// Keep the localhost origin for the backend cookies and prefer its IPv4
+// loopback address on systems where the IPv6 listener is unreachable.
+setDefaultResultOrder('ipv4first')
 
 // https://vite.dev/config/
 export default defineConfig({
