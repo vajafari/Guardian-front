@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -61,6 +62,7 @@ import {
 import { Menu, MenuItem } from './ui';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useMenuAccess } from '../context/useMenuAccess';
+import useWindowSize from './ui/hooks/useWindowSize';
 
 type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null };
 
@@ -195,7 +197,87 @@ const TRAILING_ITEMS: MenuLeaf[] = [
 
 const ALL_LEAVES: MenuLeaf[] = [...STANDALONE_ITEMS, ...MENU_GROUPS.flatMap((group) => group.items), ...TRAILING_ITEMS];
 
-const SIDE_NAV_WIDTH = 200;
+const DEFAULT_SIDE_NAV_WIDTH = 240;
+const MIN_SIDE_NAV_WIDTH = 160;
+const MAX_SIDE_NAV_WIDTH = 420;
+
+function ResizableSideMenu({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const { width: windowWidth = window.innerWidth } = useWindowSize();
+  const [preferredWidth, setPreferredWidth] = useState(DEFAULT_SIDE_NAV_WIDTH);
+  const drag = useRef<AbortController | null>(null);
+
+  useEffect(() => () => drag.current?.abort(), []);
+
+  const maxWidth = Math.min(MAX_SIDE_NAV_WIDTH, Math.floor(windowWidth / 2));
+  const minWidth = Math.min(MIN_SIDE_NAV_WIDTH, maxWidth);
+  const clampWidth = (width: number) => Math.min(maxWidth, Math.max(minWidth, width));
+  const width = clampWidth(preferredWidth);
+
+  const startResize = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.preventDefault();
+    event.currentTarget.focus();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const { pointerId, clientX: startX } = event;
+    drag.current?.abort();
+    const controller = new AbortController();
+    drag.current = controller;
+    const options = { signal: controller.signal };
+    const endDrag = () => controller.abort();
+    const endOnPointer = (pointer: globalThis.PointerEvent) => {
+      if (pointer.pointerId === pointerId) endDrag();
+    };
+
+    window.addEventListener('pointermove', (pointer) => {
+      if (pointer.pointerId !== pointerId) return;
+      // The menu sits on the physical right in both layout directions.
+      setPreferredWidth(clampWidth(width + startX - pointer.clientX));
+    }, options);
+    window.addEventListener('pointerup', endOnPointer, options);
+    window.addEventListener('pointercancel', endOnPointer, options);
+    window.addEventListener('blur', endDrag, options);
+  };
+
+  const resizeWithKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    let nextWidth: number;
+    switch (event.key) {
+      case 'ArrowLeft': nextWidth = width + 10; break;
+      case 'ArrowRight': nextWidth = width - 10; break;
+      case 'Home': nextWidth = minWidth; break;
+      case 'End': nextWidth = maxWidth; break;
+      default: return;
+    }
+    event.preventDefault();
+    setPreferredWidth(clampWidth(nextWidth));
+  };
+
+  const resizeLabel = t('menu.resize');
+
+  return (
+    <aside
+      id="dashboard-side-menu"
+      className="relative flex shrink-0 flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+      style={{ width }}
+    >
+      <div
+        role="separator"
+        aria-label={resizeLabel}
+        aria-orientation="vertical"
+        aria-controls="dashboard-side-menu"
+        aria-valuemin={minWidth}
+        aria-valuemax={maxWidth}
+        aria-valuenow={width}
+        tabIndex={0}
+        title={resizeLabel}
+        className="absolute inset-y-0 -left-2 z-10 w-4 cursor-col-resize touch-none select-none before:absolute before:inset-y-0 before:left-1/2 before:w-0.5 after:absolute after:top-16 after:left-1/2 after:h-8 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-gray-400 dark:after:bg-gray-500 hover:before:bg-primary focus-visible:before:bg-primary active:before:bg-primary"
+        onPointerDown={startResize}
+        onKeyDown={resizeWithKey}
+      />
+      {children}
+    </aside>
+  );
+}
 
 export function SideMenu() {
   const { t } = useTranslation();
@@ -217,10 +299,7 @@ export function SideMenu() {
   };
 
   return (
-    <div
-      className="flex flex-col flex-shrink-0 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700"
-      style={{ width: SIDE_NAV_WIDTH, minWidth: SIDE_NAV_WIDTH }}
-    >
+    <ResizableSideMenu>
       <div className="p-3">
         <Menu
           defaultExpandedKeys={activeGroup ? [activeGroup.key] : []}
@@ -229,8 +308,8 @@ export function SideMenu() {
           <Menu.MenuGroup label={t('menu.groupTitle')}>
             {STANDALONE_ITEMS.map(({ key, icon: Icon }) => (
               <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
-                <Icon className="text-xl" />
-                <span>{t(`menu.${key}`)}</span>
+                <Icon className="shrink-0 text-xl" />
+                <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
               </MenuItem>
             ))}
 
@@ -239,17 +318,18 @@ export function SideMenu() {
                 key={group.key}
                 eventKey={group.key}
                 active={group.key === activeGroup?.key}
+                className="[&>span:first-child]:min-w-0"
                 label={
-                  <span className="flex items-center gap-2">
-                    <group.icon className="text-xl" />
-                    <span>{t(`menu.${group.key}`)}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <group.icon className="shrink-0 text-xl" />
+                    <span className="truncate" title={t(`menu.${group.key}`)}>{t(`menu.${group.key}`)}</span>
                   </span>
                 }
               >
                 {group.items.map(({ key, icon: Icon }) => (
                   <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
-                    <Icon className="text-xl" />
-                    <span>{t(`menu.${key}`)}</span>
+                    <Icon className="shrink-0 text-xl" />
+                    <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
                   </MenuItem>
                 ))}
               </Menu.MenuCollapse>
@@ -257,13 +337,13 @@ export function SideMenu() {
 
             {TRAILING_ITEMS.map(({ key, icon: Icon }) => (
               <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
-                <Icon className="text-xl" />
-                <span>{t(`menu.${key}`)}</span>
+                <Icon className="shrink-0 text-xl" />
+                <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
               </MenuItem>
             ))}
           </Menu.MenuGroup>
         </Menu>
       </div>
-    </div>
+    </ResizableSideMenu>
   );
 }

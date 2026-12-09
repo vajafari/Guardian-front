@@ -68,6 +68,7 @@
   },
   "menu": {
     "groupTitle": "Main Menu",
+    "resize": "Resize side menu",
     "personnelGroup": "Personnel",
     "propertyGroup": "Property",
     "hardwareGroup": "Hardware & access",

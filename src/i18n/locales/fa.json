@@ -68,6 +68,7 @@
   },
   "menu": {
     "groupTitle": "منوی اصلی",
+    "resize": "تغییر عرض منوی کناری",
     "personnelGroup": "پرسنل",
     "propertyGroup": "ساختمان و ملک",
     "hardwareGroup": "سخت‌افزار و دسترسی",

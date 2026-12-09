@@ -68,6 +68,7 @@
   },
   "menu": {
     "groupTitle": "القائمة الرئيسية",
+    "resize": "تغيير عرض القائمة الجانبية",
     "personnelGroup": "الموظفون",
     "propertyGroup": "العقارات",
     "hardwareGroup": "الأجهزة والوصول",
