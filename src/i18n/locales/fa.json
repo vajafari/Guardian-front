@@ -165,6 +165,12 @@
     "save": "ذخیره",
     "saving": "در حال ذخیره...",
     "personTypeOption": "نوع {{value}}",
+    "formSections": {
+      "identity": "اطلاعات هویتی",
+      "registration": "مشخصات ثبت و دسترسی",
+      "contact": "اطلاعات تماس",
+      "notes": "یادداشت‌ها"
+    },
     "genders": {
       "1": "آقا",
       "2": "خانم"

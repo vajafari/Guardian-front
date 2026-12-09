@@ -6,6 +6,7 @@ import { getPersonById, updatePerson } from '../api/personService';
 import { getFieldOfStudies, getPositions } from '../api/referenceDataService';
 import { PersonError, type PersonErrorCode, type PersonFullInfo, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import type { FieldOfStudy, Position } from '../types/referenceData';
+import { PersonFormActions, PersonFormSection } from '../components/PersonFormLayout';
 import { Alert, Button, Card, FormContainer, FormItem, Input, Spinner } from '../components/ui';
 
 const PERSON_TYPE_OPTIONS: PersonType[] = [1, 2, 3, 4];
@@ -139,7 +140,7 @@ export function EditPersonPage() {
   };
 
   return (
-    <Card>
+    <Card bodyClass="@container">
       <div className="flex items-center gap-3 mb-4">
         <Button
           variant="plain"
@@ -169,19 +170,57 @@ export function EditPersonPage() {
         <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('persons.detail.notFound')}</p>
       ) : (
         <form onSubmit={handleSubmit}>
-          <FormContainer>
-            {error && (
-              <Alert type="danger" className="mb-4">
-                {t(`persons.errors.${error}`)}
-              </Alert>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <FormItem label={t('persons.fields.firstName')} htmlFor="editPersonFirstName">
+          <FormContainer className="grid items-start gap-4 @5xl:grid-cols-2">
+            <PersonFormSection title={t('persons.formSections.identity')}>
+              <FormItem label={t('persons.fields.firstName')} htmlFor="editPersonFirstName" asterisk>
                 <Input id="editPersonFirstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
               </FormItem>
-              <FormItem label={t('persons.fields.lastName')} htmlFor="editPersonLastName">
+              <FormItem label={t('persons.fields.lastName')} htmlFor="editPersonLastName" asterisk>
                 <Input id="editPersonLastName" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+              </FormItem>
+              <FormItem label={t('persons.fields.gender')} htmlFor="editPersonGender" asterisk>
+                <select
+                  id="editPersonGender"
+                  className="input"
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value ? (Number(e.target.value) as PersonGender) : '')}
+                  required
+                >
+                  <option value="">—</option>
+                  <option value={1}>{t('persons.genders.1')}</option>
+                  <option value={2}>{t('persons.genders.2')}</option>
+                </select>
+              </FormItem>
+              <FormItem label={t('persons.fields.nationalId')} htmlFor="editPersonNationalId">
+                <Input id="editPersonNationalId" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
+              </FormItem>
+              <FormItem label={t('persons.detail.fatherName')} htmlFor="editPersonFatherName">
+                <Input id="editPersonFatherName" value={fatherName} onChange={(e) => setFatherName(e.target.value)} />
+              </FormItem>
+              <FormItem label={t('persons.detail.birthday')} htmlFor="editPersonBirthday">
+                <Input id="editPersonBirthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+              </FormItem>
+              <FormItem label={t('persons.detail.otherId')} htmlFor="editPersonOtherId">
+                <Input
+                  id="editPersonOtherId"
+                  value={otherUniqueIdentificationCode}
+                  onChange={(e) => setOtherUniqueIdentificationCode(e.target.value)}
+                />
+              </FormItem>
+            </PersonFormSection>
+
+            <PersonFormSection title={t('persons.formSections.registration')}>
+              <FormItem label={t('persons.fields.personNumberOnDevice')} htmlFor="editPersonNumberOnDevice" asterisk>
+                <Input
+                  id="editPersonNumberOnDevice"
+                  type="number"
+                  value={personNumberOnDevice}
+                  onChange={(e) => setPersonNumberOnDevice(e.target.value)}
+                  required
+                />
+              </FormItem>
+              <FormItem label={t('persons.fields.startDate')} htmlFor="editPersonStartDate" asterisk>
+                <Input id="editPersonStartDate" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
               </FormItem>
               <FormItem label={t('persons.fields.personType')} htmlFor="editPersonType">
                 <select
@@ -197,60 +236,16 @@ export function EditPersonPage() {
                   ))}
                 </select>
               </FormItem>
-              <FormItem label={t('persons.fields.gender')} htmlFor="editPersonGender">
-                <select
-                  id="editPersonGender"
-                  className="input"
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value ? (Number(e.target.value) as PersonGender) : '')}
-                  required
-                >
+              <FormItem label={t('persons.detail.position')} htmlFor="editPersonPosition">
+                <select id="editPersonPosition" className="input" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
                   <option value="">—</option>
-                  <option value={1}>{t('persons.genders.1')}</option>
-                  <option value={2}>{t('persons.genders.2')}</option>
+                  {positions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
                 </select>
               </FormItem>
-
-              <FormItem label={t('persons.fields.personNumberOnDevice')} htmlFor="editPersonNumberOnDevice">
-                <Input
-                  id="editPersonNumberOnDevice"
-                  type="number"
-                  value={personNumberOnDevice}
-                  onChange={(e) => setPersonNumberOnDevice(e.target.value)}
-                  required
-                />
-              </FormItem>
-              <FormItem label={t('persons.fields.startDate')} htmlFor="editPersonStartDate">
-                <Input id="editPersonStartDate" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-              </FormItem>
-              <FormItem label={t('persons.fields.nationalId')} htmlFor="editPersonNationalId">
-                <Input id="editPersonNationalId" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
-              </FormItem>
-
-              <FormItem label={t('persons.detail.otherId')} htmlFor="editPersonOtherId">
-                <Input
-                  id="editPersonOtherId"
-                  value={otherUniqueIdentificationCode}
-                  onChange={(e) => setOtherUniqueIdentificationCode(e.target.value)}
-                />
-              </FormItem>
-              <FormItem label={t('persons.fields.cellPhoneNumber')} htmlFor="editPersonCellPhone">
-                <Input id="editPersonCellPhone" value={cellPhoneNumber} onChange={(e) => setCellPhoneNumber(e.target.value)} />
-              </FormItem>
-              <FormItem label={t('persons.detail.fixedTel')} htmlFor="editPersonFixedTel">
-                <Input id="editPersonFixedTel" value={fixedTel} onChange={(e) => setFixedTel(e.target.value)} />
-              </FormItem>
-
-              <FormItem label={t('persons.fields.email')} htmlFor="editPersonEmail">
-                <Input id="editPersonEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </FormItem>
-              <FormItem label={t('persons.detail.fatherName')} htmlFor="editPersonFatherName">
-                <Input id="editPersonFatherName" value={fatherName} onChange={(e) => setFatherName(e.target.value)} />
-              </FormItem>
-              <FormItem label={t('persons.detail.birthday')} htmlFor="editPersonBirthday">
-                <Input id="editPersonBirthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
-              </FormItem>
-
               <FormItem label={t('persons.detail.fieldOfStudy')} htmlFor="editPersonFieldOfStudy">
                 <select
                   id="editPersonFieldOfStudy"
@@ -266,21 +261,17 @@ export function EditPersonPage() {
                   ))}
                 </select>
               </FormItem>
-              <FormItem label={t('persons.detail.position')} htmlFor="editPersonPosition">
-                <select id="editPersonPosition" className="input" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
-                  <option value="">—</option>
-                  {positions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.title}
-                    </option>
-                  ))}
-                </select>
-              </FormItem>
-            </div>
+            </PersonFormSection>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-              <FormItem label={t('persons.detail.address')} htmlFor="editPersonAddress">
-                <Input id="editPersonAddress" textArea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} />
+            <PersonFormSection title={t('persons.formSections.contact')}>
+              <FormItem label={t('persons.fields.cellPhoneNumber')} htmlFor="editPersonCellPhone">
+                <Input id="editPersonCellPhone" value={cellPhoneNumber} onChange={(e) => setCellPhoneNumber(e.target.value)} />
+              </FormItem>
+              <FormItem label={t('persons.detail.fixedTel')} htmlFor="editPersonFixedTel">
+                <Input id="editPersonFixedTel" value={fixedTel} onChange={(e) => setFixedTel(e.target.value)} />
+              </FormItem>
+              <FormItem label={t('persons.fields.email')} htmlFor="editPersonEmail">
+                <Input id="editPersonEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </FormItem>
               <FormItem label={t('persons.detail.emergencyContacts')} htmlFor="editPersonEmergencyContacts">
                 <Input
@@ -291,6 +282,12 @@ export function EditPersonPage() {
                   onChange={(e) => setEmergencyContacts(e.target.value)}
                 />
               </FormItem>
+              <FormItem label={t('persons.detail.address')} htmlFor="editPersonAddress" className="@sm:col-span-2">
+                <Input id="editPersonAddress" textArea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} />
+              </FormItem>
+            </PersonFormSection>
+
+            <PersonFormSection title={t('persons.formSections.notes')}>
               <FormItem label={t('persons.detail.description')} htmlFor="editPersonDescription">
                 <Input id="editPersonDescription" textArea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
               </FormItem>
@@ -303,12 +300,15 @@ export function EditPersonPage() {
                   onChange={(e) => setAdditionalDescription(e.target.value)}
                 />
               </FormItem>
-            </div>
-
-            <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
-              {isSubmitting ? t('persons.saving') : t('persons.save')}
-            </Button>
+            </PersonFormSection>
           </FormContainer>
+          <div className="sticky bottom-0 z-10 bg-white pb-2 dark:bg-gray-800">
+            <PersonFormActions
+              isSubmitting={isSubmitting}
+              onCancel={() => navigate(`/persons/${person.id}`)}
+              error={error ? t(`persons.errors.${error}`) : undefined}
+            />
+          </div>
         </form>
       )}
     </Card>

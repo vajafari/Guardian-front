@@ -165,6 +165,12 @@
     "save": "Save",
     "saving": "Saving...",
     "personTypeOption": "Type {{value}}",
+    "formSections": {
+      "identity": "Identity",
+      "registration": "Registration and access",
+      "contact": "Contact details",
+      "notes": "Notes"
+    },
     "genders": {
       "1": "Male",
       "2": "Female"

@@ -165,6 +165,12 @@
     "save": "حفظ",
     "saving": "جارٍ الحفظ...",
     "personTypeOption": "النوع {{value}}",
+    "formSections": {
+      "identity": "بيانات الهوية",
+      "registration": "بيانات التسجيل والوصول",
+      "contact": "بيانات الاتصال",
+      "notes": "ملاحظات"
+    },
     "genders": {
       "1": "ذكر",
       "2": "أنثى"
