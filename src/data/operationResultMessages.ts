@@ -167,7 +167,7 @@ export const OPERATION_RESULT_MESSAGES: Record<number, { name: string; fa: strin
   10002510: { name: "CommunicationStatusTimyErrorVisibleLightImageLengthIsTooLong", fa: "طول چهره Visibleight بیش از جد مجاز است" },
   10005000: { name: "CommunicationStatusSettingErrorEndPointUrlStatusEndPointUrlNumberIsNotValid", fa: "کد سرویس معتبر نمی باشد" },
   10005001: { name: "CommunicationStatusSettingErrorEndPointUrlStatusEndPointUrlNotFoundInDatabase", fa: "سرویس یافت نشد" },
-  10007001: { name: "CommunicationStatusAccessControlInvalidTimeZoneCount", fa: "تعداد بازه های زمانی پرسنل بیش از تعداد مجاز این دستگاه است" },
+  10007001: { name: "CommunicationStatusAccessControlInvalidTimeZoneCount", fa: "تعداد بازه های زمانی افراد بیش از تعداد مجاز این دستگاه است" },
   10007002: { name: "CommunicationStatusUserEndTimeIsInPast", fa: "تاریخ پایان استخدام کاربر گذشته است" },
   10009000: { name: "CommunicationStatusCannotTakePhoto", fa: "امکان گرفتن عکس وجود ندارد" },
   10010001: { name: "CommunicationStatusGuardianControllerErrorCommunicationSecurityDataIsNotValid", fa: "برد کنترلر گاردین اطلاعات امنیتی ارتباط را نپذیرفت" },
