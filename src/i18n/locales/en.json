@@ -578,6 +578,14 @@
     }
   },
   "userGroups": {
+    "accessOptionsLoadError": "Some access options could not be loaded.",
+    "noAccessSelected": "Nothing selected.",
+    "editAccess": "Edit access",
+    "tabs": {
+      "overview": "Locations and user groups",
+      "access": "Access",
+      "menus": "Menus"
+    },
     "title": "User groups",
     "addButton": "Add user group",
     "addTitle": "Add user group",

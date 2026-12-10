@@ -578,6 +578,14 @@
     }
   },
   "userGroups": {
+    "accessOptionsLoadError": "تعذر تحميل بعض قوائم الوصول.",
+    "noAccessSelected": "لم يتم تحديد أي عنصر.",
+    "editAccess": "تعديل الوصول",
+    "tabs": {
+      "overview": "المناطق ومجموعات المستخدمين",
+      "access": "الوصول",
+      "menus": "القوائم"
+    },
     "title": "مجموعات المستخدمين",
     "addButton": "إضافة مجموعة مستخدمين",
     "addTitle": "إضافة مجموعة مستخدمين",

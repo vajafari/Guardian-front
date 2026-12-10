@@ -578,6 +578,14 @@
     }
   },
   "userGroups": {
+    "accessOptionsLoadError": "بعضی از فهرست‌های دسترسی بارگیری نشدند.",
+    "noAccessSelected": "موردی انتخاب نشده است.",
+    "editAccess": "ویرایش دسترسی‌ها",
+    "tabs": {
+      "overview": "مناطق و گروه‌های کاربری",
+      "access": "دسترسی",
+      "menus": "منوها"
+    },
     "title": "گروه‌های کاربری",
     "addButton": "افزودن گروه کاربری",
     "addTitle": "افزودن گروه کاربری",

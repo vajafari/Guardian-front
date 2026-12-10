@@ -20,9 +20,11 @@ export interface UserGroupFullInfo extends UserGroup {
   userGroupBuildings: { buildingId: string }[];
   userGroupPersons: { personId: string }[];
   userGroupLocations: { locationId: string }[];
+  userGroupLocationsFullInfo?: { locationId: string; locationTitle: string }[];
   userGroupContractors: { contractorId: string }[];
   userGroupMenus: { menuCode: number; accessType: MenuAccessType }[];
   userGroupAccesses: { accessibleUserGroupId: string }[];
+  userGroupAccessesFullInfo?: { accessibleUserGroupId: string; accessibleUserGroupTitle: string }[];
 }
 
 /** POST /api/core/UserGroup/Add and /Save body. */
