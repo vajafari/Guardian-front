@@ -196,18 +196,23 @@ const TRAILING_ITEMS: MenuLeaf[] = [
 ];
 
 const ALL_LEAVES: MenuLeaf[] = [...STANDALONE_ITEMS, ...MENU_GROUPS.flatMap((group) => group.items), ...TRAILING_ITEMS];
+const GROUP_KEYS = new Map(MENU_GROUPS.map(({ key }) => [key, [key]]));
+const NO_GROUP_KEYS: string[] = [];
 
 const DEFAULT_SIDE_NAV_WIDTH = 240;
 const MIN_SIDE_NAV_WIDTH = 160;
 const MAX_SIDE_NAV_WIDTH = 420;
 
-function ResizableSideMenu({ children }: { children: ReactNode }) {
+function ResizableSideMenu({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const { width: windowWidth = window.innerWidth } = useWindowSize();
   const [preferredWidth, setPreferredWidth] = useState(DEFAULT_SIDE_NAV_WIDTH);
   const drag = useRef<AbortController | null>(null);
 
   useEffect(() => () => drag.current?.abort(), []);
+  useEffect(() => {
+    if (!isOpen) drag.current?.abort();
+  }, [isOpen]);
 
   const maxWidth = Math.min(MAX_SIDE_NAV_WIDTH, Math.floor(windowWidth / 2));
   const minWidth = Math.min(MIN_SIDE_NAV_WIDTH, maxWidth);
@@ -257,7 +262,8 @@ function ResizableSideMenu({ children }: { children: ReactNode }) {
   return (
     <aside
       id="dashboard-side-menu"
-      className="relative flex shrink-0 flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+      hidden={!isOpen}
+      className={`relative ${isOpen ? 'flex' : 'hidden'} shrink-0 flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800`}
       style={{ width }}
     >
       <div
@@ -279,7 +285,7 @@ function ResizableSideMenu({ children }: { children: ReactNode }) {
   );
 }
 
-export function SideMenu() {
+export function SideMenu({ isOpen }: { isOpen: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -289,7 +295,8 @@ export function SideMenu() {
   const visibleGroups = MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
 
   const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname)?.key ?? 'dashboard';
-  const activeGroup = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey));
+  const activeGroupKey = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey))?.key;
+  const activeGroupKeys = GROUP_KEYS.get(activeGroupKey ?? '') ?? NO_GROUP_KEYS;
 
   const handleSelect = (key: string) => {
     const item = ALL_LEAVES.find((menuItem) => menuItem.key === key);
@@ -299,11 +306,11 @@ export function SideMenu() {
   };
 
   return (
-    <ResizableSideMenu>
-      <div className="p-3">
+    <ResizableSideMenu isOpen={isOpen}>
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
         <Menu
-          defaultExpandedKeys={activeGroup ? [activeGroup.key] : []}
-          defaultCollapseActiveKeys={activeGroup ? [activeGroup.key] : []}
+          defaultExpandedKeys={activeGroupKeys}
+          defaultCollapseActiveKeys={activeGroupKeys}
         >
           <Menu.MenuGroup label={t('menu.groupTitle')}>
             {STANDALONE_ITEMS.map(({ key, icon: Icon }) => (
@@ -317,7 +324,7 @@ export function SideMenu() {
               <Menu.MenuCollapse
                 key={group.key}
                 eventKey={group.key}
-                active={group.key === activeGroup?.key}
+                active={group.key === activeGroupKey}
                 className="[&>span:first-child]:min-w-0"
                 label={
                   <span className="flex min-w-0 items-center gap-2">

@@ -125,6 +125,8 @@
     "captchaUnavailable": "تعذر تحميل رمز الأمان"
   },
   "menu": {
+    "openMainMenu": "فتح القائمة الرئيسية",
+    "closeMainMenu": "إغلاق القائمة الرئيسية",
     "groupTitle": "القائمة الرئيسية",
     "resize": "تغيير عرض القائمة الجانبية",
     "personnelGroup": "الموظفون",

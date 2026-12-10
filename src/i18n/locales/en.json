@@ -125,6 +125,8 @@
     "captchaUnavailable": "Security code could not be loaded"
   },
   "menu": {
+    "openMainMenu": "Open main menu",
+    "closeMainMenu": "Close main menu",
     "groupTitle": "Main Menu",
     "resize": "Resize side menu",
     "personnelGroup": "Personnel",

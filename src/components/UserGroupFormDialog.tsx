@@ -18,7 +18,7 @@ import type { Building } from '../types/building';
 import type { Location } from '../types/location';
 import type { Contractor } from '../types/contractor';
 import type { PersonSummary } from '../types/person';
-import { groupMenuCatalogBySection } from '../data/userGroupMenus';
+import { groupMenuCatalogBySection, isActiveMenuGrant } from '../data/userGroupMenus';
 import type { LocationTreeNode } from '../utils/locationHierarchy';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
@@ -177,7 +177,7 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
       ...(userGroup?.userGroupAccessesFullInfo ?? []).map(({ accessibleUserGroupId }) => accessibleUserGroupId),
     ])]);
     setMenuAccessByCode(
-      Object.fromEntries(userGroup?.userGroupMenus.map((row) => [row.menuCode, row.accessType]) ?? []),
+      Object.fromEntries((userGroup?.userGroupMenus ?? []).filter(isActiveMenuGrant).map((row) => [row.menuCode, row.accessType])),
     );
     setError(null);
     setPeopleOpen(false);
@@ -241,8 +241,8 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
       userGroupMenus: isAdminAccessType
         ? []
         : Object.entries(menuAccessByCode)
-            .filter(([, menuAccessType]) => menuAccessType > 0)
-            .map(([menuCode, menuAccessType]) => ({ userGroupId: id, menuCode: Number(menuCode), accessType: menuAccessType })),
+            .map(([menuCode, menuAccessType]) => ({ userGroupId: id, menuCode: Number(menuCode), accessType: menuAccessType }))
+            .filter(isActiveMenuGrant),
       userGroupAccesses: isAdminAccessType
         ? []
         : accessGroupIds.map((accessibleUserGroupId) => ({ userGroupId: id, accessibleUserGroupId })),

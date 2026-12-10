@@ -125,6 +125,8 @@
     "captchaUnavailable": "کد امنیتی بارگذاری نشد"
   },
   "menu": {
+    "openMainMenu": "باز کردن منوی اصلی",
+    "closeMainMenu": "بستن منوی اصلی",
     "groupTitle": "منوی اصلی",
     "resize": "تغییر عرض منوی کناری",
     "personnelGroup": "افراد",
