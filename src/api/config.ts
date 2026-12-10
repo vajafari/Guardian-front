@@ -12,6 +12,11 @@ export const ACCOUNT_ENDPOINTS = {
   getCurrentUser: '/api/core/Account/GetCurrentUser',
 } as const;
 
+export const USER_PROFILE_ENDPOINTS = {
+  getAll: '/api/core/UserProfile/GetAll',
+  save: '/api/core/UserProfile/Save',
+} as const;
+
 export const CAPTCHA_ENDPOINTS = {
   image: '/api/Captcha/CaptchaImage',
 } as const;

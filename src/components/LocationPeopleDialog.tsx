@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { HiOutlineExternalLink } from 'react-icons/hi';
@@ -7,11 +7,13 @@ import { PERSON_ENDPOINTS } from '../api/config';
 import { isGridViewFilterValueValid, type GridViewFilterGroup } from '../api/gridViewProtocol';
 import { getLocationPeopleAccess, type LocationPeopleAccess } from '../api/locationService';
 import { getPeopleFullInfoWithDevice, getPersonSummaries, searchPersonsByFullName } from '../api/personService';
+import { GridProfileContext } from '../context/gridProfileContext';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 import type { GridViewColumn } from '../types/gridView';
 import type { Location, LocationPeopleChanges } from '../types/location';
 import type { PersonFullInfoWithDeviceGridRow } from '../types/person';
+import { readGridColumnLayout, type GridColumnLayout } from '../utils/gridProfile';
 import { personDeviceGridColumns } from '../utils/personDeviceGrid';
 import { personGridColumns, personGridSort, toPersonGridRow } from '../utils/personGrid';
 import { GridView } from './GridView';
@@ -30,6 +32,7 @@ interface LocationPeopleDialogProps {
 export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: LocationPeopleDialogProps) {
   const { t } = useTranslation();
   const { canAccess } = useMenuAccess();
+  const gridProfile = useContext(GridProfileContext);
   const canOpenPerson = canAccess(menuCodesForPath('/persons'));
   const editable = Boolean(onConfirm);
   const { id, title } = location;
@@ -152,6 +155,13 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
   const personColumns: GridViewColumn<PersonFullInfoWithDeviceGridRow>[] = canOpenPerson ? personDeviceGridColumns(t) : personGridColumns(t);
   const columns = personColumns.filter(({ propertyName }) => propertyName !== 'NationalId' && propertyName !== 'OtherUniqueIdentificationCode');
   columns.splice(3, 0, { propertyName: 'AccessSource', header: t('locations.people.source'), render: (row) => accessSource(row.Id) });
+  const stateKey = canOpenPerson ? 'location-people-full-info' : 'location-people-members';
+  const columnNames = columns.map(({ propertyName }) => propertyName);
+  const columnLayout = gridProfile?.profile ? {
+    value: readGridColumnLayout(gridProfile.profile, stateKey, columnNames),
+    onChange: (layout: GridColumnLayout) => gridProfile.updateLayout(stateKey, columnNames, layout),
+  } : undefined;
+  const profileLoading = gridProfile !== null && gridProfile.profile === undefined;
 
   const filters: GridViewFilterGroup[] = appliedQuery.split(/\s+/u).filter(Boolean).map((value) => [
     { propertyName: 'FirstName', operator: 'like', value },
@@ -159,7 +169,7 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
   ]);
   if (canOpenPerson && status !== 'all') filters.push({ propertyName: 'IsActive', operator: 'equal', value: status === 'active' ? '1' : '0' });
   const reload = () => setRevision((value) => value + 1);
-  const busy = isLoading || statusIsLoading || scopedLoading;
+  const busy = isLoading || statusIsLoading || scopedLoading || profileLoading;
 
   return (
     <Dialog isOpen onClose={onClose} onRequestClose={onClose} width={1440} overlayClassName="overflow-y-auto"
@@ -175,13 +185,24 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
           </div>
         </Alert>
       )}
-      {result && (
+      {gridProfile && (gridProfile.profile === null || gridProfile.saveFailed) && (
+        <Alert type="danger" className="mb-3">
+          <div className="flex items-center justify-between gap-3" role="alert">
+            {t(gridProfile.saveFailed ? 'locations.people.layoutSaveError' : 'locations.people.layoutLoadError')}
+            <Button type="button" size="xs" onClick={gridProfile.saveFailed ? gridProfile.retrySave : gridProfile.retryLoad}>
+              {t('locations.retry')}
+            </Button>
+          </div>
+        </Alert>
+      )}
+      {result && !profileLoading && (
         <div inert={busy || loadFailed} className={busy || loadFailed ? 'opacity-60' : undefined}>
           <GridView<PersonFullInfoWithDeviceGridRow>
             dataUrl={canOpenPerson ? PERSON_ENDPOINTS.gridFullInfoWithDevice : 'location-people'}
             localRows={rows}
             onLocalRefresh={reload}
-            preferencesKey={canOpenPerson ? 'location-people-full-info' : 'location-people-members'}
+            preferencesKey={stateKey}
+            columnLayout={columnLayout}
             columns={columns}
             rowKey={(row) => row.Id}
             defaultSort={personGridSort}

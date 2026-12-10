@@ -504,6 +504,8 @@
   },
   "locations": {
     "people": {
+      "layoutLoadError": "تعذر تحميل إعدادات الأعمدة من ملفك الشخصي.",
+      "layoutSaveError": "تعذر حفظ إعدادات الأعمدة في ملفك الشخصي.",
       "columns": {
         "FingerPrintCount": "عدد بصمات الأصابع",
         "HasFace": "الوجه مسجّل",

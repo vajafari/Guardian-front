@@ -7,6 +7,7 @@ import { getStoredUser } from '../api/tokenStorage';
 import { buildConditionString, buildGridViewQueryParams, type GridViewFilterGroup, type GridViewSortValue } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewResponse, GridViewRow } from '../types/gridView';
 import { downloadBlob } from '../utils/reportExport';
+import type { GridColumnLayout } from '../utils/gridProfile';
 import { localGridExcel, queryLocalGrid } from '../utils/localGridView';
 import { getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, type GridViewFilterDraft } from '../utils/gridViewFilters';
 import { GridViewCellMenu, type GridViewCellMenuItem } from './GridViewCellMenu';
@@ -59,6 +60,7 @@ export interface GridViewProps<TRow extends object> {
   autoRefreshMs?: number;
   /** Override the per-user endpoint key when two views share an endpoint. */
   preferencesKey?: string;
+  columnLayout?: { value?: GridColumnLayout; onChange: (layout: GridColumnLayout) => void };
   ref?: Ref<GridViewHandle>;
 }
 
@@ -119,7 +121,7 @@ export function GridView<TRow extends object = GridViewRow>(props: GridViewProps
 
 function GridViewContent<TRow extends object>({
   dataUrl, localRows, onLocalRefresh, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
-  externalFilters = [], defaultSort = [], toolbar, selection, exports = [], cellMenu, autoRefreshMs, ref, storageKey,
+  externalFilters = [], defaultSort = [], toolbar, selection, exports = [], cellMenu, autoRefreshMs, ref, storageKey, columnLayout,
 }: GridViewProps<TRow> & { storageKey?: string }) {
   const { t, i18n } = useTranslation();
   const [filterDrafts, setFilterDrafts] = useState(EMPTY_FILTERS);
@@ -133,8 +135,9 @@ function GridViewContent<TRow extends object>({
   const [menu, setMenu] = useState<{ x: number; y: number; text: string; items: GridViewCellMenuItem[]; key: number }>();
   const downloadRequest = useRef<AbortController | null>(null);
 
-  const orderedColumns = getColumnOrder(columns, preferences.order);
-  const shownColumns = orderedColumns.filter((column) => !preferences.hidden.includes(column.propertyName));
+  const layout = columnLayout?.value ?? preferences;
+  const orderedColumns = getColumnOrder(columns, layout.order);
+  const shownColumns = orderedColumns.filter((column) => !layout.hidden.includes(column.propertyName));
   const visibleColumns = shownColumns.length ? shownColumns : orderedColumns;
   const sort = preferences.sort?.filter((item) => columns.some((column) => column.sortable && column.propertyName === item.propertyName))
     ?? defaultSort;
@@ -241,13 +244,18 @@ function GridViewContent<TRow extends object>({
     setAppliedFilters(EMPTY_FILTERS);
   };
 
+  const updateColumnLayout = (next: GridColumnLayout) => {
+    if (columnLayout) columnLayout.onChange(next);
+    else setPreferences((current) => ({ ...current, ...next }));
+  };
+
   const toggleColumn = (propertyName: string) => {
     const hidden = orderedColumns.filter((column) => !visibleColumns.includes(column)).map((column) => column.propertyName);
     if (!hidden.includes(propertyName) && visibleColumns.length <= 1) return;
-    setPreferences((current) => ({
-      ...current,
+    updateColumnLayout({
+      order: layout.order,
       hidden: hidden.includes(propertyName) ? hidden.filter((key) => key !== propertyName) : [...hidden, propertyName],
-    }));
+    });
   };
 
   const moveColumn = (propertyName: string, targetIndex: number) => {
@@ -256,7 +264,7 @@ function GridViewContent<TRow extends object>({
     if (from < 0 || targetIndex < 0 || targetIndex >= keys.length || from === targetIndex) return;
     keys.splice(from, 1);
     keys.splice(targetIndex, 0, propertyName);
-    setPreferences((current) => ({ ...current, order: keys }));
+    updateColumnLayout({ order: keys, hidden: layout.hidden });
   };
 
   const exportRows = async (option: GridViewExport, selectedOnly = false) => {
@@ -379,7 +387,7 @@ function GridViewContent<TRow extends object>({
             <GridViewColumnSettings columns={orderedColumns}
               hidden={orderedColumns.filter((column) => !visibleColumns.includes(column)).map((column) => column.propertyName)}
               onVisibilityChange={toggleColumn} onMove={moveColumn}
-              onReset={() => setPreferences((current) => ({ ...current, hidden: [], order: [] }))} />
+              onReset={() => updateColumnLayout({ hidden: [], order: [] })} />
           )}
         </div>
       </div>

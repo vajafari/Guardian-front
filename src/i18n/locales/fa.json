@@ -504,6 +504,8 @@
   },
   "locations": {
     "people": {
+      "layoutLoadError": "تنظیمات ستون‌ها از پروفایل دریافت نشد.",
+      "layoutSaveError": "ذخیرهٔ تنظیمات ستون‌ها در پروفایل انجام نشد.",
       "columns": {
         "FingerPrintCount": "تعداد اثر انگشت",
         "HasFace": "تشخیص چهره",

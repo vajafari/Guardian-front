@@ -504,6 +504,8 @@
   },
   "locations": {
     "people": {
+      "layoutLoadError": "Could not load column settings from your profile.",
+      "layoutSaveError": "Could not save column settings to your profile.",
       "columns": {
         "FingerPrintCount": "Fingerprint count",
         "HasFace": "Face enrolled",
