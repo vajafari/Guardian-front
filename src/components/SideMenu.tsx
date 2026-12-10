@@ -59,9 +59,11 @@ import {
   HiOutlineViewBoards,
   HiOutlineFingerPrint,
 } from 'react-icons/hi';
-import { Menu, MenuItem } from './ui';
+import { HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
+import { Input, Menu, MenuItem } from './ui';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useMenuAccess } from '../context/useMenuAccess';
+import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import useWindowSize from './ui/hooks/useWindowSize';
 
 type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null };
@@ -290,6 +292,9 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { canAccess } = useMenuAccess();
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const isVisible = (item: MenuLeaf) => item.path === null || canAccess(menuCodesForPath(item.path));
   const visibleGroups = MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
@@ -298,6 +303,17 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
   const activeGroupKey = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey))?.key;
   const activeGroupKeys = GROUP_KEYS.get(activeGroupKey ?? '') ?? NO_GROUP_KEYS;
 
+  // A page matches by its own title or by its group's title (e.g. «مالی» lists every fin page).
+  const searchTokens = toSearchTokens(query);
+  const isSearching = searchTokens.length > 0;
+  const results = isSearching
+    ? [
+      ...STANDALONE_ITEMS.map((item) => ({ item, groupKey: null })),
+      ...visibleGroups.flatMap((group) => group.items.map((item) => ({ item, groupKey: group.key }))),
+    ].filter(({ item, groupKey }) => item.path !== null
+      && matchesSearchTokens(`${t(`menu.${item.key}`)} ${groupKey ? t(`menu.${groupKey}`) : ''}`, searchTokens))
+    : [];
+
   const handleSelect = (key: string) => {
     const item = ALL_LEAVES.find((menuItem) => menuItem.key === key);
     if (item?.path) {
@@ -305,52 +321,145 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
     }
   };
 
+  const resultButtons = () => Array.from(resultsRef.current?.querySelectorAll<HTMLElement>('.menu-item') ?? []);
+
+  const clearSearch = () => {
+    setQuery('');
+    searchRef.current?.focus();
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && results.length > 0) {
+      event.preventDefault();
+      handleSelect(results[0].item.key);
+    } else if (event.key === 'ArrowDown' && results.length > 0) {
+      event.preventDefault();
+      resultButtons()[0]?.focus();
+    } else if (event.key === 'Escape' && query) {
+      event.preventDefault();
+      setQuery('');
+    }
+  };
+
+  const handleResultsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const buttons = resultButtons();
+    const index = buttons.indexOf(document.activeElement as HTMLElement);
+    if (index < 0) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+      if (next < 0) searchRef.current?.focus();
+      else buttons[Math.min(next, buttons.length - 1)].focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      clearSearch();
+    }
+  };
+
+  const searchLabel = t('menu.search');
+
   return (
     <ResizableSideMenu isOpen={isOpen}>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <Menu
-          defaultExpandedKeys={activeGroupKeys}
-          defaultCollapseActiveKeys={activeGroupKeys}
-        >
-          <Menu.MenuGroup label={t('menu.groupTitle')}>
-            {STANDALONE_ITEMS.map(({ key, icon: Icon }) => (
-              <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
-                <Icon className="shrink-0 text-xl" />
-                <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
-              </MenuItem>
-            ))}
-
-            {visibleGroups.map((group) => (
-              <Menu.MenuCollapse
-                key={group.key}
-                eventKey={group.key}
-                active={group.key === activeGroupKey}
-                className="[&>span:first-child]:min-w-0"
-                label={
-                  <span className="flex min-w-0 items-center gap-2">
-                    <group.icon className="shrink-0 text-xl" />
-                    <span className="truncate" title={t(`menu.${group.key}`)}>{t(`menu.${group.key}`)}</span>
-                  </span>
-                }
-              >
-                {group.items.map(({ key, icon: Icon }) => (
-                  <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+      <div role="search" className="shrink-0 px-3 pt-3">
+        <Input
+          ref={searchRef}
+          size="sm"
+          type="text"
+          role="searchbox"
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          placeholder={searchLabel}
+          aria-label={searchLabel}
+          aria-controls="side-menu-search-results"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={handleSearchKeyDown}
+          prefix={<HiOutlineMagnifyingGlass aria-hidden="true" className="text-base" />}
+          suffix={query ? (
+            <button
+              type="button"
+              aria-label={t('menu.clearSearch')}
+              title={t('menu.clearSearch')}
+              className="flex items-center rounded p-0.5 text-gray-500 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary dark:text-gray-400"
+              onClick={clearSearch}
+            >
+              <HiOutlineXMark aria-hidden="true" className="text-base" />
+            </button>
+          ) : undefined}
+        />
+        <p className="sr-only" aria-live="polite">{isSearching ? t('menu.resultsCount', { total: results.length }) : ''}</p>
+      </div>
+      {isSearching ? (
+        <div id="side-menu-search-results" ref={resultsRef} className="min-h-0 flex-1 overflow-y-auto p-3" onKeyDown={handleResultsKeyDown}>
+          {results.length === 0 ? (
+            <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{t('menu.noResults')}</p>
+          ) : (
+            <Menu>
+              <Menu.MenuGroup label={t('menu.searchResults')}>
+                {results.map(({ item: { key, icon: Icon }, groupKey }) => (
+                  <MenuItem key={key} eventKey={key} asElement="button" isActive={key === activeKey} onSelect={handleSelect}
+                    className="text-start focus-visible:outline-2 focus-visible:outline-primary">
                     <Icon className="shrink-0 text-xl" />
-                    <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                    <span className="max-w-full shrink-0 truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                    {groupKey && (
+                      <span className="ms-auto min-w-0 truncate text-xs font-normal text-gray-500 dark:text-gray-400"
+                        title={t(`menu.${groupKey}`)}>
+                        {t(`menu.${groupKey}`)}
+                      </span>
+                    )}
                   </MenuItem>
                 ))}
-              </Menu.MenuCollapse>
-            ))}
+              </Menu.MenuGroup>
+            </Menu>
+          )}
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <Menu
+            defaultExpandedKeys={activeGroupKeys}
+            defaultCollapseActiveKeys={activeGroupKeys}
+          >
+            <Menu.MenuGroup label={t('menu.groupTitle')}>
+              {STANDALONE_ITEMS.map(({ key, icon: Icon }) => (
+                <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+                  <Icon className="shrink-0 text-xl" />
+                  <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                </MenuItem>
+              ))}
 
-            {TRAILING_ITEMS.map(({ key, icon: Icon }) => (
-              <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
-                <Icon className="shrink-0 text-xl" />
-                <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
-              </MenuItem>
-            ))}
-          </Menu.MenuGroup>
-        </Menu>
-      </div>
+              {visibleGroups.map((group) => (
+                <Menu.MenuCollapse
+                  key={group.key}
+                  eventKey={group.key}
+                  active={group.key === activeGroupKey}
+                  className="[&>span:first-child]:min-w-0"
+                  label={
+                    <span className="flex min-w-0 items-center gap-2">
+                      <group.icon className="shrink-0 text-xl" />
+                      <span className="truncate" title={t(`menu.${group.key}`)}>{t(`menu.${group.key}`)}</span>
+                    </span>
+                  }
+                >
+                  {group.items.map(({ key, icon: Icon }) => (
+                    <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+                      <Icon className="shrink-0 text-xl" />
+                      <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                    </MenuItem>
+                  ))}
+                </Menu.MenuCollapse>
+              ))}
+
+              {TRAILING_ITEMS.map(({ key, icon: Icon }) => (
+                <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+                  <Icon className="shrink-0 text-xl" />
+                  <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                </MenuItem>
+              ))}
+            </Menu.MenuGroup>
+          </Menu>
+        </div>
+      )}
     </ResizableSideMenu>
   );
 }

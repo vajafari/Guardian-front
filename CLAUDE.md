@@ -88,7 +88,8 @@ types/        one file per entity: payload/DTO interfaces, status unions, and a 
 utils/        gridViewFilters, gridProfile (read/write column layout in the profile JSON), localGridView (client-side
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
-              calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values)
+              calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
+              searchText (Persian/Arabic-tolerant matching for client-side search boxes)
 ```
 
 Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
@@ -235,7 +236,8 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
      re-write browser setup/login in each script.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
    - Existing checks to rerun when touching their area: `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
-     `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `elevator.mjs`.
+     `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
+     `elevator.mjs`.
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default
      `https://localhost:5173`) — never write them into a committed file. Ask the user if they are not known in the session.

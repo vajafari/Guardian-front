@@ -1,0 +1,28 @@
+// Text matching for client-side search boxes. Persian and Arabic letters that people type interchangeably
+// (ي/ی, ك/ک, أ/ا, ة/ه, harakat) compare equal, and spaces and half-spaces (ZWNJ) are ignored, so
+// "گروههای کاربری", "گروه‌های" and "گروه های" all find «گروه‌های کاربری».
+const LETTER_VARIANTS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/[يى]/g, 'ی'],
+  [/ك/g, 'ک'],
+  [/[أإآٱ]/g, 'ا'],
+  [/ة/g, 'ه'],
+  [/ؤ/g, 'و'],
+  [/[ً-ٰٟـ]/g, ''],
+];
+
+function normalizeSearchText(text: string): string {
+  return LETTER_VARIANTS.reduce((result, [pattern, replacement]) => result.replace(pattern, replacement), text.toLocaleLowerCase());
+}
+
+/** Splits a search query into normalized words; an empty array means "no search". */
+export function toSearchTokens(query: string): string[] {
+  return normalizeSearchText(query)
+    .split(/[\s‌‍]+/)
+    .filter(Boolean);
+}
+
+/** True when every query word appears in the text. */
+export function matchesSearchTokens(text: string, tokens: readonly string[]): boolean {
+  const compact = normalizeSearchText(text).replace(/[\s‌‍]+/g, '');
+  return tokens.every((token) => compact.includes(token));
+}
