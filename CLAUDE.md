@@ -70,8 +70,9 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                       + DeviceResultsDialog; full-height layout, only <main> scrolls
   SideMenu.tsx        grouped, collapsible, resizable, hideable sidebar (MENU_GROUPS), filtered by menu access
   Shared widgets: ConfirmDialog, SearchableSelect (single select with search, floating-ui), MultiSelectDropdown,
-                  LocationTreeSelect (multi-select over the location hierarchy), BuildingTree (building → floor → unit tree),
+                  LocationTreeSelect (multi-select over the location hierarchy), BuildingTree (building → floor → unit tree with add/edit/delete and expand/collapse all),
                   DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
+                  ElevatorFloorChecklist (elevator floors grouped by elevator, checkboxes),
                   PartyPickerField, UserGroupPeopleDialog / LocationPeopleDialog (person pickers on the full person grid),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
@@ -89,7 +90,7 @@ utils/        gridViewFilters, gridProfile (read/write column layout in the prof
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
               calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
-              searchText (Persian/Arabic-tolerant matching for client-side search boxes)
+              searchText (Persian/Arabic-tolerant matching for client-side search boxes), elevatorFloorGroups
 ```
 
 Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
@@ -215,6 +216,9 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
   `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
 - Guardian board = a `Device` (producer 32, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
 - Pending reservations/memberships can only be created through the resident `My*` endpoints.
+- Units nested in `BuildingFloor/GetById` / `Building/GetById` come **without** their location and elevator-floor maps, while
+  `BuildingUnit/Update` replaces both maps with the lists it is sent. The unit dialogs therefore load the unit with
+  `BuildingUnit/GetById` and block Save until it has loaded. Check for the same trap before editing any parent with child maps.
 - Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
   maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
   `TODO.md` §3 / `BACKEND_HANDOFF.md`.
@@ -237,8 +241,10 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
    - Existing checks to rerun when touching their area: `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
-     `elevator.mjs`.
+     `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors and locations), `building-tree.mjs` (buildings tree:
+     expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `elevator.mjs`.
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
+   - sqlcmd prints some Persian `nvarchar` columns as `?`; read titles for assertions from the API instead.
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default
      `https://localhost:5173`) — never write them into a committed file. Ask the user if they are not known in the session.
    - Write a check script per change in `tools/ui-check/` (as a file, not a bash heredoc). Screenshots go to

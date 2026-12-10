@@ -349,7 +349,14 @@
       "openDetails": "View details for {{title}}",
       "buildingNumber": "Building #{{number}}",
       "floorNumber": "Floor {{number}}",
-      "unitNumber": "Unit {{number}}"
+      "unitNumber": "Unit {{number}}",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "editFloor": "Edit floor {{title}}",
+      "deleteFloor": "Delete floor {{title}}",
+      "viewUnit": "View unit {{number}}",
+      "editUnit": "Edit unit {{number}}",
+      "deleteUnit": "Delete unit {{number}}"
     },
     "title": "Buildings",
     "addButton": "Add building",
@@ -367,6 +374,8 @@
     },
     "errors": {
       "missing-fields": "Building number and title are required",
+      "not-found": "The building wasn't found or you don't have access to it",
+      "in-use": "This building has floors, spaces, user groups or financial documents, so it can't be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -393,6 +402,8 @@
     },
     "errors": {
       "missing-fields": "Title is required",
+      "not-found": "The floor wasn't found or you don't have access to it",
+      "in-use": "This floor has units or spaces, so it can't be deleted. Delete its units and spaces first",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -411,11 +422,14 @@
     "formSections": {
       "details": "Unit details",
       "contact": "Contact information",
-      "access": "Access"
+      "access": "Access",
+      "elevatorFloors": "Elevator floors"
     },
     "save": "Save",
     "saving": "Saving...",
     "empty": "No units found",
+    "elevatorFloorsEmpty": "No elevator is defined",
+    "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this unit are shown",
     "deleteConfirm": "Delete unit \"{{title}}\"?",
     "fields": {
       "title": "Unit #",
@@ -426,7 +440,8 @@
       "isEmpty": "Vacant",
       "buildingArea": "Area (m²)",
       "residancePersons": "Residents",
-      "locations": "Access-control locations"
+      "locations": "Access-control locations",
+      "elevatorFloors": "Allowed elevator floors"
     },
     "unitTypes": {
       "1": "Residential",
@@ -437,6 +452,11 @@
     },
     "errors": {
       "missing-fields": "Unit # and area are required",
+      "not-found": "The unit wasn't found or you don't have access to it",
+      "location-not-found": "One of the selected locations wasn't found",
+      "elevator-floor-not-found": "One of the selected elevator floors wasn't found or you don't have access to it",
+      "load-failed": "Couldn't load the unit. Close this window and open it again",
+      "in-use": "This unit is used by a contract, space, reservation, membership or financial document, so it can't be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
@@ -3325,6 +3345,7 @@
     "save": "Save",
     "saving": "Saving...",
     "empty": "No elevators found",
+    "floorsEmpty": "This elevator has no floors",
     "loadError": "Couldn't load elevators. Try again.",
     "retry": "Retry",
     "deleteConfirm": "Delete elevator \"{{title}}\"?",

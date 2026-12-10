@@ -75,6 +75,7 @@ export const BUILDING_FLOOR_ENDPOINTS = {
 } as const;
 
 export const BUILDING_UNIT_ENDPOINTS = {
+  getById: (id: string) => `/api/core/BuildingUnit/GetById/${id}`,
   search: '/api/core/BuildingUnit/Search',
   add: '/api/core/BuildingUnit/Add',
   update: '/api/core/BuildingUnit/Update',

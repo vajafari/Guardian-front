@@ -83,6 +83,14 @@ export async function getElevatorById(id: string): Promise<Elevator | null> {
   return data[0] ?? null;
 }
 
+/** POST /api/core/Elevator/SearchFullInfo with IncludeElevatorFloors — every elevator the user can see, for picking a unit's floors. */
+export async function searchAllElevatorsWithFloors(): Promise<ElevatorFullInfo[]> {
+  const { data } = await httpClient.post<ElevatorFullInfo[]>(ELEVATOR_ENDPOINTS.searchFullInfo, {
+    includeElevatorFloors: true,
+  });
+  return data;
+}
+
 /**
  * POST /api/core/Elevator/SearchFullInfo with IncludeElevatorFloors — the elevator with its building and location titles.
  * Needs only the elevator menu, unlike Building/Search (buildings menu), so view-only elevator users can open the detail page.

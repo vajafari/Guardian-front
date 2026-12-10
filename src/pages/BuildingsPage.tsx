@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePlus } from 'react-icons/hi';
 import { deleteBuilding, searchBuildings } from '../api/buildingService';
-import type { Building } from '../types/building';
+import { BuildingError, type Building } from '../types/building';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { BuildingFormDialog } from '../components/BuildingFormDialog';
 import { BuildingTree } from '../components/BuildingTree';
@@ -17,6 +17,7 @@ export function BuildingsPage() {
   const [editingBuilding, setEditingBuilding] = useState<Building | null>(null);
   const [deletingBuilding, setDeletingBuilding] = useState<Building | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = async () => {
     setIsLoading(true);
@@ -46,15 +47,26 @@ export function BuildingsPage() {
     setIsFormOpen(true);
   };
 
+  const openDelete = (building: Building) => {
+    setDeleteError(null);
+    setDeletingBuilding(building);
+  };
+
+  const closeDelete = () => {
+    setDeletingBuilding(null);
+    setDeleteError(null);
+  };
+
   const confirmDelete = async () => {
     if (!deletingBuilding) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteBuilding(deletingBuilding.id);
       setDeletingBuilding(null);
       load();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(t(`buildings.errors.${err instanceof BuildingError ? err.code : 'unknown'}`));
     } finally {
       setIsDeleting(false);
     }
@@ -85,7 +97,7 @@ export function BuildingsPage() {
       ) : buildings.length === 0 ? (
         <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('buildings.empty')}</p>
       ) : (
-        <BuildingTree buildings={buildings} onEdit={openEdit} onDelete={setDeletingBuilding} />
+        <BuildingTree buildings={buildings} onEdit={openEdit} onDelete={openDelete} />
       )}
 
       <BuildingFormDialog
@@ -98,9 +110,10 @@ export function BuildingsPage() {
       <ConfirmDialog
         isOpen={!!deletingBuilding}
         message={t('buildings.deleteConfirm', { title: deletingBuilding?.title })}
+        error={deleteError}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
-        onClose={() => setDeletingBuilding(null)}
+        onClose={closeDelete}
       />
     </Card>
   );

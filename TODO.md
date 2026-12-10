@@ -9,7 +9,7 @@ current state, the known gaps and the working notes that are not obvious from th
 | Area | Built |
 |---|---|
 | **Personnel** | Person (incl. mandatory gender), FieldOfStudy, Position |
-| **Property** | Building / Floor / Unit (with locations), BuildingSpace (locations, membership/reservation flags, board access level), Contract (aggregate), Contractor |
+| **Property** | Building / Floor / Unit (with locations and elevator floors; tree with add/edit/delete of floors and units, delete errors shown in the dialog), BuildingSpace (locations, membership/reservation flags, board access level), Contract (aggregate), Contractor |
 | **Hardware & access** | Device + door, Camera, CabinetRoom/Cabinet, Elevator (floors → persons/units/spaces), Location, Calendar + CalendarTemplate, **Guardian controller board**: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form (Open/Close calendars, Master Access Primer), Easy Access (person, car), SendHardwareConfig, FullSync, permanent open/lock/normal door commands |
 | **Parking & reports** | Parking, ParkPlaceGroup, Car, Attendance / invalid / parking / cars-in-parking grids, LocationAccessReport |
 | **Space reservation & membership** | Reservation/membership settings (+plans) dialog on spaces, reservation manager, membership manager, resident panel (my reservations / my memberships), calendar-conflict check before saving/deleting a space calendar |
@@ -21,12 +21,18 @@ Removed on purpose (gone from the backend's `Reserve` branch): `PersonGroup`, `T
 
 ## 2. Known gaps
 
+### Open bug (frontend)
+- **Editing a space deletes its elevator floors.** `BuildingSpaceFormDialog` sends no `buildingSpaceElevatorFloors`, and
+  `BuildingSpace/Update` treats the list as complete, so every space edit removes the floors given to it on the elevator page
+  (verified live: 1 → 0, test space "PW EF Space"). Fix as for units: load the space by id, add an `ElevatorFloorChecklist` tab.
+
 ### Not live-verified (code written, but the dev environment can't exercise it)
 - **Real hardware**: the success paths of SendHardwareConfig, FullSync, permanent door commands and Easy Access sync (the dev board at 192.168.1.210 is unreachable); a real failing board in the device-results dialog (auto-sync is off in the dev DB — `IsAutoSyncActive` is a cached system setting).
 - **Reservations/memberships**: billing type + deposit (the dev DB has no accounting entity), traffic-count plans and the member cap, `maxDaysAhead` / monthly cap, companion/gender rules, the CalendarTemplate variant of the conflict check.
 - **Forced password change, final step**: the form, the `1051`/`1009` mapping and the captcha are verified; completing the change needs a human to solve the captcha image (see §4, backend change).
 - **UTC backend**: `VITE_API_ACCEPTS_UTC=true` (send instants with `Z`) is written but untested — the current backend still returns
   and expects server wall time (`VITE_SERVER_TIME_ZONE`). When the backend switches, set the flag and rerun `dates.mjs` / `date-forms.mjs`.
+- Unit/space "elevator floors not found / no access" (`33500`) was triggered by altering the request; no real inaccessible floor exists in the dev DB.
 - `MyStatement` with real data (needs a resident login with a known password; `Account/ChangePassword/{n}` is the admin "set anyone's password" action and is not wired into the user form).
 
 ### Deliberate scope cuts (fields/flows not exposed)

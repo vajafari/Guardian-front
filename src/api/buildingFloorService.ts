@@ -1,7 +1,12 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { BUILDING_FLOOR_ENDPOINTS } from './config';
+import { extractErrorCodes } from './errorCodes';
 import { BuildingFloorError, type BuildingFloorFullInfo, type BuildingFloorPayload } from '../types/buildingFloor';
+
+/** Delete of a floor that still has units or spaces. */
+const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
+const BUILDING_STATUS_BUILDING_FLOOR_NOT_FOUND = 4504;
 
 function mapBuildingFloorError(err: unknown): BuildingFloorError {
   if (!(err instanceof AxiosError)) {
@@ -9,6 +14,13 @@ function mapBuildingFloorError(err: unknown): BuildingFloorError {
   }
   if (!err.response) {
     return new BuildingFloorError('network-error');
+  }
+  const errorCodes = extractErrorCodes(err.response.data);
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_FLOOR_NOT_FOUND)) {
+    return new BuildingFloorError('not-found');
+  }
+  if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
+    return new BuildingFloorError('in-use');
   }
   return new BuildingFloorError('unknown');
 }

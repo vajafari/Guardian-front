@@ -5,7 +5,7 @@ import { HiOutlineArrowLeft, HiOutlineEye, HiOutlinePencil, HiOutlinePlus, HiOut
 import { getBuildingFloorById } from '../api/buildingFloorService';
 import { deleteBuildingUnit } from '../api/buildingUnitService';
 import type { BuildingFloorFullInfo } from '../types/buildingFloor';
-import type { BuildingUnit } from '../types/buildingUnit';
+import { BuildingUnitError, type BuildingUnit } from '../types/buildingUnit';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { BuildingUnitFormDialog } from '../components/BuildingUnitFormDialog';
 import { BuildingUnitViewDialog } from '../components/BuildingUnitViewDialog';
@@ -24,6 +24,7 @@ export function FloorDetailPage() {
   const [viewingUnit, setViewingUnit] = useState<BuildingUnit | null>(null);
   const [deletingUnit, setDeletingUnit] = useState<BuildingUnit | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = async () => {
     if (!id) return;
@@ -59,15 +60,26 @@ export function FloorDetailPage() {
     setIsViewOpen(true);
   };
 
+  const openDeleteUnit = (unit: BuildingUnit) => {
+    setDeleteError(null);
+    setDeletingUnit(unit);
+  };
+
+  const closeDeleteUnit = () => {
+    setDeletingUnit(null);
+    setDeleteError(null);
+  };
+
   const confirmDeleteUnit = async () => {
     if (!deletingUnit) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteBuildingUnit(deletingUnit.id);
       setDeletingUnit(null);
       load();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(t(`buildingUnits.errors.${err instanceof BuildingUnitError ? err.code : 'unknown'}`));
     } finally {
       setIsDeleting(false);
     }
@@ -143,7 +155,7 @@ export function FloorDetailPage() {
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="plain" size="xs" icon={<HiOutlineEye />} onClick={() => openView(unit)} />
                           <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(unit)} />
-                          <Button variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => setDeletingUnit(unit)} />
+                          <Button variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => openDeleteUnit(unit)} />
                         </div>
                       </td>
                     </tr>
@@ -165,9 +177,10 @@ export function FloorDetailPage() {
           <ConfirmDialog
             isOpen={!!deletingUnit}
             message={t('buildingUnits.deleteConfirm', { title: deletingUnit?.title })}
+            error={deleteError}
             isConfirming={isDeleting}
             onConfirm={confirmDeleteUnit}
-            onClose={() => setDeletingUnit(null)}
+            onClose={closeDeleteUnit}
           />
         </>
       )}

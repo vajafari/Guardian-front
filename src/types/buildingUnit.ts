@@ -13,9 +13,21 @@ export interface BuildingUnit {
   unitType: UnitType;
   buildingArea: number;
   residancePersons: number;
-  /** Access-control locations this unit's occupants get into. */
+  /** Access-control locations this unit's occupants get into. Filled only by BuildingUnit/GetById. */
   buildingUnitLocations: { locationId: string }[];
   buildingUnitLocationsFullInfo: { locationId: string; locationTitle: string }[];
+  /** Elevator floors this unit's occupants may call the elevator to. Filled only by BuildingUnit/GetById. */
+  buildingUnitElevatorFloors: { elevatorFloorId: string }[];
+  buildingUnitElevatorFloorsFullInfo: BuildingUnitElevatorFloorFullInfo[];
+}
+
+export interface BuildingUnitElevatorFloorFullInfo {
+  elevatorFloorId: string;
+  elevatorId: string;
+  elevatorTitle: string;
+  elevatorFloorTitle: string;
+  actualFloorNumber: number;
+  hardwareFloorNumber: number;
 }
 
 /** POST /api/core/BuildingUnit/Add and /Update body. */
@@ -31,9 +43,18 @@ export interface BuildingUnitPayload {
   buildingArea: number;
   residancePersons: number;
   buildingUnitLocations: { buildingUnitId: string; locationId: string }[];
+  buildingUnitElevatorFloors: { elevatorFloorId: string }[];
 }
 
-export type BuildingUnitErrorCode = 'missing-fields' | 'network-error' | 'unknown';
+export type BuildingUnitErrorCode =
+  | 'missing-fields'
+  | 'not-found'
+  | 'location-not-found'
+  | 'elevator-floor-not-found'
+  | 'load-failed'
+  | 'in-use'
+  | 'network-error'
+  | 'unknown';
 
 export class BuildingUnitError extends Error {
   code: BuildingUnitErrorCode;

@@ -31,7 +31,7 @@ export interface BuildingFloorPayload {
   floorHardwareNumber: number;
 }
 
-export type BuildingFloorErrorCode = 'missing-fields' | 'network-error' | 'unknown';
+export type BuildingFloorErrorCode = 'missing-fields' | 'not-found' | 'in-use' | 'network-error' | 'unknown';
 
 export class BuildingFloorError extends Error {
   code: BuildingFloorErrorCode;
