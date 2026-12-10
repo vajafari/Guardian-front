@@ -28,12 +28,33 @@ export interface BuildingSpace {
   description: string | null;
 }
 
+/**
+ * GET /api/core/BuildingSpace/GetById/{id} — the space with its location and elevator-floor maps.
+ * The GridView rows come without these maps, while Update replaces both with the lists it is sent.
+ */
+export interface BuildingSpaceDetails extends BuildingSpace {
+  buildingSpaceLocationsFullInfo: { locationId: string; locationTitle: string }[];
+  /** Elevator floors this space's users may call the elevator to. */
+  buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
+  buildingSpaceElevatorFloorsFullInfo: BuildingSpaceElevatorFloorFullInfo[];
+}
+
+export interface BuildingSpaceElevatorFloorFullInfo {
+  elevatorFloorId: string;
+  elevatorId: string;
+  elevatorTitle: string;
+  elevatorFloorTitle: string;
+  actualFloorNumber: number;
+  hardwareFloorNumber: number;
+}
+
 /** GridViewData row, with joined display titles. */
 export interface BuildingSpaceFullInfo extends BuildingSpace {
   buildingTitle: string;
   buildingNumber: number;
   buildingFloorTitle: string | null;
   ownerBuildingUnitTitle: string | null;
+  accessLevelTitle: string | null;
   buildingSpaceLocationsFullInfo: { locationId: string; locationTitle: string }[];
 }
 
@@ -54,6 +75,8 @@ export interface BuildingSpacePayload {
   isMembershipEnabled: boolean;
   accessLevelId: string | null;
   buildingSpaceLocations: { buildingSpaceId: string; locationId: string }[];
+  /** Complete list: Update replaces the space's elevator floors (set on the elevator page) with it. */
+  buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
   isActive: boolean;
   description: string | null;
   settingsInJson: string | null;
@@ -88,6 +111,9 @@ export type BuildingSpaceErrorCode =
   | 'has-dependents'
   | 'area-invalid'
   | 'capacity-invalid'
+  | 'location-not-found'
+  | 'elevator-floor-not-found'
+  | 'load-failed'
   | 'network-error'
   | 'unknown';
 

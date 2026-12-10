@@ -125,6 +125,7 @@ export const BUILDING_SPACE_ENDPOINTS = {
   search: '/api/core/BuildingSpace/Search',
   add: '/api/core/BuildingSpace/Add',
   update: '/api/core/BuildingSpace/Update',
+  getById: (id: string) => `/api/core/BuildingSpace/GetById/${id}`,
   delete: (id: string) => `/api/core/BuildingSpace/Delete/${id}`,
 } as const;
 

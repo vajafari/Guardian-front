@@ -9,7 +9,7 @@ current state, the known gaps and the working notes that are not obvious from th
 | Area | Built |
 |---|---|
 | **Personnel** | Person (incl. mandatory gender), FieldOfStudy, Position |
-| **Property** | Building / Floor / Unit (with locations and elevator floors; tree with add/edit/delete of floors and units, delete errors shown in the dialog), BuildingSpace (locations, membership/reservation flags, board access level), Contract (aggregate), Contractor |
+| **Property** | Building / Floor / Unit (with locations and elevator floors; tree with add/edit/delete of floors and units, delete errors shown in the dialog), BuildingSpace (form in tabs like the unit: details / locations / elevator floors; view dialog; membership/reservation flags, board access level), Contract (aggregate), Contractor |
 | **Hardware & access** | Device + door, Camera, CabinetRoom/Cabinet, Elevator (floors → persons/units/spaces), Location, Calendar + CalendarTemplate, **Guardian controller board**: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form (Open/Close calendars, Master Access Primer), Easy Access (person, car), SendHardwareConfig, FullSync, permanent open/lock/normal door commands |
 | **Parking & reports** | Parking, ParkPlaceGroup, Car, Attendance / invalid / parking / cars-in-parking grids, LocationAccessReport |
 | **Space reservation & membership** | Reservation/membership settings (+plans) dialog on spaces, reservation manager, membership manager, resident panel (my reservations / my memberships), calendar-conflict check before saving/deleting a space calendar |
@@ -20,11 +20,6 @@ current state, the known gaps and the working notes that are not obvious from th
 Removed on purpose (gone from the backend's `Reserve` branch): `PersonGroup`, `TempPermission` (replaced by Easy Access).
 
 ## 2. Known gaps
-
-### Open bug (frontend)
-- **Editing a space deletes its elevator floors.** `BuildingSpaceFormDialog` sends no `buildingSpaceElevatorFloors`, and
-  `BuildingSpace/Update` treats the list as complete, so every space edit removes the floors given to it on the elevator page
-  (verified live: 1 → 0, test space "PW EF Space"). Fix as for units: load the space by id, add an `ElevatorFloorChecklist` tab.
 
 ### Not live-verified (code written, but the dev environment can't exercise it)
 - **Real hardware**: the success paths of SendHardwareConfig, FullSync, permanent door commands and Easy Access sync (the dev board at 192.168.1.210 is unreachable); a real failing board in the device-results dialog (auto-sync is off in the dev DB — `IsAutoSyncActive` is a cached system setting).

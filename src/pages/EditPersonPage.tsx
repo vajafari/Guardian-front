@@ -6,7 +6,8 @@ import { getPersonById, updatePerson } from '../api/personService';
 import { getFieldOfStudies, getPositions } from '../api/referenceDataService';
 import { PersonError, type PersonErrorCode, type PersonFullInfo, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import type { FieldOfStudy, Position } from '../types/referenceData';
-import { PersonFormActions, PersonFormSection } from '../components/PersonFormLayout';
+import { FormSection } from '../components/FormSection';
+import { PersonFormActions } from '../components/PersonFormLayout';
 import { Alert, Button, Card, FormContainer, FormItem, Input, Spinner } from '../components/ui';
 import { DateInput } from '../components/DateInput';
 
@@ -172,7 +173,7 @@ export function EditPersonPage() {
       ) : (
         <form onSubmit={handleSubmit}>
           <FormContainer className="grid items-start gap-4 @5xl:grid-cols-2">
-            <PersonFormSection title={t('persons.formSections.identity')}>
+            <FormSection title={t('persons.formSections.identity')}>
               <FormItem label={t('persons.fields.firstName')} htmlFor="editPersonFirstName" asterisk>
                 <Input id="editPersonFirstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
               </FormItem>
@@ -208,9 +209,9 @@ export function EditPersonPage() {
                   onChange={(e) => setOtherUniqueIdentificationCode(e.target.value)}
                 />
               </FormItem>
-            </PersonFormSection>
+            </FormSection>
 
-            <PersonFormSection title={t('persons.formSections.registration')}>
+            <FormSection title={t('persons.formSections.registration')}>
               <FormItem label={t('persons.fields.personNumberOnDevice')} htmlFor="editPersonNumberOnDevice" asterisk>
                 <Input
                   id="editPersonNumberOnDevice"
@@ -262,9 +263,9 @@ export function EditPersonPage() {
                   ))}
                 </select>
               </FormItem>
-            </PersonFormSection>
+            </FormSection>
 
-            <PersonFormSection title={t('persons.formSections.contact')}>
+            <FormSection title={t('persons.formSections.contact')}>
               <FormItem label={t('persons.fields.cellPhoneNumber')} htmlFor="editPersonCellPhone">
                 <Input id="editPersonCellPhone" value={cellPhoneNumber} onChange={(e) => setCellPhoneNumber(e.target.value)} />
               </FormItem>
@@ -286,9 +287,9 @@ export function EditPersonPage() {
               <FormItem label={t('persons.detail.address')} htmlFor="editPersonAddress" className="@sm:col-span-2">
                 <Input id="editPersonAddress" textArea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} />
               </FormItem>
-            </PersonFormSection>
+            </FormSection>
 
-            <PersonFormSection title={t('persons.formSections.notes')}>
+            <FormSection title={t('persons.formSections.notes')}>
               <FormItem label={t('persons.detail.description')} htmlFor="editPersonDescription">
                 <Input id="editPersonDescription" textArea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
               </FormItem>
@@ -301,7 +302,7 @@ export function EditPersonPage() {
                   onChange={(e) => setAdditionalDescription(e.target.value)}
                 />
               </FormItem>
-            </PersonFormSection>
+            </FormSection>
           </FormContainer>
           <div className="sticky bottom-0 z-10 bg-white pb-2 dark:bg-gray-800">
             <PersonFormActions

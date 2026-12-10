@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addBuildingUnit, getBuildingUnitById, updateBuildingUnit } from '../api/buildingUnitService';
 import { searchAllElevatorsWithFloors } from '../api/elevatorService';
@@ -11,6 +11,9 @@ import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input, Spinner } from './ui';
 import { LocationTreeSelect } from './LocationTreeSelect';
 import { ElevatorFloorChecklist } from './ElevatorFloorChecklist';
+import { FormSection } from './FormSection';
+import { FormTabList, FormTabPanel } from './FormTabs';
+import { useFormTabs } from '../hooks/useFormTabs';
 import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
 
 interface BuildingUnitFormDialogProps {
@@ -23,23 +26,11 @@ interface BuildingUnitFormDialogProps {
 
 const UNIT_TYPE_OPTIONS: UnitType[] = [1, 2, 3, 4, 5];
 const UNIT_TABS = ['details', 'access', 'elevatorFloors'] as const;
-type UnitTab = (typeof UNIT_TABS)[number];
-
-function UnitFormSection({ title, disabled, children }: { title: string; disabled?: boolean; children: ReactNode }) {
-  return (
-    <fieldset disabled={disabled} className="min-w-0 rounded-xl border border-gray-200 px-4 pb-4 disabled:opacity-60 dark:border-gray-700">
-      <legend className="px-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</legend>
-      <div className="grid gap-x-5 gap-y-3 pt-2 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
-        {children}
-      </div>
-    </fieldset>
-  );
-}
 
 export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose, onSaved }: BuildingUnitFormDialogProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const titleId = useId();
-  const [activeTab, setActiveTab] = useState<UnitTab>('details');
+  const tabs = useFormTabs(titleId, UNIT_TABS);
   const [title, setTitle] = useState('');
   const [unitType, setUnitType] = useState<UnitType>(1);
   const [description, setDescription] = useState('');
@@ -80,7 +71,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   useEffect(() => {
     if (!isOpen) return;
     let isCurrent = true;
-    setActiveTab('details');
+    tabs.setActiveTab('details');
     fill(unit);
     setError(null);
     setLoadError(null);
@@ -108,41 +99,6 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, unit]);
-
-  const tabId = (tab: UnitTab) => `${titleId}-tab-${tab}`;
-  const panelId = (tab: UnitTab) => `${titleId}-panel-${tab}`;
-
-  const navigateTabs = (event: KeyboardEvent<HTMLButtonElement>, tab: UnitTab) => {
-    const index = UNIT_TABS.indexOf(tab);
-    const forward = i18n.dir() === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-    let target: UnitTab;
-    switch (event.key) {
-      case 'ArrowLeft':
-      case 'ArrowRight':
-        target = UNIT_TABS[(index + (event.key === forward ? 1 : UNIT_TABS.length - 1)) % UNIT_TABS.length];
-        break;
-      case 'Home':
-        target = UNIT_TABS[0];
-        break;
-      case 'End':
-        target = UNIT_TABS[UNIT_TABS.length - 1];
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    setActiveTab(target);
-    document.getElementById(tabId(target))?.focus();
-  };
-
-  const revealInvalidField = (event: FormEvent<HTMLFormElement>) => {
-    if (activeTab === 'details' || !(event.target instanceof HTMLInputElement)) return;
-    event.preventDefault();
-    setActiveTab('details');
-    requestAnimationFrame(() => {
-      document.getElementById(panelId('details'))?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity();
-    });
-  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -194,24 +150,13 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
         {isEdit ? t('buildingUnits.editTitle') : t('buildingUnits.addTitle')}
       </h4>
 
-      <form onSubmit={handleSubmit} onInvalid={revealInvalidField} className="flex min-h-0 flex-1 flex-col">
-        <div role="tablist" aria-labelledby={titleId}
-          className="mb-4 flex shrink-0 gap-1 border-b border-gray-200 dark:border-gray-700">
-          {UNIT_TABS.map((tab) => (
-            <button key={tab} type="button" role="tab" id={tabId(tab)} aria-controls={panelId(tab)}
-              aria-selected={activeTab === tab} tabIndex={activeTab === tab ? 0 : -1}
-              className="rounded-t-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:text-primary dark:text-gray-300 dark:hover:bg-gray-700"
-              onClick={() => setActiveTab(tab)} onKeyDown={(event) => navigateTabs(event, tab)}>
-              {t(`buildingUnits.formSections.${tab}`)}
-            </button>
-          ))}
-        </div>
+      <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
+        <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`buildingUnits.formSections.${tab}`)} />
 
-        <div id={panelId('details')} role="tabpanel" aria-labelledby={tabId('details')}
-          hidden={activeTab !== 'details'} aria-busy={isUnitLoading} className="min-h-0 flex-1 overflow-y-auto pe-1">
-          <FormContainer className="@container space-y-4">
+        <FormTabPanel state={tabs} tab="details" busy={isUnitLoading}>
+          <FormContainer className="space-y-4">
             {/* Read-only until GetById fills the form, so its result cannot overwrite what was typed. */}
-            <UnitFormSection title={t('buildingUnits.formSections.details')} disabled={isUnitLoading}>
+            <FormSection title={t('buildingUnits.formSections.details')} disabled={isUnitLoading}>
               <FormItem label={t('buildingUnits.fields.title')} htmlFor="unitTitle" asterisk>
                 <Input id="unitTitle" type="number" value={title} onChange={(event) => setTitle(event.target.value)} required />
               </FormItem>
@@ -265,9 +210,9 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
                   onChange={(event) => setDescription(event.target.value)}
                 />
               </FormItem>
-            </UnitFormSection>
+            </FormSection>
 
-            <UnitFormSection title={t('buildingUnits.formSections.contact')} disabled={isUnitLoading}>
+            <FormSection title={t('buildingUnits.formSections.contact')} disabled={isUnitLoading}>
               <FormItem label={t('buildingUnits.fields.telephoneNumbers')} htmlFor="unitTelephoneNumbers">
                 <Input
                   id="unitTelephoneNumbers"
@@ -278,12 +223,11 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
               <FormItem label={t('buildingUnits.fields.postalCode')} htmlFor="unitPostalCode">
                 <Input id="unitPostalCode" value={postalCode} onChange={(event) => setPostalCode(event.target.value)} />
               </FormItem>
-            </UnitFormSection>
+            </FormSection>
           </FormContainer>
-        </div>
+        </FormTabPanel>
 
-        <div id={panelId('access')} role="tabpanel" aria-labelledby={tabId('access')}
-          hidden={activeTab !== 'access'} className="min-h-0 flex-1 overflow-y-auto pe-1">
+        <FormTabPanel state={tabs} tab="access" busy={isUnitLoading}>
           {isUnitLoading ? (
             <div className="flex justify-center py-10"><Spinner size={28} /></div>
           ) : (
@@ -295,10 +239,9 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
               onChange={setLocationIds}
             />
           )}
-        </div>
+        </FormTabPanel>
 
-        <div id={panelId('elevatorFloors')} role="tabpanel" aria-labelledby={tabId('elevatorFloors')}
-          hidden={activeTab !== 'elevatorFloors'} className="min-h-0 flex-1 overflow-y-auto pe-1">
+        <FormTabPanel state={tabs} tab="elevatorFloors" busy={isUnitLoading || areElevatorsLoading}>
           <ElevatorFloorChecklist
             id="unitElevatorFloors"
             label={t('buildingUnits.fields.elevatorFloors')}
@@ -309,7 +252,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
             emptyText={t('buildingUnits.elevatorFloorsEmpty')}
             notice={elevatorsFailed ? t('buildingUnits.elevatorsLoadError') : null}
           />
-        </div>
+        </FormTabPanel>
 
         <div className="mt-4 shrink-0 border-t border-gray-200 pt-4 dark:border-gray-700">
           {(loadError || error) && (

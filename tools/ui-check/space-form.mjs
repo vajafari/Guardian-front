@@ -1,0 +1,493 @@
+// Live check of the space dialogs: the add/edit form in three tabs like the unit form (details in sections / access
+// locations / elevator floors), the view dialog, and the forms that share FormSection and the form tabs.
+// Test data: space "PW Form Space" (number PW-F1) in the building of the first elevator; deleted before and after the run.
+// Permission checks need GUARDIAN_UI_TEST_PASSWORD and the users of `setup-permission-users.mjs 4`.
+// node tools/ui-check/space-form.mjs
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { BASE_URL, openSession } from './session.mjs';
+
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
+const locales = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [language,
+  JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
+const SPACE_TITLE = 'PW Form Space';
+const SPACE_NUMBER = 'PW-F1';
+const ACCESS_LEVEL_TITLE = 'PW Space Level';
+const results = [];
+
+function check(name, ok, detail = '') {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
+}
+function sql(query) {
+  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
+    '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
+}
+async function api(path, token, body) {
+  const response = await fetch(`${API}${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${path} ${response.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+// ---------- setup ----------
+const { token } = await api('/api/core/Auth/Token', null, { userId: process.env.GUARDIAN_UI_USER, secret: process.env.GUARDIAN_UI_PASSWORD });
+async function deleteTestSpaces() {
+  for (const id of sql(`SELECT CAST(Id AS char(36)) FROM core.BuildingSpace WHERE Title LIKE '${SPACE_TITLE}%'`).split(/\r?\n/).filter(Boolean)) {
+    sql(`DELETE core.BuildingSpaceElevatorFloor WHERE BuildingSpaceId = '${id}'; DELETE core.BuildingSpaceLocation WHERE BuildingSpaceId = '${id}'`);
+    await api(`/api/core/BuildingSpace/Delete/${id}`, token, {});
+  }
+}
+await deleteTestSpaces();
+// Titles come from the API: sqlcmd prints some Persian titles of this DB as '?'.
+const allElevators = await api('/api/core/Elevator/SearchFullInfo', token, { includeElevatorFloors: true });
+const elevator = allElevators[0];
+const elevatorTitle = elevator.title;
+const elevatorFloors = [...elevator.elevatorFloors].sort((a, b) => a.actualFloorNumber - b.actualFloorNumber)
+  .map((floor) => ({ id: floor.id.toLowerCase(), title: floor.title }));
+const buildingId = elevator.buildingId.toLowerCase();
+const buildingTitle = elevator.buildingTitle;
+const floorTitle = 'PW EF Floor';
+const floorId = sql(`SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingFloor WHERE BuildingId = '${buildingId}' AND Title = '${floorTitle}'`);
+const unitId = sql(`SELECT TOP 1 LOWER(CAST(Id AS char(36))) FROM core.BuildingUnit WHERE BuildingFloorId = '${floorId}'`);
+const unitTitle = sql(`SELECT Title FROM core.BuildingUnit WHERE Id = '${unitId}'`);
+const location = (await api('/api/core/Location/GetAll', token)).find((row) => row.title);
+console.log(`elevators ${allElevators.length}, building ${buildingTitle}, floor ${floorId}, unit ${unitTitle}, location ${location.title}`);
+
+const spaceRow = () => sql(`SELECT CAST(BuildingFloorId AS varchar(36)) + '|' + ISNULL(CAST(OwnerBuildingUnitId AS varchar(36)), '-') + '|'
+  + CAST(SpaceNature AS varchar) + '|' + CAST(IsReservable AS varchar) + '|' + CAST(IsMembershipEnabled AS varchar) + '|'
+  + CAST(IsChargeable AS varchar) + '|' + CAST(CAST(Area AS int) AS varchar) + '|' + CAST(IsActive AS varchar)
+  FROM core.BuildingSpace WHERE Title = '${SPACE_TITLE}'`).toLowerCase();
+const spaceMap = (table, column) => sql(`SELECT LOWER(CAST(m.${column} AS varchar(36))) FROM core.${table} m
+  JOIN core.BuildingSpace s ON s.Id = m.BuildingSpaceId WHERE s.Title = '${SPACE_TITLE}'`).split(/\r?\n/).filter(Boolean).sort();
+const floorIds = (...indexes) => indexes.map((index) => elevatorFloors[index].id).sort();
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const activePanel = (dialog) => dialog.locator('[role=tabpanel]:not([hidden])');
+const legends = (dialog) => activePanel(dialog).locator('fieldset > legend').allInnerTexts();
+const tabNames = (dialog) => dialog.getByRole('tab').allInnerTexts();
+const selectedTab = (dialog) => dialog.getByRole('tab', { selected: true }).innerText();
+const openTab = (dialog, t, tab) => dialog.getByRole('tab', { name: t.buildingSpaces.formSections[tab] }).click();
+const elevatorGroup = (dialog) => dialog.locator('#spaceElevatorFloors [role=group]')
+  .filter({ has: dialog.page().locator('bdi', { hasText: elevatorTitle }) });
+const floorBox = (dialog, index) => elevatorGroup(dialog).locator('label', { hasText: elevatorFloors[index].title }).first().locator('input');
+const locationBox = (dialog) => dialog.locator('#spaceLocations label', { hasText: location.title }).first().locator('input');
+async function checkedFloors(dialog) {
+  const checked = [];
+  for (const [index, floor] of elevatorFloors.entries()) {
+    if (await floorBox(dialog, index).count() && await floorBox(dialog, index).isChecked()) checked.push(floor.id);
+  }
+  return checked.sort();
+}
+
+async function openSpaces(page) {
+  const loaded = page.waitForResponse((r) => r.url().includes('/BuildingSpace/GridView'));
+  await page.goto(`${BASE_URL}/building-spaces`, { waitUntil: 'commit' });
+  await loaded;
+}
+async function openAdd(page, t) {
+  await page.getByRole('button', { name: t.buildingSpaces.addButton }).click();
+  const dialog = page.getByRole('dialog', { name: t.buildingSpaces.addTitle });
+  await dialog.locator('#spaceBuilding option', { hasText: buildingTitle }).waitFor({ state: 'attached' });
+  return dialog;
+}
+const spaceRowOf = (page) => page.locator('tr', { hasText: SPACE_TITLE });
+async function openEdit(page, t, { waitForLoad = true } = {}) {
+  const loaded = waitForLoad ? page.waitForResponse((r) => r.url().includes('/BuildingSpace/GetById/')) : null;
+  await spaceRowOf(page).getByRole('button', { name: t.buildingSpaces.editTitle }).click();
+  await loaded;
+  return page.getByRole('dialog', { name: t.buildingSpaces.editTitle });
+}
+async function openView(page, t) {
+  const loaded = page.waitForResponse((r) => r.url().includes('/BuildingSpace/GetById/'));
+  await spaceRowOf(page).getByRole('button', { name: t.buildingSpaces.viewTitle }).click();
+  await loaded;
+  const view = page.getByRole('dialog', { name: t.buildingSpaces.viewTitle });
+  await view.locator('dl').waitFor();
+  return view;
+}
+async function noHorizontalOverflow(dialog) {
+  return dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1);
+}
+
+// ---------- admin, fa ----------
+{
+  const t = locales.fa;
+  const s = t.buildingSpaces.formSections;
+  const f = t.buildingSpaces.fields;
+  const { page, shot, close } = await openSession();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openSpaces(page);
+
+  let dialog = await openAdd(page, t);
+  check('add: three tabs like the unit form', same(await tabNames(dialog), [s.details, s.access, s.elevatorFloors]), (await tabNames(dialog)).join(' | '));
+  check('add: opens on the details tab', await selectedTab(dialog) === s.details);
+  check('add (exclusive): details tab holds the details and placement sections', same(await legends(dialog), [s.details, s.placement]),
+    (await legends(dialog)).join(' | '));
+  const placement = dialog.locator('fieldset', { has: page.locator('legend', { hasText: s.placement }) });
+  check('add (exclusive): owner unit and chargeable inside placement', await placement.locator('#spaceOwnerUnit').isVisible()
+    && await placement.getByLabel(f.isChargeable).isVisible());
+  check('add: no horizontal overflow', await noHorizontalOverflow(dialog));
+  const fit = await dialog.evaluate((element) => {
+    const panel = element.querySelector('[role=tabpanel]:not([hidden])');
+    const save = element.querySelector('button[type=submit]').getBoundingClientRect();
+    return { bottom: element.getBoundingClientRect().bottom, saveBottom: save.bottom, viewport: innerHeight, overflowY: getComputedStyle(panel).overflowY };
+  });
+  check('add: dialog fits the window, save button visible, the tab scrolls on its own', fit.bottom <= fit.viewport && fit.saveBottom <= fit.viewport
+    && fit.overflowY === 'auto', JSON.stringify(fit));
+  await shot('space-form-exclusive-fa');
+
+  // Shared: reservation section appears, ownership fields go.
+  await dialog.locator('#spaceNature').selectOption('2');
+  check('shared: reservation section after placement', same(await legends(dialog), [s.details, s.placement, s.reservation]), (await legends(dialog)).join(' | '));
+  const reservation = dialog.locator('fieldset', { has: page.locator('legend', { hasText: s.reservation }) });
+  check('shared: reservable, membership and access level in that section', await reservation.getByLabel(f.isReservable).isVisible()
+    && await reservation.getByLabel(f.isMembershipEnabled).isVisible() && await reservation.locator('#spaceAccessLevel').isVisible());
+  check('shared: no owner unit or chargeable', !(await dialog.locator('#spaceOwnerUnit').isVisible())
+    && !(await dialog.getByLabel(f.isChargeable).isVisible()));
+  await shot('space-form-shared-fa');
+
+  // Arrow keys move between the three tabs (RTL: ArrowLeft = next).
+  await dialog.getByRole('tab', { name: s.details }).focus();
+  const order = [];
+  for (let step = 0; step < 3; step += 1) {
+    await page.keyboard.press('ArrowLeft');
+    order.push(await selectedTab(dialog));
+  }
+  check('tabs: arrow keys go through all three tabs and wrap', same(order, [s.access, s.elevatorFloors, s.details]), order.join(' / '));
+
+  // Required fields on the details tab, saved from another tab: that tab opens and nothing is sent.
+  let addSent = false;
+  const onRequest = (request) => { if (request.url().includes('/BuildingSpace/Add')) addSent = true; };
+  page.on('request', onRequest);
+  await openTab(dialog, t, 'elevatorFloors');
+  await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+  await page.waitForTimeout(500);
+  check('validation: empty title, saved from the elevator tab, opens the details tab', !addSent && await selectedTab(dialog) === s.details
+    && await dialog.locator('#spaceTitle').evaluate((input) => !input.validity.valid));
+  await dialog.locator('#spaceTitle').fill(SPACE_TITLE);
+  await dialog.locator('#spaceNumber').fill(SPACE_NUMBER);
+  await openTab(dialog, t, 'access');
+  await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+  await page.waitForTimeout(500);
+  check('validation: no building, saved from the access tab, opens the details tab', !addSent && await selectedTab(dialog) === s.details
+    && await dialog.locator('#spaceBuilding').evaluate((select) => !select.validity.valid));
+  page.off('request', onRequest);
+
+  // Add a shared, reservable space with a location and two elevator floors.
+  await dialog.locator('#spaceArea').fill('25');
+  const floorsLoaded = page.waitForResponse((r) => r.url().toLowerCase().includes(`/building/getbyid/${buildingId}`));
+  await dialog.locator('#spaceBuilding').selectOption(buildingId);
+  await floorsLoaded;
+  await dialog.locator('#spaceFloor option', { hasText: floorTitle }).waitFor({ state: 'attached' });
+  await dialog.locator('#spaceFloor').selectOption({ label: floorTitle });
+  await reservation.getByLabel(f.isReservable).check();
+  await openTab(dialog, t, 'access');
+  check('access tab: the location tree, titled like the unit form', (await activePanel(dialog).locator('#spaceLocations legend, #spaceLocations label').first().innerText()).includes(f.locations));
+  // The search box appears only with more than six locations.
+  if (await dialog.locator('#spaceLocations input[type=search]').count()) await dialog.locator('#spaceLocations input[type=search]').fill(location.title);
+  await locationBox(dialog).check();
+  await openTab(dialog, t, 'elevatorFloors');
+  await floorBox(dialog, 0).waitFor();
+  const groupCount = await dialog.locator('#spaceElevatorFloors [role=group]').count();
+  check('elevator tab: every elevator listed, grouped like the unit form', groupCount === allElevators.length, `${groupCount}/${allElevators.length}`);
+  check('elevator tab: nothing checked for a new space', (await checkedFloors(dialog)).length === 0);
+  await floorBox(dialog, 0).check();
+  await floorBox(dialog, 1).check();
+  check('elevator tab: no horizontal overflow', await noHorizontalOverflow(dialog));
+  await shot('space-form-elevator-floors-fa');
+  const addRequest = page.waitForRequest((r) => r.url().includes('/BuildingSpace/Add'));
+  await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+  const body = (await addRequest).postDataJSON();
+  await dialog.waitFor({ state: 'hidden' });
+  check('add: payload carries the details, the location and the elevator floors', body.title === SPACE_TITLE && body.spaceNature === 2
+    && body.isReservable === true && body.ownerBuildingUnitId === null && body.buildingFloorId?.toLowerCase() === floorId
+    && same(body.buildingSpaceLocations.map((row) => row.locationId.toLowerCase()), [location.id.toLowerCase()])
+    && same(body.buildingSpaceElevatorFloors.map((row) => row.elevatorFloorId.toLowerCase()).sort(), floorIds(0, 1)), JSON.stringify(body));
+  check('add: DB row', spaceRow() === `${floorId}|-|2|1|0|0|25|1`, spaceRow());
+  check('add: DB has the location', same(spaceMap('BuildingSpaceLocation', 'LocationId'), [location.id.toLowerCase()]));
+  check('add: DB has elevator floors 1 and 2', same(spaceMap('BuildingSpaceElevatorFloor', 'ElevatorFloorId'), floorIds(0, 1)));
+
+  // View: the details from the grid row, the maps from GetById.
+  await spaceRowOf(page).waitFor();
+  let view = await openView(page, t);
+  await view.getByText(elevatorFloors[1].title, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  let viewText = (await view.innerText()).replace(/\s+/g, ' ');
+  check('view: details of the shared space', [SPACE_TITLE, SPACE_NUMBER, buildingTitle, floorTitle, t.buildingSpaces.spaceNatures[2],
+    f.isReservable, t.buildingSpaces.noAccessLevel, `${f.capacity} —`].every((text) => viewText.includes(text))
+    && !viewText.includes(f.ownerBuildingUnit) && !viewText.includes(f.isChargeable), viewText);
+  check('view: lists the location and the elevator floors under their elevator', viewText.includes(location.title)
+    && viewText.includes(`${elevatorTitle}:`) && viewText.includes(elevatorFloors[0].title) && viewText.includes(elevatorFloors[1].title), viewText);
+  check('view: no horizontal overflow', await noHorizontalOverflow(view));
+  await shot('space-view-shared-fa');
+  await page.keyboard.press('Escape');
+  await view.waitFor({ state: 'hidden' });
+
+  // Duplicate number in the same building: backend 4514 → message in the footer, dialog stays open.
+  dialog = await openAdd(page, t);
+  await dialog.locator('#spaceTitle').fill(`${SPACE_TITLE} 2`);
+  await dialog.locator('#spaceNumber').fill(SPACE_NUMBER);
+  await dialog.locator('#spaceBuilding').selectOption(buildingId);
+  await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+  const duplicate = dialog.getByText(t.buildingSpaces.errors['number-already-exists']);
+  await duplicate.waitFor({ timeout: 10000 }).catch(() => {});
+  check('error 4514: message shown', await duplicate.isVisible());
+  const messageTop = (await duplicate.boundingBox()).y;
+  const panelBottom = await activePanel(dialog).evaluate((panel) => panel.getBoundingClientRect().bottom);
+  check('error: shown in the footer, under the tab', messageTop >= panelBottom);
+  await shot('space-form-error-fa');
+  await dialog.getByRole('button', { name: t.common.cancel }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  check('cancel: closes, nothing saved', sql(`SELECT COUNT(*) FROM core.BuildingSpace WHERE Title = '${SPACE_TITLE} 2'`) === '0');
+
+  // Edit: saved values and maps come back; switch to exclusive with an owner unit, swap elevator floor 1 for 3.
+  dialog = await openEdit(page, t);
+  await dialog.locator('#spaceFloor option', { hasText: floorTitle }).waitFor({ state: 'attached' });
+  check('edit: saved details filled in', await dialog.locator('#spaceTitle').inputValue() === SPACE_TITLE
+    && await dialog.locator('#spaceNature').inputValue() === '2' && await dialog.getByLabel(f.isReservable).isChecked());
+  await openTab(dialog, t, 'access');
+  check('edit: saved location comes checked', await locationBox(dialog).isChecked()
+    && await dialog.locator('#spaceLocations input[type=checkbox]:checked').count() === 1);
+  await openTab(dialog, t, 'elevatorFloors');
+  await floorBox(dialog, 0).waitFor();
+  check('edit: saved elevator floors come checked', same(await checkedFloors(dialog), floorIds(0, 1)), (await checkedFloors(dialog)).join(','));
+  await floorBox(dialog, 0).uncheck();
+  await floorBox(dialog, 2).check();
+  await openTab(dialog, t, 'details');
+  await dialog.locator('#spaceNature').selectOption('1');
+  await dialog.locator('#spaceOwnerUnit option', { hasText: unitTitle }).first().waitFor({ state: 'attached' });
+  await dialog.locator('#spaceOwnerUnit').selectOption(unitId);
+  await dialog.getByLabel(f.isChargeable).check();
+  const updateRequest = page.waitForRequest((r) => r.url().includes('/BuildingSpace/Update'));
+  await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+  const updateBody = (await updateRequest).postDataJSON();
+  await dialog.waitFor({ state: 'hidden' });
+  check('edit: payload sends the changed elevator floors', same(updateBody.buildingSpaceElevatorFloors.map((row) => row.elevatorFloorId.toLowerCase()).sort(),
+    floorIds(1, 2)), JSON.stringify(updateBody.buildingSpaceElevatorFloors));
+  check('edit: DB row is exclusive, owned by the unit, chargeable, no reservation', spaceRow() === `${floorId}|${unitId}|1|0|0|1|25|1`, spaceRow());
+  check('edit: DB has elevator floors 2 and 3', same(spaceMap('BuildingSpaceElevatorFloor', 'ElevatorFloorId'), floorIds(1, 2)));
+  check('edit: location kept', same(spaceMap('BuildingSpaceLocation', 'LocationId'), [location.id.toLowerCase()]));
+
+  // View of the exclusive space: owner and charge instead of reservation.
+  await page.waitForResponse((r) => r.url().includes('/BuildingSpace/GridView')).catch(() => {});
+  view = await openView(page, t);
+  await view.getByText(elevatorFloors[2].title, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  viewText = (await view.innerText()).replace(/\s+/g, ' ');
+  check('view (exclusive): owner unit and chargeable, no reservation fields', viewText.includes(f.ownerBuildingUnit) && viewText.includes(unitTitle)
+    && viewText.includes(f.isChargeable) && !viewText.includes(f.isReservable) && !viewText.includes(f.accessLevel), viewText);
+  check('view (exclusive): the new elevator floors', viewText.includes(elevatorFloors[2].title) && !viewText.includes(`${elevatorFloors[0].title} `), viewText);
+  await page.keyboard.press('Escape');
+  await view.waitFor({ state: 'hidden' });
+
+  // Edit only a detail field: both maps stay as they are.
+  dialog = await openEdit(page, t);
+  await dialog.locator('#spaceDescription').fill('PW details only');
+  await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  check('edit details only: elevator floors and location unchanged', same(spaceMap('BuildingSpaceElevatorFloor', 'ElevatorFloorId'), floorIds(1, 2))
+    && same(spaceMap('BuildingSpaceLocation', 'LocationId'), [location.id.toLowerCase()]));
+
+  // While the space loads, its fields are read-only and Save waits.
+  await page.route('**/BuildingSpace/GetById/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  dialog = await openEdit(page, t, { waitForLoad: false });
+  await dialog.locator('#spaceTitle').waitFor();
+  check('loading: fields disabled until the space is loaded', await dialog.locator('#spaceTitle').isDisabled()
+    && await dialog.locator('#spaceBuilding').isDisabled());
+  await dialog.locator('#spaceArea').fill('26'); // waits until enabled
+  check('loading: enabled after load, typed value kept', await dialog.locator('#spaceArea').inputValue() === '26');
+  await page.unroute('**/BuildingSpace/GetById/**');
+  await dialog.getByRole('button', { name: t.common.cancel }).click();
+  await dialog.waitFor({ state: 'hidden' });
+
+  // Backend errors on the maps: 33500 (elevator floor not found / no access) and 13005 (location not found).
+  for (const [list, key, row] of [
+    ['buildingSpaceElevatorFloors', 'elevator-floor-not-found', () => ({ elevatorFloorId: crypto.randomUUID() })],
+    ['buildingSpaceLocations', 'location-not-found', (id) => ({ buildingSpaceId: id, locationId: crypto.randomUUID() })],
+  ]) {
+    await page.route('**/BuildingSpace/Update', (route) => {
+      const request = route.request().postDataJSON();
+      request[list].push(row(request.id));
+      route.continue({ postData: JSON.stringify(request) });
+    });
+    dialog = await openEdit(page, t);
+    await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+    const alert = dialog.getByText(t.buildingSpaces.errors[key]);
+    await alert.waitFor({ timeout: 10000 }).catch(() => {});
+    check(`error ${key}: translated message, dialog stays open`, await alert.isVisible());
+    await page.unroute('**/BuildingSpace/Update');
+    await dialog.getByRole('button', { name: t.common.cancel }).click();
+    await dialog.waitFor({ state: 'hidden' });
+  }
+  check('map errors: DB unchanged', same(spaceMap('BuildingSpaceElevatorFloor', 'ElevatorFloorId'), floorIds(1, 2))
+    && same(spaceMap('BuildingSpaceLocation', 'LocationId'), [location.id.toLowerCase()]));
+
+  // The space cannot be loaded: message, and Save sends nothing (it would clear both maps). The view says so too.
+  await page.route('**/BuildingSpace/GetById/**', (route) => route.abort());
+  let updateSent = false;
+  const onUpdate = (request) => { if (request.url().includes('/BuildingSpace/Update')) updateSent = true; };
+  page.on('request', onUpdate);
+  dialog = await openEdit(page, t, { waitForLoad: false });
+  await dialog.getByText(t.buildingSpaces.errors['network-error']).waitFor({ timeout: 10000 }).catch(() => {});
+  check('load failure: message shown', await dialog.getByText(t.buildingSpaces.errors['network-error']).isVisible());
+  await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+  await page.waitForTimeout(800);
+  check('load failure: Save sends no update, maps intact', !updateSent && spaceMap('BuildingSpaceElevatorFloor', 'ElevatorFloorId').length === 2
+    && spaceMap('BuildingSpaceLocation', 'LocationId').length === 1);
+  page.off('request', onUpdate);
+  await dialog.getByRole('button', { name: t.common.cancel }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await spaceRowOf(page).getByRole('button', { name: t.buildingSpaces.viewTitle }).click();
+  view = page.getByRole('dialog', { name: t.buildingSpaces.viewTitle });
+  await view.getByText(t.buildingSpaces.errors['network-error']).waitFor({ timeout: 10000 }).catch(() => {});
+  check('view load failure: message shown, details still listed', await view.getByText(t.buildingSpaces.errors['network-error']).isVisible()
+    && (await view.innerText()).includes(SPACE_TITLE));
+  await page.unroute('**/BuildingSpace/GetById/**');
+  await page.keyboard.press('Escape');
+  check('admin fa: no page errors', errors.length === 0, errors.join(' | '));
+  await close();
+}
+
+// ---------- permissions: buildings menu (4) ----------
+if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
+  const t = locales.fa;
+  {
+    // Without the elevator menu the elevator list cannot be loaded; the space's own floors stay and are kept.
+    // Without the board menu the access levels cannot be loaded either (403): the form must still load the buildings
+    // and keep the space's level. The space becomes shared with an access level for this.
+    // The dev DB has no board door to build a level on through the API, so the test level is a bare row.
+    sql(`IF NOT EXISTS (SELECT 1 FROM core.GuardianControllerAccessLevel WHERE Title = '${ACCESS_LEVEL_TITLE}')
+      INSERT core.GuardianControllerAccessLevel (Id, AccessLevelNumber, Title, IsActive)
+      SELECT NEWID(), ISNULL(MAX(AccessLevelNumber), 0) + 1, '${ACCESS_LEVEL_TITLE}', 1 FROM core.GuardianControllerAccessLevel`);
+    const accessLevel = (await api('/api/core/GuardianControllerAccessLevel/GetAll', token)).find((level) => level.title === ACCESS_LEVEL_TITLE);
+    sql(`UPDATE core.BuildingSpace SET SpaceNature = 2, OwnerBuildingUnitId = NULL, IsChargeable = 0, AccessLevelId = '${accessLevel.id}'
+      WHERE Title = '${SPACE_TITLE}'`);
+    const { page, shot, close } = await openSession({ user: 'pw_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
+    await openSpaces(page);
+    const dialog = await openEdit(page, t);
+    await dialog.locator('#spaceBuilding option', { hasText: buildingTitle }).waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
+    check('pw_edit_4: buildings listed although the access levels are not readable', await dialog.locator('#spaceBuilding').inputValue() === buildingId);
+    const levelText = await dialog.locator('#spaceAccessLevel').evaluate((select) => select.selectedOptions[0]?.textContent ?? '');
+    check('pw_edit_4: the saved access level shown by its title', await dialog.locator('#spaceAccessLevel').inputValue().then((value) => value.toLowerCase())
+      === accessLevel.id.toLowerCase() && levelText === accessLevel.title, levelText);
+    await openTab(dialog, t, 'elevatorFloors');
+    await dialog.getByText(t.buildingSpaces.elevatorsLoadError).waitFor({ timeout: 10000 }).catch(() => {});
+    check('pw_edit_4: notice that the elevators could not be loaded', await dialog.getByText(t.buildingSpaces.elevatorsLoadError).isVisible());
+    check('pw_edit_4: the space\'s own floors still listed and checked', same(await checkedFloors(dialog), floorIds(1, 2)));
+    await shot('space-form-no-elevator-menu');
+    await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    check('pw_edit_4: saving keeps the floors and the access level', same(spaceMap('BuildingSpaceElevatorFloor', 'ElevatorFloorId'), floorIds(1, 2))
+      && sql(`SELECT LOWER(CAST(AccessLevelId AS varchar(36))) FROM core.BuildingSpace WHERE Title = '${SPACE_TITLE}'`) === accessLevel.id.toLowerCase());
+    await close();
+  }
+  {
+    const { page, close } = await openSession({ user: 'pw_view_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
+    await openSpaces(page);
+    await spaceRowOf(page).waitFor();
+    const names = await spaceRowOf(page).getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')));
+    check('pw_view_4: only the view button on the space row', same(names, [t.buildingSpaces.viewTitle]), names.join(' | '));
+    check('pw_view_4: no add button', await page.getByRole('button', { name: t.buildingSpaces.addButton }).count() === 0);
+    const view = await openView(page, t);
+    await view.getByText(elevatorFloors[2].title, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+    check('pw_view_4: view lists the location and the elevator floors', (await view.innerText()).includes(location.title)
+      && await view.getByText(elevatorFloors[2].title, { exact: true }).isVisible());
+    await close();
+  }
+} else {
+  console.log('SKIP  permission checks (GUARDIAN_UI_TEST_PASSWORD not set)');
+}
+
+// ---------- en dark and ar: layout ----------
+for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', 'ar-SA', 'light']]) {
+  const t = locales[language];
+  const s = t.buildingSpaces.formSections;
+  const { page, shot, close } = await openSession({ locale, colorScheme });
+  await openSpaces(page);
+  let dialog = await openAdd(page, t);
+  await dialog.locator('#spaceNature').selectOption('2');
+  check(`${language}: tab and section titles`, same(await tabNames(dialog), [s.details, s.access, s.elevatorFloors])
+    && same(await legends(dialog), [s.details, s.placement, s.reservation]), `${(await tabNames(dialog)).join(' | ')} / ${(await legends(dialog)).join(' | ')}`);
+  check(`${language}: no horizontal overflow`, await noHorizontalOverflow(dialog));
+  // Two columns: title and number side by side, first field on the reading-start side.
+  const sides = await dialog.evaluate(() => {
+    const title = document.getElementById('spaceTitle').getBoundingClientRect();
+    const number = document.getElementById('spaceNumber').getBoundingClientRect();
+    return { sameRow: Math.abs(title.top - number.top) < 2, titleLeft: title.left, numberLeft: number.left, dir: document.documentElement.dir };
+  });
+  check(`${language}: two columns in reading order`, sides.sameRow && (sides.dir === 'rtl' ? sides.titleLeft > sides.numberLeft : sides.titleLeft < sides.numberLeft),
+    JSON.stringify(sides));
+  await shot(`space-form-shared-${language}`);
+  await dialog.getByRole('button', { name: t.common.cancel }).click();
+  await dialog.waitFor({ state: 'hidden' });
+
+  dialog = await openEdit(page, t);
+  await openTab(dialog, t, 'elevatorFloors');
+  await floorBox(dialog, 1).waitFor();
+  check(`${language}: edit elevator tab, saved floors checked, no overflow`, same(await checkedFloors(dialog), floorIds(1, 2))
+    && await noHorizontalOverflow(dialog));
+  await shot(`space-form-elevator-floors-${language}`);
+  await dialog.getByRole('button', { name: t.common.cancel }).click();
+  await dialog.waitFor({ state: 'hidden' });
+
+  const view = await openView(page, t);
+  await view.getByText(elevatorFloors[2].title, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+  check(`${language}: view lists the maps, no overflow`, (await view.innerText()).includes(`${elevatorTitle}:`) && await noHorizontalOverflow(view));
+  await shot(`space-view-${language}`);
+  await close();
+}
+
+// ---------- forms that share FormSection and the form tabs: person add dialog and the unit dialog ----------
+{
+  const t = locales.fa;
+  const { page, shot, close } = await openSession();
+  const personsLoaded = page.waitForResponse((r) => r.url().includes('/Person/'));
+  await page.goto(`${BASE_URL}/persons`, { waitUntil: 'commit' });
+  await personsLoaded;
+  await page.getByRole('button', { name: t.persons.addButton }).click();
+  const personDialog = page.getByRole('dialog');
+  await personDialog.locator('fieldset > legend').first().waitFor();
+  const personLegends = await personDialog.locator('fieldset > legend').allInnerTexts();
+  const p = t.persons.formSections;
+  check('person add: its three sections', same(personLegends, [p.identity, p.registration, p.contact]), personLegends.join(' | '));
+  await shot('space-form-person-regression');
+  await page.keyboard.press('Escape');
+
+  const floorLoaded = page.waitForResponse((r) => r.url().includes(`/BuildingFloor/GetById/`));
+  await page.goto(`${BASE_URL}/floors/${floorId}`, { waitUntil: 'commit' });
+  await floorLoaded;
+  await page.getByRole('button', { name: t.buildingUnits.addButton }).click();
+  const unitDialog = page.getByRole('dialog');
+  await unitDialog.locator('fieldset > legend').first().waitFor();
+  const u = t.buildingUnits.formSections;
+  check('unit add: same three tabs, details and contact sections', same(await tabNames(unitDialog), [u.details, u.access, u.elevatorFloors])
+    && same(await legends(unitDialog), [u.details, u.contact]), (await tabNames(unitDialog)).join(' | '));
+  const unitSides = await unitDialog.evaluate(() => {
+    const title = document.getElementById('unitTitle').getBoundingClientRect();
+    const type = document.getElementById('unitType').getBoundingClientRect();
+    return Math.abs(title.top - type.top) < 2;
+  });
+  check('unit add: still two columns', unitSides);
+  // The unit's required fields are checked from another tab the same way.
+  await unitDialog.getByRole('tab', { name: u.elevatorFloors }).click();
+  await unitDialog.getByRole('button', { name: t.buildingUnits.save }).click();
+  await page.waitForTimeout(400);
+  check('unit add: empty title, saved from the elevator tab, opens the details tab', await selectedTab(unitDialog) === u.details);
+  await shot('space-form-unit-regression');
+  await close();
+}
+
+// The space owns a unit of the shared test floor; remove it so unit-elevator-floors.mjs can rebuild that floor's units.
+await deleteTestSpaces();
+sql(`DELETE core.GuardianControllerAccessLevel WHERE Title = '${ACCESS_LEVEL_TITLE}'`);
+
+const failed = results.filter((result) => !result.ok);
+console.log(`\n${results.length - failed.length}/${results.length} passed`);
+process.exit(failed.length ? 1 : 0);

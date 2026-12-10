@@ -1,19 +1,5 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button } from './ui';
-
-export function PersonFormSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="@container min-w-0">
-      <fieldset className="min-w-0 rounded-xl border border-gray-200 px-4 pb-4 dark:border-gray-700">
-        <legend className="px-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</legend>
-        <div className="grid min-w-0 gap-x-5 gap-y-4 pt-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
-          {children}
-        </div>
-      </fieldset>
-    </div>
-  );
-}
 
 interface PersonFormActionsProps {
   isSubmitting: boolean;

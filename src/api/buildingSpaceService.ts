@@ -5,6 +5,8 @@ import { extractErrorCodes } from './errorCodes';
 import {
   BuildingSpaceError,
   type BuildingSpace,
+  type BuildingSpaceDetails,
+  type BuildingSpaceErrorCode,
   type BuildingSpaceFullInfo,
   type BuildingSpacePayload,
   type BuildingSpaceSearchFilter,
@@ -29,6 +31,8 @@ const BUILDING_STATUS_BUILDING_SPACE_CALENDAR_USES_THE_DISABLED_USAGE = 4523;
 const BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR = 4524;
 const BUILDING_STATUS_BUILDING_SPACE_ACCESS_LEVEL_IS_ONLY_ALLOWED_FOR_SHARED_SPACE = 4525;
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
+const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
+const ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS = 33500;
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
@@ -44,8 +48,8 @@ export interface BuildingSpaceGridRow {
   SpaceNature: number;
   SpaceNumber: string;
   Title: string;
-  Area: number | null;
-  Capacity: number | null;
+  Area: number | '';
+  Capacity: number | '';
   IsChargeable: boolean;
   IsReservable: boolean;
   IsMembershipEnabled: boolean;
@@ -64,6 +68,10 @@ function emptyToNull(value: string): string | null {
   return value === '' ? null : value;
 }
 
+function emptyToNullNumber(value: number | ''): number | null {
+  return value === '' ? null : value;
+}
+
 export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpaceFullInfo {
   return {
     id: row.Id,
@@ -74,8 +82,8 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     spaceNature: row.SpaceNature as BuildingSpaceFullInfo['spaceNature'],
     spaceNumber: row.SpaceNumber,
     title: row.Title,
-    area: row.Area,
-    capacity: row.Capacity,
+    area: emptyToNullNumber(row.Area),
+    capacity: emptyToNullNumber(row.Capacity),
     isChargeable: row.IsChargeable,
     isReservable: row.IsReservable,
     isMembershipEnabled: row.IsMembershipEnabled,
@@ -87,6 +95,7 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     buildingNumber: row.BuildingNumber,
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     ownerBuildingUnitTitle: emptyToNull(row.OwnerBuildingUnitTitle),
+    accessLevelTitle: row.AccessLevelTitle ? row.AccessLevelTitle : null,
     buildingSpaceLocationsFullInfo: row.BuildingSpaceLocationsFullInfo.map((location) => ({
       locationId: location.LocationId,
       locationTitle: location.LocationTitle,
@@ -94,7 +103,7 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
   };
 }
 
-function mapBuildingSpaceError(err: unknown): BuildingSpaceError {
+function mapBuildingSpaceError(err: unknown, fallback: BuildingSpaceErrorCode = 'unknown'): BuildingSpaceError {
   if (!(err instanceof AxiosError)) {
     return new BuildingSpaceError('unknown');
   }
@@ -156,16 +165,33 @@ function mapBuildingSpaceError(err: unknown): BuildingSpaceError {
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR)) {
     return new BuildingSpaceError('has-calendar');
   }
+  if (errorCodes.includes(LOCATION_STATUS_LOCATION_NOT_FOUND)) {
+    return new BuildingSpaceError('location-not-found');
+  }
+  if (errorCodes.includes(ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS)) {
+    return new BuildingSpaceError('elevator-floor-not-found');
+  }
   if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
     return new BuildingSpaceError('has-dependents');
   }
-  return new BuildingSpaceError('unknown');
+  return new BuildingSpaceError(fallback);
 }
 
 /** POST /api/core/BuildingSpace/Search — used for pickers (e.g. Contract's space target). */
 export async function searchBuildingSpaces(filter: BuildingSpaceSearchFilter): Promise<BuildingSpace[]> {
   const { data } = await httpClient.post<BuildingSpace[]>(BUILDING_SPACE_ENDPOINTS.search, { filter });
   return data;
+}
+
+/** GET /api/core/BuildingSpace/GetById/{id} — the space with its location and elevator-floor maps (see BuildingSpaceDetails). */
+export async function getBuildingSpaceById(id: string): Promise<BuildingSpaceDetails> {
+  try {
+    const { data } = await httpClient.get<BuildingSpaceDetails | null>(BUILDING_SPACE_ENDPOINTS.getById(id));
+    if (!data) throw new BuildingSpaceError('not-found');
+    return data;
+  } catch (err) {
+    throw err instanceof BuildingSpaceError ? err : mapBuildingSpaceError(err, 'load-failed');
+  }
 }
 
 export async function addBuildingSpace(payload: BuildingSpacePayload): Promise<void> {

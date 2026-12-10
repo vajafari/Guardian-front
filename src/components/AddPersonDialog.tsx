@@ -2,7 +2,8 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addPerson, getFirstUnusedPersonNumberOnDevice } from '../api/personService';
 import { PersonError, type PersonErrorCode, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
-import { PersonFormActions, PersonFormSection } from './PersonFormLayout';
+import { FormSection } from './FormSection';
+import { PersonFormActions } from './PersonFormLayout';
 import { Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
@@ -117,7 +118,7 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
 
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
         <FormContainer className="min-h-0 space-y-4 overflow-y-auto pe-1">
-          <PersonFormSection title={t('persons.formSections.identity')}>
+          <FormSection title={t('persons.formSections.identity')}>
             <FormItem label={t('persons.fields.firstName')} htmlFor="personFirstName" asterisk>
               <Input
                 id="personFirstName"
@@ -154,9 +155,9 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
                 onChange={(event) => setNationalId(event.target.value)}
               />
             </FormItem>
-          </PersonFormSection>
+          </FormSection>
 
-          <PersonFormSection title={t('persons.formSections.registration')}>
+          <FormSection title={t('persons.formSections.registration')}>
             <FormItem label={t('persons.fields.personNumberOnDevice')} htmlFor="personNumberOnDevice" asterisk>
               <Input
                 id="personNumberOnDevice"
@@ -197,9 +198,9 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
               />
               {t('persons.fields.isActive')}
             </label>
-          </PersonFormSection>
+          </FormSection>
 
-          <PersonFormSection title={t('persons.formSections.contact')}>
+          <FormSection title={t('persons.formSections.contact')}>
             <FormItem label={t('persons.fields.cellPhoneNumber')} htmlFor="personCellPhone">
               <Input
                 id="personCellPhone"
@@ -215,7 +216,7 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
                 onChange={(event) => setEmail(event.target.value)}
               />
             </FormItem>
-          </PersonFormSection>
+          </FormSection>
         </FormContainer>
         <PersonFormActions
           isSubmitting={isSubmitting}

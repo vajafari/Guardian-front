@@ -73,6 +73,9 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   LocationTreeSelect (multi-select over the location hierarchy), BuildingTree (building → floor → unit tree with add/edit/delete and expand/collapse all),
                   DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
                   ElevatorFloorChecklist (elevator floors grouped by elevator, checkboxes),
+                  FormSection (titled two-column fieldset of a form), FormTabList / FormTabPanel (form dialog tabs, with
+                  hooks/useFormTabs: opens the tab of the first invalid field), MappedAccessFields (read-only locations +
+                  elevator floors of a unit or space in a details <dl>),
                   PartyPickerField, UserGroupPeopleDialog / LocationPeopleDialog (person pickers on the full person grid),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
@@ -80,7 +83,8 @@ context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext
 data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
               UserMenuCodeConstants; isActiveMenuGrant), operationResultMessages.ts (device/communication result code → Persian
               text), timeZones.ts
-hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display)
+hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
+              useFormTabs
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
@@ -216,9 +220,10 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
   `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
 - Guardian board = a `Device` (producer 32, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
 - Pending reservations/memberships can only be created through the resident `My*` endpoints.
-- Units nested in `BuildingFloor/GetById` / `Building/GetById` come **without** their location and elevator-floor maps, while
-  `BuildingUnit/Update` replaces both maps with the lists it is sent. The unit dialogs therefore load the unit with
-  `BuildingUnit/GetById` and block Save until it has loaded. Check for the same trap before editing any parent with child maps.
+- Units nested in `BuildingFloor/GetById` / `Building/GetById` and the `BuildingSpace` GridView rows come **without** their
+  location and elevator-floor maps, while `BuildingUnit/Update` / `BuildingSpace/Update` replace both maps with the lists they are
+  sent. The unit and space dialogs therefore load the record with `GetById` and block Save until it has loaded. Check for the same
+  trap before editing any parent with child maps.
 - Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
   maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
   `TODO.md` §3 / `BACKEND_HANDOFF.md`.
@@ -242,7 +247,9 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
    - Existing checks to rerun when touching their area: `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors and locations), `building-tree.mjs` (buildings tree:
-     expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `elevator.mjs`.
+     expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form tabs,
+     locations and elevator floors, view dialog, permissions; also the unit/person forms that share FormSection/FormTabs),
+     `elevator.mjs`.
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - sqlcmd prints some Persian `nvarchar` columns as `?`; read titles for assertions from the API instead.
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default

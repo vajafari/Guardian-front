@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildingUnitById } from '../api/buildingUnitService';
 import { BuildingUnitError, type BuildingUnit, type BuildingUnitErrorCode } from '../types/buildingUnit';
-import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
-import { Alert, Dialog, Spinner } from './ui';
+import { Alert, Dialog } from './ui';
+import { MappedAccessFields } from './MappedAccessFields';
 
 interface BuildingUnitViewDialogProps {
   isOpen: boolean;
@@ -46,7 +46,6 @@ export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitVi
     { label: t('buildingUnits.fields.isEmpty'), value: shown.isEmpty ? t('persons.detail.yes') : t('persons.detail.no') },
     { label: t('buildingUnits.fields.description'), value: shown.description || '—' },
   ];
-  const elevatorFloorGroups = details ? toElevatorFloorGroups([], details.buildingUnitElevatorFloorsFullInfo) : [];
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={560}>
@@ -60,43 +59,13 @@ export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitVi
           </div>
         ))}
 
-        <div className="col-span-2 min-w-0">
-          <dt className="text-xs text-gray-500 dark:text-gray-400">{t('buildingUnits.fields.locations')}</dt>
-          <dd className="text-sm">
-            {!details ? (
-              loadError ? '—' : <Spinner size={16} />
-            ) : details.buildingUnitLocationsFullInfo.length === 0 ? '—' : (
-              <ul className="flex flex-wrap gap-1.5 pt-1">
-                {details.buildingUnitLocationsFullInfo.map((location) => (
-                  <li key={location.locationId} className="rounded-md bg-gray-100 px-2 py-0.5 dark:bg-gray-700"><bdi>{location.locationTitle}</bdi></li>
-                ))}
-              </ul>
-            )}
-          </dd>
-        </div>
-
-        <div className="col-span-2 min-w-0">
-          <dt className="text-xs text-gray-500 dark:text-gray-400">{t('buildingUnits.fields.elevatorFloors')}</dt>
-          <dd className="text-sm">
-            {!details ? (
-              loadError ? '—' : <Spinner size={16} />
-            ) : elevatorFloorGroups.length === 0 ? '—' : (
-              <ul className="space-y-1.5 pt-1">
-                {elevatorFloorGroups.map((group) => (
-                  <li key={group.elevatorId} className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className="font-medium"><bdi>{group.elevatorTitle}</bdi>:</span>
-                    {group.floors.map((floor) => (
-                      <span key={floor.id} className="rounded-md bg-gray-100 px-2 py-0.5 dark:bg-gray-700"
-                        title={`${t('elevators.floors.actualFloorNumber')}: ${floor.actualFloorNumber}`}>
-                        <bdi>{floor.title}</bdi>
-                      </span>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </dd>
-        </div>
+        <MappedAccessFields
+          locationsLabel={t('buildingUnits.fields.locations')}
+          elevatorFloorsLabel={t('buildingUnits.fields.elevatorFloors')}
+          locations={details?.buildingUnitLocationsFullInfo ?? null}
+          elevatorFloors={details?.buildingUnitElevatorFloorsFullInfo ?? null}
+          failed={Boolean(loadError)}
+        />
       </dl>
 
       {loadError && (
