@@ -12,7 +12,8 @@ import {
 
 export interface SearchPersonsOptions {
   itemsPerPage?: number;
-  isActive?: boolean;
+  isActive?: boolean | null;
+  signal?: AbortSignal;
 }
 
 function encodeSearchQuery(text: string): string {
@@ -29,11 +30,11 @@ function encodeSearchQuery(text: string): string {
 
 export async function searchPersonsByFullName(
   query: string,
-  { itemsPerPage = 50, isActive = true }: SearchPersonsOptions = {},
+  { itemsPerPage = 50, isActive = true, signal }: SearchPersonsOptions = {},
 ): Promise<PersonSummary[]> {
   const { data } = await httpClient.get<PersonSummary[]>(
-    PERSON_ENDPOINTS.searchSummaryByFullName(itemsPerPage, isActive ? 1 : 0),
-    { params: { q: encodeSearchQuery(query) } },
+    PERSON_ENDPOINTS.searchSummaryByFullName(itemsPerPage, isActive === null ? 2 : isActive ? 1 : 0),
+    { params: { q: encodeSearchQuery(query) }, signal },
   );
   return data;
 }

@@ -17,6 +17,14 @@ export function UsersPage() {
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const booleanFilter = {
+    type: 'select' as const,
+    options: [
+      { value: '1', label: t('common.yes') },
+      { value: '0', label: t('common.no') },
+    ],
+  };
 
   const openAdd = () => {
     setEditingUser(null);
@@ -33,6 +41,12 @@ export function UsersPage() {
     setIsDeleting(true);
     try {
       await deleteUser(deletingUser.id);
+      setSelectedKeys((keys) => {
+        if (!keys.has(deletingUser.id)) return keys;
+        const remaining = new Set(keys);
+        remaining.delete(deletingUser.id);
+        return remaining;
+      });
       setDeletingUser(null);
       gridRef.current?.reload();
     } catch {
@@ -56,19 +70,28 @@ export function UsersPage() {
         dataUrl={USER_ENDPOINTS.gridView}
         rowKey={(row) => row.Id}
         emptyText={t('users.empty')}
+        selection={{ selectedKeys, onChange: setSelectedKeys }}
+        exports={[{ format: 'excel', url: USER_ENDPOINTS.gridExcel, filename: 'users.xlsx', includeVisibleColumns: true, selectedBy: 'Id' }]}
+        cellMenu
         columns={[
           {
             propertyName: 'Username',
             header: t('users.fields.username'),
             sortable: true,
             filterOperator: 'like',
+            className: 'font-semibold',
           },
           {
             propertyName: 'FirstName',
-            header: t('users.fields.person'),
+            header: t('persons.fields.firstName'),
             sortable: true,
             filterOperator: 'like',
-            render: (row) => [row.FirstName, row.LastName].filter(Boolean).join(' ') || '—',
+          },
+          {
+            propertyName: 'LastName',
+            header: t('persons.fields.lastName'),
+            sortable: true,
+            filterOperator: 'like',
           },
           {
             propertyName: 'UserGroupTitle',
@@ -80,13 +103,23 @@ export function UsersPage() {
             propertyName: 'IsActive',
             header: t('users.fields.isActive'),
             sortable: true,
-            render: (row) => (row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')),
+            filter: booleanFilter,
+            render: (row) => (
+              <span className="grid-view-status" data-tone={row.IsActive ? 'success' : undefined}>
+                {row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')}
+              </span>
+            ),
           },
           {
             propertyName: 'IsSystemAdmin',
             header: t('users.fields.isSystemAdmin'),
             sortable: true,
-            render: (row) => (row.IsSystemAdmin ? t('persons.detail.yes') : t('persons.detail.no')),
+            filter: booleanFilter,
+            render: (row) => (
+              <span className="grid-view-status" data-tone={row.IsSystemAdmin ? 'accent' : undefined}>
+                {row.IsSystemAdmin ? t('persons.detail.yes') : t('persons.detail.no')}
+              </span>
+            ),
           },
         ]}
         actions={(row) => (

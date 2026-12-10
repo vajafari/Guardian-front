@@ -17,7 +17,9 @@ export const CAPTCHA_ENDPOINTS = {
 } as const;
 
 export const PERSON_ENDPOINTS = {
-  searchSummaryByFullName: (itemsPerPage: number, isActive: 0 | 1) =>
+  gridView: '/api/core/Person/GridViewPersonSummary',
+  gridExcel: '/api/core/Person/GridViewPersonSummaryExcel',
+  searchSummaryByFullName: (itemsPerPage: number, isActive: 0 | 1 | 2) =>
     `/api/core/Person/SearchSummaryByFullName/${itemsPerPage}/${isActive}`,
   add: '/api/core/Person/Add',
   update: '/api/core/Person/Update',
@@ -339,6 +341,7 @@ export const USER_GROUP_ENDPOINTS = {
 
 export const USER_ENDPOINTS = {
   gridView: '/api/core/Account/GridViewDataSummary',
+  gridExcel: '/api/core/Account/GridViewDataSummaryExcel',
   save: (forceLogoutOnUserChange: 0 | 1) => `/api/core/Account/Save/${forceLogoutOnUserChange}`,
   delete: (id: string) => `/api/core/Account/Delete/${id}`,
 } as const;

@@ -27,3 +27,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Screenshots/output of the live UI checks (tools/ui-check)
+tools/ui-check/out
