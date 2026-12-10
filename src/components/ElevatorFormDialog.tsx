@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { saveElevator } from '../api/elevatorService';
@@ -8,8 +8,14 @@ import { ElevatorError, type Elevator, type ElevatorErrorCode } from '../types/e
 import type { Building } from '../types/building';
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { SearchableSelect } from './SearchableSelect';
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
+const TABS = ['details', 'floors'] as const;
+type ElevatorTab = (typeof TABS)[number];
+const SECTION_CLASS = 'min-w-0 rounded-xl border border-gray-200 px-4 pb-4 dark:border-gray-700';
+const LEGEND_CLASS = 'px-2 text-sm font-semibold text-gray-900 dark:text-gray-100';
+const FIELD_GRID_CLASS = 'grid min-w-0 gap-3 pt-2 @sm:grid-cols-2 [&>.form-item]:mb-0';
 
 interface ElevatorFormDialogProps {
   isOpen: boolean;
@@ -27,6 +33,10 @@ interface FloorRow {
 
 export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: ElevatorFormDialogProps) {
   const { t } = useTranslation();
+  const titleId = useId();
+  const locationFieldId = `${titleId}-location`;
+  const [formElement, setFormElement] = useState<HTMLFormElement | null>(null);
+  const [activeTab, setActiveTab] = useState<ElevatorTab>('details');
   const [buildingId, setBuildingId] = useState('');
   const [title, setTitle] = useState('');
   const [floorCount, setFloorCount] = useState('1');
@@ -47,6 +57,7 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
   const isEdit = elevator !== null;
 
   const reset = () => {
+    setActiveTab('details');
     setBuildingId(elevator?.buildingId ?? '');
     setTitle(elevator?.title ?? '');
     setFloorCount(elevator ? String(elevator.floorCount) : '1');
@@ -97,12 +108,56 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
     setFloorRows((rows) => rows.filter((_, i) => i !== index));
   };
 
+  const tabId = (tab: ElevatorTab) => `${titleId}-tab-${tab}`;
+  const panelId = (tab: ElevatorTab) => `${titleId}-panel-${tab}`;
+
+  const navigateTabs = (event: KeyboardEvent<HTMLButtonElement>, tab: ElevatorTab) => {
+    let target: ElevatorTab;
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        target = tab === 'details' ? 'floors' : 'details';
+        break;
+      case 'Home':
+        target = 'details';
+        break;
+      case 'End':
+        target = 'floors';
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setActiveTab(target);
+    document.getElementById(tabId(target))?.focus();
+  };
+
+  const revealInvalidField = (event: FormEvent<HTMLFormElement>) => {
+    if (!(event.target instanceof HTMLElement)) return;
+    const hiddenTab = activeTab === 'details' ? 'floors' : 'details';
+    const panel = document.getElementById(panelId(hiddenTab));
+    if (!panel?.contains(event.target)) return;
+    event.preventDefault();
+    setActiveTab(hiddenTab);
+    requestAnimationFrame(() => {
+      panel.querySelector<HTMLInputElement | HTMLSelectElement>('input:invalid, select:invalid')?.reportValidity();
+    });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
 
+    if (!locationId) {
+      setError('missing-fields');
+      setActiveTab('details');
+      requestAnimationFrame(() => document.getElementById(locationFieldId)?.focus());
+      return;
+    }
+
     if (floorRows.length === 0) {
       setError('floors-invalid');
+      setActiveTab('floors');
       return;
     }
 
@@ -131,124 +186,163 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof ElevatorError ? err.code : 'unknown');
+      const code = err instanceof ElevatorError ? err.code : 'unknown';
+      setError(code);
+      if (code === 'floors-invalid' || code === 'floor-title-invalid' || code === 'floor-number-must-be-unique') {
+        setActiveTab('floors');
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}>
-      <h4 className="mb-4">{isEdit ? t('elevators.editTitle') : t('elevators.addTitle')}</h4>
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}
+      aria={{ labelledby: titleId }}
+      contentClassName="my-4 flex h-[min(44rem,calc(100dvh-2rem))] flex-col p-4 sm:my-6 sm:h-[min(44rem,calc(100dvh-3rem))] sm:p-6 [@media(max-height:560px)]:my-2 [@media(max-height:560px)]:h-[calc(100dvh-1rem)] [@media(max-height:560px)]:p-3">
+      <h4 id={titleId} className="mb-2 shrink-0 pe-9 sm:mb-4">{t(isEdit ? 'elevators.editTitle' : 'elevators.addTitle')}</h4>
+      <form ref={setFormElement} onSubmit={handleSubmit} onInvalid={revealInvalidField} className="flex min-h-0 flex-1 flex-col">
+        <div role="tablist" aria-labelledby={titleId}
+          className="mb-2 flex shrink-0 gap-1 border-b border-gray-200 sm:mb-4 dark:border-gray-700">
+          {TABS.map((tab) => (
+            <button key={tab} type="button" role="tab" id={tabId(tab)} aria-controls={panelId(tab)}
+              aria-selected={activeTab === tab} tabIndex={activeTab === tab ? 0 : -1}
+              className="rounded-t-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:text-primary dark:text-gray-300 dark:hover:bg-gray-700"
+              onClick={() => setActiveTab(tab)} onKeyDown={(event) => navigateTabs(event, tab)}>
+              {t(tab === 'details' ? 'elevators.formSections.details' : 'elevators.floors.title')}
+            </button>
+          ))}
+        </div>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`elevators.errors.${error}`)}
-            </Alert>
-          )}
+        <div id={panelId('details')} role="tabpanel" aria-labelledby={tabId('details')}
+          hidden={activeTab !== 'details'} className="min-h-0 flex-1 overflow-y-auto pe-1">
+          <FormContainer className="@container space-y-4">
+            <fieldset className={SECTION_CLASS}>
+              <legend className={LEGEND_CLASS}>{t('elevators.formSections.identity')}</legend>
+              <div className={FIELD_GRID_CLASS}>
+                <FormItem label={t('elevators.fields.title')} htmlFor="elevatorTitle" asterisk>
+                  <Input id="elevatorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
+                </FormItem>
+                <FormItem label={t('elevators.fields.building')} htmlFor="elevatorBuilding" asterisk>
+                  <select id="elevatorBuilding" className="input" value={buildingId}
+                    onChange={(event) => setBuildingId(event.target.value)} required>
+                    <option value="">{t('elevators.chooseOption')}</option>
+                    {buildings.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
+                  </select>
+                </FormItem>
+              </div>
+            </fieldset>
 
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('elevators.fields.building')} htmlFor="elevatorBuilding">
-              <select id="elevatorBuilding" className="input" value={buildingId} onChange={(event) => setBuildingId(event.target.value)} required>
-                <option value="">—</option>
-                {buildings.map((building) => (
-                  <option key={building.id} value={building.id}>
-                    {building.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('elevators.fields.location')} htmlFor="elevatorLocation">
-              <select id="elevatorLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)} required>
-                <option value="">—</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('elevators.fields.floorCount')} htmlFor="elevatorFloorCount">
-              <Input id="elevatorFloorCount" type="number" min={1} value={floorCount} onChange={(event) => setFloorCount(event.target.value)} required />
-            </FormItem>
-          </div>
+            <fieldset className={SECTION_CLASS}>
+              <legend className={LEGEND_CLASS}>{t('elevators.formSections.access')}</legend>
+              <div className={FIELD_GRID_CLASS}>
+                {activeTab === 'details' && (
+                  <FormItem label={t('elevators.fields.location')} htmlFor={locationFieldId} className="@sm:col-span-2" asterisk>
+                    <SearchableSelect
+                      id={locationFieldId}
+                      value={locationId}
+                      options={locations.map(({ id, title }) => ({ value: id, label: title }))}
+                      onChange={(next) => {
+                        setLocationId(next);
+                        if (error === 'missing-fields') setError(null);
+                      }}
+                      placeholder={t('elevators.chooseOption')}
+                      searchLabel={t('elevators.searchLocation')}
+                      emptyText={t('locations.notFound')}
+                      portalRoot={formElement}
+                      invalid={error === 'missing-fields' && !locationId}
+                    />
+                  </FormItem>
+                )}
+              </div>
+            </fieldset>
+          </FormContainer>
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('elevators.fields.title')} htmlFor="elevatorTitle">
-              <Input id="elevatorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('elevators.fields.validFloors')} htmlFor="elevatorValidFloors">
-              <Input
-                id="elevatorValidFloors"
-                value={validFloorsText}
-                onChange={(event) => setValidFloorsText(event.target.value)}
-                placeholder="1, 2, 3"
-              />
-            </FormItem>
-          </div>
+        <div id={panelId('floors')} role="tabpanel" aria-labelledby={tabId('floors')}
+          hidden={activeTab !== 'floors'} className="min-h-0 flex-1 overflow-clip">
+          <FormContainer size="sm" className="@container flex h-full min-h-0 flex-col gap-2 sm:gap-4 [&_.form-label]:mb-1">
+            <fieldset className={`${SECTION_CLASS} shrink-0 max-sm:px-2 max-sm:pb-2`}>
+              <legend className={LEGEND_CLASS}>{t('elevators.formSections.floorSettings')}</legend>
+              <div className="grid min-w-0 grid-cols-2 gap-2 pt-1 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
+                <FormItem label={t('elevators.fields.floorCount')} htmlFor="elevatorFloorCount" asterisk>
+                  <Input id="elevatorFloorCount" type="number" min={1} value={floorCount}
+                    onChange={(event) => setFloorCount(event.target.value)} required />
+                </FormItem>
+                <FormItem label={t('elevators.fields.validFloors')} htmlFor="elevatorValidFloors">
+                  <Input id="elevatorValidFloors" value={validFloorsText}
+                    onChange={(event) => setValidFloorsText(event.target.value)} placeholder="1, 2, 3" />
+                </FormItem>
+              </div>
+            </fieldset>
 
-          <h5 className="mt-4 mb-2">{t('elevators.floors.title')}</h5>
-          <div className="grid grid-cols-4 gap-2 items-end mb-2">
-            <Input
-              placeholder={t('elevators.floors.floorTitle')}
-              value={newFloorTitle}
-              onChange={(event) => setNewFloorTitle(event.target.value)}
-            />
-            <Input
-              type="number"
-              placeholder={t('elevators.floors.actualFloorNumber')}
-              value={newActualFloorNumber}
-              onChange={(event) => setNewActualFloorNumber(event.target.value)}
-            />
-            <Input
-              type="number"
-              placeholder={t('elevators.floors.hardwareFloorNumber')}
-              value={newHardwareFloorNumber}
-              onChange={(event) => setNewHardwareFloorNumber(event.target.value)}
-            />
-            <Button type="button" icon={<HiOutlinePlus />} onClick={addFloorRow}>
-              {t('common.add')}
+            <section aria-labelledby={`${titleId}-floor-list`}
+              className={`${SECTION_CLASS} flex min-h-0 flex-1 flex-col pt-2 max-sm:px-2 max-sm:pb-2`}>
+              <div className="flex shrink-0 items-center justify-between gap-2">
+                <h5 id={`${titleId}-floor-list`} className={LEGEND_CLASS}>{t('elevators.floors.title')}</h5>
+                <Button type="button" size="xs" icon={<HiOutlinePlus />} onClick={addFloorRow}
+                  disabled={!newFloorTitle.trim() || !newActualFloorNumber || !newHardwareFloorNumber}>
+                  {t('common.add')}
+                </Button>
+              </div>
+              <div className="grid shrink-0 grid-cols-3 items-end gap-2 pt-1 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
+                <FormItem label={t('elevators.floors.floorTitle')} htmlFor="elevatorFloorTitle">
+                  <Input id="elevatorFloorTitle" value={newFloorTitle}
+                    onChange={(event) => setNewFloorTitle(event.target.value)} />
+                </FormItem>
+                <FormItem label={t('elevators.floors.actualFloorNumber')} htmlFor="elevatorActualFloorNumber">
+                  <Input id="elevatorActualFloorNumber" type="number" value={newActualFloorNumber}
+                    onChange={(event) => setNewActualFloorNumber(event.target.value)} />
+                </FormItem>
+                <FormItem label={t('elevators.floors.hardwareFloorNumber')} htmlFor="elevatorHardwareFloorNumber">
+                  <Input id="elevatorHardwareFloorNumber" type="number" value={newHardwareFloorNumber}
+                    onChange={(event) => setNewHardwareFloorNumber(event.target.value)} />
+                </FormItem>
+              </div>
+
+              {floorRows.length > 0 ? (
+                <div role="region" aria-label={t('elevators.floors.title')} tabIndex={0}
+                  className="mt-2 min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border border-gray-200 focus-visible:outline-2 focus-visible:outline-primary dark:border-gray-700 sm:mt-4">
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 bg-gray-50 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                      <tr>
+                        <th scope="col" className="px-2 py-2 text-start">{t('elevators.floors.floorTitle')}</th>
+                        <th scope="col" className="px-2 py-2 text-start">{t('elevators.floors.actualFloorNumber')}</th>
+                        <th scope="col" className="px-2 py-2 text-start">{t('elevators.floors.hardwareFloorNumber')}</th>
+                        <th scope="col" className="px-2 py-2"><span className="sr-only">{t('common.delete')}</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {floorRows.map((row, index) => (
+                        <tr key={`${row.id}-${index}`} className="border-b border-gray-100 last:border-0 dark:border-gray-700">
+                          <td className="px-2 py-1.5">{row.title}</td>
+                          <td className="px-2 py-1.5">{row.actualFloorNumber}</td>
+                          <td className="px-2 py-1.5">{row.hardwareFloorNumber}</td>
+                          <td className="px-2 py-1.5 text-end">
+                            <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />}
+                              aria-label={`${t('common.delete')} ${row.title}`} onClick={() => removeFloorRow(index)} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('elevators.floors.empty')}</p>
+              )}
+            </section>
+          </FormContainer>
+        </div>
+
+        <div className="mt-2 shrink-0 border-t border-gray-200 pt-2 sm:mt-4 sm:pt-4 dark:border-gray-700">
+          {error && <Alert type="danger" className="mb-3">{t(`elevators.errors.${error}`)}</Alert>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" disabled={isSubmitting} onClick={onClose}>{t('common.cancel')}</Button>
+            <Button variant="solid" type="submit" loading={isSubmitting}>
+              {t(isSubmitting ? 'elevators.saving' : 'elevators.save')}
             </Button>
           </div>
-          {floorRows.length > 0 && (
-            <div className="overflow-x-auto mb-4">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('elevators.floors.floorTitle')}
-                    </th>
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('elevators.floors.actualFloorNumber')}
-                    </th>
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('elevators.floors.hardwareFloorNumber')}
-                    </th>
-                    <th className="py-1.5 px-2 text-end font-semibold text-gray-500 dark:text-gray-400" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {floorRows.map((row, index) => (
-                    <tr key={`${row.id}-${index}`} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                      <td className="py-1.5 px-2">{row.title}</td>
-                      <td className="py-1.5 px-2">{row.actualFloorNumber}</td>
-                      <td className="py-1.5 px-2">{row.hardwareFloorNumber}</td>
-                      <td className="py-1.5 px-2 text-end">
-                        <Button variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removeFloorRow(index)} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('elevators.saving') : t('elevators.save')}
-          </Button>
-        </FormContainer>
+        </div>
       </form>
     </Dialog>
   );

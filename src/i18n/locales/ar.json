@@ -3282,6 +3282,14 @@
     }
   },
   "elevators": {
+    "formSections": {
+      "details": "التفاصيل",
+      "identity": "بيانات المصعد",
+      "access": "التحكم في الدخول",
+      "floorSettings": "إعدادات الطوابق"
+    },
+    "searchLocation": "البحث عن منطقة",
+    "chooseOption": "اختر خيارًا",
     "title": "المصاعد",
     "addButton": "إضافة مصعد",
     "addTitle": "إضافة مصعد",

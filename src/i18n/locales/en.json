@@ -3282,6 +3282,14 @@
     }
   },
   "elevators": {
+    "formSections": {
+      "details": "Details",
+      "identity": "Elevator details",
+      "access": "Access control",
+      "floorSettings": "Floor settings"
+    },
+    "searchLocation": "Search locations",
+    "chooseOption": "Select an option",
     "title": "Elevators",
     "addButton": "Add elevator",
     "addTitle": "Add elevator",

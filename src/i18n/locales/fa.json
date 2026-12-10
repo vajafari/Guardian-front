@@ -3282,6 +3282,14 @@
     }
   },
   "elevators": {
+    "formSections": {
+      "details": "مشخصات",
+      "identity": "مشخصات آسانسور",
+      "access": "کنترل تردد",
+      "floorSettings": "تنظیمات طبقات"
+    },
+    "searchLocation": "جست‌وجوی ناحیه",
+    "chooseOption": "انتخاب کنید",
     "title": "آسانسورها",
     "addButton": "افزودن آسانسور",
     "addTitle": "افزودن آسانسور",
