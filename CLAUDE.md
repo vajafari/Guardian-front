@@ -1,0 +1,217 @@
+# Guardian — frontend (Guardian-front)
+
+Admin UI for **Guardian**, a residential-complex management / physical access-control platform (Iranian market): personnel and
+residents, buildings → floors → units → spaces, contracts, access-control hardware (devices, doors, elevators, cabinets, cameras,
+Guardian controller boards), parking, attendance, space reservation & membership, and a full double-entry accounting module (`fin`).
+
+## Related projects (how the user refers to them)
+
+| User says | Path | What it is |
+|---|---|---|
+| this project / UI / فرانت | `C:\Projects\Nesa\Guardian-front` | React 19 + TS + Vite SPA (this repo) |
+| **Backend**, **گاردین** | `C:\Projects\Nesa\Guardian` | .NET 11 / C# / Dapper / SQL Server Web API (`Guardian.Api`, `Guardian.Business`, `Guardian.DataAccess`, `Guardian.Shared`, `Utilities`). Has its own detailed `CLAUDE.md` (architecture, device-sync rules, scheduler, notifications, C# conventions, TDD) and `BACKEND_HANDOFF.md` (open questions for the backend team, in Persian). Read those before touching backend code. |
+| **سیستم ارتباطات**, **GuardianCommunication** | `C:\Projects\Nesa\GuardianCommunication` | Windows service (.NET Framework 4.7.2, WCF) that talks to the hardware (Suprema, Virdi, ZK, Timy, Guardian controller), runs the Cron hook jobs (`com.HookDefinition`) and calls Guardian for server matching. Backend reaches it via `CommunicationServiceSettings.ServiceAddress` (`http://localhost:25512/`). |
+
+The frontend never talks to GuardianCommunication directly; device work goes through Backend endpoints, which return per-device results.
+
+Backend routes: `/api/core/...`, `/api/fin/...`, `/api/rsv/...` (`[controller]/[action]`), plus `/api/Captcha/...`.
+Backend code for each DB schema lives in folders named after the schema (`core`, `fin`, `rsv`, `com`, `log`).
+
+Note: `TODO.md` names the backend as `C:\Users\Karafs\source\repos\Guardian-back` — that is the path on the UI developer's own
+machine and is correct there; do not edit it. On this machine the backend is `C:\Projects\Nesa\Guardian`.
+`README.md` describes the early state (Person module only) — the app is much larger now; trust the code.
+
+## Commands
+
+```bash
+npm install
+npm run dev        # https://localhost:5173 (self-signed cert via @vitejs/plugin-basic-ssl)
+npm run build      # tsc -b && vite build  — the type check; run it to verify changes
+npm run lint       # oxlint (.oxlintrc.json: react, typescript, oxc plugins)
+```
+
+- No test runner in this repo, and none is wanted for now — do not add tests or a test setup unless the user asks.
+  But every change must be verified live by Claude itself — see "Verify every change yourself" below.
+- `.env` (git-ignored, copy from `.env.example`): `VITE_API_BASE_URL=https://localhost:44318`. Restart Vite after changing it.
+- Dev server must be **https**: the captcha cookie `cidcn` (`SameSite=None; Secure`) needs same scheme as the backend. Backend CORS
+  (`Guardian.Api/appsettings.Development.json` → `CorsSettings.AllowedOrigins`) allows `https://localhost:5173` and `:5174`;
+  a different host/port must be added there. Requests are credentialed where the captcha is involved.
+- `vite.config.ts` sets `setDefaultResultOrder('ipv4first')` (IPv6 loopback unreliable here). If needed run
+  `npm run dev -- --host 127.0.0.1 --port <port>` and add that origin to backend CORS (dev only, don't commit).
+- Backend: from `Guardian.Api`, `dotnet build` then
+  `ASPNETCORE_ENVIRONMENT=Development dotnet run --no-build --no-launch-profile --urls https://localhost:44318`.
+- DB: SQL Server `.`, db `Guardian` (log db `GuardianLog`). See `TODO.md` §5 for credentials, admin-password reset after a
+  restore (plain SHA512 hex, no salt), forced-password-change (`PasswordChangeDate = NULL` → `1051`) and existing test data.
+
+## Stack
+
+React 19, TypeScript ~6 (strict-ish: `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` → use `import type`,
+`erasableSyntaxOnly` → no enums/namespaces/parameter properties), Vite 8, react-router-dom 7, axios, i18next/react-i18next,
+Tailwind CSS v4 (`tailwind.config.cjs`, `darkMode: 'class'`), react-icons (`hi`/`hi2`), react-modal, framer-motion,
+@floating-ui/react, classnames + tailwind-merge, lodash. No state library — React state + Context only. No form library.
+
+## Layout of `src/`
+
+```
+api/          one *Service.ts per backend controller/area + shared plumbing
+  config.ts           ALL endpoint paths: XXX_ENDPOINTS objects (strings or (id) => string builders)
+  httpClient.ts       authenticated axios instance (Bearer token, 401 → single refresh + retry queue,
+                      response interceptor publishes device-sync results)
+  authService.ts / accountService.ts / tokenStorage.ts   login, refresh, logout, change password, captcha, current user
+  errorCodes.ts       extractErrorCodes(data) → number[]
+  gridViewProtocol.ts encoder for the backend MDS GridView query (C/S/P/I params, α β ¤ delimiters, operator codes)
+  deviceResultsBus.ts pub/sub for DtoPersonAndDeviceOperationResult[] responses
+components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDialog.tsx, <Entity>CancelDialog.tsx, ...)
+  ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...)
+  GridView*.tsx       the shared server-side data grid (see below)
+  DashboardLayout.tsx Header + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess> + DeviceResultsDialog
+  SideMenu.tsx        grouped, collapsible, resizable sidebar (MENU_GROUPS), filtered by menu access
+  ConfirmDialog, MultiSelectDropdown, PartyPickerField, GuardedButton, RequireMenuAccess, DeviceResultsDialog, ...
+context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess)
+data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (menu-code catalog mirroring backend
+              UserMenuCodeConstants), operationResultMessages.ts (device/communication result code → Persian text), timeZones.ts
+hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync)
+i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
+pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
+routes/       ProtectedRoute
+styles/       theme.css (CSS-variable color tokens), components.css (@apply classes for kit + grid), fonts.css (IRANSans for fa)
+types/        one file per entity: payload/DTO interfaces, status unions, and a typed <Entity>Error class
+utils/        gridViewFilters, reportExport (openPrintView, downloadBlob), calendarTime, reservationConflicts, board capacity
+```
+
+Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
+`/fin/...`, fin reports at `/fin/reports/...`, resident self-service at `/my-reservations`, `/my-memberships`, `/fin/reports/my-statement`.
+
+## Module map (what exists)
+
+- **Personnel**: Person (list/detail/edit page, activate/inactivate dialogs; gender mandatory), FieldOfStudy, Position.
+- **Property**: Building → Floor → Unit, BuildingSpace (+ reservation/membership settings dialog), Contract, Contractor (+ contracts), Location.
+- **Hardware & access**: Device (+ doors), Camera, CabinetRoom/Cabinet, Elevator (floors → persons/units/spaces), Calendar,
+  CalendarTemplate, Guardian controller board: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form,
+  Easy Access (person, car), hardware-config/full-sync, permanent door commands.
+- **Parking & reports**: Parking, ParkPlaceGroup, Car, Attendance / invalid / parking / cars-in-parking, LocationAccessReport.
+- **Reservation & membership (`rsv`)**: manager pages + resident "My" pages, calendar-conflict check.
+- **fin**: setup wizard, charge plans/components/coefficients/discounts, charge issue, service billing (+types), late-fee run,
+  cash accounts, cash/fund transfer, receipt, building deposit (+movements), unidentified deposit, forgiveness, cheque + cheque fate,
+  party payment, expense invoice, payroll, journal entry viewer, all FinReport screens.
+- **Users**: UserGroup (access type, relations, per-menu permissions), User, change password, forced password change on login.
+- Not built (deliberate): MapSchematic, notifications UI, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
+  Full list of gaps and scope cuts: `TODO.md` §2. fin design notes: `FIN_MODULE_PLAN.md`. UAT scenarios: `UAT_TEST_SCENARIOS.md`.
+
+## Patterns to follow (reuse these — don't invent new ones)
+
+**Service file** (`api/<entity>Service.ts`, see `fieldOfStudyAdminService.ts`, `receiptService.ts`):
+- Endpoints come from `config.ts` (add a new `XXX_ENDPOINTS` block there, never inline URLs).
+- Use `httpClient` (never raw axios) for authenticated calls.
+- Backend error codes are named constants at the top (`const FIN_STATUS_RECEIPT_NOT_FOUND = 37900;`), mapped in a
+  `map<Entity>Error(err)` function via `extractErrorCodes()` to a typed `<Entity>Error(code)` defined in `types/<entity>.ts`
+  (`'network-error'` when no response, `'unknown'` fallback). Map by **number**, never by message text.
+- GridView rows get a `<Entity>GridRow` interface (PascalCase) and, if needed, a `map<Entity>GridRow()` to the camelCase model.
+
+**List page** (`FieldOfStudiesPage.tsx`, `PersonsPage.tsx`): `<Card>` + title + add `Button` with `HiOutlinePlus`, a
+`<GridView>` with `ref` for `reload()`, row actions as `variant="plain" size="xs"` icon buttons, `<XxxFormDialog>` for add/edit,
+`<ConfirmDialog>` for delete.
+
+**Form dialog** (`FieldOfStudyFormDialog.tsx`): `Dialog` + `<form onSubmit>` + `FormContainer`/`FormItem`/`Input`, reset state in a
+`useEffect` on `isOpen`, `isSubmitting` → `Button loading`, error shown as `<Alert type="danger">{t('<module>.errors.<code>')}</Alert>`,
+`onSaved()` then `onClose()`.
+
+**fin "posted documents"** (Receipt, ChargeIssue, CashTransfer, ...): double-entry, not CRUD — `Add` posts and creates a journal
+entry, there is **no Update**, and `Cancel` (with a required reason) reverses it. Shape: list page + read-only `/:id` detail page +
+"new document" form dialog + `<Entity>CancelDialog`.
+
+**GridView** (`components/GridView.tsx`, being actively reworked on branch `improve-grid-view`): server-side paging/sort/filter
+against backend `GridViewData`-style endpoints. Props: `dataUrl`, `columns` (`propertyName` = backend PascalCase name, `sortable`,
+`filterOperator` or `filter: {type: text|number|date|numberRange|dateRange|select|multiSelect...}`, `render`, `headerGroup`),
+`rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection`, `exports` (Excel/PDF),
+`cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`, `preferencesKey`. Column order/visibility/page size/sort
+persist per user in `localStorage` (`guardian.gridView.<userId>.<key>`). Filter values may not contain `α β ¤ =`.
+
+**Device-sync results**: saves that touch person access (person, device, contract, location, elevator, cabinet, board, reservation,
+membership, ...) return `DtoPersonAndDeviceOperationResult[]`. `httpClient` detects that shape and `DeviceResultsDialog` shows it
+centrally — pages do nothing extra. Result-code texts are in `data/operationResultMessages.ts`.
+
+**Permissions** (details in `TODO.md` §2 "Menu permissions"):
+- `MenuAccessProvider` loads `Account/GetCurrentUser` once per session (JWT is encrypted; claims can't be read client-side).
+  Unrestricted if `isSystemAdmin` or group access type Admin; otherwise a page is visible if the group has any of its menu codes.
+- **Every new route needs a rule in `data/menuAccess.ts`** (codes from the backend controller's `[AuthorizeRoles]`), plus a sidebar
+  entry in `SideMenu.tsx` `MENU_GROUPS`, plus the `menu.*` i18n key. Without a rule the page is open to everyone.
+- `Button` exported from `components/ui` is actually `GuardedButton`: a button whose `icon` is `HiOutlinePlus / Pencil / Trash / Ban /
+  X / Check / Upload` is hidden for view-only users. **Every write button must carry one of those icons**; don't use those icons on
+  read-only buttons. The raw kit button is `components/ui/Button`.
+- The kit `Button` with `disabled` only fades (class), it does not set the native `disabled` attribute.
+
+**i18n / RTL**:
+- Every UI string goes through `t()`; add each new key to **all three** `fa.json`, `en.json`, `ar.json` under the module's
+  top-level key (`<module>.title`, `.fields.*`, `.columns.*`, `.errors.<code>`, ...). Persian (fa) is the primary language;
+  use the project's established Persian terminology (see recent commit "Standardize Persian terminology for people").
+- Layout uses logical properties / `rtl:` variants, never hard `left`/`right`. Dark mode via `dark:` utilities and CSS variables in
+  `theme.css`; use the theme color tokens (`primary`, `error`, `gray-*`, ...) rather than raw colors.
+- Dates are native `<input type="date" | "datetime-local" | "time">` values sent as ISO strings; no Jalali picker library.
+
+## Backend contract gotchas
+
+- Errors come as `{ errorCodes: number[], additionalInfo, stackTrace }`, usually HTTP **500** (also login failures and model-state
+  validation). Never rely on status codes alone. `1039` invalid credentials, `1009` expired, `1051` must change password.
+- JSON casing: `GetById` / `GetAll` / plain DTO results are **camelCase**; GridView rows are **PascalCase** (empty strings as `""`).
+  Types follow that split.
+- Child lists on update: new child rows must carry the **empty GUID** (`00000000-0000-0000-0000-000000000000`) as id — the backend
+  ignores unknown non-empty ids. Keep a separate `rowKey` for React. Top-level new entities are sent with `crypto.randomUUID()` ids
+  where the existing dialog does so — follow the neighbouring code.
+- GET with an id list: build the query with `URLSearchParams` (`Ids=a&Ids=b`); axios `params` arrays (`Ids[]=`) bind as empty.
+- `Person/SearchSummaryByFullName` `q` must be base64-encoded (`encodeSearchQuery()` in `personService.ts`); empty `q` = no filter.
+- Report Print/Excel endpoints need the bearer token: fetch via `httpClient` (`responseType: 'text' | 'blob'`) and use
+  `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
+- Guardian board = a `Device` (producer 32, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
+- Pending reservations/memberships can only be created through the resident `My*` endpoints.
+- Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
+  maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
+  `TODO.md` §3 / `BACKEND_HANDOFF.md`.
+
+## Verify every change yourself (required)
+
+The user expects Claude to test new or changed code itself, on every aspect, against the real Backend, before reporting it done.
+"It builds" is not verification. Do not hand untested code back and do not ask the user to try it.
+
+1. `npm run build` and `npm run lint` pass.
+2. Backend running (see Commands; start/rebuild it yourself if it is down or the change needs backend code). Check the endpoints the
+   change uses directly with `curl -k` (get a token from `/api/core/Auth/Token`, dev login `Admin` / `123456789`), and read the
+   backend controller/component to know every validation and error code the endpoint can return.
+3. Drive the real UI in a browser with **Playwright** — always use it for UI checks. It is a devDependency of this repo
+   (`playwright-core`, no bundled browsers: it drives the installed Microsoft Edge via `channel: 'msedge'`), so nothing needs
+   installing. Everything lives in `tools/ui-check/`:
+   - `session.mjs` — `openSession({ login, user, password, locale, colorScheme })` launches Edge, signs in and returns
+     `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
+     re-write browser setup/login in each script.
+   - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
+   - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default
+     `https://localhost:5173`) — never write them into a committed file. Ask the user if they are not known in the session.
+   - Write a check script per change in `tools/ui-check/` (as a file, not a bash heredoc). Screenshots go to
+     `tools/ui-check/out/` (git-ignored) — open them and look at them. Wait for the relevant API response
+     (`page.waitForResponse`) before reading a grid; it renders a placeholder row first. Navigate with `waitUntil: 'commit'`.
+   - The dev server must be running (`npm run dev`, in the background) and the page opened on `https://localhost:5173`
+     (that origin is in the backend's CORS list; `127.0.0.1` is not).
+4. Cover all sides of the change, not just the happy path:
+   - add / edit / delete / cancel flows, and that the grid and detail pages show the new state after reload;
+   - validation and every backend error code mapped in the service → the right translated message;
+   - permissions: a full admin, a view-only user (write buttons hidden) and a user without the menu (page hidden, "no access" card);
+     create such user groups/users in the UI or SQL when missing;
+   - fa (RTL) and en (LTR) layout, light and dark mode, empty state, long texts;
+   - neighbouring pages/features that share the changed code (e.g. every page using `GridView` when the grid changes);
+   - device-sync results dialog when the save touches person access.
+5. Check the database with `sqlcmd -S . -U sa -P master -d Guardian -C -Q "..."` to confirm what was actually saved (and
+   `GuardianLog` for backend errors / stack traces).
+6. Whatever cannot be exercised here (real hardware at 192.168.1.210, captcha solved by a human, ...) — say so explicitly in the
+   report and record it in `TODO.md` §2 "Not live-verified".
+7. Report what was tested and the results, including failures found and fixed. Leave test data in the dev DB clearly named
+   (e.g. a `PW …`-style prefix) and mention it.
+
+## Working rules
+
+- Before writing a new service function, helper, dialog or picker, search `api/`, `components/`, `utils/` for an existing one
+  (e.g. `PartyPickerField`, `MultiSelectDropdown`, `ConfirmDialog`, `GridView`, `reportExport`, `extractErrorCodes`) and follow the
+  closest existing module as the template.
+- Keep `TODO.md` current when a module's state or a known gap changes (it holds state, not history; history is `git log`).
+- Git: commit only when asked, one commit per piece of work; main branch is `master`. Never add the untracked
+  `تغییرات شاخهٔ Reserve(2).html` reference file, never commit `.env`.
+- After a change: `npm run build` and `npm run lint` must pass.
