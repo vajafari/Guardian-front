@@ -3304,8 +3304,7 @@
       "building": "Building",
       "location": "Access control location",
       "floorCount": "Floor count",
-      "title": "Title",
-      "validFloors": "Valid floors (comma-separated)"
+      "title": "Title"
     },
     "floors": {
       "title": "Floors",

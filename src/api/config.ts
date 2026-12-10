@@ -247,6 +247,7 @@ export const DEVICE_DOOR_BASE_ENDPOINTS = {
 export const ELEVATOR_ENDPOINTS = {
   gridView: '/api/core/Elevator/GridViewData',
   search: '/api/core/Elevator/Search',
+  searchFullInfo: '/api/core/Elevator/SearchFullInfo',
   save: (editMode: 0 | 1) => `/api/core/Elevator/Save/${editMode}`,
   delete: (id: string) => `/api/core/Elevator/Delete/${id}`,
   saveElevatorFloorPersons: '/api/core/Elevator/SaveElevatorFloorPersons',

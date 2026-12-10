@@ -41,7 +41,6 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
   const [title, setTitle] = useState('');
   const [floorCount, setFloorCount] = useState('1');
   const [locationId, setLocationId] = useState('');
-  const [validFloorsText, setValidFloorsText] = useState('');
   const [floorRows, setFloorRows] = useState<FloorRow[]>([]);
 
   const [buildings, setBuildings] = useState<Building[]>([]);
@@ -62,7 +61,6 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
     setTitle(elevator?.title ?? '');
     setFloorCount(elevator ? String(elevator.floorCount) : '1');
     setLocationId(elevator?.locationId ?? '');
-    setValidFloorsText(elevator?.validFloors.join(', ') ?? '');
     setFloorRows(
       elevator?.elevatorFloors.map((floor) => ({
         id: floor.id,
@@ -168,10 +166,6 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
       title,
       buildingId,
       floorCount: Number(floorCount),
-      validFloors: validFloorsText
-        .split(',')
-        .map((part) => Number(part.trim()))
-        .filter((n) => Number.isFinite(n)),
       locationId,
       elevatorFloors: floorRows.map((row) => ({
         id: row.id,
@@ -268,10 +262,6 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
                 <FormItem label={t('elevators.fields.floorCount')} htmlFor="elevatorFloorCount" asterisk>
                   <Input id="elevatorFloorCount" type="number" min={1} value={floorCount}
                     onChange={(event) => setFloorCount(event.target.value)} required />
-                </FormItem>
-                <FormItem label={t('elevators.fields.validFloors')} htmlFor="elevatorValidFloors">
-                  <Input id="elevatorValidFloors" value={validFloorsText}
-                    onChange={(event) => setValidFloorsText(event.target.value)} placeholder="1, 2, 3" />
                 </FormItem>
               </div>
             </fieldset>

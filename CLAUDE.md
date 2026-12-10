@@ -216,6 +216,8 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
      `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
      re-write browser setup/login in each script.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
+   - Existing checks to rerun when touching their area: `elevator.mjs`.
+     Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default
      `https://localhost:5173`) — never write them into a committed file. Ask the user if they are not known in the session.
    - Write a check script per change in `tools/ui-check/` (as a file, not a bash heredoc). Screenshots go to

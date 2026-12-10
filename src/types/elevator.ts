@@ -21,7 +21,6 @@ export interface Elevator {
   buildingId: string;
   floorCount: number;
   locationId: string;
-  validFloors: number[];
   elevatorFloors: ElevatorFloor[];
 }
 
@@ -45,8 +44,6 @@ export interface ElevatorPayload {
   title: string;
   buildingId: string;
   floorCount: number;
-  /** NOT NULL in the database — always serialize, defaulting to []. */
-  validFloors: number[];
   locationId: string;
   elevatorFloors: ElevatorFloorPayload[];
 }
