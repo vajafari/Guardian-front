@@ -29,7 +29,5 @@ export function personGridColumns(t: TFunction): GridViewColumn<PersonGridRow>[]
     { propertyName: 'PersonNumberOnDevice', header: t('persons.columns.personNumber'), sortable: true, filter: { type: 'numberRange' }, className: 'tabular-nums' },
     { propertyName: 'FirstName', header: t('persons.fields.firstName'), sortable: true, filterOperator: 'like', className: 'font-semibold' },
     { propertyName: 'LastName', header: t('persons.fields.lastName'), sortable: true, filterOperator: 'like', className: 'font-semibold' },
-    { propertyName: 'NationalId', header: t('persons.columns.nationalId'), sortable: true, filterOperator: 'like', className: 'tabular-nums' },
-    { propertyName: 'OtherUniqueIdentificationCode', header: t('persons.columns.otherId'), sortable: true, filterOperator: 'like' },
   ];
 }

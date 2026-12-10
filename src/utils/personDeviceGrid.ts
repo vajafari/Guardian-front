@@ -6,7 +6,7 @@ import { personGridColumns } from './personGrid';
 type DeviceColumn = GridViewColumn<PersonFullInfoWithDeviceGridRow>;
 
 export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
-  const label = (name: string) => t(`locations.people.columns.${name}`);
+  const label = (name: string) => t(`persons.deviceColumns.${name}`);
   const text = (propertyName: string, header: string): DeviceColumn =>
     ({ propertyName, header, sortable: true, filterOperator: 'like' });
   const date = (propertyName: string, header: string): DeviceColumn =>

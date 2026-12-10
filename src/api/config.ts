@@ -24,7 +24,7 @@ export const CAPTCHA_ENDPOINTS = {
 export const PERSON_ENDPOINTS = {
   gridView: '/api/core/Person/GridViewPersonSummary',
   gridFullInfoWithDevice: '/api/core/Person/GridViewPersonFullInfoWithDevice',
-  gridExcel: '/api/core/Person/GridViewPersonSummaryExcel',
+  gridFullInfoWithDeviceExcel: '/api/core/Person/GridViewPersonFullInfoWithDeviceExcel',
   getSummaryByIds: '/api/core/Person/GetSummaryByIds',
   searchSummaryByFullName: (itemsPerPage: number, isActive: 0 | 1 | 2) =>
     `/api/core/Person/SearchSummaryByFullName/${itemsPerPage}/${isActive}`,

@@ -9,7 +9,8 @@ import { searchPersonsByFullName } from '../api/personService';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { AddPersonDialog } from '../components/AddPersonDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
-import { personGridColumns, personGridSort } from '../utils/personGrid';
+import { personGridSort } from '../utils/personGrid';
+import { personDeviceGridColumns } from '../utils/personDeviceGrid';
 
 type PersonStatus = 'active' | 'inactive' | 'all';
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
@@ -77,14 +78,16 @@ export function PersonsPage() {
 
       <GridView
         ref={gridRef}
-        dataUrl={PERSON_ENDPOINTS.gridView}
+        dataUrl={PERSON_ENDPOINTS.gridFullInfoWithDevice}
+        preferencesKey={PERSON_ENDPOINTS.gridView}
+        profileKey="persons-full-info"
         rowKey={(row) => row.Id}
         onRowClick={(row) => navigate(`/persons/${row.Id}`)}
         emptyText={t('persons.empty')}
         externalFilters={filters}
         defaultSort={personGridSort}
         selection={{ selectedKeys, onChange: setSelectedKeys }}
-        exports={[{ format: 'excel', url: PERSON_ENDPOINTS.gridExcel, filename: 'people.xlsx', includeVisibleColumns: true, selectedBy: 'Id' }]}
+        exports={[{ format: 'excel', url: PERSON_ENDPOINTS.gridFullInfoWithDeviceExcel, filename: 'people.xlsx', includeVisibleColumns: true, selectedBy: 'Id' }]}
         toolbar={(
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <label className="grid-view-search">
@@ -102,7 +105,7 @@ export function PersonsPage() {
           </div>
         )}
         cellMenu
-        columns={personGridColumns(t)}
+        columns={personDeviceGridColumns(t)}
       />
 
       <AddPersonDialog isOpen={isAddOpen} onClose={() => setIsAddOpen(false)}

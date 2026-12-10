@@ -1,13 +1,14 @@
-import { useEffect, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiChevronUp, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineRefresh } from 'react-icons/hi';
 import { HiArrowsUpDown, HiOutlineArrowDownTray, HiOutlineFunnel, HiOutlineTableCells, HiOutlineXMark } from 'react-icons/hi2';
 import { httpClient } from '../api/httpClient';
 import { getStoredUser } from '../api/tokenStorage';
 import { buildConditionString, buildGridViewQueryParams, type GridViewFilterGroup, type GridViewSortValue } from '../api/gridViewProtocol';
+import { GridProfileContext } from '../context/gridProfileContext';
 import type { GridViewColumn, GridViewResponse, GridViewRow } from '../types/gridView';
 import { downloadBlob } from '../utils/reportExport';
-import type { GridColumnLayout } from '../utils/gridProfile';
+import { readGridColumnLayout, type GridColumnLayout } from '../utils/gridProfile';
 import { localGridExcel, queryLocalGrid } from '../utils/localGridView';
 import { getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, type GridViewFilterDraft } from '../utils/gridViewFilters';
 import { GridViewCellMenu, type GridViewCellMenuItem } from './GridViewCellMenu';
@@ -60,7 +61,8 @@ export interface GridViewProps<TRow extends object> {
   autoRefreshMs?: number;
   /** Override the per-user endpoint key when two views share an endpoint. */
   preferencesKey?: string;
-  columnLayout?: { value?: GridColumnLayout; onChange: (layout: GridColumnLayout) => void };
+  /** Persist column layout in the signed-in user's profile under this state key. */
+  profileKey?: string;
   ref?: Ref<GridViewHandle>;
 }
 
@@ -115,14 +117,46 @@ function getHeaderGroups<TRow extends object>(columns: GridViewColumn<TRow>[]) {
 }
 
 export function GridView<TRow extends object = GridViewRow>(props: GridViewProps<TRow>) {
-  const storageKey = getStorageKey(props.preferencesKey ?? props.dataUrl);
-  return <GridViewContent key={`${props.dataUrl}:${storageKey ?? ''}`} {...props} storageKey={storageKey} />;
+  const { t } = useTranslation();
+  const sessionProfile = useContext(GridProfileContext);
+  const { profileKey } = props;
+  const gridProfile = profileKey ? sessionProfile : null;
+  const storageKey = getStorageKey(props.preferencesKey ?? profileKey ?? props.dataUrl);
+  if (gridProfile && gridProfile.profile === undefined) {
+    return <div className="flex justify-center py-4" aria-busy="true"><Spinner size={24} /></div>;
+  }
+  const names = props.columns.map(({ propertyName }) => propertyName);
+  const columnLayout = profileKey && gridProfile?.profile ? {
+    value: readGridColumnLayout(gridProfile.profile, profileKey, names),
+    onChange: (layout: GridColumnLayout) => gridProfile.updateLayout(profileKey, names, layout),
+  } : undefined;
+
+  return (
+    <>
+      {gridProfile && (gridProfile.profile === null || gridProfile.saveFailed) && (
+        <Alert type="danger" className="mb-3">
+          <div className="flex items-center justify-between gap-3" role="alert">
+            {t(gridProfile.saveFailed ? 'gridView.layoutSaveError' : 'gridView.layoutLoadError')}
+            <Button type="button" size="xs" onClick={gridProfile.saveFailed ? gridProfile.retrySave : gridProfile.retryLoad}>
+              {t('gridView.retry')}
+            </Button>
+          </div>
+        </Alert>
+      )}
+      <GridViewContent key={`${props.dataUrl}:${storageKey ?? ''}`} {...props} storageKey={storageKey} columnLayout={columnLayout} />
+    </>
+  );
+}
+
+interface GridViewContentProps<TRow extends object> extends GridViewProps<TRow> {
+  storageKey?: string;
+  columnLayout?: { value?: GridColumnLayout; onChange: (layout: GridColumnLayout) => void };
 }
 
 function GridViewContent<TRow extends object>({
   dataUrl, localRows, onLocalRefresh, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
   externalFilters = [], defaultSort = [], toolbar, selection, exports = [], cellMenu, autoRefreshMs, ref, storageKey, columnLayout,
-}: GridViewProps<TRow> & { storageKey?: string }) {
+}: GridViewContentProps<TRow>) {
   const { t, i18n } = useTranslation();
   const [filterDrafts, setFilterDrafts] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
