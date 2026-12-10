@@ -64,19 +64,28 @@ api/          one *Service.ts per backend controller/area + shared plumbing
 components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDialog.tsx, <Entity>CancelDialog.tsx, ...)
   ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...)
   GridView*.tsx       the shared server-side data grid (see below)
-  DashboardLayout.tsx Header + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess> + DeviceResultsDialog
-  SideMenu.tsx        grouped, collapsible, resizable sidebar (MENU_GROUPS), filtered by menu access
-  ConfirmDialog, MultiSelectDropdown, PartyPickerField, GuardedButton, RequireMenuAccess, DeviceResultsDialog, ...
-context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess)
-data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (menu-code catalog mirroring backend
-              UserMenuCodeConstants), operationResultMessages.ts (device/communication result code → Persian text), timeZones.ts
+  DashboardLayout.tsx Header (with side-menu toggle) + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess>
+                      + DeviceResultsDialog; full-height layout, only <main> scrolls
+  SideMenu.tsx        grouped, collapsible, resizable, hideable sidebar (MENU_GROUPS), filtered by menu access
+  Shared widgets: ConfirmDialog, SearchableSelect (single select with search, floating-ui), MultiSelectDropdown,
+                  LocationTreeSelect (multi-select over the location hierarchy), BuildingTree (building → floor → unit tree),
+                  PartyPickerField, UserGroupPeopleDialog / LocationPeopleDialog (person pickers on the full person grid),
+                  GuardedButton, RequireMenuAccess, DeviceResultsDialog
+context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
+              GridProfileProvider (+ gridProfileContext) — the user's saved grid layouts, mounted in ProtectedRoute
+data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
+              UserMenuCodeConstants; isActiveMenuGrant), operationResultMessages.ts (device/communication result code → Persian
+              text), timeZones.ts
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
 styles/       theme.css (CSS-variable color tokens), components.css (@apply classes for kit + grid), fonts.css (IRANSans for fa)
 types/        one file per entity: payload/DTO interfaces, status unions, and a typed <Entity>Error class
-utils/        gridViewFilters, reportExport (openPrintView, downloadBlob), calendarTime, reservationConflicts, board capacity
+utils/        gridViewFilters, gridProfile (read/write column layout in the profile JSON), localGridView (client-side
+              filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
+              locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
+              calendarTime, reservationConflicts, board capacity
 ```
 
 Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
@@ -85,7 +94,9 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 ## Module map (what exists)
 
 - **Personnel**: Person (list/detail/edit page, activate/inactivate dialogs; gender mandatory), FieldOfStudy, Position.
-- **Property**: Building → Floor → Unit, BuildingSpace (+ reservation/membership settings dialog), Contract, Contractor (+ contracts), Location.
+- **Property**: Building → Floor → Unit (buildings page shows a `BuildingTree`), BuildingSpace (+ reservation/membership settings
+  dialog), Contract, Contractor (+ contracts), Location (hierarchical list, full edit page `/locations/:id/edit` with staged
+  people assignment).
 - **Hardware & access**: Device (+ doors), Camera, CabinetRoom/Cabinet, Elevator (floors → persons/units/spaces), Calendar,
   CalendarTemplate, Guardian controller board: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form,
   Easy Access (person, car), hardware-config/full-sync, permanent door commands.
@@ -112,6 +123,13 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 `<GridView>` with `ref` for `reload()`, row actions as `variant="plain" size="xs"` icon buttons, `<XxxFormDialog>` for add/edit,
 `<ConfirmDialog>` for delete.
 
+**Full edit page instead of a dialog** when the form is large or has its own sub-editors (`EditPersonPage`, `EditLocationPage`):
+route `/<entities>/:id/edit`, the form itself in a component (`LocationForm`), back navigation keeps the list's router `state`.
+A page reachable by view-only users renders read-only: `readOnly = !canEdit(menuCodesForPath('/<entities>'))` from `useMenuAccess`.
+
+**Staged child assignments** (`LocationPeopleDialog` → `LocationPeopleChanges { added, removed }`): the picker dialog only collects
+changes; they are sent together with the parent's save (`updateLocation(payload, peopleChanges)`), not on their own.
+
 **Form dialog** (`FieldOfStudyFormDialog.tsx`): `Dialog` + `<form onSubmit>` + `FormContainer`/`FormItem`/`Input`, reset state in a
 `useEffect` on `isOpen`, `isSubmitting` → `Button loading`, error shown as `<Alert type="danger">{t('<module>.errors.<code>')}</Alert>`,
 `onSaved()` then `onClose()`.
@@ -120,12 +138,24 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 entry, there is **no Update**, and `Cancel` (with a required reason) reverses it. Shape: list page + read-only `/:id` detail page +
 "new document" form dialog + `<Entity>CancelDialog`.
 
-**GridView** (`components/GridView.tsx`, being actively reworked on branch `improve-grid-view`): server-side paging/sort/filter
-against backend `GridViewData`-style endpoints. Props: `dataUrl`, `columns` (`propertyName` = backend PascalCase name, `sortable`,
-`filterOperator` or `filter: {type: text|number|date|numberRange|dateRange|select|multiSelect...}`, `render`, `headerGroup`),
-`rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection`, `exports` (Excel/PDF),
-`cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`, `preferencesKey`. Column order/visibility/page size/sort
-persist per user in `localStorage` (`guardian.gridView.<userId>.<key>`). Filter values may not contain `α β ¤ =`.
+**GridView** (`components/GridView.tsx`) — use it for every list; don't build ad-hoc tables.
+- Server mode: paging/sort/filter against backend `GridViewData`-style endpoints (`dataUrl`).
+- Local mode: pass `localRows` (+ `onLocalRefresh`) and the same filters/sort/Excel run in the browser (`utils/localGridView.ts`);
+  used for in-memory lists such as the rows of a picker dialog.
+- Props: `columns` (`propertyName` = backend PascalCase name, `sortable`, `filterOperator` or
+  `filter: {type: text|number|date|numberRange|dateRange|select|multiSelect}`, `render`, `headerGroup`),
+  `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection`, `exports` (Excel/PDF; without `url`
+  in local mode the Excel is built client-side), `cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`,
+  `preferencesKey`, `profileKey`.
+- Layout persistence: with `profileKey="<grid-state-key>"` the column order/visibility is saved in the signed-in user's profile on the
+  backend (`UserProfile/GetAll` / `UserProfile/Save`, setting code 1 = grid view settings, JSON shape:
+  `gridViewSettings.<key>.columns[{columnPropNames, isVisible, sortNumber}]`) through `GridProfileProvider`, debounced, with
+  load/save error alerts and retry. Without `profileKey` it falls back to `localStorage` (`guardian.gridView.<userId>.<key>`).
+  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `user-group-people-full-info`,
+  `user-group-people-summary`, `location-people-full-info`, `location-people-members`.
+- Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
+  `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
+- Filter values may not contain `α β ¤ =`.
 
 **Device-sync results**: saves that touch person access (person, device, contract, location, elevator, cabinet, board, reservation,
 membership, ...) return `DtoPersonAndDeviceOperationResult[]`. `httpClient` detects that shape and `DeviceResultsDialog` shows it
@@ -134,6 +164,8 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
 **Permissions** (details in `TODO.md` §2 "Menu permissions"):
 - `MenuAccessProvider` loads `Account/GetCurrentUser` once per session (JWT is encrypted; claims can't be read client-side).
   Unrestricted if `isSystemAdmin` or group access type Admin; otherwise a page is visible if the group has any of its menu codes.
+  Only grants that pass `isActiveMenuGrant` count (a code in `USER_GROUP_MENU_CATALOG` with access type 1 = view or 2 = edit), so a
+  new menu code must be added to `data/userGroupMenus.ts` as well, or it is ignored (and not offered in the user-group form).
 - **Every new route needs a rule in `data/menuAccess.ts`** (codes from the backend controller's `[AuthorizeRoles]`), plus a sidebar
   entry in `SideMenu.tsx` `MENU_GROUPS`, plus the `menu.*` i18n key. Without a rule the page is open to everyone.
 - `Button` exported from `components/ui` is actually `GuardedButton`: a button whose `icon` is `HiOutlinePlus / Pencil / Trash / Ban /
