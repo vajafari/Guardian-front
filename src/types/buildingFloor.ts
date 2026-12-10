@@ -12,7 +12,7 @@ export interface BuildingFloor {
 
 /** GET /api/core/Building/GetById/{id} response. */
 export interface BuildingFullInfo extends Building {
-  floorsFullInfo: BuildingFloor[];
+  floorsFullInfo: BuildingFloorFullInfo[];
 }
 
 /** GET /api/core/BuildingFloor/GetById/{id} response. */

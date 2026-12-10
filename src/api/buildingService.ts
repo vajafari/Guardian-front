@@ -51,7 +51,7 @@ export async function deleteBuilding(id: string): Promise<void> {
   }
 }
 
-export async function getBuildingById(id: string): Promise<BuildingFullInfo | null> {
-  const { data } = await httpClient.get<BuildingFullInfo | null>(BUILDING_ENDPOINTS.getById(id));
+export async function getBuildingById(id: string, signal?: AbortSignal): Promise<BuildingFullInfo | null> {
+  const { data } = await httpClient.get<BuildingFullInfo | null>(BUILDING_ENDPOINTS.getById(id), { signal });
   return data ?? null;
 }

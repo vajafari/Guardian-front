@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiChevronRight } from 'react-icons/hi';
 import { buildLocationTree, type LocationBranch, type LocationTreeNode } from '../utils/locationHierarchy';
@@ -27,36 +27,28 @@ function filterBranches(branches: SelectBranch[], query: string): SelectBranch[]
 }
 
 interface LocationTreeSelectProps {
+  id?: string;
+  label?: string;
   locations: readonly LocationTreeNode[];
   selectedIds: readonly string[];
   onChange: (selected: string[]) => void;
 }
 
-interface ParentSelection {
-  id: string;
-  checked: boolean;
-}
-
-export function LocationTreeSelect({ locations, selectedIds, onChange }: LocationTreeSelectProps) {
+export function LocationTreeSelect({ id = 'userGroupLocations', label, locations, selectedIds, onChange }: LocationTreeSelectProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<ReadonlyMap<string, boolean>>(() => new Map());
-  const firstClickSelection = useRef<ParentSelection | null>(null);
   const branches = useMemo(() => buildLocationTree(locations).map(withDescendants), [locations]);
   const search = query.trim().toLocaleLowerCase();
   const visibleBranches = search ? filterBranches(branches, search) : branches;
   const selected = new Set(selectedIds);
-  const label = t('userGroups.fields.locations');
+  const fieldLabel = label ?? t('userGroups.fields.locations');
 
-  const setSelected = (ids: readonly string[], checked: boolean, parent?: ParentSelection) => {
+  const setSelected = (ids: readonly string[], checked: boolean) => {
     const next = new Set(selected);
     for (const id of ids) {
       if (checked) next.add(id);
       else next.delete(id);
-    }
-    if (parent) {
-      if (parent.checked) next.add(parent.id);
-      else next.delete(parent.id);
     }
     onChange([...next]);
   };
@@ -67,24 +59,14 @@ export function LocationTreeSelect({ locations, selectedIds, onChange }: Locatio
         const hasDescendants = descendantIds.length > 0;
         const allDescendantsSelected = descendantIds.every((childId) => selected.has(childId));
         const isExpanded = Boolean(search) || (expanded.get(id) ?? (!nested || descendantIds.some((childId) => selected.has(childId))));
-        const hint = hasDescendants ? t('userGroups.locationTree.toggleDescendants') : undefined;
-        const toggleDescendants = (parent?: ParentSelection) => setSelected(descendantIds, !allDescendantsSelected, parent);
+        const hint = hasDescendants ? t('userGroups.locationTree.toggleBranch') : undefined;
+        const toggleBranch = () => setSelected([id, ...descendantIds], !allDescendantsSelected);
 
         return (
           <li key={id}>
             <div className="flex items-center rounded px-1 py-1 select-none hover:bg-gray-50 dark:hover:bg-gray-700"
               title={hint}
-              onMouseDown={hasDescendants ? (event) => {
-                if (event.button === 0 && event.detail === 1) {
-                  firstClickSelection.current = { id, checked: selected.has(id) };
-                }
-              } : undefined}
-              onDoubleClick={hasDescendants ? () => {
-                // A label or checkbox can change the parent before the double-click reaches the row.
-                const parent = firstClickSelection.current;
-                firstClickSelection.current = null;
-                toggleDescendants(parent?.id === id ? parent : undefined);
-              } : undefined}>
+              onDoubleClick={hasDescendants ? toggleBranch : undefined}>
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 {children.length > 0 && !search ? (
                   <button type="button" className="grid size-7 shrink-0 place-items-center rounded text-gray-500 focus-visible:outline-2 focus-visible:outline-primary dark:text-gray-400"
@@ -101,7 +83,7 @@ export function LocationTreeSelect({ locations, selectedIds, onChange }: Locatio
                     onKeyDown={(event) => {
                       if (hasDescendants && event.key === 'Enter' && event.shiftKey) {
                         event.preventDefault();
-                        toggleDescendants();
+                        toggleBranch();
                       }
                     }} />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
@@ -116,11 +98,11 @@ export function LocationTreeSelect({ locations, selectedIds, onChange }: Locatio
   );
 
   return (
-    <fieldset id="userGroupLocations" className="min-w-0 rounded-lg border border-gray-200 px-3 pb-3 dark:border-gray-700 sm:col-span-2">
-      <legend className="px-1 text-sm font-semibold">{label}</legend>
+    <fieldset id={id} className="min-w-0 rounded-lg border border-gray-200 px-3 pb-3 dark:border-gray-700 sm:col-span-2">
+      <legend className="px-1 text-sm font-semibold">{fieldLabel}</legend>
       {locations.length > 6 && (
         <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-          aria-label={t('gridView.filterColumn', { column: label })} placeholder={t('gridView.filterPlaceholder')} className="mb-2" />
+          aria-label={t('gridView.filterColumn', { column: fieldLabel })} placeholder={t('gridView.filterPlaceholder')} className="mb-2" />
       )}
       {visibleBranches.length > 0 ? renderBranches(visibleBranches)
         : <p className="py-2 text-sm text-gray-500">{t('userGroups.noAccessOptions')}</p>}

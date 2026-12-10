@@ -313,6 +313,16 @@
     }
   },
   "buildings": {
+    "tree": {
+      "addFloorTo": "إضافة طابق إلى «{{title}}»",
+      "addUnitTo": "إضافة وحدة إلى الطابق «{{title}}»",
+      "expand": "توسيع «{{title}}»",
+      "collapse": "طي «{{title}}»",
+      "openDetails": "عرض تفاصيل «{{title}}»",
+      "buildingNumber": "المبنى رقم {{number}}",
+      "floorNumber": "الطابق {{number}}",
+      "unitNumber": "الوحدة {{number}}"
+    },
     "title": "المباني",
     "addButton": "إضافة مبنى",
     "addTitle": "إضافة مبنى",
@@ -370,6 +380,11 @@
     "addTitle": "إضافة وحدة",
     "editTitle": "تعديل الوحدة",
     "viewTitle": "تفاصيل الوحدة",
+    "formSections": {
+      "details": "بيانات الوحدة",
+      "contact": "معلومات الاتصال",
+      "access": "الوصول"
+    },
     "save": "حفظ",
     "saving": "جارٍ الحفظ...",
     "empty": "لم يتم العثور على أي وحدة",
@@ -581,7 +596,7 @@
   },
   "userGroups": {
     "locationTree": {
-      "toggleDescendants": "انقر نقراً مزدوجاً أو اضغط Shift+Enter لتبديل تحديد كل المناطق الفرعية."
+      "toggleBranch": "انقر نقراً مزدوجاً أو اضغط Shift+Enter لتبديل تحديد هذه المنطقة وكل مناطقها الفرعية."
     },
     "accessOptionsLoadError": "تعذر تحميل بعض قوائم الوصول.",
     "noAccessOptions": "لم يُعثر على خيارات.",

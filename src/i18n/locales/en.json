@@ -313,6 +313,16 @@
     }
   },
   "buildings": {
+    "tree": {
+      "addFloorTo": "Add floor to {{title}}",
+      "addUnitTo": "Add unit to {{title}}",
+      "expand": "Expand {{title}}",
+      "collapse": "Collapse {{title}}",
+      "openDetails": "View details for {{title}}",
+      "buildingNumber": "Building #{{number}}",
+      "floorNumber": "Floor {{number}}",
+      "unitNumber": "Unit {{number}}"
+    },
     "title": "Buildings",
     "addButton": "Add building",
     "addTitle": "Add building",
@@ -370,6 +380,11 @@
     "addTitle": "Add unit",
     "editTitle": "Edit unit",
     "viewTitle": "Unit details",
+    "formSections": {
+      "details": "Unit details",
+      "contact": "Contact information",
+      "access": "Access"
+    },
     "save": "Save",
     "saving": "Saving...",
     "empty": "No units found",
@@ -581,7 +596,7 @@
   },
   "userGroups": {
     "locationTree": {
-      "toggleDescendants": "Double-click or press Shift+Enter to toggle all sublocations."
+      "toggleBranch": "Double-click or press Shift+Enter to toggle this location and all its sublocations."
     },
     "accessOptionsLoadError": "Some access options could not be loaded.",
     "noAccessOptions": "No options found.",

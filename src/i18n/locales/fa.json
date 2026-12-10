@@ -313,6 +313,16 @@
     }
   },
   "buildings": {
+    "tree": {
+      "addFloorTo": "افزودن طبقه به «{{title}}»",
+      "addUnitTo": "افزودن واحد به طبقهٔ «{{title}}»",
+      "expand": "باز کردن «{{title}}»",
+      "collapse": "بستن «{{title}}»",
+      "openDetails": "مشاهدهٔ جزئیات «{{title}}»",
+      "buildingNumber": "شمارهٔ ساختمان {{number}}",
+      "floorNumber": "طبقهٔ {{number}}",
+      "unitNumber": "واحد {{number}}"
+    },
     "title": "ساختمان‌ها",
     "addButton": "افزودن ساختمان",
     "addTitle": "افزودن ساختمان",
@@ -370,6 +380,11 @@
     "addTitle": "افزودن واحد",
     "editTitle": "ویرایش واحد",
     "viewTitle": "جزئیات واحد",
+    "formSections": {
+      "details": "مشخصات واحد",
+      "contact": "اطلاعات تماس",
+      "access": "دسترسی"
+    },
     "save": "ذخیره",
     "saving": "در حال ذخیره...",
     "empty": "واحدی پیدا نشد",
@@ -581,7 +596,7 @@
   },
   "userGroups": {
     "locationTree": {
-      "toggleDescendants": "برای انتخاب یا برداشتن تیک همهٔ زیرمناطق، دوبار کلیک کنید یا Shift+Enter بزنید."
+      "toggleBranch": "برای تغییر انتخاب این منطقه و همهٔ زیرمناطق آن، دوبار کلیک کنید یا Shift+Enter بزنید."
     },
     "accessOptionsLoadError": "بعضی از فهرست‌های دسترسی بارگیری نشدند.",
     "noAccessOptions": "گزینه‌ای پیدا نشد.",
