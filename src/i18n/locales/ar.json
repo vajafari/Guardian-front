@@ -578,11 +578,13 @@
     }
   },
   "userGroups": {
+    "locationTree": {
+      "toggleDescendants": "انقر نقراً مزدوجاً أو اضغط Shift+Enter لتبديل تحديد كل المناطق الفرعية."
+    },
     "accessOptionsLoadError": "تعذر تحميل بعض قوائم الوصول.",
-    "noAccessSelected": "لم يتم تحديد أي عنصر.",
-    "editAccess": "تعديل الوصول",
+    "noAccessOptions": "لم يُعثر على خيارات.",
     "tabs": {
-      "overview": "المناطق ومجموعات المستخدمين",
+      "overview": "تفاصيل المجموعة",
       "access": "الوصول",
       "menus": "القوائم"
     },

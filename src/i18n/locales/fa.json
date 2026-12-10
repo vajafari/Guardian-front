@@ -578,11 +578,13 @@
     }
   },
   "userGroups": {
+    "locationTree": {
+      "toggleDescendants": "برای انتخاب یا برداشتن تیک همهٔ زیرمناطق، دوبار کلیک کنید یا Shift+Enter بزنید."
+    },
     "accessOptionsLoadError": "بعضی از فهرست‌های دسترسی بارگیری نشدند.",
-    "noAccessSelected": "موردی انتخاب نشده است.",
-    "editAccess": "ویرایش دسترسی‌ها",
+    "noAccessOptions": "گزینه‌ای پیدا نشد.",
     "tabs": {
-      "overview": "مناطق و گروه‌های کاربری",
+      "overview": "مشخصات گروه",
       "access": "دسترسی",
       "menus": "منوها"
     },

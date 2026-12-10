@@ -1,12 +1,14 @@
 import type { Location } from '../types/location';
 
-export interface LocationBranch {
-  location: Location;
-  children: LocationBranch[];
+export type LocationTreeNode = Pick<Location, 'id' | 'title' | 'parentLocationId'>;
+
+export interface LocationBranch<T extends LocationTreeNode = Location> {
+  location: T;
+  children: LocationBranch<T>[];
 }
 
-function indexChildren(locations: Location[]) {
-  const childrenByParent = new Map<string, Location[]>();
+function indexChildren<T extends LocationTreeNode>(locations: readonly T[]) {
+  const childrenByParent = new Map<string, T[]>();
   for (const location of locations) {
     if (!location.parentLocationId) continue;
     const siblings = childrenByParent.get(location.parentLocationId) ?? [];
@@ -16,12 +18,12 @@ function indexChildren(locations: Location[]) {
   return childrenByParent;
 }
 
-export function buildLocationTree(locations: Location[]): LocationBranch[] {
+export function buildLocationTree<T extends LocationTreeNode>(locations: readonly T[]): LocationBranch<T>[] {
   const ids = new Set(locations.map((location) => location.id));
   const childrenByParent = indexChildren(locations);
   const visited = new Set<string>();
 
-  const buildBranch = (location: Location): LocationBranch | undefined => {
+  const buildBranch = (location: T): LocationBranch<T> | undefined => {
     if (visited.has(location.id)) return;
     visited.add(location.id);
     return {

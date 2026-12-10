@@ -578,11 +578,13 @@
     }
   },
   "userGroups": {
+    "locationTree": {
+      "toggleDescendants": "Double-click or press Shift+Enter to toggle all sublocations."
+    },
     "accessOptionsLoadError": "Some access options could not be loaded.",
-    "noAccessSelected": "Nothing selected.",
-    "editAccess": "Edit access",
+    "noAccessOptions": "No options found.",
     "tabs": {
-      "overview": "Locations and user groups",
+      "overview": "Group details",
       "access": "Access",
       "menus": "Menus"
     },
