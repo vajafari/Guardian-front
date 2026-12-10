@@ -8,6 +8,7 @@ import type { PersonAndDeviceOperationResult } from '../types/guardianController
 import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { MembershipFormDialog } from '../components/MembershipFormDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 const STATUSES: MembershipStatus[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -15,6 +16,7 @@ type ReasonAction = { kind: 'reject' | 'cancel'; membership: MembershipFullInfo 
 
 export function MembershipsPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [rows, setRows] = useState<MembershipFullInfo[]>([]);
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
   const [spaceFilter, setSpaceFilter] = useState('');
@@ -159,8 +161,8 @@ export function MembershipsPage() {
                   <td className="py-2 px-3">{row.membershipPlanTitle}</td>
                   <td className="py-2 px-3">{row.personFullName}</td>
                   <td className="py-2 px-3">{row.buildingUnitTitle}</td>
-                  <td className="py-2 px-3">{row.startDate}</td>
-                  <td className="py-2 px-3">{row.endDate ?? '—'}</td>
+                  <td className="py-2 px-3">{formatDate(row.startDate)}</td>
+                  <td className="py-2 px-3">{formatDate(row.endDate)}</td>
                   <td className="py-2 px-3">
                     {row.trafficCount === null ? '—' : `${row.usedTrafficCount ?? 0} / ${row.trafficCount}`}
                   </td>

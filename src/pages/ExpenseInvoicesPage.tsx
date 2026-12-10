@@ -40,6 +40,7 @@ export function ExpenseInvoicesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('expenseInvoices.fields.documentDate'),
             sortable: true,
           },

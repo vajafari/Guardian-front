@@ -115,8 +115,8 @@ export function EasyAccessPersonsPage() {
           { propertyName: 'FirstName', header: t('easyAccessPersons.fields.person'), render: (row) => `${row.FirstName} ${row.LastName}` },
           { propertyName: 'AccessLevelTitle', header: t('easyAccessPersons.fields.accessLevel'), sortable: true },
           { propertyName: 'CalendarTitle', header: t('easyAccessPersons.fields.calendar'), render: (row) => row.CalendarTitle ?? t('easyAccessPersons.allHours') },
-          { propertyName: 'StartDateTime', header: t('easyAccessPersons.fields.startDateTime'), sortable: true },
-          { propertyName: 'EndDateTime', header: t('easyAccessPersons.fields.endDateTime'), sortable: true, render: (row) => row.EndDateTime ?? '—' },
+          { propertyName: 'StartDateTime', dataType: 'dateTime', header: t('easyAccessPersons.fields.startDateTime'), sortable: true },
+          { propertyName: 'EndDateTime', dataType: 'dateTime', header: t('easyAccessPersons.fields.endDateTime'), sortable: true },
           { propertyName: 'AttendanceCount', header: t('easyAccessPersons.fields.attendanceCount'), render: (row) => row.AttendanceCount ?? '—' },
         ]}
         actions={(row) => (

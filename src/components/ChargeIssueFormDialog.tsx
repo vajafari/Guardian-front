@@ -5,6 +5,8 @@ import { searchAccountingEntities, searchFiscalPeriods, searchFiscalYears } from
 import { ChargeIssueError, type ChargeIssueErrorCode, type ChargeIssuePreview } from '../types/chargeIssue';
 import type { FinAccountingEntity, FinFiscalPeriod, FinFiscalYear } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 interface ChargeIssueFormDialogProps {
   isOpen: boolean;
@@ -14,6 +16,7 @@ interface ChargeIssueFormDialogProps {
 
 export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssueFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [fiscalYearId, setFiscalYearId] = useState('');
   const [fiscalPeriodId, setFiscalPeriodId] = useState('');
@@ -193,12 +196,11 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('chargeIssues.fields.documentDate')} htmlFor="chargeIssueDocumentDate">
-              <Input
+              <DateInput
                 id="chargeIssueDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => {
-                  setDocumentDate(event.target.value);
+                onChange={(next) => {
+                  setDocumentDate(next);
                   invalidatePreview();
                 }}
               />
@@ -260,7 +262,7 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
                 <div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.dueDate')}</div>
-                  <div>{preview.dueDate}</div>
+                  <div>{formatDate(preview.dueDate)}</div>
                 </div>
                 <div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.totalAmount')}</div>

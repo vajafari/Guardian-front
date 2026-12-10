@@ -16,6 +16,8 @@ import type { SpaceType } from '../types/buildingSpace';
 import type { Building } from '../types/building';
 import type { FinCostCategory, FinFund } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
 
 const TARGET_KIND_OPTIONS: ChargeTargetKind[] = [1, 2];
 const MODEL_KIND_OPTIONS: ChargeModelKind[] = [1, 2];
@@ -74,8 +76,8 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
     setPayerKind(chargeComponent?.payerKind ?? 1);
     setCostCategoryId(chargeComponent?.costCategoryId ?? '');
     setFundId(chargeComponent?.fundId ?? '');
-    setValidFrom(chargeComponent?.validFrom?.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
-    setValidTo(chargeComponent?.validTo?.slice(0, 10) ?? '');
+    setValidFrom(apiValueToIsoDate(chargeComponent?.validFrom) || todayIsoDate());
+    setValidTo(apiValueToIsoDate(chargeComponent?.validTo));
     setSortOrder(chargeComponent ? String(chargeComponent.sortOrder) : '1');
     setIsActive(chargeComponent?.isActive ?? true);
     setDescription(chargeComponent?.description ?? '');
@@ -273,10 +275,10 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('chargePlans.components.fields.validFrom')} htmlFor="chargeComponentValidFrom">
-              <Input id="chargeComponentValidFrom" type="date" value={validFrom} onChange={(event) => setValidFrom(event.target.value)} required />
+              <DateInput id="chargeComponentValidFrom" value={validFrom} onChange={setValidFrom} required />
             </FormItem>
             <FormItem label={t('chargePlans.components.fields.validTo')} htmlFor="chargeComponentValidTo">
-              <Input id="chargeComponentValidTo" type="date" value={validTo} onChange={(event) => setValidTo(event.target.value)} />
+              <DateInput id="chargeComponentValidTo" value={validTo} onChange={setValidTo} />
             </FormItem>
             <FormItem label={t('chargePlans.components.fields.sortOrder')} htmlFor="chargeComponentSortOrder">
               <Input id="chargeComponentSortOrder" type="number" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />

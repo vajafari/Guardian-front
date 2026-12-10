@@ -5,6 +5,7 @@ import { getFundsReport } from '../api/finReportService';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { FundsSummary } from '../types/finReport';
 import { Alert, Card, FormItem } from '../components/ui';
+import { DateInput } from '../components/DateInput';
 
 export function FundsAndCashReportPage() {
   const { t } = useTranslation();
@@ -57,10 +58,10 @@ export function FundsAndCashReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="fundsAndCashDateFrom">
-          <input id="fundsAndCashDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="fundsAndCashDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="fundsAndCashDateTo">
-          <input id="fundsAndCashDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="fundsAndCashDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 

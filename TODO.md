@@ -15,7 +15,7 @@ current state, the known gaps and the working notes that are not obvious from th
 | **Space reservation & membership** | Reservation/membership settings (+plans) dialog on spaces, reservation manager, membership manager, resident panel (my reservations / my memberships), calendar-conflict check before saving/deleting a space calendar |
 | **fin** | Setup wizard, ChargePlan/Component/Coefficient/Discount, ChargeIssue, ServiceBilling(+types), LateFeeRun, CashAccount, CashTransfer, FundTransfer, Receipt, BuildingDeposit(+movements), UnidentifiedDeposit, Forgiveness, Cheque + ChequeFate, PartyPayment, ExpenseInvoice, Payroll, JournalEntry viewer, resident users + menu bundles, all FinReport screens (Debtors, Statement, MyStatement, Expenses by group, Budget, Space profit, Funds & cash, Cheques, Party ledger, TrialBalance, Ledger, Annual) |
 | **Users** | UserGroup (access type, relations, per-menu permissions), User, forced password change on first login, change password |
-| **Cross-cutting** | Central device-sync result dialog (response interceptor), grouped collapsible sidebar, **menu filtering by the user's group grants** (sidebar + route guard, `data/menuAccess.ts`), fa/en/ar i18n everywhere, error-code mapping per service |
+| **Cross-cutting** | Central device-sync result dialog (response interceptor), grouped collapsible sidebar, **menu filtering by the user's group grants** (sidebar + route guard, `data/menuAccess.ts`), fa/en/ar i18n everywhere, dates in the language's calendar (Solar Hijri / Umm al-Qura / Gregorian) with calendar pickers, error-code mapping per service |
 
 Removed on purpose (gone from the backend's `Reserve` branch): `PersonGroup`, `TempPermission` (replaced by Easy Access).
 
@@ -25,6 +25,8 @@ Removed on purpose (gone from the backend's `Reserve` branch): `PersonGroup`, `T
 - **Real hardware**: the success paths of SendHardwareConfig, FullSync, permanent door commands and Easy Access sync (the dev board at 192.168.1.210 is unreachable); a real failing board in the device-results dialog (auto-sync is off in the dev DB — `IsAutoSyncActive` is a cached system setting).
 - **Reservations/memberships**: billing type + deposit (the dev DB has no accounting entity), traffic-count plans and the member cap, `maxDaysAhead` / monthly cap, companion/gender rules, the CalendarTemplate variant of the conflict check.
 - **Forced password change, final step**: the form, the `1051`/`1009` mapping and the captcha are verified; completing the change needs a human to solve the captcha image (see §4, backend change).
+- **UTC backend**: `VITE_API_ACCEPTS_UTC=true` (send instants with `Z`) is written but untested — the current backend still returns
+  and expects server wall time (`VITE_SERVER_TIME_ZONE`). When the backend switches, set the flag and rerun `dates.mjs` / `date-forms.mjs`.
 - `MyStatement` with real data (needs a resident login with a known password; `Account/ChangePassword/{n}` is the admin "set anyone's password" action and is not wired into the user form).
 
 ### Deliberate scope cuts (fields/flows not exposed)

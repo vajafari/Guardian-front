@@ -45,15 +45,15 @@ export function ParkingAttendancePage() {
           },
           {
             propertyName: 'EntranceAttendanceDateTime',
+            dataType: 'dateTime',
             header: t('attendanceReports.fields.entranceTime'),
             sortable: true,
-            render: (row) => row.EntranceAttendanceDateTime ?? '—',
           },
           {
             propertyName: 'ExitAttendanceDateTime',
+            dataType: 'dateTime',
             header: t('attendanceReports.fields.exitTime'),
             sortable: true,
-            render: (row) => row.ExitAttendanceDateTime ?? '—',
           },
         ]}
       />

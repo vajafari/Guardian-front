@@ -1,5 +1,6 @@
-import { isGridViewFilterValueValid, type GridViewFilterValue } from '../api/gridViewProtocol';
+import { isGridViewFilterValueValid, isValueFreeOperator, type GridViewFilterValue } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewOperator } from '../types/gridView';
+import { localDateTimeToApi, localDayStartToApi } from './dateTime';
 
 export interface GridViewFilterDraft {
   values: string[];
@@ -34,6 +35,17 @@ export function getGridViewFilterError<TRow extends object>(
   }
 }
 
+/** The operator a column's filter uses: the one chosen in the filter, else the column's default. */
+export function getGridViewFilterOperator<TRow extends object>(
+  column: GridViewColumn<TRow>,
+  draft: GridViewFilterDraft = EMPTY_DRAFT,
+): GridViewOperator {
+  const filter = getGridViewColumnFilter(column);
+  if (filter?.type === 'multiSelect') return 'contain';
+  if (filter?.type === 'select' || !filter) return 'equal';
+  return draft.operator ?? column.filterOperator ?? ('operators' in filter ? filter.operators?.[0] : undefined) ?? 'equal';
+}
+
 export function getGridViewFilterConditions<TRow extends object>(
   column: GridViewColumn<TRow>,
   draft: GridViewFilterDraft = EMPTY_DRAFT,
@@ -42,14 +54,35 @@ export function getGridViewFilterConditions<TRow extends object>(
   if (!filter) return [];
   const { propertyName } = column;
   const [first = '', second = ''] = draft.values;
+  // An instant column is filtered with instants: a day runs from local midnight to the next local midnight, and a
+  // date-time range includes its whole last minute.
+  const instantColumn = column.dataType === 'dateTime';
+  if (filter.type === 'dateTimeRange' || (filter.type === 'dateRange' && instantColumn)) {
+    const dayRange = filter.type === 'dateRange';
+    return [
+      { propertyName, operator: 'greaterThanOrEqual', value: dayRange ? localDayStartToApi(first) : localDateTimeToApi(first) },
+      { propertyName, operator: 'lessThan', value: dayRange ? localDayStartToApi(second, 1) : localDateTimeToApi(second, 1) },
+    ];
+  }
   if (isRange(filter.type)) {
     return [
       { propertyName, operator: 'greaterThanOrEqual', value: first },
       { propertyName, operator: 'lessThanOrEqual', value: second },
     ];
   }
-  const operator = filter.type === 'multiSelect' ? 'contain'
-    : filter.type === 'select' ? 'equal'
-    : draft.operator ?? column.filterOperator ?? ('operators' in filter ? filter.operators?.[0] : undefined) ?? 'equal';
+  const operator = getGridViewFilterOperator(column, draft);
+  if (filter.type === 'date' && instantColumn && !isValueFreeOperator(operator)) {
+    if (operator === 'equal') {
+      return [
+        { propertyName, operator: 'greaterThanOrEqual', value: localDayStartToApi(first) },
+        { propertyName, operator: 'lessThan', value: localDayStartToApi(first, 1) },
+      ];
+    }
+    // "after day D" starts at the next midnight; "up to day D" ends before it.
+    const nextDay = operator === 'greaterThan' || operator === 'lessThanOrEqual';
+    const dayOperator = operator === 'greaterThan' ? 'greaterThanOrEqual' : operator === 'lessThanOrEqual' ? 'lessThan' : operator;
+    return [{ propertyName, operator: dayOperator, value: localDayStartToApi(first, nextDay ? 1 : 0) }];
+  }
+  if (filter.type === 'datetime-local') return [{ propertyName, operator, value: localDateTimeToApi(first) }];
   return [{ propertyName, operator, value: filter.type === 'multiSelect' ? draft.values.join(',') : first }];
 }

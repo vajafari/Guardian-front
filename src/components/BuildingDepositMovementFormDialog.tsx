@@ -9,6 +9,8 @@ import type { BuildingDepositFullInfo } from '../types/buildingDeposit';
 import type { CashAccount } from '../types/cashAccount';
 import type { FinFund } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 const MOVEMENT_KINDS: BuildingDepositMovementKind[] = [1, 2, 3, 4];
 
@@ -44,7 +46,7 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
     setAmount('');
     setCashAccountId('');
     setFundId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setSettlementAmounts({});
     setError(null);
@@ -227,11 +229,10 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
               />
             </FormItem>
             <FormItem label={t('buildingDeposits.movements.fields.documentDate')} htmlFor="buildingDepositMovementDocumentDate">
-              <Input
+              <DateInput
                 id="buildingDepositMovementDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

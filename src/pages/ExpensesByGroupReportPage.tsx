@@ -6,6 +6,7 @@ import type { FinAccountingEntity, FinFund } from '../types/finReferenceData';
 import type { ExpenseGroupByMode, ExpenseGroupRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 const GROUP_BY_MODES: ExpenseGroupByMode[] = [1, 2, 3, 4];
 
@@ -75,10 +76,10 @@ export function ExpensesByGroupReportPage() {
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="expenseGroupDateFrom">
-          <input id="expenseGroupDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="expenseGroupDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="expenseGroupDateTo">
-          <input id="expenseGroupDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="expenseGroupDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -90,7 +91,7 @@ export function ExpensesByGroupReportPage() {
           extraParams={extraParams}
           columns={[
             { propertyName: 'GroupTitle', header: t('finReports.expenseGroup.fields.group') },
-            { propertyName: 'GroupStartDate', header: t('finReports.expenseGroup.fields.groupStartDate'), render: (row) => row.GroupStartDate ?? '—' },
+            { propertyName: 'GroupStartDate', dataType: 'date', header: t('finReports.expenseGroup.fields.groupStartDate') },
             { propertyName: 'Amount', header: t('finReports.expenseGroup.fields.amount'), render: (row) => row.Amount.toLocaleString() },
             { propertyName: 'LineCount', header: t('finReports.expenseGroup.fields.lineCount') },
           ]}

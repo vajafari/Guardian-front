@@ -71,8 +71,8 @@ export function EasyAccessCarsPage() {
           { propertyName: 'PlateString', header: t('easyAccessCars.fields.plate') },
           { propertyName: 'AccessLevelTitle', header: t('easyAccessCars.fields.accessLevel'), sortable: true },
           { propertyName: 'CalendarTitle', header: t('easyAccessCars.fields.calendar'), render: (row) => row.CalendarTitle ?? t('easyAccessCars.allHours') },
-          { propertyName: 'StartDateTime', header: t('easyAccessCars.fields.startDateTime'), sortable: true },
-          { propertyName: 'EndDateTime', header: t('easyAccessCars.fields.endDateTime'), sortable: true, render: (row) => row.EndDateTime ?? '—' },
+          { propertyName: 'StartDateTime', dataType: 'dateTime', header: t('easyAccessCars.fields.startDateTime'), sortable: true },
+          { propertyName: 'EndDateTime', dataType: 'dateTime', header: t('easyAccessCars.fields.endDateTime'), sortable: true },
           { propertyName: 'AttendanceCount', header: t('easyAccessCars.fields.attendanceCount'), render: (row) => row.AttendanceCount ?? '—' },
         ]}
         actions={(row) => (

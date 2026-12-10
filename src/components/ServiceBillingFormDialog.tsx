@@ -12,6 +12,8 @@ import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 type TargetType = 'unit' | 'space';
 
@@ -63,7 +65,7 @@ export function ServiceBillingFormDialog({ isOpen, onClose, onSaved }: ServiceBi
     setBuildingSpaceId('');
     setTitle('');
     setAmount('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDueDate('');
     setFundId('');
     setCostCategoryId('');
@@ -303,16 +305,15 @@ export function ServiceBillingFormDialog({ isOpen, onClose, onSaved }: ServiceBi
               <Input id="serviceBillingAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
             </FormItem>
             <FormItem label={t('serviceBillings.fields.documentDate')} htmlFor="serviceBillingDocumentDate">
-              <Input
+              <DateInput
                 id="serviceBillingDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>
             <FormItem label={t('serviceBillings.fields.dueDate')} htmlFor="serviceBillingDueDate">
-              <Input id="serviceBillingDueDate" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+              <DateInput id="serviceBillingDueDate" value={dueDate} onChange={setDueDate} />
             </FormItem>
           </div>
 

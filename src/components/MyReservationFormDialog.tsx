@@ -7,6 +7,7 @@ import type { MyContract } from '../types/contract';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
+import { DateInput } from './DateInput';
 
 interface MyReservationFormDialogProps {
   isOpen: boolean;
@@ -114,12 +115,11 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
             </select>
           </FormItem>
           <FormItem label={t('reservations.fields.date')} htmlFor="myReservationDate">
-            <Input
+            <DateInput
               id="myReservationDate"
-              type="date"
               value={date}
-              onChange={(event) => {
-                setDate(event.target.value);
+              onChange={(next) => {
+                setDate(next);
                 setSlots([]);
                 setStartDateTime('');
               }}

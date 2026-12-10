@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelBuildingDepositMovement } from '../api/buildingDepositMovementService';
 import { BuildingDepositMovementError, type BuildingDepositMovementErrorCode } from '../types/buildingDepositMovement';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface BuildingDepositMovementCancelDialogProps {
   isOpen: boolean;
@@ -49,11 +50,10 @@ export function BuildingDepositMovementCancelDialog({ isOpen, movementId, onClos
         <Input id="buildingDepositMovementCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('buildingDeposits.movements.cancel.reversalDate')} htmlFor="buildingDepositMovementReversalDate">
-        <Input
+        <DateInput
           id="buildingDepositMovementReversalDate"
-          type="date"
           value={reversalDate}
-          onChange={(event) => setReversalDate(event.target.value)}
+          onChange={setReversalDate}
         />
       </FormItem>
 

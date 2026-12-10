@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { addContractor, updateContractor } from '../api/contractorService';
 import { ContractorError, type Contractor, type ContractorErrorCode, type ContractorPayload } from '../types/contractor';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { apiValueToIsoDate } from '../utils/dateTime';
 
 interface ContractorFormDialogProps {
   isOpen: boolean;
@@ -33,8 +35,8 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: C
     setAddress(contractor?.address ?? '');
     setSubjectOfActivity(contractor?.subjectOfActivity ?? '');
     setEconomicCode(contractor?.economicCode ?? '');
-    setStartDate(contractor?.startDate?.slice(0, 10) ?? '');
-    setEndDate(contractor?.endDate?.slice(0, 10) ?? '');
+    setStartDate(apiValueToIsoDate(contractor?.startDate));
+    setEndDate(apiValueToIsoDate(contractor?.endDate));
     setDescription(contractor?.description ?? '');
     setIsActive(contractor?.isActive ?? true);
     setError(null);
@@ -117,10 +119,10 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: C
               />
             </FormItem>
             <FormItem label={t('contractors.fields.startDate')} htmlFor="contractorStartDate">
-              <Input id="contractorStartDate" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+              <DateInput id="contractorStartDate" value={startDate} onChange={setStartDate} />
             </FormItem>
             <FormItem label={t('contractors.fields.endDate')} htmlFor="contractorEndDate">
-              <Input id="contractorEndDate" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+              <DateInput id="contractorEndDate" value={endDate} onChange={setEndDate} />
             </FormItem>
           </div>
 

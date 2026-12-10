@@ -11,6 +11,8 @@ import type { FinAccountingEntity, FinAccountingEntityBuilding, FinCostCategory,
 import type { BuildingSpace } from '../types/buildingSpace';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface ItemRow extends ExpenseInvoiceItemPayload {
   id: string;
@@ -60,7 +62,7 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
     setItems([createEmptyItemRow()]);
     setPaidAmount('');
     setPaymentCashAccountId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setBuildings([]);
     setSpaces([]);
@@ -335,11 +337,10 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('expenseInvoices.fields.documentDate')} htmlFor="expenseInvoiceDocumentDate">
-              <Input
+              <DateInput
                 id="expenseInvoiceDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

@@ -6,6 +6,7 @@ import type { FinAccountingEntity, FinFiscalYear } from '../types/finReferenceDa
 import type { AnnualFundRow, AnnualReportData } from '../types/finReport';
 import { Alert, Button, Card, FormItem } from '../components/ui';
 import { HiOutlinePrinter, HiOutlineDownload } from 'react-icons/hi';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?: Record<string, unknown>) => string }) {
   const hasTransfers = fund.transfersIn !== 0 || fund.transfersOut !== 0;
@@ -77,6 +78,7 @@ function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?:
 
 export function AnnualReportPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntities, setAccountingEntities] = useState<FinAccountingEntity[]>([]);
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [fiscalYears, setFiscalYears] = useState<FinFiscalYear[]>([]);
@@ -204,7 +206,7 @@ export function AnnualReportPage() {
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
               <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.dateRange')}</div>
               <div className="text-lg font-semibold mt-1">
-                {report.fiscalYear.startDate} — {report.fiscalYear.endDate}
+                {formatDate(report.fiscalYear.startDate)} — {formatDate(report.fiscalYear.endDate)}
               </div>
             </div>
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">

@@ -7,6 +7,9 @@ import { ForgivenessError, type ForgivenessErrorCode, type ForgivenessKind } fro
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
 
 const FORGIVENESS_KINDS: ForgivenessKind[] = [1, 2];
 
@@ -18,6 +21,7 @@ interface ForgivenessFormDialogProps {
 
 export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [forgivenessKind, setForgivenessKind] = useState<ForgivenessKind>(1);
   const [partyId, setPartyId] = useState('');
@@ -35,7 +39,7 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
     setAccountingEntityId('');
     setForgivenessKind(1);
     setPartyId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setAllocationAmounts({});
     setOpenReceivables([]);
@@ -168,7 +172,7 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
                       {openReceivables.map((receivable) => (
                         <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                           <td className="py-1 px-2">{receivable.title}</td>
-                          <td className="py-1 px-2">{receivable.dueDate}</td>
+                          <td className="py-1 px-2">{formatDate(receivable.dueDate)}</td>
                           <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
                           <td className="py-1 px-2">
                             <Input
@@ -193,11 +197,10 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('forgivenesses.fields.documentDate')} htmlFor="forgivenessDocumentDate">
-              <Input
+              <DateInput
                 id="forgivenessDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

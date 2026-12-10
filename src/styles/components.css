@@ -223,8 +223,18 @@
     box-shadow: 0 0 0 2px var(--primary-subtle);
   }
 
-  .grid-view-filter-field[data-invalid='true'] { border-color: var(--error); }
+  .grid-view-filter-field[data-invalid='true'],
+  .grid-view-filter-field:has(input[aria-invalid='true']) { border-color: var(--error); }
+  .grid-view-filter-field > .date-input {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    padding-inline-end: 0.25rem;
+  }
+
   .grid-view-filter-field > input,
+  .grid-view-filter-field > .date-input > input,
   .grid-view-filter-field > select {
     width: 100%;
     min-width: 0;
@@ -238,11 +248,43 @@
   }
 
   .grid-view-filter-field > input:focus-visible,
+  .grid-view-filter-field > .date-input > input:focus-visible,
   .grid-view-filter-field > select:focus-visible,
   .grid-view-search > input:focus-visible { outline: none; }
   .grid-view-filter-field input::placeholder { color: var(--grid-secondary); opacity: 0.85; }
-  .grid-view-filter-field[data-input='datetime-local'] { min-width: 10rem; }
-  .grid-view-filter-field[data-input='date'] { min-width: 8rem; }
+  .grid-view-filter-field[data-input='datetime-local'] { min-width: 11rem; }
+  .grid-view-filter-field[data-input='dateRange'],
+  .grid-view-filter-field[data-input='dateTimeRange'] { min-width: 9rem; max-width: 18rem; }
+
+  .grid-view-filter-trigger {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 2rem;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    color: var(--grid-ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .grid-view-filter-trigger > svg { color: var(--grid-secondary); font-size: 1rem; }
+  .grid-view-filter-trigger:focus-visible { outline: none; }
+  .grid-view-filter-placeholder { color: var(--grid-secondary); }
+
+  .grid-view-filter-clear {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding-inline: 0.375rem;
+    color: var(--grid-secondary);
+  }
+
+  .grid-view-filter-clear:hover { color: var(--error); }
+  .grid-view-filter-field[data-input='date'] { min-width: 8.5rem; }
   .grid-view-filter-field[data-input='number'] { min-width: 3.75rem; }
 
   .grid-view-filter-operator {

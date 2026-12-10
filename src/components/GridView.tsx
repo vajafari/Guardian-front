@@ -9,7 +9,7 @@ import { GridProfileContext } from '../context/gridProfileContext';
 import type { GridViewColumn, GridViewResponse, GridViewRow } from '../types/gridView';
 import { downloadBlob } from '../utils/reportExport';
 import { readGridColumnLayout, type GridColumnLayout } from '../utils/gridProfile';
-import { localGridExcel, queryLocalGrid } from '../utils/localGridView';
+import { gridCellValue, localGridExcel, queryLocalGrid } from '../utils/localGridView';
 import { getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, type GridViewFilterDraft } from '../utils/gridViewFilters';
 import { GridViewCellMenu, type GridViewCellMenuItem } from './GridViewCellMenu';
 import { GridViewColumnSettings, type GridViewColumnPreferences } from './GridViewColumnSettings';
@@ -312,7 +312,7 @@ function GridViewContent<TRow extends object>({
         const exportData = selectedOnly
           ? localRows.filter((row) => selection?.selectedKeys.has(rowKey(row)))
           : filteredLocalRows ?? [];
-        downloadBlob(localGridExcel(exportData, visibleColumns), option.filename);
+        downloadBlob(localGridExcel(exportData, visibleColumns, i18n.resolvedLanguage), option.filename);
         return;
       }
       if (!option.url) throw new Error('Missing grid export URL');
@@ -524,9 +524,10 @@ function GridViewContent<TRow extends object>({
                     </td>
                   )}
                   {visibleColumns.map((column) => (
-                    <td key={column.propertyName} className={column.className}
+                    <td key={column.propertyName}
+                      className={column.dataType ? `whitespace-nowrap tabular-nums ${column.className ?? ''}`.trim() : column.className}
                       onContextMenu={cellMenu ? (event) => openCellMenu(event, row, column.propertyName) : undefined}>
-                      {column.render ? column.render(row) : String((row as GridViewRow)[column.propertyName] ?? '—')}
+                      {column.render ? column.render(row) : String(gridCellValue(column, row, i18n.resolvedLanguage) ?? '—')}
                     </td>
                   ))}
                   {actions && (

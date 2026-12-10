@@ -55,6 +55,7 @@ export function ChequeFatesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('chequeFates.fields.documentDate'),
             sortable: true,
           },

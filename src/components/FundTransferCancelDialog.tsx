@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelFundTransfer } from '../api/fundTransferService';
 import { FundTransferError, type FundTransferErrorCode } from '../types/fundTransfer';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface FundTransferCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function FundTransferCancelDialog({ isOpen, fundTransferId, onClose, onCa
         <Input id="fundTransferCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('fundTransfers.cancel.reversalDate')} htmlFor="fundTransferReversalDate">
-        <Input id="fundTransferReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="fundTransferReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

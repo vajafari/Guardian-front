@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelForgiveness } from '../api/forgivenessService';
 import { ForgivenessError, type ForgivenessErrorCode } from '../types/forgiveness';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface ForgivenessCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function ForgivenessCancelDialog({ isOpen, forgivenessId, onClose, onCanc
         <Input id="forgivenessCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('forgivenesses.cancel.reversalDate')} htmlFor="forgivenessReversalDate">
-        <Input id="forgivenessReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="forgivenessReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

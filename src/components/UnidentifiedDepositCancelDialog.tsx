@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelUnidentifiedDeposit } from '../api/unidentifiedDepositService';
 import { UnidentifiedDepositError, type UnidentifiedDepositErrorCode } from '../types/unidentifiedDeposit';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface UnidentifiedDepositCancelDialogProps {
   isOpen: boolean;
@@ -49,11 +50,10 @@ export function UnidentifiedDepositCancelDialog({ isOpen, unidentifiedDepositId,
         <Input id="unidentifiedDepositCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('unidentifiedDeposits.cancel.reversalDate')} htmlFor="unidentifiedDepositReversalDate">
-        <Input
+        <DateInput
           id="unidentifiedDepositReversalDate"
-          type="date"
           value={reversalDate}
-          onChange={(event) => setReversalDate(event.target.value)}
+          onChange={setReversalDate}
         />
       </FormItem>
 

@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 
 export function CalendarsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<CalendarFullInfo | null>(null);
@@ -47,7 +47,7 @@ export function CalendarsPage() {
       setDeleting(null);
       gridRef.current?.reload();
     } catch (err) {
-      const conflicts = err instanceof CalendarError ? reservationConflictsText(err.conflicts, t) : '';
+      const conflicts = err instanceof CalendarError ? reservationConflictsText(err.conflicts, t, i18n.resolvedLanguage) : '';
       setDeleteError(t(`calendars.errors.${err instanceof CalendarError ? err.code : 'unknown'}`) + (conflicts ? ` — ${conflicts}` : ''));
     } finally {
       setIsDeleting(false);

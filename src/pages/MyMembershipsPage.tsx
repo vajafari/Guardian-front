@@ -5,9 +5,12 @@ import { cancelMyMembership, searchMyMemberships } from '../api/membershipServic
 import { MembershipError, type MembershipFullInfo, type MembershipStatus } from '../types/membership';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { MyMembershipFormDialog } from '../components/MyMembershipFormDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
 
 export function MyMembershipsPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [rows, setRows] = useState<MembershipFullInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -57,7 +60,7 @@ export function MyMembershipsPage() {
     load();
   };
 
-  const todayText = new Date().toISOString().slice(0, 10);
+  const todayText = todayIsoDate();
 
   return (
     <Card>
@@ -102,8 +105,8 @@ export function MyMembershipsPage() {
                   <td className="py-2 px-3">{row.membershipPlanTitle}</td>
                   <td className="py-2 px-3">{row.personFullName}</td>
                   <td className="py-2 px-3">{row.buildingUnitTitle}</td>
-                  <td className="py-2 px-3">{row.startDate}</td>
-                  <td className="py-2 px-3">{row.endDate ?? '—'}</td>
+                  <td className="py-2 px-3">{formatDate(row.startDate)}</td>
+                  <td className="py-2 px-3">{formatDate(row.endDate)}</td>
                   <td className="py-2 px-3">
                     {row.trafficCount === null ? '—' : `${row.usedTrafficCount ?? 0} / ${row.trafficCount} (${t('myMemberships.remaining')}: ${row.remainingTrafficCount ?? 0})`}
                   </td>

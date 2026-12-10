@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelLateFeeRun } from '../api/lateFeeRunService';
 import { LateFeeRunError, type LateFeeRunErrorCode } from '../types/lateFeeRun';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface LateFeeRunCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function LateFeeRunCancelDialog({ isOpen, lateFeeRunId, onClose, onCancel
         <Input id="lateFeeRunCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('lateFeeRuns.cancel.reversalDate')} htmlFor="lateFeeRunReversalDate">
-        <Input id="lateFeeRunReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="lateFeeRunReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

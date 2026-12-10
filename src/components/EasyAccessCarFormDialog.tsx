@@ -9,16 +9,14 @@ import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel
 import type { CalendarListItem } from '../types/calendar';
 import type { CarFullInfo } from '../types/car';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateTimeInput } from './DateInput';
+import { apiValueToLocalDateTime, localDateTimeToApi } from '../utils/dateTime';
 
 interface EasyAccessCarFormDialogProps {
   isOpen: boolean;
   easyAccess: EasyAccessCarFullInfo | null;
   onClose: () => void;
   onSaved: () => void;
-}
-
-function toDatetimeLocal(iso: string | null): string {
-  return iso ? iso.slice(0, 16) : '';
 }
 
 export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }: EasyAccessCarFormDialogProps) {
@@ -44,8 +42,8 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
     setCarId(easyAccess?.carId ?? '');
     setAccessLevelId(easyAccess?.accessLevelId ?? '');
     setCalendarId(easyAccess?.calendarId ?? '');
-    setStartDateTime(toDatetimeLocal(easyAccess?.startDateTime ?? null));
-    setEndDateTime(toDatetimeLocal(easyAccess?.endDateTime ?? null));
+    setStartDateTime(apiValueToLocalDateTime(easyAccess?.startDateTime));
+    setEndDateTime(apiValueToLocalDateTime(easyAccess?.endDateTime));
     setAttendanceCount(easyAccess?.attendanceCount != null ? String(easyAccess.attendanceCount) : '');
     setDescription(easyAccess?.description ?? '');
     setError(null);
@@ -75,8 +73,8 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
           carId,
           accessLevelId,
           calendarId: calendarId || null,
-          startDateTime: startDateTime || null,
-          endDateTime: endDateTime || null,
+          startDateTime: localDateTimeToApi(startDateTime) || null,
+          endDateTime: localDateTimeToApi(endDateTime) || null,
           attendanceCount: attendanceCount ? Number(attendanceCount) : null,
           description: description.trim() || null,
         },
@@ -145,16 +143,15 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
               />
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.startDateTime')} htmlFor="easyAccessCarStart">
-              <Input
+              <DateTimeInput
                 id="easyAccessCarStart"
-                type="datetime-local"
                 value={startDateTime}
-                onChange={(event) => setStartDateTime(event.target.value)}
+                onChange={setStartDateTime}
                 placeholder={t('easyAccessCars.fields.startDateTimeNow')}
               />
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.endDateTime')} htmlFor="easyAccessCarEnd">
-              <Input id="easyAccessCarEnd" type="datetime-local" value={endDateTime} onChange={(event) => setEndDateTime(event.target.value)} />
+              <DateTimeInput id="easyAccessCarEnd" value={endDateTime} onChange={setEndDateTime} />
             </FormItem>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('easyAccessCars.endOrAttendanceHint')}</p>

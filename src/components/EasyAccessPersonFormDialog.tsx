@@ -9,16 +9,14 @@ import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel
 import type { CalendarListItem } from '../types/calendar';
 import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateTimeInput } from './DateInput';
+import { apiValueToLocalDateTime, localDateTimeToApi } from '../utils/dateTime';
 
 interface EasyAccessPersonFormDialogProps {
   isOpen: boolean;
   easyAccess: EasyAccessPersonFullInfo | null;
   onClose: () => void;
   onSaved: () => void;
-}
-
-function toDatetimeLocal(iso: string | null): string {
-  return iso ? iso.slice(0, 16) : '';
 }
 
 export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSaved }: EasyAccessPersonFormDialogProps) {
@@ -44,8 +42,8 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
     setPersonId(easyAccess?.personId ?? '');
     setAccessLevelId(easyAccess?.accessLevelId ?? '');
     setCalendarId(easyAccess?.calendarId ?? '');
-    setStartDateTime(toDatetimeLocal(easyAccess?.startDateTime ?? null));
-    setEndDateTime(toDatetimeLocal(easyAccess?.endDateTime ?? null));
+    setStartDateTime(apiValueToLocalDateTime(easyAccess?.startDateTime));
+    setEndDateTime(apiValueToLocalDateTime(easyAccess?.endDateTime));
     setAttendanceCount(easyAccess?.attendanceCount != null ? String(easyAccess.attendanceCount) : '');
     setDescription(easyAccess?.description ?? '');
     setError(null);
@@ -77,8 +75,8 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
           personId,
           accessLevelId,
           calendarId: calendarId || null,
-          startDateTime: startDateTime || null,
-          endDateTime: endDateTime || null,
+          startDateTime: localDateTimeToApi(startDateTime) || null,
+          endDateTime: localDateTimeToApi(endDateTime) || null,
           attendanceCount: attendanceCount ? Number(attendanceCount) : null,
           description: description.trim() || null,
         },
@@ -147,16 +145,15 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
               />
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.startDateTime')} htmlFor="easyAccessPersonStart">
-              <Input
+              <DateTimeInput
                 id="easyAccessPersonStart"
-                type="datetime-local"
                 value={startDateTime}
-                onChange={(event) => setStartDateTime(event.target.value)}
+                onChange={setStartDateTime}
                 placeholder={t('easyAccessPersons.fields.startDateTimeNow')}
               />
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.endDateTime')} htmlFor="easyAccessPersonEnd">
-              <Input id="easyAccessPersonEnd" type="datetime-local" value={endDateTime} onChange={(event) => setEndDateTime(event.target.value)} />
+              <DateTimeInput id="easyAccessPersonEnd" value={endDateTime} onChange={setEndDateTime} />
             </FormItem>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('easyAccessPersons.endOrAttendanceHint')}</p>

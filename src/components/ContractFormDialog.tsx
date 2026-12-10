@@ -21,6 +21,8 @@ import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
 import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { apiValueToIsoDate } from '../utils/dateTime';
 
 interface ContractFormDialogProps {
   isOpen: boolean;
@@ -120,8 +122,8 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
     setShareUnit(contract?.shareUnit ?? '');
     setTitle(contract?.title ?? '');
     setContractNumber(contract?.contractNumber ?? '');
-    setStartDate(contract?.startDate?.slice(0, 10) ?? '');
-    setEndDate(contract?.endDate?.slice(0, 10) ?? '');
+    setStartDate(apiValueToIsoDate(contract?.startDate));
+    setEndDate(apiValueToIsoDate(contract?.endDate));
     setDescription(contract?.description ?? '');
     setPersonRows(
       contract?.contractPersonsFullInfo.map((person) => ({
@@ -409,10 +411,10 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('contracts.fields.startDate')} htmlFor="contractStartDate">
-              <Input id="contractStartDate" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+              <DateInput id="contractStartDate" value={startDate} onChange={setStartDate} required />
             </FormItem>
             <FormItem label={t('contracts.fields.endDate')} htmlFor="contractEndDate">
-              <Input id="contractEndDate" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+              <DateInput id="contractEndDate" value={endDate} onChange={setEndDate} />
             </FormItem>
             {isOwnershipType && (
               <FormItem label={t('contracts.fields.shareUnit')} htmlFor="contractShareUnit">

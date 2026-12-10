@@ -13,6 +13,7 @@ import type { PartyFullInfo } from '../types/party';
 import type { StatementGridRow, StatementSummary } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 type TargetType = 'party' | 'unit' | 'space';
 
@@ -129,21 +130,17 @@ export function StatementReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="statementReportDateFrom">
-          <input
+          <DateInput
             id="statementReportDateFrom"
-            type="date"
-            className="input"
             value={dateFrom}
-            onChange={(event) => setDateFrom(event.target.value)}
+            onChange={setDateFrom}
           />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="statementReportDateTo">
-          <input
+          <DateInput
             id="statementReportDateTo"
-            type="date"
-            className="input"
             value={dateTo}
-            onChange={(event) => setDateTo(event.target.value)}
+            onChange={setDateTo}
           />
         </FormItem>
       </div>
@@ -283,6 +280,7 @@ export function StatementReportPage() {
           columns={[
             {
               propertyName: 'EntryDate',
+              dataType: 'date',
               header: t('finReports.statement.fields.entryDate'),
             },
             {

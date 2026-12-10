@@ -6,9 +6,11 @@ import { getUnidentifiedDepositById } from '../api/unidentifiedDepositService';
 import type { UnidentifiedDepositFullInfo } from '../types/unidentifiedDeposit';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { UnidentifiedDepositCancelDialog } from '../components/UnidentifiedDepositCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function UnidentifiedDepositDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [deposit, setDeposit] = useState<UnidentifiedDepositFullInfo | null>(null);
@@ -41,7 +43,7 @@ export function UnidentifiedDepositDetailPage() {
         { label: t('unidentifiedDeposits.fields.cashAccount'), value: deposit.cashAccountTitle },
         { label: t('unidentifiedDeposits.fields.amount'), value: deposit.amount.toLocaleString() },
         { label: t('unidentifiedDeposits.fields.bankReference'), value: deposit.bankReference ?? '—' },
-        { label: t('unidentifiedDeposits.fields.documentDate'), value: deposit.documentDate },
+        { label: t('unidentifiedDeposits.fields.documentDate'), value: formatDate(deposit.documentDate) },
         { label: t('unidentifiedDeposits.fields.status'), value: t(`unidentifiedDeposits.statuses.${deposit.status}`) },
         { label: t('unidentifiedDeposits.fields.description'), value: deposit.description ?? '—' },
       ]

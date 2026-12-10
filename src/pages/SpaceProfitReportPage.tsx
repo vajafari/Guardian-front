@@ -6,6 +6,7 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { SpaceProfitRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 export function SpaceProfitReportPage() {
   const { t } = useTranslation();
@@ -45,10 +46,10 @@ export function SpaceProfitReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="spaceProfitDateFrom">
-          <input id="spaceProfitDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="spaceProfitDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="spaceProfitDateTo">
-          <input id="spaceProfitDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="spaceProfitDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 

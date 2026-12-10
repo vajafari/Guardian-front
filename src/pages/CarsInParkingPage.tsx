@@ -41,6 +41,7 @@ export function CarsInParkingPage() {
           },
           {
             propertyName: 'AttendanceDateTime',
+            dataType: 'dateTime',
             header: t('attendanceReports.fields.entranceTime'),
             sortable: true,
           },

@@ -18,6 +18,9 @@ import type { ChequeFullInfo } from '../types/cheque';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
 
 const PAYMENT_METHODS: PartyPaymentMethod[] = [1, 2, 3];
 
@@ -47,6 +50,7 @@ interface PartyPaymentFormDialogProps {
 
 export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymentFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [partyId, setPartyId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PartyPaymentMethod>(1);
@@ -72,7 +76,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
     setPartyId('');
     setPaymentMethod(1);
     setCashAccountId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setAmount('');
     setDescription('');
     setIssuedCheques([createEmptyIssuedChequeRow()]);
@@ -300,10 +304,9 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                         </select>
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="date"
+                        <DateInput
                           value={line.dueDate}
-                          onChange={(event) => updateIssuedChequeLine(line.id, { dueDate: event.target.value })}
+                          onChange={(next) => updateIssuedChequeLine(line.id, { dueDate: next })}
                         />
                       </td>
                       <td className="py-1 px-2">
@@ -376,7 +379,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                         </td>
                         <td className="py-1 px-2">{cheque.chequeNumber}</td>
                         <td className="py-1 px-2">{cheque.partyDisplayName}</td>
-                        <td className="py-1 px-2">{cheque.dueDate}</td>
+                        <td className="py-1 px-2">{formatDate(cheque.dueDate)}</td>
                         <td className="py-1 px-2">{cheque.amount.toLocaleString()}</td>
                       </tr>
                     ))}
@@ -414,7 +417,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                       {openInvoices.map((invoice) => (
                         <tr key={invoice.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                           <td className="py-1 px-2">{invoice.documentNumber}</td>
-                          <td className="py-1 px-2">{invoice.documentDate}</td>
+                          <td className="py-1 px-2">{formatDate(invoice.documentDate)}</td>
                           <td className="py-1 px-2">{invoice.openAmount.toLocaleString()}</td>
                           <td className="py-1 px-2">
                             <Input
@@ -442,11 +445,10 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
               <Input id="partyPaymentAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
             </FormItem>
             <FormItem label={t('partyPayments.fields.documentDate')} htmlFor="partyPaymentDocumentDate">
-              <Input
+              <DateInput
                 id="partyPaymentDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

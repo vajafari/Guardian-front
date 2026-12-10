@@ -40,6 +40,7 @@ export function ServiceBillingsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('serviceBillings.fields.documentDate'),
             sortable: true,
           },

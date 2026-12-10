@@ -10,7 +10,7 @@ export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
   const text = (propertyName: string, header: string): DeviceColumn =>
     ({ propertyName, header, sortable: true, filterOperator: 'like' });
   const date = (propertyName: string, header: string): DeviceColumn =>
-    ({ propertyName, header, sortable: true, filter: { type: 'dateRange' }, className: 'whitespace-nowrap tabular-nums' });
+    ({ propertyName, header, sortable: true, dataType: 'date', filter: { type: 'dateRange' } });
   const yesNo = (propertyName: string, header: string): DeviceColumn => ({
     propertyName, header, sortable: true,
     filter: { type: 'select', options: [
@@ -60,8 +60,8 @@ export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
     text('InactiveDescription', label('InactiveDescription')),
     { propertyName: 'PersonType', header: t('persons.fields.personType'),
       render: ({ PersonType }) => typeof PersonType === 'number' ? t('persons.personTypeOption', { value: PersonType }) : String(PersonType || '—') },
-    { propertyName: 'InsertedAt', header: label('InsertedAt'), sortable: true, className: 'whitespace-nowrap' },
-    { propertyName: 'UpdatedAt', header: label('UpdatedAt'), sortable: true, className: 'whitespace-nowrap' },
+    { propertyName: 'InsertedAt', header: label('InsertedAt'), sortable: true, dataType: 'dateTime' },
+    { propertyName: 'UpdatedAt', header: label('UpdatedAt'), sortable: true, dataType: 'dateTime' },
     ...[
       'PersonTags', 'PersonTagsFullInfo', 'PersonAttachments', 'PersonLocations', 'PersonLocationsFullInfo',
       'ContractPersonLocations', 'ContractPersonLocationsFullInfo', 'PersonEnrollData', 'PersonEnrollDataFullInfo',

@@ -7,6 +7,8 @@ import { CashTransferError, type CashTransferErrorCode } from '../types/cashTran
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface CashTransferFormDialogProps {
   isOpen: boolean;
@@ -34,7 +36,7 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
     setSourceCashAccountId('');
     setDestinationCashAccountId('');
     setAmount('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setCashAccounts([]);
     setError(null);
@@ -163,11 +165,10 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
               <Input id="cashTransferAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
             </FormItem>
             <FormItem label={t('cashTransfers.fields.documentDate')} htmlFor="cashTransferDocumentDate">
-              <Input
+              <DateInput
                 id="cashTransferDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

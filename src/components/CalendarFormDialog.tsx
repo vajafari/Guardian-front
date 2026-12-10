@@ -18,6 +18,7 @@ import type { BuildingSpace } from '../types/buildingSpace';
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { reservationConflictsText } from '../utils/reservationConflicts';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface CalendarFormDialogProps {
   isOpen: boolean;
@@ -42,7 +43,7 @@ const AUDIENCE_OPTIONS: CalendarAudience[] = [1, 2, 3];
 const PURPOSE_OPTIONS: CalendarPurpose[] = [1, 2];
 
 export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: CalendarFormDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [calendarNumber, setCalendarNumber] = useState('');
   const [title, setTitle] = useState('');
   const [isActive, setIsActive] = useState(true);
@@ -139,7 +140,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
       onClose();
     } catch (err) {
       setError(err instanceof CalendarError ? err.code : 'unknown');
-      setConflictText(err instanceof CalendarError ? reservationConflictsText(err.conflicts, t) : '');
+      setConflictText(err instanceof CalendarError ? reservationConflictsText(err.conflicts, t, i18n.resolvedLanguage) : '');
     } finally {
       setIsSubmitting(false);
     }
@@ -227,11 +228,10 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                 </select>
               </FormItem>
               <FormItem label={t('calendars.fields.cycleStartDate')} htmlFor="calendarCycleStartDate">
-                <Input
+                <DateInput
                   id="calendarCycleStartDate"
-                  type="date"
                   value={cycleStartDate}
-                  onChange={(event) => setCycleStartDate(event.target.value)}
+                  onChange={setCycleStartDate}
                   required
                 />
               </FormItem>
@@ -258,7 +258,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                     {details.map((row) => (
                       <tr key={row.rowKey} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-1 px-2">
-                          <Input type="date" value={row.date} onChange={(event) => updateDetailRow(row.rowKey, { date: event.target.value })} required />
+                          <DateInput value={row.date} onChange={(next) => updateDetailRow(row.rowKey, { date: next })} required />
                         </td>
                         <td className="py-1 px-2">
                           <Input

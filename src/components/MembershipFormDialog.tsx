@@ -12,6 +12,7 @@ import type { BuildingSpace } from '../types/buildingSpace';
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface MembershipFormDialogProps {
   isOpen: boolean;
@@ -129,7 +130,7 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
             </select>
           </FormItem>
           <FormItem label={t('memberships.fields.startDate')} htmlFor="membershipStartDate">
-            <Input id="membershipStartDate" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+            <DateInput id="membershipStartDate" value={startDate} onChange={setStartDate} required />
           </FormItem>
           <FormItem label={t('memberships.fields.description')} htmlFor="membershipDescription">
             <Input id="membershipDescription" value={description} onChange={(event) => setDescription(event.target.value)} />

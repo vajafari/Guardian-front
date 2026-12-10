@@ -8,17 +8,15 @@ import type { PersonAndDeviceOperationResult } from '../types/guardianController
 import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { ReservationFormDialog } from '../components/ReservationFormDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 const STATUSES: ReservationStatus[] = [1, 2, 3, 4, 5, 6];
-
-function formatDateTime(value: string): string {
-  return value.slice(0, 16).replace('T', ' ');
-}
 
 type ReasonAction = { kind: 'reject' | 'cancel'; reservation: ReservationFullInfo };
 
 export function ReservationsPage() {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [rows, setRows] = useState<ReservationFullInfo[]>([]);
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
   const [spaceFilter, setSpaceFilter] = useState('');

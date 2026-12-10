@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelPartyPayment } from '../api/partyPaymentService';
 import { PartyPaymentError, type PartyPaymentErrorCode } from '../types/partyPayment';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface PartyPaymentCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function PartyPaymentCancelDialog({ isOpen, partyPaymentId, onClose, onCa
         <Input id="partyPaymentCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('partyPayments.cancel.reversalDate')} htmlFor="partyPaymentReversalDate">
-        <Input id="partyPaymentReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="partyPaymentReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

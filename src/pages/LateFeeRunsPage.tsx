@@ -45,6 +45,7 @@ export function LateFeeRunsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('lateFeeRuns.fields.documentDate'),
             sortable: true,
           },

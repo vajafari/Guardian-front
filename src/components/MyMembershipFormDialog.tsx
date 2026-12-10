@@ -5,6 +5,8 @@ import { getMyContracts } from '../api/contractService';
 import { MembershipError, type MembershipErrorCode, type MembershipStatus, type MyMembershipSpace } from '../types/membership';
 import type { MyContract } from '../types/contract';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface MyMembershipFormDialogProps {
   isOpen: boolean;
@@ -37,7 +39,7 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
   const selectedSpace = spaces.find((space) => space.buildingSpaceId === buildingSpaceId);
   const contractsOfBuilding = contracts.filter((contract) => contract.buildingId === selectedSpace?.buildingId && contract.buildingUnitId);
   const selectedContract = contracts.find((contract) => contract.id === contractId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -132,7 +134,7 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
             </select>
           </FormItem>
           <FormItem label={t('memberships.fields.startDate')} htmlFor="myMembershipStartDate">
-            <Input id="myMembershipStartDate" type="date" min={today} value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+            <DateInput id="myMembershipStartDate" min={today} value={startDate} onChange={setStartDate} required />
           </FormItem>
           <FormItem label={t('memberships.fields.description')} htmlFor="myMembershipDescription">
             <Input id="myMembershipDescription" value={description} onChange={(event) => setDescription(event.target.value)} />

@@ -6,9 +6,11 @@ import { getPayrollById } from '../api/payrollService';
 import type { PayrollFullInfo } from '../types/payroll';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { PayrollCancelDialog } from '../components/PayrollCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function PayrollDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [payroll, setPayroll] = useState<PayrollFullInfo | null>(null);
@@ -44,7 +46,7 @@ export function PayrollDetailPage() {
         { label: t('payrolls.fields.salary'), value: payroll.totalSalary.toLocaleString() },
         { label: t('payrolls.fields.insurance'), value: payroll.totalInsurance.toLocaleString() },
         { label: t('payrolls.fields.bonusAccrual'), value: payroll.totalBonusAccrual.toLocaleString() },
-        { label: t('payrolls.fields.documentDate'), value: payroll.documentDate },
+        { label: t('payrolls.fields.documentDate'), value: formatDate(payroll.documentDate) },
         { label: t('payrolls.fields.status'), value: t(`payrolls.statuses.${payroll.status}`) },
         { label: t('payrolls.fields.description'), value: payroll.description ?? '—' },
       ]

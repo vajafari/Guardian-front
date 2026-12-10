@@ -6,6 +6,7 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { DebtorGridRow, DebtorMode } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 const DEBTOR_MODES: DebtorMode[] = [1, 2, 3];
 
@@ -61,12 +62,10 @@ export function DebtorsReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.debtors.fields.asOfDate')} htmlFor="debtorsReportAsOfDate">
-          <input
+          <DateInput
             id="debtorsReportAsOfDate"
-            type="date"
-            className="input"
             value={asOfDate}
-            onChange={(event) => setAsOfDate(event.target.value)}
+            onChange={setAsOfDate}
           />
         </FormItem>
       </div>
@@ -99,8 +98,8 @@ export function DebtorsReportPage() {
             },
             {
               propertyName: 'OldestDueDate',
+              dataType: 'date',
               header: t('finReports.debtors.fields.oldestDueDate'),
-              render: (row) => row.OldestDueDate ?? '—',
             },
             {
               propertyName: 'OpenChargeMonths',

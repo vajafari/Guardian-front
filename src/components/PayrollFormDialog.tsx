@@ -15,6 +15,8 @@ import type { FinAccountingEntity, FinAccountingEntityBuilding, FinFiscalPeriod,
 import type { PartyFullInfo } from '../types/party';
 import { PayrollEmployeePickerDialog } from './PayrollEmployeePickerDialog';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface LineRow {
   id: string;
@@ -65,7 +67,7 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
     setFiscalPeriodId('');
     setFundId('');
     setBuildingId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setLines([createEmptyLineRow()]);
     setFiscalYears([]);
@@ -352,11 +354,10 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('payrolls.fields.documentDate')} htmlFor="payrollDocumentDate">
-              <Input
+              <DateInput
                 id="payrollDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

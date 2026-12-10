@@ -6,6 +6,7 @@ import type { FinAccountingEntity, FinAccountingEntityBuilding, FinFund } from '
 import type { TrialBalanceRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 export function TrialBalanceReportPage() {
   const { t } = useTranslation();
@@ -64,10 +65,10 @@ export function TrialBalanceReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.trialBalance.fields.asOfDate')} htmlFor="trialBalanceAsOfDate">
-          <input id="trialBalanceAsOfDate" type="date" className="input" value={asOfDate} onChange={(event) => setAsOfDate(event.target.value)} />
+          <DateInput id="trialBalanceAsOfDate" value={asOfDate} onChange={setAsOfDate} />
         </FormItem>
         <FormItem label={t('finReports.trialBalance.fields.dateFrom')} htmlFor="trialBalanceDateFrom">
-          <input id="trialBalanceDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="trialBalanceDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.trialBalance.fields.fund')} htmlFor="trialBalanceFund">
           <select id="trialBalanceFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)}>

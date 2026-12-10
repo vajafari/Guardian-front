@@ -10,9 +10,11 @@ import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ContractorFormDialog } from '../components/ContractorFormDialog';
 import { ContractorContractFormDialog } from '../components/ContractorContractFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function ContractorDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [contractor, setContractor] = useState<ContractorFullInfo | null>(null);
@@ -73,8 +75,8 @@ export function ContractorDetailPage() {
         { label: t('contractors.fields.phoneNumber'), value: contractor.phoneNumber ?? '—' },
         { label: t('contractors.fields.economicCode'), value: contractor.economicCode ?? '—' },
         { label: t('contractors.fields.address'), value: contractor.address ?? '—' },
-        { label: t('contractors.fields.startDate'), value: contractor.startDate?.slice(0, 10) ?? '—' },
-        { label: t('contractors.fields.endDate'), value: contractor.endDate?.slice(0, 10) ?? '—' },
+        { label: t('contractors.fields.startDate'), value: formatDate(contractor.startDate) },
+        { label: t('contractors.fields.endDate'), value: formatDate(contractor.endDate) },
         { label: t('contractors.fields.isActive'), value: contractor.isActive ? t('persons.detail.yes') : t('persons.detail.no') },
         { label: t('contractors.fields.description'), value: contractor.description ?? '—' },
       ]

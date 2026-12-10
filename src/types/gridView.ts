@@ -49,6 +49,12 @@ export interface GridViewColumn<TRow extends object = GridViewRow> {
   /** Initial operator. A column with only this option uses a text input. */
   filterOperator?: GridViewOperator;
   filter?: GridViewColumnFilter;
+  /**
+   * Date column, shown (and exported) in the UI language's calendar. 'date' = a calendar day (DateOnly / DateOnlyColumn
+   * on the backend); 'dateTime' = an instant (stored in UTC) shown in local time. A dateRange filter on a 'dateTime'
+   * column covers whole local days.
+   */
+  dataType?: 'date' | 'dateTime';
   render?: (row: TRow) => ReactNode;
   className?: string;
 }

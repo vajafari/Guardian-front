@@ -7,6 +7,7 @@ import type { PersonSummary } from '../types/person';
 import type { Location } from '../types/location';
 import type { PersonLocationAccessFullInfo } from '../types/personLocationAccess';
 import { Alert, Button, Card, FormItem, Spinner } from '../components/ui';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 function personLabel(person: PersonSummary): string {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
@@ -14,6 +15,7 @@ function personLabel(person: PersonSummary): string {
 
 export function LocationAccessReportPage() {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [personId, setPersonId] = useState('');
@@ -109,7 +111,7 @@ export function LocationAccessReportPage() {
                   <td className="py-2 px-3">{row.locationTitle}</td>
                   <td className="py-2 px-3">{t(`locationAccessReport.sources.${row.sourceType}`)}</td>
                   <td className="py-2 px-3">
-                    {row.startDateTime || row.endDateTime ? `${row.startDateTime ?? ''} — ${row.endDateTime ?? ''}` : '—'}
+                    {row.startDateTime || row.endDateTime ? `${row.startDateTime ? formatDateTime(row.startDateTime) : ''} — ${row.endDateTime ? formatDateTime(row.endDateTime) : ''}` : '—'}
                   </td>
                 </tr>
               ))}

@@ -2,7 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlineAdjustmentsHorizontal } from 'react-icons/hi2';
 import { isValueFreeOperator } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewOperator } from '../types/gridView';
-import { EMPTY_DRAFT, getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, isRange, type GridViewFilterDraft } from '../utils/gridViewFilters';
+import { EMPTY_DRAFT, getGridViewColumnFilter, getGridViewFilterError, getGridViewFilterOperator, isRange, type GridViewFilterDraft } from '../utils/gridViewFilters';
+import { DateInput, DateTimeInput } from './DateInput';
+import { GridViewDateRangeFilter } from './GridViewDateRangeFilter';
 
 export function GridViewFilter<TRow extends object>({
   column, value = EMPTY_DRAFT, onChange,
@@ -17,22 +19,33 @@ export function GridViewFilter<TRow extends object>({
 
   const label = t('gridView.filterColumn', { column: column.header });
   const error = getGridViewFilterError(column, value);
-  const operator = getGridViewFilterConditions(column, value)[0].operator;
+  const operator = getGridViewFilterOperator(column, value);
   const operatorChoices = 'operators' in filter ? filter.operators : undefined;
   const setValues = (values: string[]) => onChange({ ...value, values });
+  const setValue = (index: number, next: string) => {
+    const values = [...value.values];
+    values[index] = next;
+    setValues([values[0] ?? '', values[1] ?? '']);
+  };
   const renderInput = (index: number, type: string, inputLabel: string, placeholder?: string) => (
-    <input
+    // Dates are typed and picked in the UI language's calendar.
+    type === 'date' || type === 'datetime-local' ? (
+      <Picker
+        withTime={type === 'datetime-local'}
+        plain
+        aria-label={inputLabel}
+        invalid={Boolean(error)}
+        value={value.values[index] ?? ''}
+        onChange={(next) => setValue(index, next)}
+      />
+    ) : <input
       type={type}
       step={type === 'number' ? 'any' : undefined}
       aria-label={inputLabel}
       aria-invalid={Boolean(error)}
       placeholder={placeholder}
       value={value.values[index] ?? ''}
-      onChange={(event) => {
-        const values = [...value.values];
-        values[index] = event.target.value;
-        setValues([values[0] ?? '', values[1] ?? '']);
-      }}
+      onChange={(event) => setValue(index, event.target.value)}
     />
   );
 
@@ -60,17 +73,17 @@ export function GridViewFilter<TRow extends object>({
 
   return (
     <div className="flex flex-col gap-1">
-      {isRange(filter.type) ? (
-        <div className={filter.type === 'numberRange' ? 'grid grid-cols-2 gap-1' : 'grid gap-1'}>
-          {(['rangeStart', 'rangeEnd'] as const).map((rangeKey, index) => {
-            const type = filter.type === 'numberRange' ? 'number' : filter.type === 'dateRange' ? 'date' : 'datetime-local';
-            return (
-              <div key={rangeKey} className="grid-view-filter-field" data-input={type} data-invalid={Boolean(error)}>
-                {renderInput(index, type, t(`gridView.${rangeKey}`, { column: column.header }),
-                  type === 'number' ? t(index === 0 ? 'gridView.fromValue' : 'gridView.toValue') : undefined)}
-              </div>
-            );
-          })}
+      {filter.type === 'dateRange' || filter.type === 'dateTimeRange' ? (
+        <GridViewDateRangeFilter header={column.header} withTime={filter.type === 'dateTimeRange'} values={value.values}
+          invalid={Boolean(error)} onChange={setValues} />
+      ) : isRange(filter.type) ? (
+        <div className="grid grid-cols-2 gap-1">
+          {(['rangeStart', 'rangeEnd'] as const).map((rangeKey, index) => (
+            <div key={rangeKey} className="grid-view-filter-field" data-input="number" data-invalid={Boolean(error)}>
+              {renderInput(index, 'number', t(`gridView.${rangeKey}`, { column: column.header }),
+                t(index === 0 ? 'gridView.fromValue' : 'gridView.toValue'))}
+            </div>
+          ))}
         </div>
       ) : (
         <div className="grid-view-filter-field" data-input={filter.type} data-invalid={Boolean(error)}>
@@ -96,4 +109,8 @@ export function GridViewFilter<TRow extends object>({
       {error && <span className="text-xs text-error">{t(error)}</span>}
     </div>
   );
+}
+
+function Picker({ withTime, ...props }: { withTime: boolean } & Parameters<typeof DateInput>[0]) {
+  return withTime ? <DateTimeInput {...props} /> : <DateInput {...props} />;
 }

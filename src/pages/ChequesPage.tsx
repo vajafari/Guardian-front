@@ -12,6 +12,8 @@ import { Alert, Button, Card, Dialog, FormContainer, FormItem, Input } from '../
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { PartyPickerField } from '../components/PartyPickerField';
+import { DateInput } from '../components/DateInput';
+import { apiValueToIsoDate } from '../utils/dateTime';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 
@@ -105,6 +107,7 @@ export function ChequesPage() {
           },
           {
             propertyName: 'DueDate',
+            dataType: 'date',
             header: t('cheques.fields.dueDate'),
             sortable: true,
           },
@@ -197,8 +200,8 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
     setSayadId(cheque?.sayadId ?? '');
     setBankName(cheque?.bankName ?? '');
     setCashAccountId(cheque?.cashAccountId ?? '');
-    setIssueDate(cheque?.issueDate?.slice(0, 10) ?? '');
-    setDueDate(cheque?.dueDate?.slice(0, 10) ?? '');
+    setIssueDate(apiValueToIsoDate(cheque?.issueDate));
+    setDueDate(apiValueToIsoDate(cheque?.dueDate));
     setAmount(cheque ? String(cheque.amount) : '');
     setDescription(cheque?.description ?? '');
     setIsChangingParty(!cheque);
@@ -349,10 +352,10 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('cheques.fields.issueDate')} htmlFor="chequeIssueDate">
-              <Input id="chequeIssueDate" type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} />
+              <DateInput id="chequeIssueDate" value={issueDate} onChange={setIssueDate} />
             </FormItem>
             <FormItem label={t('cheques.fields.dueDate')} htmlFor="chequeDueDate">
-              <Input id="chequeDueDate" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
+              <DateInput id="chequeDueDate" value={dueDate} onChange={setDueDate} required />
             </FormItem>
             <FormItem label={t('cheques.fields.amount')} htmlFor="chequeAmount">
               <Input id="chequeAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />

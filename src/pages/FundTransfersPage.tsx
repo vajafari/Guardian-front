@@ -40,6 +40,7 @@ export function FundTransfersPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('fundTransfers.fields.documentDate'),
             sortable: true,
           },

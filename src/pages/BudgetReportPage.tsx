@@ -6,6 +6,7 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { BudgetRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 export function BudgetReportPage() {
   const { t } = useTranslation();
@@ -42,10 +43,10 @@ export function BudgetReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="budgetDateFrom">
-          <input id="budgetDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} required />
+          <DateInput id="budgetDateFrom" value={dateFrom} onChange={setDateFrom} required />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="budgetDateTo">
-          <input id="budgetDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} required />
+          <DateInput id="budgetDateTo" value={dateTo} onChange={setDateTo} required />
         </FormItem>
       </div>
 

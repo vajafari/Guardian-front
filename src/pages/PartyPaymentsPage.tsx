@@ -40,6 +40,7 @@ export function PartyPaymentsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('partyPayments.fields.documentDate'),
             sortable: true,
           },

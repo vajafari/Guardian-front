@@ -9,6 +9,9 @@ import type { ChequeDirection, ChequeFullInfo, ChequeStatus } from '../types/che
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 const ALL_FATE_KINDS: ChequeFateKind[] = [1, 2, 3, 4];
@@ -38,6 +41,7 @@ interface ChequeFateFormDialogProps {
 
 export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [chequeDirection, setChequeDirection] = useState<ChequeDirection>(1);
   const [fateKind, setFateKind] = useState<ChequeFateKind>(1);
@@ -61,7 +65,7 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
     setChequeDirection(1);
     setFateKind(1);
     setCashAccountId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setSelectedChequeIds([]);
     setClearedAmounts({});
@@ -224,11 +228,10 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('chequeFates.fields.documentDate')} htmlFor="chequeFateDocumentDate">
-              <Input
+              <DateInput
                 id="chequeFateDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>
@@ -277,7 +280,7 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
                       </td>
                       <td className="py-1 px-2">{cheque.chequeNumber}</td>
                       <td className="py-1 px-2">{cheque.partyDisplayName}</td>
-                      <td className="py-1 px-2">{cheque.dueDate}</td>
+                      <td className="py-1 px-2">{formatDate(cheque.dueDate)}</td>
                       <td className="py-1 px-2">{cheque.amount.toLocaleString()}</td>
                       {fateKind === 2 && (
                         <td className="py-1 px-2">

@@ -8,6 +8,7 @@ import { PersonError, type PersonErrorCode, type PersonFullInfo, type PersonGend
 import type { FieldOfStudy, Position } from '../types/referenceData';
 import { PersonFormActions, PersonFormSection } from '../components/PersonFormLayout';
 import { Alert, Button, Card, FormContainer, FormItem, Input, Spinner } from '../components/ui';
+import { DateInput } from '../components/DateInput';
 
 const PERSON_TYPE_OPTIONS: PersonType[] = [1, 2, 3, 4];
 
@@ -198,7 +199,7 @@ export function EditPersonPage() {
                 <Input id="editPersonFatherName" value={fatherName} onChange={(e) => setFatherName(e.target.value)} />
               </FormItem>
               <FormItem label={t('persons.detail.birthday')} htmlFor="editPersonBirthday">
-                <Input id="editPersonBirthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+                <DateInput id="editPersonBirthday" value={birthday} onChange={setBirthday} />
               </FormItem>
               <FormItem label={t('persons.detail.otherId')} htmlFor="editPersonOtherId">
                 <Input
@@ -220,7 +221,7 @@ export function EditPersonPage() {
                 />
               </FormItem>
               <FormItem label={t('persons.fields.startDate')} htmlFor="editPersonStartDate" asterisk>
-                <Input id="editPersonStartDate" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                <DateInput id="editPersonStartDate" value={startDate} onChange={setStartDate} required />
               </FormItem>
               <FormItem label={t('persons.fields.personType')} htmlFor="editPersonType">
                 <select

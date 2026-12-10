@@ -8,9 +8,11 @@ import type { ChargeIssueFullInfo } from '../types/chargeIssue';
 import type { ChargeIssueReportData } from '../types/finReport';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ChargeIssueCancelDialog } from '../components/ChargeIssueCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function ChargeIssueDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [chargeIssue, setChargeIssue] = useState<ChargeIssueFullInfo | null>(null);
@@ -52,8 +54,8 @@ export function ChargeIssueDetailPage() {
         { label: t('chargeIssues.fields.accountingEntity'), value: chargeIssue.accountingEntityTitle },
         { label: t('chargeIssues.fields.fiscalPeriod'), value: chargeIssue.fiscalPeriodTitle },
         { label: t('chargeIssues.fields.periodStart'), value: chargeIssue.periodStart },
-        { label: t('chargeIssues.fields.documentDate'), value: chargeIssue.documentDate },
-        { label: t('chargeIssues.fields.dueDate'), value: chargeIssue.dueDate },
+        { label: t('chargeIssues.fields.documentDate'), value: formatDate(chargeIssue.documentDate) },
+        { label: t('chargeIssues.fields.dueDate'), value: formatDate(chargeIssue.dueDate) },
         { label: t('chargeIssues.fields.status'), value: t(`chargeIssues.statuses.${chargeIssue.status}`) },
         { label: t('chargeIssues.fields.totalAmount'), value: chargeIssue.totalAmount.toLocaleString() },
         { label: t('chargeIssues.fields.activeTotalAmount'), value: chargeIssue.activeTotalAmount.toLocaleString() },
@@ -228,7 +230,7 @@ export function ChargeIssueDetailPage() {
                             <td className="py-2 px-3">{rent.buildingUnitTitle ?? rent.buildingSpaceTitle ?? '—'}</td>
                             <td className="py-2 px-3">{rent.partyDisplayName}</td>
                             <td className="py-2 px-3">{rent.amount.toLocaleString()}</td>
-                            <td className="py-2 px-3">{rent.dueDate}</td>
+                            <td className="py-2 px-3">{formatDate(rent.dueDate)}</td>
                           </tr>
                         ))}
                       </tbody>

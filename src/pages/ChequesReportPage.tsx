@@ -8,6 +8,7 @@ import type { PartyFullInfo } from '../types/party';
 import type { ChequeReportRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 const CHEQUE_STATUSES = [1, 2, 3, 4, 5, 6] as const;
 
@@ -92,10 +93,10 @@ export function ChequesReportPage() {
           />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="chequesReportDateFrom">
-          <input id="chequesReportDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="chequesReportDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="chequesReportDateTo">
-          <input id="chequesReportDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="chequesReportDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -121,7 +122,7 @@ export function ChequesReportPage() {
               { propertyName: 'ChequeNumber', header: t('cheques.fields.chequeNumber') },
               { propertyName: 'PartyDisplayName', header: t('finReports.chequesReport.fields.party') },
               { propertyName: 'BankName', header: t('cheques.fields.bankName'), render: (row) => row.BankName ?? '—' },
-              { propertyName: 'DueDate', header: t('cheques.fields.dueDate') },
+              { propertyName: 'DueDate', dataType: 'date', header: t('cheques.fields.dueDate') },
               { propertyName: 'DaysToDue', header: t('finReports.chequesReport.fields.daysToDue') },
               { propertyName: 'Amount', header: t('cheques.fields.amount'), render: (row) => row.Amount.toLocaleString() },
               { propertyName: 'ClearedAmount', header: t('finReports.chequesReport.fields.clearedAmount'), render: (row) => row.ClearedAmount?.toLocaleString() ?? '—' },

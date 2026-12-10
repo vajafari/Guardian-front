@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { activatePerson } from '../api/personService';
 import { PersonError, type PersonErrorCode } from '../types/person';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Alert, Button, Dialog, FormContainer, FormItem } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface PersonActivateDialogProps {
   isOpen: boolean;
@@ -10,8 +12,6 @@ interface PersonActivateDialogProps {
   onClose: () => void;
   onActivated: () => void;
 }
-
-const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 export function PersonActivateDialog({ isOpen, personId, onClose, onActivated }: PersonActivateDialogProps) {
   const { t } = useTranslation();
@@ -64,16 +64,15 @@ export function PersonActivateDialog({ isOpen, personId, onClose, onActivated }:
           )}
 
           <FormItem label={t('persons.fields.startDate')} htmlFor="activateStartDate">
-            <Input
+            <DateInput
               id="activateStartDate"
-              type="date"
               value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
+              onChange={setStartDate}
               required
             />
           </FormItem>
           <FormItem label={t('persons.detail.endDate')} htmlFor="activateEndDate">
-            <Input id="activateEndDate" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+            <DateInput id="activateEndDate" value={endDate} onChange={setEndDate} />
           </FormItem>
 
           <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mb-5">

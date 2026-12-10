@@ -40,6 +40,7 @@ export function UnidentifiedDepositsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('unidentifiedDeposits.fields.documentDate'),
             sortable: true,
           },

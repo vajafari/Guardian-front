@@ -6,6 +6,7 @@ import type { FinAccount, FinAccountingEntity } from '../types/finReferenceData'
 import type { LedgerRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 export function LedgerReportPage() {
   const { t } = useTranslation();
@@ -60,10 +61,10 @@ export function LedgerReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.ledger.fields.dateFrom')} htmlFor="ledgerDateFrom">
-          <input id="ledgerDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="ledgerDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.ledger.fields.dateTo')} htmlFor="ledgerDateTo">
-          <input id="ledgerDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="ledgerDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -74,7 +75,7 @@ export function LedgerReportPage() {
           emptyText={t('finReports.ledger.empty')}
           extraParams={extraParams}
           columns={[
-            { propertyName: 'EntryDate', header: t('finReports.ledger.fields.entryDate') },
+            { propertyName: 'EntryDate', dataType: 'date', header: t('finReports.ledger.fields.entryDate') },
             { propertyName: 'SourceDocumentNumber', header: t('finReports.ledger.fields.sourceDocument') },
             { propertyName: 'Description', header: t('finReports.ledger.fields.description') },
             { propertyName: 'PartyDisplayName', header: t('finReports.ledger.fields.party'), render: (row) => row.PartyDisplayName || '—' },

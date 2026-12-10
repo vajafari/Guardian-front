@@ -32,6 +32,7 @@ export function InvalidAttendancePage() {
           },
           {
             propertyName: 'AttendanceDateTime',
+            dataType: 'dateTime',
             header: t('attendanceReports.fields.dateTime'),
             sortable: true,
           },

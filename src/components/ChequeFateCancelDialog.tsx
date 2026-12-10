@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelChequeFate } from '../api/chequeFateService';
 import { ChequeFateError, type ChequeFateErrorCode } from '../types/chequeFate';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface ChequeFateCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function ChequeFateCancelDialog({ isOpen, chequeFateId, onClose, onCancel
         <Input id="chequeFateCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('chequeFates.cancel.reversalDate')} htmlFor="chequeFateReversalDate">
-        <Input id="chequeFateReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="chequeFateReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

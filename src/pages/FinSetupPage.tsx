@@ -15,6 +15,7 @@ import type { Building } from '../types/building';
 import type { UserGroup } from '../types/userGroup';
 import { Alert, Button, Card, FormContainer, FormItem, Input } from '../components/ui';
 import { MultiSelectDropdown } from '../components/MultiSelectDropdown';
+import { DateInput } from '../components/DateInput';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 const MENU_BUNDLE_OPTIONS: FinMenuBundle[] = [1, 2, 3, 4];
@@ -151,20 +152,18 @@ export function FinSetupPage() {
               />
             </FormItem>
             <FormItem label={t('finSetup.fields.fiscalYearStartDate')} htmlFor="finSetupFiscalYearStartDate">
-              <Input
+              <DateInput
                 id="finSetupFiscalYearStartDate"
-                type="date"
                 value={fiscalYearStartDate}
-                onChange={(event) => setFiscalYearStartDate(event.target.value)}
+                onChange={setFiscalYearStartDate}
                 required
               />
             </FormItem>
             <FormItem label={t('finSetup.fields.fiscalYearEndDate')} htmlFor="finSetupFiscalYearEndDate">
-              <Input
+              <DateInput
                 id="finSetupFiscalYearEndDate"
-                type="date"
                 value={fiscalYearEndDate}
-                onChange={(event) => setFiscalYearEndDate(event.target.value)}
+                onChange={setFiscalYearEndDate}
                 required
               />
             </FormItem>

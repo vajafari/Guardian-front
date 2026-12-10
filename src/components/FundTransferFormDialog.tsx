@@ -5,6 +5,8 @@ import { searchAccountingEntities, searchFunds } from '../api/finReferenceDataSe
 import { FundTransferError, type FundTransferErrorCode } from '../types/fundTransfer';
 import type { FinAccountingEntity, FinFund } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface FundTransferFormDialogProps {
   isOpen: boolean;
@@ -32,7 +34,7 @@ export function FundTransferFormDialog({ isOpen, onClose, onSaved }: FundTransfe
     setSourceFundId('');
     setTargetFundId('');
     setAmount('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setError(null);
   };
@@ -146,11 +148,10 @@ export function FundTransferFormDialog({ isOpen, onClose, onSaved }: FundTransfe
               <Input id="fundTransferAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
             </FormItem>
             <FormItem label={t('fundTransfers.fields.documentDate')} htmlFor="fundTransferDocumentDate">
-              <Input
+              <DateInput
                 id="fundTransferDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

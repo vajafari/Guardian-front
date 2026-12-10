@@ -7,6 +7,7 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { StatementGridRow, StatementSummary } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 export function MyStatementReportPage() {
   const { t } = useTranslation();
@@ -62,10 +63,10 @@ export function MyStatementReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="myStatementDateFrom">
-          <input id="myStatementDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="myStatementDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="myStatementDateTo">
-          <input id="myStatementDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="myStatementDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -98,7 +99,7 @@ export function MyStatementReportPage() {
           emptyText={t('finReports.statement.empty')}
           extraParams={extraParams}
           columns={[
-            { propertyName: 'EntryDate', header: t('finReports.statement.fields.entryDate') },
+            { propertyName: 'EntryDate', dataType: 'date', header: t('finReports.statement.fields.entryDate') },
             { propertyName: 'SourceDocumentNumber', header: t('finReports.statement.fields.sourceDocument') },
             { propertyName: 'RowGroup', header: t('finReports.statement.fields.rowGroup'), render: (row) => t(`finReports.statement.rowGroups.${row.RowGroup}`) },
             { propertyName: 'Description', header: t('finReports.statement.fields.description') },

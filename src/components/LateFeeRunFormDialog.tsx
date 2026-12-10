@@ -5,6 +5,7 @@ import { searchAccountingEntities } from '../api/finReferenceDataService';
 import { LateFeeRunError, type LateFeeRunErrorCode, type LateFeeRunPreview } from '../types/lateFeeRun';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface LateFeeRunFormDialogProps {
   isOpen: boolean;
@@ -111,12 +112,11 @@ export function LateFeeRunFormDialog({ isOpen, onClose, onIssued }: LateFeeRunFo
               </select>
             </FormItem>
             <FormItem label={t('lateFeeRuns.fields.documentDate')} htmlFor="lateFeeRunDocumentDate">
-              <Input
+              <DateInput
                 id="lateFeeRunDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => {
-                  setDocumentDate(event.target.value);
+                onChange={(next) => {
+                  setDocumentDate(next);
                   invalidatePreview();
                 }}
                 required

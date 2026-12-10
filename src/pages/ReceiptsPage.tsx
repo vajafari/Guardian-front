@@ -40,6 +40,7 @@ export function ReceiptsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('receipts.fields.documentDate'),
             sortable: true,
           },

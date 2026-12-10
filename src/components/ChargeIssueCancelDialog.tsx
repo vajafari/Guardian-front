@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelChargeIssue } from '../api/chargeIssueService';
 import { ChargeIssueError, type ChargeIssueErrorCode } from '../types/chargeIssue';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface ChargeIssueCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function ChargeIssueCancelDialog({ isOpen, chargeIssueId, onClose, onCanc
         <Input id="chargeIssueCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('chargeIssues.cancel.reversalDate')} htmlFor="chargeIssueReversalDate">
-        <Input id="chargeIssueReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="chargeIssueReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

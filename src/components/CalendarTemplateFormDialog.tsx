@@ -37,7 +37,7 @@ const AUDIENCE_OPTIONS: CalendarAudience[] = [1, 2, 3];
 const PURPOSE_OPTIONS: CalendarPurpose[] = [1, 2];
 
 export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, onSaved }: CalendarTemplateFormDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [calendarTemplateNumber, setCalendarTemplateNumber] = useState('');
   const [title, setTitle] = useState('');
   const [dayCount, setDayCount] = useState('7');
@@ -109,7 +109,7 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
       onClose();
     } catch (err) {
       setError(err instanceof CalendarTemplateError ? err.code : 'unknown');
-      setConflictText(err instanceof CalendarTemplateError ? reservationConflictsText(err.conflicts, t) : '');
+      setConflictText(err instanceof CalendarTemplateError ? reservationConflictsText(err.conflicts, t, i18n.resolvedLanguage) : '');
     } finally {
       setIsSubmitting(false);
     }

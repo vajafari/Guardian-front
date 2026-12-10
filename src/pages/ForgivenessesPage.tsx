@@ -40,6 +40,7 @@ export function ForgivenessesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('forgivenesses.fields.documentDate'),
             sortable: true,
           },

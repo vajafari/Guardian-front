@@ -6,9 +6,11 @@ import { getForgivenessById } from '../api/forgivenessService';
 import type { ForgivenessFullInfo } from '../types/forgiveness';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ForgivenessCancelDialog } from '../components/ForgivenessCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function ForgivenessDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [forgiveness, setForgiveness] = useState<ForgivenessFullInfo | null>(null);
@@ -41,7 +43,7 @@ export function ForgivenessDetailPage() {
         { label: t('forgivenesses.fields.party'), value: forgiveness.partyDisplayName },
         { label: t('forgivenesses.fields.forgivenessKind'), value: t(`forgivenesses.forgivenessKinds.${forgiveness.forgivenessKind}`) },
         { label: t('forgivenesses.fields.amount'), value: forgiveness.amount.toLocaleString() },
-        { label: t('forgivenesses.fields.documentDate'), value: forgiveness.documentDate },
+        { label: t('forgivenesses.fields.documentDate'), value: formatDate(forgiveness.documentDate) },
         { label: t('forgivenesses.fields.status'), value: t(`forgivenesses.statuses.${forgiveness.status}`) },
         { label: t('forgivenesses.fields.description'), value: forgiveness.description ?? '—' },
       ]
@@ -113,7 +115,7 @@ export function ForgivenessDetailPage() {
                 {forgiveness.linesFullInfo.map((line) => (
                   <tr key={line.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                     <td className="py-2 px-3">{line.receivableTitle}</td>
-                    <td className="py-2 px-3">{line.receivableDueDate}</td>
+                    <td className="py-2 px-3">{formatDate(line.receivableDueDate)}</td>
                     <td className="py-2 px-3">{line.amount.toLocaleString()}</td>
                   </tr>
                 ))}

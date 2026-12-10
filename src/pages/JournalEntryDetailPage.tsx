@@ -5,6 +5,7 @@ import { HiOutlineArrowLeft } from 'react-icons/hi';
 import { getJournalEntryById } from '../api/journalEntryService';
 import type { JournalEntryDetail, JournalLineFullInfo } from '../types/journalEntry';
 import { Alert, Button, Card, Spinner } from '../components/ui';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 function lineBreakdown(line: JournalLineFullInfo): string {
   const parts = [
@@ -21,6 +22,7 @@ function lineBreakdown(line: JournalLineFullInfo): string {
 
 export function JournalEntryDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [entry, setEntry] = useState<JournalEntryDetail | null>(null);
@@ -50,7 +52,7 @@ export function JournalEntryDetailPage() {
     ? [
         { label: t('journalEntries.fields.accountingEntity'), value: entry.accountingEntityTitle },
         { label: t('journalEntries.fields.fiscalYear'), value: entry.fiscalYearTitle },
-        { label: t('journalEntries.fields.entryDate'), value: entry.entryDate },
+        { label: t('journalEntries.fields.entryDate'), value: formatDate(entry.entryDate) },
         { label: t('journalEntries.fields.entryKind'), value: t(`journalEntries.kinds.${entry.entryKind}`) },
         { label: t('journalEntries.fields.status'), value: t(`journalEntries.statuses.${entry.status}`) },
         { label: t('journalEntries.fields.postingRule'), value: entry.postingRuleTitle || '—' },

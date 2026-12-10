@@ -9,6 +9,7 @@ import type { PartyFullInfo } from '../types/party';
 import type { PartyLedgerRow, PartyLedgerSummary } from '../types/finReport';
 import { Alert, Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
 
 export function PartyLedgerReportPage() {
   const { t } = useTranslation();
@@ -77,10 +78,10 @@ export function PartyLedgerReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="partyLedgerDateFrom">
-          <input id="partyLedgerDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="partyLedgerDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="partyLedgerDateTo">
-          <input id="partyLedgerDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="partyLedgerDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -159,7 +160,7 @@ export function PartyLedgerReportPage() {
           emptyText={t('finReports.partyLedger.empty')}
           extraParams={extraParams}
           columns={[
-            { propertyName: 'EntryDate', header: t('finReports.statement.fields.entryDate') },
+            { propertyName: 'EntryDate', dataType: 'date', header: t('finReports.statement.fields.entryDate') },
             { propertyName: 'SourceDocumentNumber', header: t('finReports.statement.fields.sourceDocument') },
             { propertyName: 'AccountTitle', header: t('finReports.partyLedger.fields.account') },
             { propertyName: 'Description', header: t('finReports.statement.fields.description') },

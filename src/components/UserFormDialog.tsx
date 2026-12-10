@@ -7,6 +7,8 @@ import { UserError, type User, type UserErrorCode } from '../types/user';
 import type { UserGroup } from '../types/userGroup';
 import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { apiValueToIsoDate } from '../utils/dateTime';
 
 /**
  * Unlike every other entity's Add endpoint, /api/core/Account/Save decides Add vs.
@@ -51,7 +53,7 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
     setPersonId(user?.personId ?? '');
     setIsActive(user?.isActive ?? true);
     setIsSystemAdmin(user?.isSystemAdmin ?? false);
-    setExpireDate(user?.expireDate?.slice(0, 10) ?? '');
+    setExpireDate(apiValueToIsoDate(user?.expireDate));
     setError(null);
   };
 
@@ -161,11 +163,10 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
           </div>
 
           <FormItem label={t('users.fields.expireDate')} htmlFor="userExpireDate">
-            <Input
+            <DateInput
               id="userExpireDate"
-              type="date"
               value={expireDate}
-              onChange={(event) => setExpireDate(event.target.value)}
+              onChange={setExpireDate}
             />
           </FormItem>
 

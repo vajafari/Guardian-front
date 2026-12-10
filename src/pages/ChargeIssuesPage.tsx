@@ -51,6 +51,7 @@ export function ChargeIssuesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('chargeIssues.fields.documentDate'),
             sortable: true,
           },

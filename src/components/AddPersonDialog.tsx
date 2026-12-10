@@ -4,6 +4,8 @@ import { addPerson, getFirstUnusedPersonNumberOnDevice } from '../api/personServ
 import { PersonError, type PersonErrorCode, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import { PersonFormActions, PersonFormSection } from './PersonFormLayout';
 import { Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface AddPersonDialogProps {
   isOpen: boolean;
@@ -12,8 +14,6 @@ interface AddPersonDialogProps {
 }
 
 const PERSON_TYPE_OPTIONS: PersonType[] = [1, 2, 3, 4];
-
-const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogProps) {
   const { t } = useTranslation();
@@ -167,11 +167,10 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
               />
             </FormItem>
             <FormItem label={t('persons.fields.startDate')} htmlFor="personStartDate" asterisk>
-              <Input
+              <DateInput
                 id="personStartDate"
-                type="date"
                 value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
+                onChange={setStartDate}
                 required
               />
             </FormItem>

@@ -7,6 +7,8 @@ import { UnidentifiedDepositError, type UnidentifiedDepositErrorCode } from '../
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface UnidentifiedDepositFormDialogProps {
   isOpen: boolean;
@@ -33,7 +35,7 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
     setAccountingEntityId('');
     setCashAccountId('');
     setAmount('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setBankReference('');
     setDescription('');
     setCashAccounts([]);
@@ -135,11 +137,10 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
               <Input id="unidentifiedDepositAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
             </FormItem>
             <FormItem label={t('unidentifiedDeposits.fields.documentDate')} htmlFor="unidentifiedDepositDocumentDate">
-              <Input
+              <DateInput
                 id="unidentifiedDepositDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>

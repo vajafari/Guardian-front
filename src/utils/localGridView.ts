@@ -1,9 +1,39 @@
 import { isValueFreeOperator, type GridViewFilterGroup, type GridViewFilterValue, type GridViewSortValue } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewRow } from '../types/gridView';
+import { apiValueToIsoDate, formatApiDate, formatApiDateTime, parseApiValue } from './dateTime';
+
+const COMPARISONS = new Set(['equal', 'notEqual', 'greaterThan', 'greaterThanOrEqual', 'lessThan', 'lessThanOrEqual']);
+
+/** A date row value against a date filter value: by calendar day for a day filter, by instant otherwise. */
+function compareDates(raw: string, filter: string): number | null {
+  const filterValue = parseApiValue(filter);
+  if (!filterValue) return null;
+  if (filterValue.kind === 'date') {
+    const day = apiValueToIsoDate(raw);
+    return day ? Math.sign(day.localeCompare(filterValue.iso)) : null;
+  }
+  const rawValue = parseApiValue(raw);
+  if (!rawValue) return null;
+  const time = rawValue.kind === 'date' ? new Date(`${rawValue.iso}T00:00`).getTime() : rawValue.date.getTime();
+  return Math.sign(time - filterValue.date.getTime());
+}
 
 function matches(raw: unknown, { operator, value }: GridViewFilterValue): boolean {
   const filter = value.trim().toLowerCase();
   if (!filter && !isValueFreeOperator(operator)) return true;
+  if (typeof raw === 'string' && COMPARISONS.has(operator) && /^\d{4}-\d{2}-\d{2}/.test(filter)) {
+    const comparison = compareDates(raw, value.trim());
+    if (comparison !== null) {
+      switch (operator) {
+        case 'equal': return comparison === 0;
+        case 'notEqual': return comparison !== 0;
+        case 'greaterThan': return comparison > 0;
+        case 'greaterThanOrEqual': return comparison >= 0;
+        case 'lessThan': return comparison < 0;
+        default: return comparison <= 0;
+      }
+    }
+  }
   const text = String(raw ?? '').toLowerCase();
   const numeric = typeof raw === 'number' || typeof raw === 'boolean';
   const comparable = numeric ? Number(filter) : filter;
@@ -55,7 +85,20 @@ export function queryLocalGrid<TRow extends object>(
   });
 }
 
-export function localGridExcel<TRow extends object>(rows: readonly TRow[], columns: readonly GridViewColumn<TRow>[]): Blob {
+/** The value a cell shows: a date column in the UI language's calendar (null when empty), other values unchanged. */
+export function gridCellValue<TRow extends object>(column: GridViewColumn<TRow>, row: TRow, language: string | undefined): unknown {
+  const raw = (row as GridViewRow)[column.propertyName];
+  if (!column.dataType) return raw;
+  if (raw == null || raw === '') return null;
+  const text = String(raw);
+  return (column.dataType === 'dateTime' ? formatApiDateTime(text, language) : formatApiDate(text, language)) || text;
+}
+
+export function localGridExcel<TRow extends object>(
+  rows: readonly TRow[],
+  columns: readonly GridViewColumn<TRow>[],
+  language?: string,
+): Blob {
   // XML 1.0 prohibits these control characters in cell text.
   // eslint-disable-next-line no-control-regex
   const escapeXml = (value: string) => value.replaceAll(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/gu, '')
@@ -64,7 +107,7 @@ export function localGridExcel<TRow extends object>(rows: readonly TRow[], colum
     ? `<Cell><Data ss:Type="Number">${value}</Data></Cell>`
     : `<Cell><Data ss:Type="String">${escapeXml(String(value ?? ''))}</Data></Cell>`;
   const header = `<Row>${columns.map(({ header: title }) => cell(title)).join('')}</Row>`;
-  const body = rows.map((row) => `<Row>${columns.map(({ propertyName }) => cell((row as GridViewRow)[propertyName])).join('')}</Row>`);
+  const body = rows.map((row) => `<Row>${columns.map((column) => cell(gridCellValue(column, row, language))).join('')}</Row>`);
   return new Blob([
     '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>',
     '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">',

@@ -33,6 +33,8 @@ npm run lint       # oxlint (.oxlintrc.json: react, typescript, oxc plugins)
 - No test runner in this repo, and none is wanted for now — do not add tests or a test setup unless the user asks.
   But every change must be verified live by Claude itself — see "Verify every change yourself" below.
 - `.env` (git-ignored, copy from `.env.example`): `VITE_API_BASE_URL=https://localhost:44318`. Restart Vite after changing it.
+  Date handling reads two more (see "Dates and times" below): `VITE_SERVER_TIME_ZONE` (default `Asia/Tehran`) and
+  `VITE_API_ACCEPTS_UTC` (default `false`).
 - Dev server must be **https**: the captcha cookie `cidcn` (`SameSite=None; Secure`) needs same scheme as the backend. Backend CORS
   (`Guardian.Api/appsettings.Development.json` → `CorsSettings.AllowedOrigins`) allows `https://localhost:5173` and `:5174`;
   a different host/port must be added there. Requests are credentialed where the captcha is involved.
@@ -69,6 +71,7 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
   SideMenu.tsx        grouped, collapsible, resizable, hideable sidebar (MENU_GROUPS), filtered by menu access
   Shared widgets: ConfirmDialog, SearchableSelect (single select with search, floating-ui), MultiSelectDropdown,
                   LocationTreeSelect (multi-select over the location hierarchy), BuildingTree (building → floor → unit tree),
+                  DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
                   PartyPickerField, UserGroupPeopleDialog / LocationPeopleDialog (person pickers on the full person grid),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
@@ -76,7 +79,7 @@ context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext
 data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
               UserMenuCodeConstants; isActiveMenuGrant), operationResultMessages.ts (device/communication result code → Persian
               text), timeZones.ts
-hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync)
+hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
@@ -85,7 +88,7 @@ types/        one file per entity: payload/DTO interfaces, status unions, and a 
 utils/        gridViewFilters, gridProfile (read/write column layout in the profile JSON), localGridView (client-side
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
-              calendarTime, reservationConflicts, board capacity
+              calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values)
 ```
 
 Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
@@ -143,7 +146,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
 - Local mode: pass `localRows` (+ `onLocalRefresh`) and the same filters/sort/Excel run in the browser (`utils/localGridView.ts`);
   used for in-memory lists such as the rows of a picker dialog.
 - Props: `columns` (`propertyName` = backend PascalCase name, `sortable`, `filterOperator` or
-  `filter: {type: text|number|date|numberRange|dateRange|select|multiSelect}`, `render`, `headerGroup`),
+  `filter: {type: text|number|date|numberRange|dateRange|dateTimeRange|select|multiSelect}`, `render`, `headerGroup`),
   `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection`, `exports` (Excel/PDF; without `url`
   in local mode the Excel is built client-side), `cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`,
   `preferencesKey`, `profileKey`.
@@ -179,7 +182,22 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
   use the project's established Persian terminology (see recent commit "Standardize Persian terminology for people").
 - Layout uses logical properties / `rtl:` variants, never hard `left`/`right`. Dark mode via `dark:` utilities and CSS variables in
   `theme.css`; use the theme color tokens (`primary`, `error`, `gray-*`, ...) rather than raw colors.
-- Dates are native `<input type="date" | "datetime-local" | "time">` values sent as ISO strings; no Jalali picker library.
+
+**Dates and times** (`utils/dateTime.ts`, all via `Intl` — no date library):
+- Shown in the language's calendar: fa → Solar Hijri (`persian`), ar → Umm al-Qura (`islamic-umalqura`), en → Gregorian.
+  The backend only knows Gregorian.
+- API values: a value with `Z`/offset is an instant; one with a time but no zone is server wall time (`VITE_SERVER_TIME_ZONE`, the
+  current backend returns these); one without a time is a calendar date and is never shifted. Instants are sent as UTC (`Z`) when
+  `VITE_API_ACCEPTS_UTC=true`, otherwise as server wall time.
+- Know the backend type before choosing the field: `DateOnly` (and `DateTime` with `[DateOnlyColumn]`, or one the controller turns
+  into a date such as `PersonActivateModel`) → `DateInput`; a real instant (`DateTime` such as Easy Access `StartDateTime`) →
+  `DateTimeInput` (`apiValueToLocalDateTime` on load, `localDateTimeToApi` on save). Both hold `yyyy-MM-dd` / `yyyy-MM-ddTHH:mm`
+  in state, type or pick, and report invalid / out-of-range input through native validity. `<input type="time">` stays native.
+- Display with `useDateFormat()` (`formatDate`, `formatDateTime`, `formatTime`); defaults with `todayIsoDate()`, loads with
+  `apiValueToIsoDate()` — never `new Date().toISOString().slice(0, 10)` (that is the UTC day).
+- GridView: give date columns `dataType: 'date' | 'dateTime'` — cells, local filters and Excel then format them. A `dateRange`
+  filter on a `dateTime` column covers whole local days; use `dateTimeRange` when the time matters. Range filters are one field
+  that opens a small from/to popover (`GridViewDateRangeFilter`), applied only on submit.
 
 ## Backend contract gotchas
 
@@ -216,7 +234,8 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
      `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
      re-write browser setup/login in each script.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
-   - Existing checks to rerun when touching their area: `elevator.mjs`.
+   - Existing checks to rerun when touching their area: `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
+     `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `elevator.mjs`.
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default
      `https://localhost:5173`) — never write them into a committed file. Ask the user if they are not known in the session.

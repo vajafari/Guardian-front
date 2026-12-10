@@ -20,7 +20,7 @@ export function JournalEntriesPage() {
         onRowClick={(row) => navigate(`/fin/journal-entries/${row.Id}`)}
         columns={[
           { propertyName: 'EntryNumber', header: t('journalEntries.fields.entryNumber'), sortable: true, render: (row) => row.EntryNumber ?? '—' },
-          { propertyName: 'EntryDate', header: t('journalEntries.fields.entryDate'), sortable: true },
+          { propertyName: 'EntryDate', dataType: 'date', header: t('journalEntries.fields.entryDate'), sortable: true },
           { propertyName: 'AccountingEntityTitle', header: t('journalEntries.fields.accountingEntity'), sortable: true, filterOperator: 'like' },
           { propertyName: 'FiscalYearTitle', header: t('journalEntries.fields.fiscalYear'), sortable: true, filterOperator: 'like' },
           { propertyName: 'EntryKind', header: t('journalEntries.fields.entryKind'), render: (row) => t(`journalEntries.kinds.${row.EntryKind}`) },

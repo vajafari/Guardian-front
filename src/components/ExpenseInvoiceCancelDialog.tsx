@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelExpenseInvoice } from '../api/expenseInvoiceService';
 import { ExpenseInvoiceError, type ExpenseInvoiceErrorCode } from '../types/expenseInvoice';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface ExpenseInvoiceCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function ExpenseInvoiceCancelDialog({ isOpen, expenseInvoiceId, onClose, 
         <Input id="expenseInvoiceCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('expenseInvoices.cancel.reversalDate')} htmlFor="expenseInvoiceReversalDate">
-        <Input id="expenseInvoiceReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="expenseInvoiceReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

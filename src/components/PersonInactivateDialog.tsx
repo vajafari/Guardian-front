@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { inactivatePerson } from '../api/personService';
 import { PersonError, type PersonErrorCode } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
 
 interface PersonInactivateDialogProps {
   isOpen: boolean;
@@ -10,8 +12,6 @@ interface PersonInactivateDialogProps {
   onClose: () => void;
   onInactivated: () => void;
 }
-
-const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 export function PersonInactivateDialog({ isOpen, personId, onClose, onInactivated }: PersonInactivateDialogProps) {
   const { t } = useTranslation();
@@ -64,11 +64,10 @@ export function PersonInactivateDialog({ isOpen, personId, onClose, onInactivate
           )}
 
           <FormItem label={t('persons.detail.endDate')} htmlFor="inactivateEndDate">
-            <Input
+            <DateInput
               id="inactivateEndDate"
-              type="date"
               value={endDate}
-              onChange={(event) => setEndDate(event.target.value)}
+              onChange={setEndDate}
               required
             />
           </FormItem>

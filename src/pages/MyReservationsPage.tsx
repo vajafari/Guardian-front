@@ -5,13 +5,11 @@ import { cancelMyReservation, searchMyReservations } from '../api/reservationSer
 import { ReservationError, type ReservationFullInfo, type ReservationStatus } from '../types/reservation';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { MyReservationFormDialog } from '../components/MyReservationFormDialog';
-
-function formatDateTime(value: string): string {
-  return value.slice(0, 16).replace('T', ' ');
-}
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function MyReservationsPage() {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [rows, setRows] = useState<ReservationFullInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);

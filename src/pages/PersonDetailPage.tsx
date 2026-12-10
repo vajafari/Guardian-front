@@ -7,9 +7,11 @@ import type { PersonFullInfo } from '../types/person';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { PersonActivateDialog } from '../components/PersonActivateDialog';
 import { PersonInactivateDialog } from '../components/PersonInactivateDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function PersonDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [person, setPerson] = useState<PersonFullInfo | null>(null);
@@ -46,8 +48,8 @@ export function PersonDetailPage() {
         { label: t('persons.fields.personType'), value: t('persons.personTypeOption', { value: person.personType }) },
         { label: t('persons.fields.gender'), value: person.gender ? t(`persons.genders.${person.gender}`) : '—' },
         { label: t('persons.fields.personNumberOnDevice'), value: String(person.personNumberOnDevice) },
-        { label: t('persons.fields.startDate'), value: person.startDate },
-        { label: t('persons.detail.endDate'), value: person.endDate ?? '—' },
+        { label: t('persons.fields.startDate'), value: formatDate(person.startDate) },
+        { label: t('persons.detail.endDate'), value: formatDate(person.endDate) },
         { label: t('persons.fields.nationalId'), value: person.nationalId ?? '—' },
         { label: t('persons.detail.otherId'), value: person.otherUniqueIdentificationCode ?? '—' },
         { label: t('persons.fields.cellPhoneNumber'), value: person.cellPhoneNumber ?? '—' },
@@ -55,7 +57,7 @@ export function PersonDetailPage() {
         { label: t('persons.fields.email'), value: person.email ?? '—' },
         { label: t('persons.detail.address'), value: person.address ?? '—' },
         { label: t('persons.detail.fatherName'), value: person.fatherName ?? '—' },
-        { label: t('persons.detail.birthday'), value: person.birthday ?? '—' },
+        { label: t('persons.detail.birthday'), value: formatDate(person.birthday) },
         { label: t('persons.detail.fieldOfStudy'), value: person.fieldOfStudyTitle ?? '—' },
         { label: t('persons.detail.position'), value: person.positionTitle ?? '—' },
         { label: t('persons.fields.isActive'), value: person.isActive ? t('persons.detail.yes') : t('persons.detail.no') },

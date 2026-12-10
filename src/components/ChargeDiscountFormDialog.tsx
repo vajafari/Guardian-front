@@ -9,6 +9,8 @@ import type { FinAccountingEntityBuilding } from '../types/finReferenceData';
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
 
 type TargetType = 'unit' | 'space';
 
@@ -71,8 +73,8 @@ export function ChargeDiscountFormDialog({
       setTargetType('space');
     }
     setCoefficient(chargeDiscount ? String(chargeDiscount.coefficient) : '0.8');
-    setValidFrom(chargeDiscount?.validFrom?.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
-    setValidTo(chargeDiscount?.validTo?.slice(0, 10) ?? '');
+    setValidFrom(apiValueToIsoDate(chargeDiscount?.validFrom) || todayIsoDate());
+    setValidTo(apiValueToIsoDate(chargeDiscount?.validTo));
     setReason(chargeDiscount?.reason ?? '');
     setError(null);
   };
@@ -216,10 +218,10 @@ export function ChargeDiscountFormDialog({
               />
             </FormItem>
             <FormItem label={t('chargePlans.discounts.fields.validFrom')} htmlFor="chargeDiscountValidFrom">
-              <Input id="chargeDiscountValidFrom" type="date" value={validFrom} onChange={(event) => setValidFrom(event.target.value)} required />
+              <DateInput id="chargeDiscountValidFrom" value={validFrom} onChange={setValidFrom} required />
             </FormItem>
             <FormItem label={t('chargePlans.discounts.fields.validTo')} htmlFor="chargeDiscountValidTo">
-              <Input id="chargeDiscountValidTo" type="date" value={validTo} onChange={(event) => setValidTo(event.target.value)} />
+              <DateInput id="chargeDiscountValidTo" value={validTo} onChange={setValidTo} />
             </FormItem>
           </div>
 

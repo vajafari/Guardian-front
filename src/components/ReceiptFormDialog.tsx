@@ -12,6 +12,9 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { UnidentifiedDepositFullInfo } from '../types/unidentifiedDeposit';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
 
 const PAYMENT_METHODS: ReceiptPaymentMethod[] = [1, 2, 3, 4];
 const RECEIPT_KINDS: ReceiptKind[] = [1, 2];
@@ -41,6 +44,7 @@ interface ReceiptFormDialogProps {
 
 export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [partyId, setPartyId] = useState('');
   const [receiptKind, setReceiptKind] = useState<ReceiptKind>(1);
@@ -72,7 +76,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
     setCashAccountId('');
     setPaymentMethod(3);
     setUnidentifiedDepositId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setAmount('');
     setDescription('');
     setAutoAllocate(true);
@@ -340,10 +344,9 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="date"
+                        <DateInput
                           value={line.dueDate}
-                          onChange={(event) => updateChequeLine(line.id, { dueDate: event.target.value })}
+                          onChange={(next) => updateChequeLine(line.id, { dueDate: next })}
                         />
                       </td>
                       <td className="py-1 px-2">
@@ -391,11 +394,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
               )}
             </FormItem>
             <FormItem label={t('receipts.fields.documentDate')} htmlFor="receiptDocumentDate">
-              <Input
+              <DateInput
                 id="receiptDocumentDate"
-                type="date"
                 value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
+                onChange={setDocumentDate}
                 required
               />
             </FormItem>
@@ -444,7 +446,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                           {openReceivables.map((receivable) => (
                             <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                               <td className="py-1 px-2">{receivable.title}</td>
-                              <td className="py-1 px-2">{receivable.dueDate}</td>
+                              <td className="py-1 px-2">{formatDate(receivable.dueDate)}</td>
                               <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
                               <td className="py-1 px-2">
                                 <Input

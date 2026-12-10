@@ -6,9 +6,11 @@ import { getServiceBillingById } from '../api/serviceBillingService';
 import type { ServiceBillingFullInfo } from '../types/serviceBilling';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ServiceBillingCancelDialog } from '../components/ServiceBillingCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function ServiceBillingDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [serviceBilling, setServiceBilling] = useState<ServiceBillingFullInfo | null>(null);
@@ -48,8 +50,8 @@ export function ServiceBillingDetailPage() {
         { label: t('serviceBillings.fields.title'), value: serviceBilling.title },
         { label: t('serviceBillings.fields.amount'), value: serviceBilling.amount.toLocaleString() },
         { label: t('serviceBillings.fields.openAmount'), value: serviceBilling.openAmount.toLocaleString() },
-        { label: t('serviceBillings.fields.documentDate'), value: serviceBilling.documentDate },
-        { label: t('serviceBillings.fields.dueDate'), value: serviceBilling.dueDate },
+        { label: t('serviceBillings.fields.documentDate'), value: formatDate(serviceBilling.documentDate) },
+        { label: t('serviceBillings.fields.dueDate'), value: formatDate(serviceBilling.dueDate) },
         { label: t('serviceBillings.fields.fund'), value: serviceBilling.fundTitle },
         { label: t('serviceBillings.fields.costCategory'), value: serviceBilling.costCategoryTitle ?? '—' },
         { label: t('serviceBillings.fields.status'), value: t(`serviceBillings.statuses.${serviceBilling.status}`) },

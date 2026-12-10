@@ -6,9 +6,11 @@ import { getExpenseInvoiceById } from '../api/expenseInvoiceService';
 import type { ExpenseInvoiceFullInfo } from '../types/expenseInvoice';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ExpenseInvoiceCancelDialog } from '../components/ExpenseInvoiceCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 export function ExpenseInvoiceDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [expenseInvoice, setExpenseInvoice] = useState<ExpenseInvoiceFullInfo | null>(null);
@@ -45,7 +47,7 @@ export function ExpenseInvoiceDetailPage() {
         { label: t('expenseInvoices.fields.paidAmount'), value: expenseInvoice.paidAmount.toLocaleString() },
         { label: t('expenseInvoices.fields.settledAmount'), value: expenseInvoice.settledAmount.toLocaleString() },
         { label: t('expenseInvoices.fields.openAmount'), value: expenseInvoice.openAmount.toLocaleString() },
-        { label: t('expenseInvoices.fields.documentDate'), value: expenseInvoice.documentDate },
+        { label: t('expenseInvoices.fields.documentDate'), value: formatDate(expenseInvoice.documentDate) },
         { label: t('expenseInvoices.fields.status'), value: t(`expenseInvoices.statuses.${expenseInvoice.status}`) },
         { label: t('expenseInvoices.fields.description'), value: expenseInvoice.description ?? '—' },
       ]
@@ -155,7 +157,7 @@ export function ExpenseInvoiceDetailPage() {
                     {expenseInvoice.settlementsFullInfo.map((settlement) => (
                       <tr key={settlement.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-2 px-3">{settlement.partyPaymentNumber ?? '—'}</td>
-                        <td className="py-2 px-3">{settlement.settlementDate}</td>
+                        <td className="py-2 px-3">{formatDate(settlement.settlementDate)}</td>
                         <td className="py-2 px-3">{settlement.amount.toLocaleString()}</td>
                       </tr>
                     ))}

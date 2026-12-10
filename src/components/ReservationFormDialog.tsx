@@ -12,6 +12,7 @@ import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
+import { DateInput } from './DateInput';
 
 interface ReservationFormDialogProps {
   isOpen: boolean;
@@ -127,7 +128,7 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
               </select>
             </FormItem>
             <FormItem label={t('reservations.fields.date')} htmlFor="reservationDate">
-              <Input id="reservationDate" type="date" value={date} onChange={(event) => handleDateChange(event.target.value)} required />
+              <DateInput id="reservationDate" value={date} onChange={(next) => handleDateChange(next)} required />
             </FormItem>
           </div>
 
