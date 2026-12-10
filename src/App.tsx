@@ -91,6 +91,7 @@ import { EditPersonPage } from './pages/EditPersonPage';
 import { ContractorsPage } from './pages/ContractorsPage';
 import { ContractorDetailPage } from './pages/ContractorDetailPage';
 import { LocationsPage } from './pages/LocationsPage';
+import { EditLocationPage } from './pages/EditLocationPage';
 import { UserGroupsPage } from './pages/UserGroupsPage';
 import { UsersPage } from './pages/UsersPage';
 import { DashboardLayout } from './components/DashboardLayout';
@@ -198,6 +199,7 @@ function App() {
               <Route path="/contractors" element={<ContractorsPage />} />
               <Route path="/contractors/:id" element={<ContractorDetailPage />} />
               <Route path="/locations" element={<LocationsPage />} />
+              <Route path="/locations/:id/edit" element={<EditLocationPage />} />
               <Route path="/parkings" element={<ParkingsPage />} />
               <Route path="/park-place-groups" element={<ParkPlaceGroupsPage />} />
               <Route path="/cars" element={<CarsPage />} />

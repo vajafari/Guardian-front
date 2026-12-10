@@ -9,15 +9,7 @@ import { searchPersonsByFullName } from '../api/personService';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { AddPersonDialog } from '../components/AddPersonDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
-
-interface PersonGridRow {
-  Id: string;
-  PersonNumberOnDevice: number;
-  FirstName: string;
-  LastName: string;
-  NationalId: string;
-  OtherUniqueIdentificationCode: string;
-}
+import { personGridColumns, personGridSort } from '../utils/personGrid';
 
 type PersonStatus = 'active' | 'inactive' | 'all';
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
@@ -83,14 +75,14 @@ export function PersonsPage() {
         </Alert>
       )}
 
-      <GridView<PersonGridRow>
+      <GridView
         ref={gridRef}
         dataUrl={PERSON_ENDPOINTS.gridView}
         rowKey={(row) => row.Id}
         onRowClick={(row) => navigate(`/persons/${row.Id}`)}
         emptyText={t('persons.empty')}
         externalFilters={filters}
-        defaultSort={[{ propertyName: 'PersonNumberOnDevice', direction: 'asc' }]}
+        defaultSort={personGridSort}
         selection={{ selectedKeys, onChange: setSelectedKeys }}
         exports={[{ format: 'excel', url: PERSON_ENDPOINTS.gridExcel, filename: 'people.xlsx', includeVisibleColumns: true, selectedBy: 'Id' }]}
         toolbar={(
@@ -110,13 +102,7 @@ export function PersonsPage() {
           </div>
         )}
         cellMenu
-        columns={[
-          { propertyName: 'PersonNumberOnDevice', header: t('persons.columns.personNumber'), sortable: true, filter: { type: 'numberRange' }, className: 'tabular-nums' },
-          { propertyName: 'FirstName', header: t('persons.fields.firstName'), sortable: true, filterOperator: 'like', className: 'font-semibold' },
-          { propertyName: 'LastName', header: t('persons.fields.lastName'), sortable: true, filterOperator: 'like', className: 'font-semibold' },
-          { propertyName: 'NationalId', header: t('persons.columns.nationalId'), sortable: true, filterOperator: 'like', className: 'tabular-nums' },
-          { propertyName: 'OtherUniqueIdentificationCode', header: t('persons.columns.otherId'), sortable: true, filterOperator: 'like' },
-        ]}
+        columns={personGridColumns(t)}
       />
 
       <AddPersonDialog isOpen={isAddOpen} onClose={() => setIsAddOpen(false)}

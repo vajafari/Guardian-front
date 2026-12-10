@@ -8,6 +8,17 @@ export interface PersonSummary {
   otherUniqueIdentificationCode: string | null;
 }
 
+/** PascalCase rows from GridViewPersonFullInfoWithDevice. */
+export interface PersonFullInfoWithDeviceGridRow {
+  Id: string;
+  PersonNumberOnDevice: number;
+  FirstName: string | null;
+  LastName: string | null;
+  NationalId: string | null;
+  OtherUniqueIdentificationCode: string | null;
+  [property: string]: unknown;
+}
+
 /**
  * PersonTypeEnumeration — backend enum with 4 values (1-4), "ماهیت فرد"
  * ("nature of the person"). No labels are exposed anywhere in the OpenAPI

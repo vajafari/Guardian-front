@@ -1,10 +1,13 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { PERSON_ENDPOINTS } from './config';
+import { buildGridViewQueryParams } from './gridViewProtocol';
+import type { GridViewResponse } from '../types/gridView';
 import {
   PersonError,
   type PersonActivateRequest,
   type PersonFullInfo,
+  type PersonFullInfoWithDeviceGridRow,
   type PersonInactivateRequest,
   type PersonPayload,
   type PersonSummary,
@@ -42,6 +45,33 @@ export async function searchPersonsByFullName(
 export async function getFirstUnusedPersonNumberOnDevice(): Promise<number> {
   const { data } = await httpClient.get<number>(PERSON_ENDPOINTS.getFirstUnusedPersonNumberOnDevice);
   return data;
+}
+
+export async function getPersonSummaries(ids: readonly string[], signal?: AbortSignal): Promise<PersonSummary[]> {
+  const people: PersonSummary[] = [];
+  for (let offset = 0; offset < ids.length; offset += 500) {
+    const { data } = await httpClient.post<PersonSummary[]>(
+      PERSON_ENDPOINTS.getSummaryByIds, { ids: ids.slice(offset, offset + 500) }, { signal },
+    );
+    people.push(...data);
+  }
+  return people;
+}
+
+export async function getPeopleFullInfoWithDevice(ids: readonly string[], signal?: AbortSignal): Promise<PersonFullInfoWithDeviceGridRow[]> {
+  const people: PersonFullInfoWithDeviceGridRow[] = [];
+  // Keep the encoded GUID filter short enough for the server's query-string limit.
+  const batchSize = 40;
+  for (let offset = 0; offset < ids.length; offset += batchSize) {
+    const batch = ids.slice(offset, offset + batchSize);
+    const params = buildGridViewQueryParams([{ propertyName: 'Id', operator: 'contain', value: batch.join(',') }], [], 1, batch.length);
+    const { data } = await httpClient.get<GridViewResponse<PersonFullInfoWithDeviceGridRow>>(
+      PERSON_ENDPOINTS.gridFullInfoWithDevice, { params, signal },
+    );
+    if (!Array.isArray(data?.rows)) throw new Error('Invalid person grid response');
+    people.push(...data.rows);
+  }
+  return people;
 }
 
 export async function getPersonById(id: string): Promise<PersonFullInfo | null> {

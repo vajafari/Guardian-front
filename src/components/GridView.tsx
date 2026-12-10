@@ -7,6 +7,7 @@ import { getStoredUser } from '../api/tokenStorage';
 import { buildConditionString, buildGridViewQueryParams, type GridViewFilterGroup, type GridViewSortValue } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewResponse, GridViewRow } from '../types/gridView';
 import { downloadBlob } from '../utils/reportExport';
+import { localGridExcel, queryLocalGrid } from '../utils/localGridView';
 import { getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, type GridViewFilterDraft } from '../utils/gridViewFilters';
 import { GridViewCellMenu, type GridViewCellMenuItem } from './GridViewCellMenu';
 import { GridViewColumnSettings, type GridViewColumnPreferences } from './GridViewColumnSettings';
@@ -26,7 +27,7 @@ interface GridViewSelection<TRow extends object> {
 
 interface GridViewExport {
   format: 'excel' | 'pdf';
-  url: string;
+  url?: string;
   filename: string;
   method?: 'get' | 'post';
   includeVisibleColumns?: boolean;
@@ -36,6 +37,8 @@ interface GridViewExport {
 
 export interface GridViewProps<TRow extends object> {
   dataUrl: string;
+  localRows?: readonly TRow[];
+  onLocalRefresh?: () => void;
   method?: 'get' | 'post';
   columns: GridViewColumn<TRow>[];
   rowKey: (row: TRow) => string;
@@ -115,7 +118,7 @@ export function GridView<TRow extends object = GridViewRow>(props: GridViewProps
 }
 
 function GridViewContent<TRow extends object>({
-  dataUrl, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
+  dataUrl, localRows, onLocalRefresh, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
   externalFilters = [], defaultSort = [], toolbar, selection, exports = [], cellMenu, autoRefreshMs, ref, storageKey,
 }: GridViewProps<TRow> & { storageKey?: string }) {
   const { t, i18n } = useTranslation();
@@ -152,13 +155,17 @@ function GridViewContent<TRow extends object>({
   const criteria = JSON.stringify([method, query, packedParams]);
   const requestedPage = navigation.criteria === criteria ? navigation.page : 1;
   const paramsKey = JSON.stringify({ ...query, P: requestedPage, Pa: packedParams });
+  const isLocal = localRows !== undefined;
+  const filteredLocalRows = localRows && !hasInvalidExternalFilter
+    ? queryLocalGrid(localRows, [...externalFilters, ...activeFilters], sort, i18n.resolvedLanguage)
+    : undefined;
   const data = result?.key === paramsKey && !hasInvalidExternalFilter ? result.data : undefined;
-  const isLoading = !hasInvalidExternalFilter && (result?.key !== paramsKey || result.version !== reloadCounter);
-  const hasError = !isLoading && data === null;
-  const rows = data?.rows ?? [];
-  const totalRows = data?.totalRows ?? 0;
+  const isLoading = !isLocal && !hasInvalidExternalFilter && (result?.key !== paramsKey || result.version !== reloadCounter);
+  const hasError = !isLocal && !isLoading && data === null;
+  const totalRows = filteredLocalRows?.length ?? data?.totalRows ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
-  const page = data?.currentPage ?? requestedPage;
+  const page = isLocal ? Math.min(requestedPage, totalPages) : data?.currentPage ?? requestedPage;
+  const rows = filteredLocalRows?.slice((page - 1) * pageSize, page * pageSize) ?? data?.rows ?? [];
   const isRtl = i18n.dir() === 'rtl';
   const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage);
 
@@ -169,7 +176,7 @@ function GridViewContent<TRow extends object>({
   }, [filterDrafts, appliedFilters, draftError]);
 
   useEffect(() => {
-    if (hasInvalidExternalFilter) return;
+    if (isLocal || hasInvalidExternalFilter) return;
     const controller = new AbortController();
     const params = JSON.parse(paramsKey);
     const request = method === 'post'
@@ -184,7 +191,7 @@ function GridViewContent<TRow extends object>({
       if (!controller.signal.aborted) setResult({ key: paramsKey, version: reloadCounter, data: null });
     });
     return () => controller.abort();
-  }, [dataUrl, hasInvalidExternalFilter, method, paramsKey, reloadCounter]);
+  }, [dataUrl, hasInvalidExternalFilter, isLocal, method, paramsKey, reloadCounter]);
 
   useEffect(() => {
     if (!storageKey) return;
@@ -196,15 +203,18 @@ function GridViewContent<TRow extends object>({
   }, [preferences, storageKey]);
 
   useEffect(() => {
-    if (!autoRefreshMs || autoRefreshMs < 1 || isLoading || hasInvalidExternalFilter) return;
+    if (isLocal || !autoRefreshMs || autoRefreshMs < 1 || isLoading || hasInvalidExternalFilter) return;
     const timer = setTimeout(() => setReloadCounter((count) => count + 1), autoRefreshMs);
     return () => clearTimeout(timer);
-  }, [autoRefreshMs, isLoading, hasInvalidExternalFilter, reloadCounter]);
+  }, [autoRefreshMs, isLoading, hasInvalidExternalFilter, isLocal, reloadCounter]);
 
   useEffect(() => () => downloadRequest.current?.abort(), []);
 
-  const reload = () => setReloadCounter((count) => count + 1);
-  useImperativeHandle(ref, () => ({ reload: () => setReloadCounter((count) => count + 1) }), []);
+  const reload = () => {
+    if (isLocal) onLocalRefresh?.();
+    else setReloadCounter((count) => count + 1);
+  };
+  useImperativeHandle(ref, () => ({ reload }));
 
   const setPage = (nextPage: number) => {
     if (!Number.isFinite(nextPage)) return;
@@ -256,6 +266,14 @@ function GridViewContent<TRow extends object>({
     setExporting(selectedOnly ? `${option.format}-selected` : option.format);
     setActionError(undefined);
     try {
+      if (localRows && option.format === 'excel') {
+        const exportData = selectedOnly
+          ? localRows.filter((row) => selection?.selectedKeys.has(rowKey(row)))
+          : filteredLocalRows ?? [];
+        downloadBlob(localGridExcel(exportData, visibleColumns), option.filename);
+        return;
+      }
+      if (!option.url) throw new Error('Missing grid export URL');
       const filters = option.includeVisibleColumns
         ? { Cols: visibleColumns.map((column) => column.propertyName).join(',') }
         : {};
@@ -437,7 +455,7 @@ function GridViewContent<TRow extends object>({
             {isLoading && rows.length === 0 && (
               <tr><td colSpan={colspan}><div className="grid-view-state"><Spinner size={24} /></div></td></tr>
             )}
-            {!isLoading && data && rows.length === 0 && (
+            {!isLoading && (data || filteredLocalRows) && rows.length === 0 && (
               <tr><td colSpan={colspan}>
                 <div className="grid-view-state">
                   <span className="grid-view-empty-icon"><HiOutlineTableCells aria-hidden="true" /></span>
