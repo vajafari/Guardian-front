@@ -30,6 +30,12 @@ export const NOTIFICATION_RULE_ENDPOINTS = {
   delete: (id: string) => `/api/core/EventNotificationRule/Delete/${id}`,
 } as const;
 
+export const NOTIFICATION_OPT_OUT_ENDPOINTS = {
+  grid: '/api/core/EventNotificationOptOut/GridViewData',
+  add: '/api/core/EventNotificationOptOut/Add',
+  delete: '/api/core/EventNotificationOptOut/Delete',
+} as const;
+
 export const CAPTCHA_ENDPOINTS = {
   image: '/api/Captcha/CaptchaImage',
 } as const;

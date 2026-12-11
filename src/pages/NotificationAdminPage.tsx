@@ -1,19 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { searchBuildings } from '../api/buildingService';
 import { searchAccountingEntities } from '../api/finReferenceDataService';
 import { getNotificationDefinitions, getNotificationRules,
   type NotificationEventDefinition, type NotificationRule } from '../api/notificationRuleService';
 import { NotificationRulesPanel } from '../components/NotificationRulesPanel';
+import { NotificationOptOutPanel } from '../components/NotificationOptOutPanel';
+import { FormTabList, FormTabPanel } from '../components/FormTabs';
 import type { NotificationScopeLookup } from '../components/NotificationRuleFormDialog';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
+import { useFormTabs } from '../hooks/useFormTabs';
 import { menuCodesForPath } from '../data/menuAccess';
 
 const EMPTY_LOOKUP: NotificationScopeLookup = { status: 'loading', options: [] };
+const ADMIN_TABS = ['rules', 'optOut'] as const;
 
 export function NotificationAdminPage() {
   const { t } = useTranslation();
+  const titleId = useId();
+  const tabs = useFormTabs(titleId, ADMIN_TABS);
   const { canEdit } = useMenuAccess();
   const [definitions, setDefinitions] = useState<NotificationEventDefinition[]>();
   const [rules, setRules] = useState<NotificationRule[]>();
@@ -52,7 +58,7 @@ export function NotificationAdminPage() {
 
   return (
     <Card>
-      <h1 className="mb-4">{t('notifications.adminTitle')}</h1>
+      <h1 id={titleId} className="mb-4">{t('notifications.adminTitle')}</h1>
       {loadError && (
         <Alert type="danger" className="mb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -62,8 +68,16 @@ export function NotificationAdminPage() {
         </Alert>
       )}
       {definitions && rules ? (
-        <NotificationRulesPanel definitions={definitions} rules={rules} canEdit={canWrite}
-          scopes={{ accounting, buildings }} onRefresh={refresh} />
+        <>
+          <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`notifications.tabs.${tab}`)} />
+          <FormTabPanel state={tabs} tab="rules">
+            <NotificationRulesPanel definitions={definitions} rules={rules} canEdit={canWrite}
+              scopes={{ accounting, buildings }} onRefresh={refresh} />
+          </FormTabPanel>
+          <FormTabPanel state={tabs} tab="optOut">
+            <NotificationOptOutPanel definitions={definitions} rules={rules} canEdit={canWrite} onRefresh={refresh} />
+          </FormTabPanel>
+        </>
       ) : !loadError && <div className="flex justify-center py-8"><Spinner size={24} /></div>}
     </Card>
   );

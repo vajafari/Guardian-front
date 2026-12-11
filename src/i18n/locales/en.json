@@ -3868,6 +3868,16 @@
     }
   },
   "notifications": {
+    "chooseEvent": "Select an event",
+    "allEvents": "All events",
+    "people": "People",
+    "personNumber": "Person number",
+    "optOutAdd": "Turn off notifications for people",
+    "optOutRemove": "Remove opt-outs",
+    "optOutRemoveConfirm": "Remove the notification opt-outs for {{count}} selected rows?",
+    "optOutUnavailable": "This event cannot be configured for all selected people.",
+    "optOutEmpty": "No notification opt-outs have been recorded.",
+    "optOutDate": "Turned off at",
     "adminTitle": "Notifications",
     "addRule": "Add rule",
     "editRule": "Edit rule",
@@ -3891,6 +3901,8 @@
     "timingSummary": "Offset {{offset}} days · repeat every {{every}} days · {{total}} occurrences",
     "digestSummary": "Daily digest at {{hour}}:00",
     "tabs": {
+      "rules": "Notification rules",
+      "optOut": "People with notifications turned off",
       "general": "Details and scope",
       "recipients": "Recipients",
       "message": "Message template",
@@ -3929,6 +3941,7 @@
     "errors": {
       "6001": "The person could not be found or is outside your access.",
       "24018": "This event can no longer be configured for one or more people. Review the current list.",
+      "24019": "One or more opt-outs changed or are outside your access. The list was refreshed.",
       "4500": "The building could not be found or is outside your access.",
       "24002": "The notification channel is invalid.",
       "24004": "The event is invalid.",
