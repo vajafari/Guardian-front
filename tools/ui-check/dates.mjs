@@ -17,14 +17,53 @@ function check(name, ok, detail = '') {
 }
 
 const latin = (text) => dates.normalizeDigits(text).replace(/[‎‏⁦-⁩]/g, '').trim();
+// Text as read, without the invisible direction marks that keep a "date time" in order.
+const bidiFree = (text) => text.replace(/[‎‏⁦-⁩]/g, '').trim();
+const textOf = async (locator) => bidiFree(await locator.innerText());
 const fill = (template, values) => Object.entries(values).reduce((text, [key, value]) => text.replace(`{{${key}}}`, value), template);
 
 async function columnTexts(page, header) {
   const headers = await page.locator('table thead tr').first().locator('th').allInnerTexts();
   const index = headers.findIndex((text) => text.trim() === header);
   if (index < 0) return null;
-  return page.locator('table tbody tr.grid-view-row').evaluateAll(
-    (rows, column) => rows.map((row) => row.children[column]?.textContent?.trim() ?? ''), index);
+  const texts = await page.locator('table tbody tr.grid-view-row').evaluateAll(
+    (rows, column) => rows.map((row) => row.children[column]?.textContent ?? ''), index);
+  return texts.map(bidiFree);
+}
+
+/**
+ * Whether the first "yyyy/MM/dd HH:mm" in the element is drawn date first, then time, from left to right
+ * (null when there is none). With `bare` the same text is measured again without its direction marks, as a control.
+ */
+async function dateLeftOfTime(locator, bare = false) {
+  return locator.evaluate((element, measureBare) => {
+    const digit = '[0-9۰-۹٠-٩]';
+    const pattern = new RegExp(`(${digit}{4}/${digit}{2}/${digit}{2})\\s+(${digit}{2}:${digit}{2})`);
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      let text = node;
+      let probe = null;
+      if (measureBare) {
+        probe = document.createElement('span');
+        probe.textContent = node.textContent.replace(/[‎‏⁦-⁩]/g, '');
+        element.append(probe);
+        text = probe.firstChild;
+      }
+      const match = pattern.exec(text.textContent);
+      if (!match) { probe?.remove(); continue; }
+      const box = (start, length) => {
+        const range = document.createRange();
+        range.setStart(text, start);
+        range.setEnd(text, start + length);
+        return range.getBoundingClientRect();
+      };
+      const date = box(match.index, match[1].length);
+      const time = box(match.index + match[0].length - match[2].length, match[2].length);
+      probe?.remove();
+      return date.right <= time.left + 0.5;
+    }
+    return null;
+  }, bare);
 }
 
 async function openAttendance(page) {
@@ -70,10 +109,13 @@ function rangeFilter(page, t, header) {
   check('fa: attendance cells in Solar Hijri, Tehran time',
     JSON.stringify(cells) === JSON.stringify(['۱۴۰۴/۰۱/۰۱ ۰۰:۰۰', '۱۴۰۳/۱۲/۳۰ ۲۳:۵۹', '۱۴۰۳/۱۲/۳۰ ۰۰:۰۰', '۱۴۰۳/۱۲/۲۹ ۲۳:۵۹']),
     JSON.stringify(cells));
+  const firstCell = page.locator('table tbody tr.grid-view-row').first().locator('td', { hasText: '۱۴۰۴/۰۱/۰۱' });
+  check('fa: a date-time cell reads date first, then time (date on the left)', await dateLeftOfTime(firstCell) === true);
+  check('fa: control: without the isolate the same text would show the time first', await dateLeftOfTime(firstCell, true) === false);
 
   const range = rangeFilter(page, t, header);
   check('fa: the range filter is one field showing "all"', (await page.locator('.grid-view-filter-trigger').count()) === 1
-    && (await range.trigger.innerText()).trim() === t.gridView.allValues, await range.trigger.innerText());
+    && await textOf(range.trigger) === t.gridView.allValues, await range.trigger.innerText());
   await range.open();
   check('fa: the popover opens on the column with focus in "from"', await range.from.evaluate((el) => el === document.activeElement));
   await shot('dates-fa-range-popover');
@@ -98,13 +140,17 @@ function rangeFilter(page, t, header) {
   const filtered = await columnTexts(page, header);
   check('fa: filtered rows are exactly the two of 1403/12/30 (23:59:30 included)',
     JSON.stringify(filtered) === JSON.stringify(['۱۴۰۳/۱۲/۳۰ ۲۳:۵۹', '۱۴۰۳/۱۲/۳۰ ۰۰:۰۰']), JSON.stringify(filtered));
+  check('fa: the range field shows each date before its time', await dateLeftOfTime(range.trigger) === true);
   check('fa: popover closed, the field shows the range and keeps focus',
-    !(await range.popover.isVisible()) && (await range.trigger.innerText()).trim() === '۱۴۰۳/۱۲/۳۰ ۰۰:۰۰ – ۱۴۰۳/۱۲/۳۰ ۲۳:۵۹'
+    !(await range.popover.isVisible()) && await textOf(range.trigger) === '۱۴۰۳/۱۲/۳۰ ۰۰:۰۰ – ۱۴۰۳/۱۲/۳۰ ۲۳:۵۹'
       && await range.trigger.evaluate((el) => el === document.activeElement), await range.trigger.innerText());
   await shot('dates-fa-range-applied');
 
   // Reopen: values are kept; an end before the start is refused.
   await range.open();
+  const fromStyle = await range.from.evaluate((input) => ({ dir: input.dir, align: getComputedStyle(input).textAlign }));
+  check('fa: date-time field is left-to-right (date, then time) and still right-aligned', fromStyle.dir === 'ltr' && fromStyle.align === 'right',
+    JSON.stringify(fromStyle));
   check('fa: reopened popover shows the applied values', (await range.from.inputValue()) === '۱۴۰۳/۱۲/۳۰ ۰۰:۰۰'
     && (await range.to.inputValue()) === '۱۴۰۳/۱۲/۳۰ ۲۳:۵۹');
   sent = false;
@@ -138,13 +184,13 @@ function rangeFilter(page, t, header) {
   check('fa: first Escape closes only the calendar', !(await picker.isVisible()) && await range.popover.isVisible());
   await page.keyboard.press('Escape');
   check('fa: second Escape closes the popover without applying',
-    !(await range.popover.isVisible()) && (await range.trigger.innerText()).trim() === '۱۴۰۳/۱۲/۳۰ ۰۰:۰۰ – ۱۴۰۳/۱۲/۳۰ ۲۳:۵۹');
+    !(await range.popover.isVisible()) && await textOf(range.trigger) === '۱۴۰۳/۱۲/۳۰ ۰۰:۰۰ – ۱۴۰۳/۱۲/۳۰ ۲۳:۵۹');
 
   // The clear button next to the field removes the range.
   request = nextGridRequest(page, '/Attendance/GridViewData');
   await page.locator('.grid-view-filter-clear').click();
   condition = conditionOf(await request);
-  check('fa: clear removes the range', !condition.includes('AttendanceDateTime') && (await range.trigger.innerText()).trim() === t.gridView.allValues,
+  check('fa: clear removes the range', !condition.includes('AttendanceDateTime') && await textOf(range.trigger) === t.gridView.allValues,
     condition);
 
   // Persons: date-only column; keyboard only.
@@ -200,6 +246,8 @@ function rangeFilter(page, t, header) {
   const cells = await columnTexts(page, header);
   check('en: attendance cells in Gregorian',
     JSON.stringify(cells) === JSON.stringify(['2025/03/21 00:00', '2025/03/20 23:59', '2025/03/20 00:00', '2025/03/19 23:59']), JSON.stringify(cells));
+  check('en: a date-time cell reads date, then time',
+    await dateLeftOfTime(page.locator('table tbody tr.grid-view-row').first().locator('td', { hasText: '2025/03/21' })) === true);
   const range = rangeFilter(page, t, header);
   await range.open();
   await range.fromCalendar.click();
@@ -218,7 +266,7 @@ function rangeFilter(page, t, header) {
   const request = nextGridRequest(page, '/Attendance/GridViewData');
   await range.apply.click();
   check('en: Apply sends the start only', conditionOf(await request).includes('AttendanceDateTime=2025-03-20T00:00:00¤12'));
-  check('en: field shows "From 2025/03/20 00:00"', (await range.trigger.innerText()).trim() === 'From 2025/03/20 00:00', await range.trigger.innerText());
+  check('en: field shows "From 2025/03/20 00:00"', await textOf(range.trigger) === 'From 2025/03/20 00:00', await range.trigger.innerText());
   await shot('dates-en-dark-range-applied');
   await close();
 }
@@ -232,6 +280,8 @@ function rangeFilter(page, t, header) {
   const cells = (await columnTexts(page, header))?.map(latin);
   check('ar: attendance cells in Umm al-Qura',
     JSON.stringify(cells) === JSON.stringify(['1446/09/21 00:00', '1446/09/20 23:59', '1446/09/20 00:00', '1446/09/19 23:59']), JSON.stringify(cells));
+  check('ar: a date-time cell reads date first, then time (date on the left)',
+    await dateLeftOfTime(page.locator('table tbody tr.grid-view-row').first().locator('td', { hasText: /21 00:00|٢١/ })) === true);
   const range = rangeFilter(page, t, header);
   await range.open();
   await range.to.fill('1446/09/20 23:59');

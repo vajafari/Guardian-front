@@ -10,6 +10,7 @@ const CAR_STATUS_PLATE_STRING_MUST_BE_UNIQUE = 19004;
 const CAR_STATUS_CAR_TYPE_NOT_VALID = 19018;
 const CAR_STATUS_CAR_START_DATE_MUST_BE_LESS_THAN_END_DATE = 19024;
 const CAR_STATUS_PLATE_TYPE_IS_NOT_VALID = 19032;
+const CAR_STATUS_CAR_TYPE_CAN_NOT_BE_CHANGED = 19033;
 const CAR_STATUS_CAR_NOT_FOUND_IN_DATABASE = 19000;
 
 /**
@@ -88,6 +89,9 @@ function mapCarError(err: unknown): CarError {
   }
   if (errorCodes.includes(CAR_STATUS_CAR_TYPE_NOT_VALID)) {
     return new CarError('car-type-invalid');
+  }
+  if (errorCodes.includes(CAR_STATUS_CAR_TYPE_CAN_NOT_BE_CHANGED)) {
+    return new CarError('car-type-cannot-change');
   }
   if (errorCodes.includes(CAR_STATUS_PLATE_TYPE_IS_NOT_VALID)) {
     return new CarError('plate-type-invalid');

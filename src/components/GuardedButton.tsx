@@ -9,15 +9,18 @@ import {
   HiOutlineUpload,
   HiOutlineX,
 } from 'react-icons/hi';
+import { MdOutlinePunchClock } from 'react-icons/md';
 import Button, { type ButtonProps } from './ui/Button/Button';
 import { menuCodesForPath } from '../data/menuAccess';
 import { MenuAccessContext } from '../context/menuAccessContext';
 
 /**
- * Icons that mark a button as changing data: add, edit, delete, cancel/void, approve/reject, send-to-device.
+ * Icons that mark a button as changing data: add, edit, delete, cancel/void, approve/reject, send-to-device (Upload; the
+ * attendance-device icon for sending a person to the devices).
  * By convention every such button in this app carries one of these icons, so the permission check lives here once instead of in each page.
  */
-const WRITE_ICONS: unknown[] = [HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineBan, HiOutlineX, HiOutlineCheck, HiOutlineUpload];
+const WRITE_ICONS: unknown[] = [HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineBan, HiOutlineX, HiOutlineCheck, HiOutlineUpload,
+  MdOutlinePunchClock];
 
 function isWriteButton(icon: ButtonProps['icon']): boolean {
   return isValidElement(icon) && WRITE_ICONS.includes(icon.type);

@@ -3,7 +3,7 @@ import { autoUpdate, flip, FloatingFocusManager, FloatingPortal, offset, shift,
   useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineCalendarDays, HiOutlineXMark } from 'react-icons/hi2';
-import { formatIsoDate, formatLocalDateTime } from '../utils/dateTime';
+import { formatIsoDate, formatLocalDateTime, isolateLtr } from '../utils/dateTime';
 import { DateInput, DateTimeInput } from './DateInput';
 import { FormContainer, FormItem } from './ui';
 
@@ -49,7 +49,7 @@ export function GridViewDateRangeFilter({ header, withTime, values, invalid, onC
   const role = useRole(context, { role: 'dialog' });
   const { getReferenceProps, getFloatingProps } = useInteractions([dismiss, role]);
 
-  const format = (value: string) => (withTime ? formatLocalDateTime(value, language) : formatIsoDate(value, language));
+  const format = (value: string) => (withTime ? isolateLtr(formatLocalDateTime(value, language)) : formatIsoDate(value, language));
   const summary = applied && appliedTo ? `${format(applied)} – ${format(appliedTo)}`
     : applied ? `${t('gridView.fromValue')} ${format(applied)}`
       : appliedTo ? `${t('gridView.toValue')} ${format(appliedTo)}` : '';

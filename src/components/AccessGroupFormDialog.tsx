@@ -13,6 +13,8 @@ import type { PersonSummary } from '../types/person';
 import type { CarFullInfo } from '../types/car';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { isolateLtr } from '../utils/dateTime';
+import { plateDisplayText } from '../utils/carPlate';
 
 interface AccessGroupFormDialogProps {
   isOpen: boolean;
@@ -224,7 +226,7 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
             <FormItem label={t('accessGroups.fields.cars')} htmlFor="accessGroupCars">
               <MultiSelectDropdown
                 id="accessGroupCars"
-                options={cars.map((car) => ({ value: car.id, label: `${car.title} — ${car.plateString}` }))}
+                options={cars.map((car) => ({ value: car.id, label: `${car.title} — ${isolateLtr(plateDisplayText(car.plateString))}` }))}
                 selectedValues={carIds}
                 onChange={setCarIds}
               />

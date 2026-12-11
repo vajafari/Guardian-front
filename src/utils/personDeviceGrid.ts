@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { GridViewColumn } from '../types/gridView';
-import type { PersonFullInfoWithDeviceGridRow } from '../types/person';
+import { PERSON_TYPE_OPTIONS, type PersonFullInfoWithDeviceGridRow, type PersonType } from '../types/person';
 import { personGridColumns } from './personGrid';
 
 type DeviceColumn = GridViewColumn<PersonFullInfoWithDeviceGridRow>;
@@ -9,8 +9,11 @@ export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
   const label = (name: string) => t(`persons.deviceColumns.${name}`);
   const text = (propertyName: string, header: string): DeviceColumn =>
     ({ propertyName, header, sortable: true, filterOperator: 'like' });
+  // The filter follows the SQL type: a `date` column gets a date range, a `datetime2` column a date-and-time range.
   const date = (propertyName: string, header: string): DeviceColumn =>
     ({ propertyName, header, sortable: true, dataType: 'date', filter: { type: 'dateRange' } });
+  const instant = (propertyName: string, header: string): DeviceColumn =>
+    ({ propertyName, header, sortable: true, dataType: 'dateTime', filter: { type: 'dateTimeRange' } });
   const yesNo = (propertyName: string, header: string): DeviceColumn => ({
     propertyName, header, sortable: true,
     filter: { type: 'select', options: [
@@ -58,14 +61,13 @@ export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
     text('Description', t('persons.detail.description')),
     text('AdditionalDescription', t('persons.detail.additionalDescription')),
     text('InactiveDescription', label('InactiveDescription')),
-    { propertyName: 'PersonType', header: t('persons.fields.personType'),
-      render: ({ PersonType }) => typeof PersonType === 'number' ? t('persons.personTypeOption', { value: PersonType }) : String(PersonType || '—') },
-    { propertyName: 'InsertedAt', header: label('InsertedAt'), sortable: true, dataType: 'dateTime' },
-    { propertyName: 'UpdatedAt', header: label('UpdatedAt'), sortable: true, dataType: 'dateTime' },
-    ...[
-      'PersonTags', 'PersonTagsFullInfo', 'PersonAttachments', 'PersonLocations', 'PersonLocationsFullInfo',
-      'ContractPersonLocations', 'ContractPersonLocationsFullInfo', 'PersonEnrollData', 'PersonEnrollDataFullInfo',
-      'PersonTemplates', 'PersonCars', 'PersonCarsFullInfo',
-    ].map(collection),
+    {
+      propertyName: 'PersonType', header: t('persons.fields.personType'), sortable: true,
+      filter: { type: 'select', options: PERSON_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`persons.personTypes.${value}`) })) },
+      render: ({ PersonType }) => PERSON_TYPE_OPTIONS.includes(PersonType as PersonType) ? t(`persons.personTypes.${PersonType}`) : String(PersonType || '—'),
+    },
+    instant('InsertedAt', label('InsertedAt')),
+    instant('UpdatedAt', label('UpdatedAt')),
+    collection('PersonTemplates'),
   ];
 }

@@ -225,6 +225,9 @@
 
   .grid-view-filter-field[data-invalid='true'],
   .grid-view-filter-field:has(input[aria-invalid='true']) { border-color: var(--error); }
+  /* A date-time field is left-to-right (date, then time) but still lines up with the other fields of a right-to-left page. */
+  [dir='rtl'] .date-input input[dir='ltr'] { text-align: right; }
+
   .grid-view-filter-field > .date-input {
     display: flex;
     flex: 1 1 auto;
@@ -336,7 +339,20 @@
   .grid-view-table .grid-view-checkbox-cell { width: 2.75rem; text-align: center; padding-inline: 0.625rem; }
   .grid-view-checkbox { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--primary); }
   .grid-view-checkbox:not(:disabled) { cursor: pointer; }
-  .grid-view-table .grid-view-row-actions { text-align: end; }
+  /* Row actions stay on the inline-end edge (left in RTL, right in LTR) while the columns scroll under them. */
+  .grid-view-table .grid-view-row-actions {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    width: 1%;
+    white-space: nowrap;
+    text-align: end;
+    border-inline-start: 1px solid var(--grid-edge);
+  }
+  .grid-view-row > .grid-view-row-actions { background-color: var(--grid-surface); }
+  .grid-view-row[data-selected='true'] > .grid-view-row-actions {
+    background: linear-gradient(var(--primary-subtle), var(--primary-subtle)) var(--grid-surface);
+  }
 
   .grid-view-status {
     display: inline-flex;
@@ -365,7 +381,11 @@
     color: light-dark(#047857, #6ee7b7);
   }
 
+  /* Kept in view while a wide table scrolls: pinned to the inline start, as wide as the visible part (set by GridView). */
   .grid-view-state {
+    position: sticky;
+    inset-inline-start: 0.875rem;
+    width: calc(var(--grid-view-visible-width, 100%) - 1.75rem);
     display: flex;
     min-height: 8rem;
     align-items: center;

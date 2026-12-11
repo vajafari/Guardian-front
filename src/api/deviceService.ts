@@ -124,6 +124,12 @@ export async function getFirstUnusedDeviceNumber(): Promise<number> {
   return data;
 }
 
+/** The licensed producers as a flag set (`Producer` values). Needs a device-management grant (403 otherwise). */
+export async function getActiveProducers(): Promise<number> {
+  const { data } = await httpClient.get<number>(DEVICE_ENDPOINTS.getActiveProducer);
+  return data;
+}
+
 export async function getDeviceById(id: string): Promise<DeviceFullInfo | null> {
   const { data } = await httpClient.get<DeviceFullInfo | null>(DEVICE_ENDPOINTS.getById(id));
   return data ?? null;

@@ -1,8 +1,8 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
-import { CONTRACT_ENDPOINTS } from './config';
+import { CONTRACT_ENDPOINTS, CONTRACT_PERSON_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { ContractError, type ContractFullInfo, type ContractPayload, type ContractWithChildren, type MyContract } from '../types/contract';
+import { ContractError, type ContractFullInfo, type ContractPayload, type ContractPerson, type ContractWithChildren, type MyContract } from '../types/contract';
 
 const CONTRACT_STATUS_CONTRACT_NOT_FOUND_IN_DATABASE = 4600;
 const CONTRACT_STATUS_CONTRACT_TITLE_IS_NOT_VALID = 4601;
@@ -202,5 +202,11 @@ export async function deleteContract(id: string): Promise<void> {
 /** Contracts whose principal party is the current user's person (empty for a user without a person). */
 export async function getMyContracts(): Promise<MyContract[]> {
   const { data } = await httpClient.get<MyContract[]>(CONTRACT_ENDPOINTS.mySearch);
+  return data;
+}
+
+/** The person's rows in every contract the user can see (ContractPerson/Search): contract id and the person's role in it. */
+export async function searchContractPersonsOfPerson(personId: string): Promise<ContractPerson[]> {
+  const { data } = await httpClient.post<ContractPerson[]>(CONTRACT_PERSON_ENDPOINTS.search, { filter: { personIds: [personId] } });
   return data;
 }

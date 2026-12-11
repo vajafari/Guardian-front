@@ -367,6 +367,15 @@ export function formatApiDateTime(value: string | null | undefined, language: st
   return formatLocalDateTime(dateToLocalDateTime(parsed.date), language);
 }
 
+/**
+ * Display text that must keep its left-to-right order inside right-to-left text, such as "date time": wrapped in a
+ * left-to-right isolate, so a Persian or Arabic page shows the date first (on the left) and then the time. For display
+ * only: keep it out of input values and exported data.
+ */
+export function isolateLtr(text: string): string {
+  return text ? `\u2066${text}\u2069` : text;
+}
+
 /** The local time ("HH:mm", language digits) of an API instant; '' for an empty value or a plain date. */
 export function formatApiTime(value: string | null | undefined, language: string | undefined): string {
   const parsed = parseApiValue(value);

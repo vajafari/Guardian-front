@@ -130,6 +130,8 @@ function CalendarField({
     id,
     ref: inputRef,
     type: 'text',
+    // "date time" is typed and shown in reading order (date first) in right-to-left languages too.
+    dir: withTime ? 'ltr' : undefined,
     autoComplete: 'off',
     spellCheck: false,
     required,

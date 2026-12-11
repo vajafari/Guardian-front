@@ -1,28 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { HiOutlinePlus } from 'react-icons/hi';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { HiOutlineBan, HiOutlineCheck, HiOutlineEye, HiOutlinePencil, HiOutlinePlus } from 'react-icons/hi';
+import { MdOutlinePunchClock } from 'react-icons/md';
 import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { PERSON_ENDPOINTS } from '../api/config';
 import type { GridViewFilterGroup } from '../api/gridViewProtocol';
-import { searchPersonsByFullName } from '../api/personService';
+import { searchPersonsByFullName, syncPerson } from '../api/personService';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { AddPersonDialog } from '../components/AddPersonDialog';
+import { PersonActivateDialog } from '../components/PersonActivateDialog';
+import { PersonInactivateDialog } from '../components/PersonInactivateDialog';
+import { PersonSyncDialog, type PersonSyncRequest } from '../components/PersonSyncDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useMenuAccess } from '../context/useMenuAccess';
+import { menuCodesForPath } from '../data/menuAccess';
+import type { PersonFullInfoWithDeviceGridRow } from '../types/person';
 import { personGridSort } from '../utils/personGrid';
 import { personDeviceGridColumns } from '../utils/personDeviceGrid';
 
 type PersonStatus = 'active' | 'inactive' | 'all';
+/** What the list keeps while the person's edit page is open (router state), so coming back restores the search. */
+export interface PersonsListState {
+  query: string;
+  status: PersonStatus;
+}
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 const SEARCH_DEBOUNCE_MS = 300;
 
 export function PersonsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const listState = useLocation().state as PersonsListState | null;
+  const { canEdit } = useMenuAccess();
+  const canEditPersons = canEdit(menuCodesForPath('/persons'));
   const gridRef = useRef<GridViewHandle>(null);
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<PersonStatus>('active');
+  const [query, setQuery] = useState(listState?.query ?? '');
+  const [status, setStatus] = useState<PersonStatus>(listState?.status ?? 'active');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [statusChange, setStatusChange] = useState<{ type: 'activate' | 'inactivate'; personId: string } | null>(null);
+  const [personSync, setPersonSync] = useState<PersonSyncRequest | null>(null);
   const [searchVersion, setSearchVersion] = useState(0);
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [lookup, setLookup] = useState<{ key: string; status: PersonStatus; ids: string[] | null }>();
@@ -82,7 +99,6 @@ export function PersonsPage() {
         preferencesKey={PERSON_ENDPOINTS.gridView}
         profileKey="persons-full-info"
         rowKey={(row) => row.Id}
-        onRowClick={(row) => navigate(`/persons/${row.Id}`)}
         emptyText={t('persons.empty')}
         externalFilters={filters}
         defaultSort={personGridSort}
@@ -106,7 +122,32 @@ export function PersonsPage() {
         )}
         cellMenu
         columns={personDeviceGridColumns(t)}
+        actions={(row: PersonFullInfoWithDeviceGridRow) => {
+          const name = [row.FirstName, row.LastName].filter(Boolean).join(' ');
+          // View-only users open the same page read-only.
+          const openLabel = t(canEditPersons ? 'persons.actions.edit' : 'persons.actions.view', { name });
+          const statusLabel = t(row.IsActive ? 'persons.actions.inactivate' : 'persons.actions.activate', { name });
+          const syncLabel = t('persons.actions.sync', { name });
+          return (
+            <>
+              <Button variant="plain" size="xs" icon={canEditPersons ? <HiOutlinePencil /> : <HiOutlineEye />}
+                aria-label={openLabel} title={openLabel}
+                onClick={() => navigate(`/persons/${row.Id}/edit`, { state: { query, status } satisfies PersonsListState })} />
+              <Button variant="plain" size="xs" icon={<MdOutlinePunchClock />} aria-label={syncLabel} title={syncLabel}
+                onClick={() => setPersonSync({ personName: name, request: syncPerson(row.Id) })} />
+              <Button variant="plain" size="xs" icon={row.IsActive ? <HiOutlineBan /> : <HiOutlineCheck />}
+                aria-label={statusLabel} title={statusLabel}
+                onClick={() => setStatusChange({ type: row.IsActive ? 'inactivate' : 'activate', personId: row.Id })} />
+            </>
+          );
+        }}
       />
+
+      <PersonInactivateDialog isOpen={statusChange?.type === 'inactivate'} personId={statusChange?.personId ?? ''}
+        onClose={() => setStatusChange(null)} onInactivated={() => gridRef.current?.reload()} />
+      <PersonActivateDialog isOpen={statusChange?.type === 'activate'} personId={statusChange?.personId ?? ''}
+        onClose={() => setStatusChange(null)} onActivated={() => gridRef.current?.reload()} />
+      <PersonSyncDialog sync={personSync} onClose={() => setPersonSync(null)} />
 
       <AddPersonDialog isOpen={isAddOpen} onClose={() => setIsAddOpen(false)}
         onCreated={() => {

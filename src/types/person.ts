@@ -20,12 +20,12 @@ export interface PersonFullInfoWithDeviceGridRow {
 }
 
 /**
- * PersonTypeEnumeration — backend enum with 4 values (1-4), "ماهیت فرد"
- * ("nature of the person"). No labels are exposed anywhere in the OpenAPI
- * doc, so these are placeholder names until confirmed against the backend's
- * actual enum — update PERSON_TYPE_OPTIONS in PersonsPage once known.
+ * PersonTypeEnumeration ("ماهیت فرد"): 1 Staff, 2 ContractorPerson, 3 Residence, 4 NonResidence;
+ * labels in `persons.personTypes.<value>`.
  */
 export type PersonType = 1 | 2 | 3 | 4;
+
+export const PERSON_TYPE_OPTIONS: PersonType[] = [1, 2, 3, 4];
 
 /** GenderEnumeration — now mandatory on Add/Update (error 6079 if missing/invalid). */
 export type PersonGender = 1 | 2; // 1 Male, 2 Female
@@ -57,6 +57,11 @@ export interface PersonPayload {
   inactiveDescription: string | null;
   description: string | null;
   locationIds: string[] | null;
+  /**
+   * Whether `locationIds` replaces the person's direct locations. Left out, the backend REPLACES them for a signed-in user,
+   * so an edit that does not manage locations must send false or it deletes them all.
+   */
+  updateLocations?: boolean;
   hasImage: boolean;
   imagePath: string | null;
   isImageChanged: boolean;
@@ -91,9 +96,11 @@ export interface PersonFullInfo {
   description: string | null;
   fieldOfStudyTitle: string | null;
   positionTitle: string | null;
+  /** The person's direct locations; filled only when GetById is asked for them (IncludePersonLocations). */
+  personLocations?: Array<{ locationId: string }> | null;
 }
 
-/** POST /api/core/Person/PersonActivate body ("دعوت به کار"). */
+/** POST /api/core/Person/PersonActivate body ("فعال کردن"). */
 export interface PersonActivateRequest {
   id: string;
   startDate: string;
@@ -101,7 +108,7 @@ export interface PersonActivateRequest {
   sync?: boolean;
 }
 
-/** POST /api/core/Person/PersonInactive body ("قطع کار"). */
+/** POST /api/core/Person/PersonInactive body ("غیرفعال کردن"). */
 export interface PersonInactivateRequest {
   personId: string;
   endDate: string;
@@ -109,7 +116,14 @@ export interface PersonInactivateRequest {
   sync?: boolean;
 }
 
-export type PersonErrorCode = 'missing-fields' | 'network-error' | 'unknown';
+export type PersonErrorCode =
+  | 'missing-fields'
+  | 'not-found'
+  | 'end-before-start'
+  | 'status-already-changed'
+  | 'image-invalid'
+  | 'network-error'
+  | 'unknown';
 
 export class PersonError extends Error {
   code: PersonErrorCode;

@@ -8,6 +8,7 @@ import { Alert, Button, Card } from '../components/ui';
 import { CarFormDialog } from '../components/CarFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { plateDisplayText } from '../utils/carPlate';
 
 function personDisplayName(row: { FirstName: string; LastName: string; PersonNumberOnDevice: number | null }): string {
   return [row.FirstName, row.LastName].filter(Boolean).join(' ') || String(row.PersonNumberOnDevice ?? '—');
@@ -82,6 +83,8 @@ export function CarsPage() {
             header: t('cars.fields.plateString'),
             sortable: true,
             filterOperator: 'like',
+            // A plate is stored in printed order ("12 ب 345 67"): kept left to right in RTL.
+            render: (row) => (row.PlateString ? <bdi dir="ltr">{plateDisplayText(row.PlateString)}</bdi> : '—'),
           },
           {
             propertyName: 'FirstName',
@@ -102,11 +105,14 @@ export function CarsPage() {
         ]}
         actions={(row) => (
           <>
-            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(row)} />
+            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} aria-label={t('cars.editTitle')} title={t('cars.editTitle')}
+              onClick={() => openEdit(row)} />
             <Button
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
+              aria-label={t('common.delete')}
+              title={t('common.delete')}
               onClick={() => setDeletingCar(mapCarGridRow(row))}
             />
           </>

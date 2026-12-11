@@ -42,6 +42,7 @@ export type CarErrorCode =
   | 'tag-number-must-be-unique'
   | 'plate-string-must-be-unique'
   | 'car-type-invalid'
+  | 'car-type-cannot-change'
   | 'plate-type-invalid'
   | 'start-date-after-end-date'
   | 'not-found'

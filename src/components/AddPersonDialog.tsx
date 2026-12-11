@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addPerson, getFirstUnusedPersonNumberOnDevice } from '../api/personService';
-import { PersonError, type PersonErrorCode, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
+import { PERSON_TYPE_OPTIONS, PersonError, type PersonErrorCode, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import { FormSection } from './FormSection';
 import { PersonFormActions } from './PersonFormLayout';
 import { Dialog, FormContainer, FormItem, Input } from './ui';
@@ -13,8 +13,6 @@ interface AddPersonDialogProps {
   onClose: () => void;
   onCreated: () => void;
 }
-
-const PERSON_TYPE_OPTIONS: PersonType[] = [1, 2, 3, 4];
 
 export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogProps) {
   const { t } = useTranslation();
@@ -184,7 +182,7 @@ export function AddPersonDialog({ isOpen, onClose, onCreated }: AddPersonDialogP
               >
                 {PERSON_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
-                    {t('persons.personTypeOption', { value })}
+                    {t(`persons.personTypes.${value}`)}
                   </option>
                 ))}
               </select>

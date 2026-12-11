@@ -31,7 +31,8 @@ npm run lint       # oxlint (.oxlintrc.json: react, typescript, oxc plugins)
 ```
 
 - No test runner in this repo, and none is wanted for now — do not add tests or a test setup unless the user asks.
-  But every change must be verified live by Claude itself — see "Verify every change yourself" below.
+  But every change must be verified live by Claude itself — see "Verify every change yourself" below (the change and its
+  dependencies after every change; big, general test runs only when the user asks).
 - `.env` (git-ignored, copy from `.env.example`): `VITE_API_BASE_URL=https://localhost:44318`. Restart Vite after changing it.
   Date handling reads two more (see "Dates and times" below): `VITE_SERVER_TIME_ZONE` (default `Asia/Tehran`) and
   `VITE_API_ACCEPTS_UTC` (default `false`).
@@ -63,6 +64,7 @@ api/          one *Service.ts per backend controller/area + shared plumbing
   errorCodes.ts       extractErrorCodes(data) → number[]
   gridViewProtocol.ts encoder for the backend MDS GridView query (C/S/P/I params, α β ¤ delimiters, operator codes)
   deviceResultsBus.ts pub/sub for DtoPersonAndDeviceOperationResult[] responses
+  uploadService.ts    uploadImage(file) → temp path (Upload/Image) that a later save sends as `imagePath`
 components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDialog.tsx, <Entity>CancelDialog.tsx, ...)
   ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...)
   GridView*.tsx       the shared server-side data grid (see below)
@@ -77,14 +79,22 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   hooks/useFormTabs: opens the tab of the first invalid field), MappedAccessFields (read-only locations +
                   elevator floors of a unit or space in a details <dl>),
                   PartyPickerField, UserGroupPeopleDialog / LocationPeopleDialog (person pickers on the full person grid),
-                  GuardedButton, RequireMenuAccess, DeviceResultsDialog
+                  CarPlateInput (a plate typed in parts by plate type, with utils/carPlate: layouts, compose/parse,
+                  validation, plateDisplayText for showing a plate in printed order),
+                  GuardedButton, RequireMenuAccess, DeviceResultsDialog, DeviceResultsTable (per-device sync outcomes table,
+                  shared by DeviceResultsDialog and PersonSyncDialog)
+  Person*Tab.tsx      the tabs of EditPersonPage: PersonPhotoField, PersonDeviceTab (+ PersonDeviceEnrollDialog: general
+                      settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonLocationsTab, PersonCarsTab,
+                      PersonTagsTab, PersonContractsTab, PersonElevatorFloorsTab
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
-              GridProfileProvider (+ gridProfileContext) — the user's saved grid layouts, mounted in ProtectedRoute
+              GridProfileProvider (+ gridProfileContext) — the user's saved grid layouts, mounted in ProtectedRoute,
+              ApplicationInfoProvider (+ applicationInfoContext, useApplicationInfo) — licence info from the anonymous
+              GeneralInfo/GetApplicationInfo (modules, Suprema SDKs, counts), shown on `/about` (footer link)
 data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
               UserMenuCodeConstants; isActiveMenuGrant), operationResultMessages.ts (device/communication result code → Persian
               text), timeZones.ts
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
-              useFormTabs
+              useFormTabs, useProducerLabel (device producer + Suprema SDK → label)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
@@ -102,7 +112,9 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 
 ## Module map (what exists)
 
-- **Personnel**: Person (list/detail/edit page, activate/inactivate dialogs; gender mandatory), FieldOfStudy, Position.
+- **Personnel**: Person (list with device columns and a sync-to-devices button, activate/inactivate dialogs, gender mandatory;
+  `/persons/:id` redirects to the edit page, read-only for view-only users. Its tabs: personal info + photo, device profile,
+  locations (direct + other access), cars, tags, contracts, elevator floors — the last three only with their own menu), FieldOfStudy, Position.
 - **Property**: Building → Floor → Unit (buildings page shows a `BuildingTree`), BuildingSpace (+ reservation/membership settings
   dialog), Contract, Contractor (+ contracts), Location (hierarchical list, full edit page `/locations/:id/edit` with staged
   people assignment).
@@ -136,6 +148,11 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 route `/<entities>/:id/edit`, the form itself in a component (`LocationForm`), back navigation keeps the list's router `state`.
 A page reachable by view-only users renders read-only: `readOnly = !canEdit(menuCodesForPath('/<entities>'))` from `useMenuAccess`.
 
+**A tabbed page form whose tabs hold grids or dialogs** (`EditPersonPage`): only the panels with plain fields sit inside
+`<form id="…">`; panels with a GridView or a dialog stay outside it (a portal's submit bubbles to the ancestor form in React),
+and the sticky save button points at the form with `form="…"`. Fields saved with the parent (photo, locations, tags, floors) mark
+their tab with " •" while unsaved; tabs of other modules (cars, contracts) save on their own and check their own `canEdit`.
+
 **Staged child assignments** (`LocationPeopleDialog` → `LocationPeopleChanges { added, removed }`): the picker dialog only collects
 changes; they are sent together with the parent's save (`updateLocation(payload, peopleChanges)`), not on their own.
 
@@ -168,7 +185,8 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
 
 **Device-sync results**: saves that touch person access (person, device, contract, location, elevator, cabinet, board, reservation,
 membership, ...) return `DtoPersonAndDeviceOperationResult[]`. `httpClient` detects that shape and `DeviceResultsDialog` shows it
-centrally — pages do nothing extra. Result-code texts are in `data/operationResultMessages.ts`.
+centrally — pages do nothing extra. Result-code texts are in `data/operationResultMessages.ts`. A call whose own dialog shows the
+results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in the axios config, so the central dialog stays closed.
 
 **Permissions** (details in `TODO.md` §2 "Menu permissions"):
 - `MenuAccessProvider` loads `Account/GetCurrentUser` once per session (JWT is encrypted; claims can't be read client-side).
@@ -178,8 +196,9 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
 - **Every new route needs a rule in `data/menuAccess.ts`** (codes from the backend controller's `[AuthorizeRoles]`), plus a sidebar
   entry in `SideMenu.tsx` `MENU_GROUPS`, plus the `menu.*` i18n key. Without a rule the page is open to everyone.
 - `Button` exported from `components/ui` is actually `GuardedButton`: a button whose `icon` is `HiOutlinePlus / Pencil / Trash / Ban /
-  X / Check / Upload` is hidden for view-only users. **Every write button must carry one of those icons**; don't use those icons on
-  read-only buttons. The raw kit button is `components/ui/Button`.
+  X / Check / Upload` or `MdOutlinePunchClock` (attendance device: send a person to the devices) is hidden for view-only users.
+  **Every write button must carry one of those icons**; don't use those icons on read-only buttons. The raw kit button is
+  `components/ui/Button`.
 - The kit `Button` with `disabled` only fades (class), it does not set the native `disabled` attribute.
 
 **i18n / RTL**:
@@ -199,11 +218,16 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
   into a date such as `PersonActivateModel`) → `DateInput`; a real instant (`DateTime` such as Easy Access `StartDateTime`) →
   `DateTimeInput` (`apiValueToLocalDateTime` on load, `localDateTimeToApi` on save). Both hold `yyyy-MM-dd` / `yyyy-MM-ddTHH:mm`
   in state, type or pick, and report invalid / out-of-range input through native validity. `<input type="time">` stays native.
+- A "date time" text is shown in an LTR isolate (`isolateLtr`), so fa/ar read date first, then time: `useDateFormat().formatDateTime`
+  and GridView `dateTime` cells do it; a date-time `DateInput` is `dir="ltr"` (right-aligned in RTL). Keep isolates out of inputs/Excel.
 - Display with `useDateFormat()` (`formatDate`, `formatDateTime`, `formatTime`); defaults with `todayIsoDate()`, loads with
   `apiValueToIsoDate()` — never `new Date().toISOString().slice(0, 10)` (that is the UTC day).
 - GridView: give date columns `dataType: 'date' | 'dateTime'` — cells, local filters and Excel then format them. A `dateRange`
   filter on a `dateTime` column covers whole local days; use `dateTimeRange` when the time matters. Range filters are one field
   that opens a small from/to popover (`GridViewDateRangeFilter`), applied only on submit.
+- **A grid date filter follows the column's SQL type** (user rule, everywhere): check the table/view column in the DB
+  (`INFORMATION_SCHEMA.COLUMNS`) — `date` → `dateRange` (from/to date only); `datetime` / `datetime2` → `dateTimeRange`
+  (from/to date and time). Don't guess from the column name or the DTO.
 
 ## Backend contract gotchas
 
@@ -230,8 +254,17 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
 
 ## Verify every change yourself (required)
 
-The user expects Claude to test new or changed code itself, on every aspect, against the real Backend, before reporting it done.
+The user expects Claude to test new or changed code itself, against the real Backend, before reporting it done.
 "It builds" is not verification. Do not hand untested code back and do not ask the user to try it.
+
+**What to test — the change and its dependencies; big tests only on request.**
+- **After every change**: test exactly what was changed, on all its aspects (steps 1–7 below, applied to that change), and its
+  dependencies — the code and pages that use or share what was changed (a shared component, service function, type, i18n key
+  or backend endpoint), checked where they use it.
+- **Big, general tests** — rerunning whole check suites of other areas, broad regression runs over the app, long test scripts
+  beyond the change — **only when the user asks for them**. Asking to commit is not such a request.
+- In the report, list what was tested (aspects and dependencies) and name any wider area that was not run, so the user can ask
+  for a big test.
 
 1. `npm run build` and `npm run lint` pass.
 2. Backend running (see Commands; start/rebuild it yourself if it is down or the change needs backend code). Check the endpoints the
@@ -244,12 +277,14 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
      `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
      re-write browser setup/login in each script.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
-   - Existing checks to rerun when touching their area: `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
+   - Existing checks (run in full for a big test, when the user asks; for a single change run at most the one that covers exactly
+     the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors and locations), `building-tree.mjs` (buildings tree:
      expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form tabs,
      locations and elevator floors, view dialog, permissions; also the unit/person forms that share FormSection/FormTabs),
-     `elevator.mjs`.
+     `elevator.mjs`, `car-form.mjs` (car form sections, plate parts per type, plate display order), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
+     view-only and mixed-permission users).
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - sqlcmd prints some Persian `nvarchar` columns as `?`; read titles for assertions from the API instead.
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default
@@ -265,7 +300,7 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
    - permissions: a full admin, a view-only user (write buttons hidden) and a user without the menu (page hidden, "no access" card);
      create such user groups/users in the UI or SQL when missing;
    - fa (RTL) and en (LTR) layout, light and dark mode, empty state, long texts;
-   - neighbouring pages/features that share the changed code (e.g. every page using `GridView` when the grid changes);
+   - the dependencies: pages/features that share the changed code (e.g. every page using `GridView` when the grid changes);
    - device-sync results dialog when the save touches person access.
 5. Check the database with `sqlcmd -S . -U sa -P master -d Guardian -C -Q "..."` to confirm what was actually saved (and
    `GuardianLog` for backend errors / stack traces).

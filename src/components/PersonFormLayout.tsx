@@ -5,9 +5,11 @@ interface PersonFormActionsProps {
   isSubmitting: boolean;
   onCancel: () => void;
   error?: string;
+  /** Id of the form the save button submits, when the actions sit outside it. */
+  formId?: string;
 }
 
-export function PersonFormActions({ isSubmitting, onCancel, error }: PersonFormActionsProps) {
+export function PersonFormActions({ isSubmitting, onCancel, error, formId }: PersonFormActionsProps) {
   const { t } = useTranslation();
 
   return (
@@ -21,7 +23,7 @@ export function PersonFormActions({ isSubmitting, onCancel, error }: PersonFormA
         <Button type="button" disabled={isSubmitting} onClick={onCancel}>
           {t('common.cancel')}
         </Button>
-        <Button variant="solid" type="submit" loading={isSubmitting}>
+        <Button variant="solid" type="submit" form={formId} loading={isSubmitting}>
           {t(isSubmitting ? 'persons.saving' : 'persons.save')}
         </Button>
       </div>

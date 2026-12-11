@@ -191,7 +191,7 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
             selection={editable ? { selectedKeys, onChange: updateSelection } : undefined}
             exports={editable ? undefined : [{ format: 'excel', filename: 'location-people.xml' }]}
             actions={canOpenPerson ? (row) => (
-              <Link to={`/persons/${row.Id}`} target="_blank" rel="noopener noreferrer"
+              <Link to={`/persons/${row.Id}/edit`} target="_blank" rel="noopener noreferrer"
                 className="grid-view-control grid-view-control-icon"
                 aria-label={t('locations.people.openPerson')} title={t('locations.people.openPerson')}>
                 <HiOutlineExternalLink aria-hidden="true" />

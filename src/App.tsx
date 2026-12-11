@@ -86,7 +86,6 @@ import { LocationAccessReportPage } from './pages/LocationAccessReportPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
 import { ElevatorDetailPage } from './pages/ElevatorDetailPage';
-import { PersonDetailPage } from './pages/PersonDetailPage';
 import { EditPersonPage } from './pages/EditPersonPage';
 import { ContractorsPage } from './pages/ContractorsPage';
 import { ContractorDetailPage } from './pages/ContractorDetailPage';
@@ -94,6 +93,8 @@ import { LocationsPage } from './pages/LocationsPage';
 import { EditLocationPage } from './pages/EditLocationPage';
 import { UserGroupsPage } from './pages/UserGroupsPage';
 import { UsersPage } from './pages/UsersPage';
+import { ApplicationInfoPage } from './pages/ApplicationInfoPage';
+import { ApplicationInfoProvider } from './context/ApplicationInfoProvider';
 import { DashboardLayout } from './components/DashboardLayout';
 import { useSyncDocumentDirection } from './hooks/useSyncDocumentDirection';
 import { ConfigProvider } from './components/ui';
@@ -114,108 +115,113 @@ function App() {
         direction: i18n.dir(language),
       }}
     >
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route element={<ProtectedRoute />}>
-            <Route element={<DashboardLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/persons" element={<PersonsPage />} />
-              <Route path="/buildings" element={<BuildingsPage />} />
-              <Route path="/buildings/:id" element={<BuildingDetailPage />} />
-              <Route path="/floors/:id" element={<FloorDetailPage />} />
-              <Route path="/building-spaces" element={<BuildingSpacesPage />} />
-              <Route path="/contracts" element={<ContractsPage />} />
-              <Route path="/devices" element={<DevicesPage />} />
-              <Route path="/devices/:id" element={<DeviceDetailPage />} />
-              <Route path="/cameras" element={<CamerasPage />} />
-              <Route path="/field-of-studies" element={<FieldOfStudiesPage />} />
-              <Route path="/positions" element={<PositionsPage />} />
-              <Route path="/cabinet-rooms" element={<CabinetRoomsPage />} />
-              <Route path="/cabinet-rooms/:id" element={<CabinetRoomDetailPage />} />
-              <Route path="/fin-setup" element={<FinSetupPage />} />
-              <Route path="/fin/charge-issues" element={<ChargeIssuesPage />} />
-              <Route path="/fin/charge-issues/:id" element={<ChargeIssueDetailPage />} />
-              <Route path="/fin/charge-plans" element={<ChargePlansPage />} />
-              <Route path="/fin/charge-plans/:id" element={<ChargePlanDetailPage />} />
-              <Route path="/fin/service-billing-types" element={<ServiceBillingTypesPage />} />
-              <Route path="/fin/service-billings" element={<ServiceBillingsPage />} />
-              <Route path="/fin/service-billings/:id" element={<ServiceBillingDetailPage />} />
-              <Route path="/fin/late-fee-runs" element={<LateFeeRunsPage />} />
-              <Route path="/fin/late-fee-runs/:id" element={<LateFeeRunDetailPage />} />
-              <Route path="/fin/cash-accounts" element={<CashAccountsPage />} />
-              <Route path="/fin/receipts" element={<ReceiptsPage />} />
-              <Route path="/fin/receipts/:id" element={<ReceiptDetailPage />} />
-              <Route path="/fin/cheques" element={<ChequesPage />} />
-              <Route path="/fin/cheque-fates" element={<ChequeFatesPage />} />
-              <Route path="/fin/cheque-fates/:id" element={<ChequeFateDetailPage />} />
-              <Route path="/fin/party-payments" element={<PartyPaymentsPage />} />
-              <Route path="/fin/party-payments/:id" element={<PartyPaymentDetailPage />} />
-              <Route path="/fin/expense-invoices" element={<ExpenseInvoicesPage />} />
-              <Route path="/fin/expense-invoices/:id" element={<ExpenseInvoiceDetailPage />} />
-              <Route path="/fin/cash-transfers" element={<CashTransfersPage />} />
-              <Route path="/fin/cash-transfers/:id" element={<CashTransferDetailPage />} />
-              <Route path="/fin/fund-transfers" element={<FundTransfersPage />} />
-              <Route path="/fin/fund-transfers/:id" element={<FundTransferDetailPage />} />
-              <Route path="/fin/building-deposits" element={<BuildingDepositsPage />} />
-              <Route path="/fin/building-deposits/:id" element={<BuildingDepositDetailPage />} />
-              <Route path="/fin/unidentified-deposits" element={<UnidentifiedDepositsPage />} />
-              <Route path="/fin/unidentified-deposits/:id" element={<UnidentifiedDepositDetailPage />} />
-              <Route path="/fin/payrolls" element={<PayrollsPage />} />
-              <Route path="/fin/payrolls/:id" element={<PayrollDetailPage />} />
-              <Route path="/fin/forgivenesses" element={<ForgivenessesPage />} />
-              <Route path="/fin/forgivenesses/:id" element={<ForgivenessDetailPage />} />
-              <Route path="/fin/reports/debtors" element={<DebtorsReportPage />} />
-              <Route path="/fin/reports/statement" element={<StatementReportPage />} />
-              <Route path="/fin/reports/expenses-by-group" element={<ExpensesByGroupReportPage />} />
-              <Route path="/fin/reports/budget" element={<BudgetReportPage />} />
-              <Route path="/fin/reports/space-profit" element={<SpaceProfitReportPage />} />
-              <Route path="/fin/reports/funds-and-cash" element={<FundsAndCashReportPage />} />
-              <Route path="/fin/reports/cheques" element={<ChequesReportPage />} />
-              <Route path="/fin/reports/party-ledger" element={<PartyLedgerReportPage />} />
-              <Route path="/fin/reports/trial-balance" element={<TrialBalanceReportPage />} />
-              <Route path="/fin/reports/ledger" element={<LedgerReportPage />} />
-              <Route path="/fin/reports/annual" element={<AnnualReportPage />} />
-              <Route path="/fin/journal-entries" element={<JournalEntriesPage />} />
-              <Route path="/fin/journal-entries/:id" element={<JournalEntryDetailPage />} />
-              <Route path="/calendar-templates" element={<CalendarTemplatesPage />} />
-              <Route path="/calendars" element={<CalendarsPage />} />
-              <Route path="/access-levels" element={<AccessLevelsPage />} />
-              <Route path="/io-ports" element={<IoPortsPage />} />
-              <Route path="/relays" element={<RelaysPage />} />
-              <Route path="/wiegands" element={<WiegandsPage />} />
-              <Route path="/access-groups" element={<AccessGroupsPage />} />
-              <Route path="/easy-access-persons" element={<EasyAccessPersonsPage />} />
-              <Route path="/easy-access-cars" element={<EasyAccessCarsPage />} />
-              <Route path="/reservations" element={<ReservationsPage />} />
-              <Route path="/memberships" element={<MembershipsPage />} />
-              <Route path="/my-reservations" element={<MyReservationsPage />} />
-              <Route path="/my-memberships" element={<MyMembershipsPage />} />
-              <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
-              <Route path="/elevators" element={<ElevatorsPage />} />
-              <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
-              <Route path="/persons/:id" element={<PersonDetailPage />} />
-              <Route path="/persons/:id/edit" element={<EditPersonPage />} />
-              <Route path="/contractors" element={<ContractorsPage />} />
-              <Route path="/contractors/:id" element={<ContractorDetailPage />} />
-              <Route path="/locations" element={<LocationsPage />} />
-              <Route path="/locations/:id/edit" element={<EditLocationPage />} />
-              <Route path="/parkings" element={<ParkingsPage />} />
-              <Route path="/park-place-groups" element={<ParkPlaceGroupsPage />} />
-              <Route path="/cars" element={<CarsPage />} />
-              <Route path="/attendance" element={<AttendancePage />} />
-              <Route path="/attendance/invalid" element={<InvalidAttendancePage />} />
-              <Route path="/attendance/parking" element={<ParkingAttendancePage />} />
-              <Route path="/attendance/cars-in-parking" element={<CarsInParkingPage />} />
-              <Route path="/location-access-report" element={<LocationAccessReportPage />} />
-              <Route path="/user-groups" element={<UserGroupsPage />} />
-              <Route path="/users" element={<UsersPage />} />
+      <ApplicationInfoProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<DashboardLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/persons" element={<PersonsPage />} />
+                <Route path="/buildings" element={<BuildingsPage />} />
+                <Route path="/buildings/:id" element={<BuildingDetailPage />} />
+                <Route path="/floors/:id" element={<FloorDetailPage />} />
+                <Route path="/building-spaces" element={<BuildingSpacesPage />} />
+                <Route path="/contracts" element={<ContractsPage />} />
+                <Route path="/devices" element={<DevicesPage />} />
+                <Route path="/devices/:id" element={<DeviceDetailPage />} />
+                <Route path="/cameras" element={<CamerasPage />} />
+                <Route path="/field-of-studies" element={<FieldOfStudiesPage />} />
+                <Route path="/positions" element={<PositionsPage />} />
+                <Route path="/cabinet-rooms" element={<CabinetRoomsPage />} />
+                <Route path="/cabinet-rooms/:id" element={<CabinetRoomDetailPage />} />
+                <Route path="/fin-setup" element={<FinSetupPage />} />
+                <Route path="/fin/charge-issues" element={<ChargeIssuesPage />} />
+                <Route path="/fin/charge-issues/:id" element={<ChargeIssueDetailPage />} />
+                <Route path="/fin/charge-plans" element={<ChargePlansPage />} />
+                <Route path="/fin/charge-plans/:id" element={<ChargePlanDetailPage />} />
+                <Route path="/fin/service-billing-types" element={<ServiceBillingTypesPage />} />
+                <Route path="/fin/service-billings" element={<ServiceBillingsPage />} />
+                <Route path="/fin/service-billings/:id" element={<ServiceBillingDetailPage />} />
+                <Route path="/fin/late-fee-runs" element={<LateFeeRunsPage />} />
+                <Route path="/fin/late-fee-runs/:id" element={<LateFeeRunDetailPage />} />
+                <Route path="/fin/cash-accounts" element={<CashAccountsPage />} />
+                <Route path="/fin/receipts" element={<ReceiptsPage />} />
+                <Route path="/fin/receipts/:id" element={<ReceiptDetailPage />} />
+                <Route path="/fin/cheques" element={<ChequesPage />} />
+                <Route path="/fin/cheque-fates" element={<ChequeFatesPage />} />
+                <Route path="/fin/cheque-fates/:id" element={<ChequeFateDetailPage />} />
+                <Route path="/fin/party-payments" element={<PartyPaymentsPage />} />
+                <Route path="/fin/party-payments/:id" element={<PartyPaymentDetailPage />} />
+                <Route path="/fin/expense-invoices" element={<ExpenseInvoicesPage />} />
+                <Route path="/fin/expense-invoices/:id" element={<ExpenseInvoiceDetailPage />} />
+                <Route path="/fin/cash-transfers" element={<CashTransfersPage />} />
+                <Route path="/fin/cash-transfers/:id" element={<CashTransferDetailPage />} />
+                <Route path="/fin/fund-transfers" element={<FundTransfersPage />} />
+                <Route path="/fin/fund-transfers/:id" element={<FundTransferDetailPage />} />
+                <Route path="/fin/building-deposits" element={<BuildingDepositsPage />} />
+                <Route path="/fin/building-deposits/:id" element={<BuildingDepositDetailPage />} />
+                <Route path="/fin/unidentified-deposits" element={<UnidentifiedDepositsPage />} />
+                <Route path="/fin/unidentified-deposits/:id" element={<UnidentifiedDepositDetailPage />} />
+                <Route path="/fin/payrolls" element={<PayrollsPage />} />
+                <Route path="/fin/payrolls/:id" element={<PayrollDetailPage />} />
+                <Route path="/fin/forgivenesses" element={<ForgivenessesPage />} />
+                <Route path="/fin/forgivenesses/:id" element={<ForgivenessDetailPage />} />
+                <Route path="/fin/reports/debtors" element={<DebtorsReportPage />} />
+                <Route path="/fin/reports/statement" element={<StatementReportPage />} />
+                <Route path="/fin/reports/expenses-by-group" element={<ExpensesByGroupReportPage />} />
+                <Route path="/fin/reports/budget" element={<BudgetReportPage />} />
+                <Route path="/fin/reports/space-profit" element={<SpaceProfitReportPage />} />
+                <Route path="/fin/reports/funds-and-cash" element={<FundsAndCashReportPage />} />
+                <Route path="/fin/reports/cheques" element={<ChequesReportPage />} />
+                <Route path="/fin/reports/party-ledger" element={<PartyLedgerReportPage />} />
+                <Route path="/fin/reports/trial-balance" element={<TrialBalanceReportPage />} />
+                <Route path="/fin/reports/ledger" element={<LedgerReportPage />} />
+                <Route path="/fin/reports/annual" element={<AnnualReportPage />} />
+                <Route path="/fin/journal-entries" element={<JournalEntriesPage />} />
+                <Route path="/fin/journal-entries/:id" element={<JournalEntryDetailPage />} />
+                <Route path="/calendar-templates" element={<CalendarTemplatesPage />} />
+                <Route path="/calendars" element={<CalendarsPage />} />
+                <Route path="/access-levels" element={<AccessLevelsPage />} />
+                <Route path="/io-ports" element={<IoPortsPage />} />
+                <Route path="/relays" element={<RelaysPage />} />
+                <Route path="/wiegands" element={<WiegandsPage />} />
+                <Route path="/access-groups" element={<AccessGroupsPage />} />
+                <Route path="/easy-access-persons" element={<EasyAccessPersonsPage />} />
+                <Route path="/easy-access-cars" element={<EasyAccessCarsPage />} />
+                <Route path="/reservations" element={<ReservationsPage />} />
+                <Route path="/memberships" element={<MembershipsPage />} />
+                <Route path="/my-reservations" element={<MyReservationsPage />} />
+                <Route path="/my-memberships" element={<MyMembershipsPage />} />
+                <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
+                <Route path="/elevators" element={<ElevatorsPage />} />
+                <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
+                {/* No separate person preview: old links open the person's form. */}
+                <Route path="/persons/:id" element={<Navigate to="edit" replace />} />
+                <Route path="/persons/:id/edit" element={<EditPersonPage />} />
+                <Route path="/contractors" element={<ContractorsPage />} />
+                <Route path="/contractors/:id" element={<ContractorDetailPage />} />
+                <Route path="/locations" element={<LocationsPage />} />
+                <Route path="/locations/:id/edit" element={<EditLocationPage />} />
+                <Route path="/parkings" element={<ParkingsPage />} />
+                <Route path="/park-place-groups" element={<ParkPlaceGroupsPage />} />
+                <Route path="/cars" element={<CarsPage />} />
+                <Route path="/attendance" element={<AttendancePage />} />
+                <Route path="/attendance/invalid" element={<InvalidAttendancePage />} />
+                <Route path="/attendance/parking" element={<ParkingAttendancePage />} />
+                <Route path="/attendance/cars-in-parking" element={<CarsInParkingPage />} />
+                <Route path="/location-access-report" element={<LocationAccessReportPage />} />
+                <Route path="/user-groups" element={<UserGroupsPage />} />
+                <Route path="/users" element={<UsersPage />} />
+                {/* Open to every signed-in user (no menu rule); reached from the footer's copyright text. */}
+                <Route path="/about" element={<ApplicationInfoPage />} />
+              </Route>
             </Route>
-          </Route>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </AuthProvider>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </AuthProvider>
+      </ApplicationInfoProvider>
     </ConfigProvider>
   );
 }

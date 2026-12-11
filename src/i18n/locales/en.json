@@ -250,18 +250,7 @@
       "InactiveDescription": "Reason for deactivation",
       "InsertedAt": "Created at",
       "UpdatedAt": "Updated at",
-      "PersonTags": "Tags count",
-      "PersonTagsFullInfo": "Tag details count",
-      "PersonAttachments": "Attachments count",
-      "PersonLocations": "Direct locations count",
-      "PersonLocationsFullInfo": "Direct location details count",
-      "ContractPersonLocations": "Contract locations count",
-      "ContractPersonLocationsFullInfo": "Contract location details count",
-      "PersonEnrollData": "Device enrollments count",
-      "PersonEnrollDataFullInfo": "Device enrollment details count",
-      "PersonTemplates": "Enrollment templates count",
-      "PersonCars": "Vehicles count",
-      "PersonCarsFullInfo": "Vehicle details count"
+      "PersonTemplates": "Enrollment templates count"
     },
     "title": "Personnel",
     "searchPlaceholder": "Search by name...",
@@ -274,14 +263,64 @@
     "addButton": "Add person",
     "addTitle": "Add person",
     "editTitle": "Edit person",
+    "viewTitle": "View person",
+    "actions": {
+      "edit": "Edit {{name}}",
+      "view": "View {{name}}",
+      "inactivate": "Deactivate {{name}}",
+      "activate": "Activate {{name}}",
+      "sync": "Sync {{name}} with the devices"
+    },
+    "sync": {
+      "title": "Sync {{name}} with the devices",
+      "running": "Syncing with the devices…",
+      "noResults": "Nothing was synced to any device: either automatic sync is turned off in the system settings, or this person has no access to a location with an active device."
+    },
     "save": "Save",
     "saving": "Saving...",
-    "personTypeOption": "Type {{value}}",
+    "personTypes": {
+      "1": "Staff",
+      "2": "Contractor staff",
+      "3": "Resident",
+      "4": "Non-resident"
+    },
     "formSections": {
       "identity": "Identity",
       "registration": "Registration and access",
       "contact": "Contact details",
       "notes": "Notes"
+    },
+    "photo": {
+      "choose": "Choose photo",
+      "replace": "Change photo",
+      "remove": "Remove photo",
+      "none": "No photo",
+      "alt": "Photo of {{name}}",
+      "hint": "PNG, JPG or GIF, up to 2 MB. Saved with “Save”.",
+      "errors": {
+        "invalid-type": "This file is not an image. Choose a PNG, JPG or GIF file.",
+        "too-large": "The photo is larger than 2 MB.",
+        "upload-failed": "Uploading the photo failed. Try again.",
+        "load-failed": "Could not load the person's photo."
+      }
+    },
+    "tags": {
+      "hint": "Turn on the tags this person needs and enter their values. Changes are saved with “Save”.",
+      "empty": "No active tags are defined for people.",
+      "enable": "Tag “{{title}}”",
+      "valueOf": "Value of tag “{{title}}”",
+      "inactive": "Inactive",
+      "checked": "Yes",
+      "errors": {
+        "tag-not-found": "One of the tags no longer exists. Open the page again.",
+        "value-required": "Enter a value for every tag that is on.",
+        "not-found": "The person was not found or you have no access to it.",
+        "forbidden": "You are not allowed to edit people's tags.",
+        "network-error": "Could not reach the server.",
+        "unknown": "Saving the tags failed.",
+        "load": "Could not load the person's tags."
+      },
+      "unsaved": "Tag changes are not saved yet; «Save» stores them."
     },
     "genders": {
       "1": "Male",
@@ -307,8 +346,12 @@
     },
     "errors": {
       "missing-fields": "First name, last name, and gender are required",
+      "not-found": "The person wasn't found or you don't have access to them",
+      "end-before-start": "The end date must be after the person's start date",
+      "status-already-changed": "This person's status has already been changed; close this window and refresh the list",
       "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
+      "unknown": "Something went wrong",
+      "image-invalid": "The uploaded photo was not found or is not valid. Choose the photo again and save"
     },
     "detail": {
       "title": "Person details",
@@ -338,6 +381,228 @@
       "title": "Deactivate",
       "reason": "Reason",
       "submit": "Deactivate"
+    },
+    "tabs": {
+      "personal": "Personal info",
+      "device": "Device profile",
+      "locations": "Locations",
+      "cars": "Cars",
+      "tags": "Tags",
+      "contracts": "Contracts",
+      "elevatorFloors": "Elevator floors"
+    },
+    "partialSave": {
+      "tags": "The person was saved, but the tags were not: {{reason}}",
+      "elevatorFloors": "The person was saved, but the elevator floors were not: {{reason}}"
+    },
+    "cars": {
+      "loadError": "Could not load the person's cars.",
+      "hint": "This person's cars. Each change is saved at once.",
+      "hintReadOnly": "This person's cars.",
+      "add": "Add car",
+      "empty": "No car is registered for this person.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "activate": "Activate"
+    },
+    "contracts": {
+      "loadError": "Could not load the person's contracts.",
+      "hint": "Contracts this person has a role in. Each change is saved at once.",
+      "hintReadOnly": "Contracts this person has a role in.",
+      "empty": "This person is not in any contract.",
+      "role": "Person's role",
+      "edit": "Edit contract"
+    },
+    "elevatorFloors": {
+      "label": "Allowed floors",
+      "hint": "Floors given to this person directly; floors that come through a contract are not listed. «Save» stores the changes.",
+      "hintReadOnly": "Floors given to this person directly; floors that come through a contract are not listed.",
+      "unsaved": "Floor changes are not saved yet; «Save» stores them.",
+      "empty": "No elevator is defined.",
+      "loadError": "Could not load the person's elevator floors.",
+      "elevatorsLoadError": "Could not load the elevator list; only the person's current floors are shown."
+    },
+    "locations": {
+      "directTitle": "Direct locations",
+      "directHint": "Locations given to this person directly. «Save» stores the changes.",
+      "directHintReadOnly": "Locations given to this person directly.",
+      "unsaved": "Location changes are not saved yet; «Save» stores them.",
+      "loadError": "Could not load the locations.",
+      "noLocations": "No location is defined.",
+      "otherTitle": "Access by other means",
+      "otherHint": "Locations this person reaches through a contract, an elevator floor or a cabinet. This list is for searching only; change it where it comes from.",
+      "otherNoAccess": "Seeing this list needs access to the «Location access report».",
+      "otherLoadError": "Could not load the person's other access.",
+      "otherEmpty": "This person reaches no location by other means.",
+      "columns": {
+        "locationNumber": "Location number",
+        "locationTitle": "Location",
+        "source": "Access source",
+        "contract": "Contract",
+        "start": "Contract start",
+        "end": "Contract end"
+      },
+      "treeLabel": "Choose locations"
+    },
+    "device": {
+      "generalTitle": "General settings per producer",
+      "generalHint": "Used on every device of that producer. Each change is saved at once and synced to the devices. Visible-light (face) images are taken by the devices; here they can only be viewed and deleted.",
+      "specificTitle": "Settings of one device",
+      "specificHint": "For a device that must work differently: each field filled here replaces the producer setting on that device; empty fields come from the general setting.",
+      "specificEmpty": "No device has its own setting.",
+      "addSpecific": "Add device setting",
+      "noProducers": "No device producer is active in the system.",
+      "defined": "Defined",
+      "notDefined": "Not defined",
+      "define": "Define",
+      "edit": "Edit",
+      "withSdk": "{{name}} (SDK {{version}})",
+      "generalDialogTitle": "{{producer}} general settings",
+      "generalDialogHint": "Used on every device of this producer, except the fields a device's own setting changes.",
+      "deviceAddTitle": "Add device setting",
+      "deviceEditTitle": "Edit device setting",
+      "deviceDialogHint": "Used on this device only. A field left empty comes from the producer's general setting.",
+      "defaultChoice": "Device default",
+      "inheritChoice": "As the general setting",
+      "fields": {
+        "device": "Device",
+        "producer": "Producer",
+        "verificationStyle": "Verification method",
+        "privilege": "Role on device",
+        "rfCardNumber": "Card number",
+        "devicePassword": "Device password"
+      },
+      "columns": {
+        "deviceNumber": "Device number",
+        "device": "Device"
+      },
+      "passwordSet": "Set",
+      "unknownDevice": "Unknown device (no access)",
+      "noFreeDevice": "Every device already has its own setting.",
+      "save": "Save",
+      "saving": "Saving…",
+      "and": " and ",
+      "or": " or ",
+      "virdiHint": "With «together» on, every chosen method is needed; otherwise one of them is enough.",
+      "virdiFlags": {
+        "1": "All chosen methods together",
+        "2": "Fingerprint",
+        "4": "Card",
+        "8": "Password",
+        "16": "Face",
+        "32": "Iris"
+      },
+      "deleteGeneralConfirm": "Delete the «{{name}}» general settings of this person?",
+      "deleteSpecificConfirm": "Delete the setting of device «{{name}}» for this person?",
+      "loadError": "Could not load the person's device profile.",
+      "imagesTitle": "Visible-light image (face)",
+      "imagesLoadError": "Could not load the visible-light images.",
+      "imageAlt": "{{producer}} visible-light image",
+      "errors": {
+        "producer-not-licensed": "This producer or SDK version is not active in the system licence.",
+        "producer-invalid": "The producer or SDK version is not valid.",
+        "verification-style-invalid": "The verification method is not valid for this producer.",
+        "privilege-invalid": "The role on device is not valid for this producer.",
+        "device-required": "Choose a device.",
+        "device-not-allowed": "A general setting must not have a device.",
+        "device-not-found": "Device not found or you have no access to it.",
+        "person-not-found": "Person not found or you have no access to them.",
+        "forbidden": "You may not change people's device profiles.",
+        "network-error": "Could not reach the server.",
+        "unknown": "Saving failed."
+      },
+      "verificationStyles": {
+        "zk": {
+          "0": "Group",
+          "128": "Fingerprint or password or card",
+          "129": "Fingerprint",
+          "130": "PIN",
+          "131": "Password",
+          "132": "Card",
+          "133": "Fingerprint or password",
+          "134": "Fingerprint or card",
+          "135": "Card or password",
+          "136": "PIN and fingerprint",
+          "137": "Fingerprint and password or card",
+          "138": "Fingerprint and card",
+          "139": "Password and card",
+          "140": "Fingerprint, password and card",
+          "141": "PIN, fingerprint and password",
+          "142": "Fingerprint and card or PIN",
+          "143": "Face",
+          "144": "Face and fingerprint",
+          "145": "Face and password",
+          "146": "Face and card",
+          "147": "Face, fingerprint and card",
+          "148": "Face, fingerprint and password",
+          "300": "Palm",
+          "301": "Palm and card",
+          "302": "Palm and face",
+          "303": "Palm and fingerprint",
+          "304": "Palm, fingerprint and face"
+        },
+        "suprema1": {
+          "0": "Disabled",
+          "1": "Fingerprint",
+          "2": "Fingerprint and password",
+          "3": "Fingerprint or password",
+          "4": "Password",
+          "5": "Card"
+        },
+        "suprema2": {
+          "0": "Biometric only",
+          "1": "Biometric and password",
+          "2": "Card",
+          "3": "Card and biometric",
+          "4": "Card and password",
+          "5": "Card and biometric or password",
+          "6": "Card, biometric and password",
+          "7": "ID and biometric",
+          "8": "ID and password",
+          "9": "ID and biometric or password",
+          "10": "ID, biometric and password",
+          "512": "Biometric or password",
+          "513": "Biometric or card",
+          "514": "Biometric, card or password",
+          "515": "Device setting",
+          "516": "Disabled"
+        },
+        "timy": {
+          "0": "Group"
+        }
+      },
+      "privileges": {
+        "zk": {
+          "0": "Normal user",
+          "2": "User manager",
+          "14": "Super administrator"
+        },
+        "suprema1": {
+          "0": "User",
+          "1": "Administrator"
+        },
+        "suprema2": {
+          "0": "User",
+          "1": "Administrator",
+          "2": "Configuration",
+          "3": "User management"
+        },
+        "virdi": {
+          "0": "User",
+          "1": "Administrator"
+        },
+        "timy": {
+          "0": "User",
+          "1": "Administrator",
+          "2": "User management",
+          "3": "Settings management"
+        }
+      },
+      "imageForAll": "All producers",
+      "deleteImage": "Delete the {{producer}} visible-light image",
+      "deleteImageConfirm": "Delete the «{{producer}}» visible-light image of this person? It was taken by a device and only comes back by enrolling on a device again."
     }
   },
   "buildings": {
@@ -1198,11 +1463,11 @@
     },
     "plateTypes": {
       "0": "National",
-      "1": "Free format",
+      "1": "Free text",
       "2": "Motorcycle",
-      "3": "Temporary access",
+      "3": "Temporary passage",
       "4": "Free zone",
-      "5": "Historical",
+      "5": "Historic",
       "6": "Diplomatic",
       "7": "Protocol"
     },
@@ -1212,11 +1477,60 @@
       "tag-number-must-be-unique": "This tag number is already in use",
       "plate-string-must-be-unique": "This plate number is already in use",
       "car-type-invalid": "Invalid car type",
+      "car-type-cannot-change": "The type of a saved car cannot be changed",
       "plate-type-invalid": "Invalid plate type",
       "start-date-after-end-date": "Start date must be before end date",
       "not-found": "Car not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "formSections": {
+      "car": "Owner and car",
+      "plate": "Plate",
+      "traffic": "Traffic and parking"
+    },
+    "plate": {
+      "iran": "Iran",
+      "historic": "Historic",
+      "protocol": "Protocol",
+      "disabledLetter": "disabled and veterans",
+      "savedAs": "Saved as:",
+      "freeFormatHint": "A free-text plate is saved and compared with the plate reader exactly as typed (up to 20 characters).",
+      "unreadable": "The saved plate «{{plate}}» does not fit this plate type. Type it again in parts or choose «Free text».",
+      "parts": {
+        "series": "First two digits",
+        "letter": "Letter",
+        "serial": "Middle three digits",
+        "province": "Province code",
+        "city": "City code",
+        "number": "Number",
+        "zone": "Free zone",
+        "text": "Plate"
+      },
+      "errors": {
+        "required": "Enter the plate's «{{part}}».",
+        "length": "The plate's «{{part}}» must be {{length}} digits.",
+        "leading-zero": "The plate's «{{part}}» cannot start with zero.",
+        "choice": "Choose the plate's «{{part}}» from the list."
+      },
+      "zones": {
+        "0": "Kish",
+        "1": "Qeshm",
+        "2": "Arvand",
+        "3": "Chabahar",
+        "4": "Anzali",
+        "5": "Aras",
+        "6": "Maku"
+      },
+      "hints": {
+        "0": "Two digits, a letter, three digits and the two-digit province code, e.g. 12 B 345 Iran 67.",
+        "2": "Three-digit city code (top row) and five-digit number (bottom row).",
+        "3": "Like a national plate with the letter «گ»; the date under the province code is not part of the number.",
+        "4": "The free zone and a five-digit number.",
+        "5": "The five-digit number of the historic plate.",
+        "6": "Two digits, D (diplomat) or S (embassy service), three digits and a two-digit code.",
+        "7": "The four-digit number of the protocol plate."
+      }
     }
   },
   "attendanceReports": {
@@ -1270,7 +1584,7 @@
       "person": "Person",
       "location": "Location",
       "source": "Access source",
-      "window": "Time window"
+      "window": "Contract period"
     },
     "sources": {
       "1": "Manual",
@@ -3411,7 +3725,57 @@
     }
   },
   "footer": {
-    "copyright": "© {{year}} Guardian — All rights reserved."
+    "copyright": "© {{year}} Guardian — All rights reserved.",
+    "aboutTitle": "System and licence information"
+  },
+  "applicationInfo": {
+    "title": "System information",
+    "loadError": "Could not load the system information.",
+    "retry": "Try again",
+    "sections": {
+      "licence": "Licence",
+      "limits": "Licence limits",
+      "modules": "Modules",
+      "producers": "Device producers"
+    },
+    "fields": {
+      "customerName": "Customer name",
+      "serialNumber": "Serial number",
+      "expireDate": "Licence end date",
+      "accountingMode": "Accounting mode",
+      "personCount": "Maximum number of people",
+      "deviceCount": "Maximum number of active devices",
+      "totalDeviceCount": "Maximum number of all devices (active and inactive)",
+      "supremaVersions": "Suprema SDK versions"
+    },
+    "noExpireDate": "No end date",
+    "accountingModes": {
+      "1": "Simple",
+      "2": "Advanced"
+    },
+    "modules": {
+      "1": "Base",
+      "2": "Accounting",
+      "4": "Payment",
+      "8": "Visitors",
+      "16": "Elevator",
+      "32": "Cabinet",
+      "64": "Report maker",
+      "256": "Parking"
+    },
+    "producers": {
+      "1": "ZK",
+      "2": "Suprema",
+      "4": "Virdi",
+      "8": "Timy",
+      "16": "Pouya Fanavaran",
+      "32": "Guardian"
+    },
+    "producersUnknown": "The server did not send the licensed producers.",
+    "supremaVersion": "Version {{version}}",
+    "listSeparator": ", ",
+    "licensed": "licensed",
+    "notLicensed": "not licensed"
   },
   "rsvSettings": {
     "title": "Reservation & membership settings",

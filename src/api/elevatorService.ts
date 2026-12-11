@@ -156,3 +156,15 @@ export async function saveElevatorFloorBuildingSpaces(elevatorFloorId: string, b
     throw mapElevatorError(err);
   }
 }
+
+/**
+ * Person-centric full replacement of the elevator floors given to one person by hand. Floors of elevators the user cannot
+ * see are kept by the backend. Returns the device results (published centrally by httpClient).
+ */
+export async function savePersonElevatorFloors(personId: string, elevatorFloorIds: string[], description: string | null): Promise<void> {
+  try {
+    await httpClient.post(ELEVATOR_ENDPOINTS.savePersonElevatorFloors, { personId, elevatorFloorIds, description });
+  } catch (err) {
+    throw mapElevatorError(err);
+  }
+}

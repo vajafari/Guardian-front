@@ -21,6 +21,11 @@ export const CAPTCHA_ENDPOINTS = {
   image: '/api/Captcha/CaptchaImage',
 } as const;
 
+/** Anonymous: the licence settings of this installation, read once when the app starts. */
+export const GENERAL_INFO_ENDPOINTS = {
+  getApplicationInfo: '/api/core/GeneralInfo/GetApplicationInfo',
+} as const;
+
 export const PERSON_ENDPOINTS = {
   gridView: '/api/core/Person/GridViewPersonSummary',
   gridFullInfoWithDevice: '/api/core/Person/GridViewPersonFullInfoWithDevice',
@@ -32,8 +37,10 @@ export const PERSON_ENDPOINTS = {
   update: '/api/core/Person/Update',
   getFirstUnusedPersonNumberOnDevice: '/api/core/Person/GetFirstUnusedPersonNumberOnDevice',
   getById: '/api/core/Person/GetById',
+  getImage: (personId: string) => `/api/core/Person/GetImage/${personId}`,
   activate: '/api/core/Person/PersonActivate',
   inactivate: '/api/core/Person/PersonInactive',
+  sync: (personId: string) => `/api/core/Communication/SyncPerson/${personId}`,
 } as const;
 
 export const FIELD_OF_STUDY_ENDPOINTS = {
@@ -131,6 +138,7 @@ export const BUILDING_SPACE_ENDPOINTS = {
 
 export const DEVICE_ENDPOINTS = {
   getFirstUnusedNumber: '/api/core/Device/GetFirstUnusedNumber',
+  getActiveProducer: '/api/core/Device/GetActiveProducer',
   gridView: '/api/core/Device/GridViewData',
   getById: (id: string) => `/api/core/Device/GetById/${id}`,
   save: (editMode: 0 | 1) => `/api/core/Device/Save/${editMode}`,
@@ -255,6 +263,8 @@ export const ELEVATOR_ENDPOINTS = {
   saveElevatorFloorPersons: '/api/core/Elevator/SaveElevatorFloorPersons',
   saveElevatorFloorBuildingUnits: '/api/core/Elevator/SaveElevatorFloorBuildingUnits',
   saveElevatorFloorBuildingSpaces: '/api/core/Elevator/SaveElevatorFloorBuildingSpaces',
+  /** Person-centric full replacement of the person's manual elevator floors (keeps floors of elevators the user can't see). */
+  savePersonElevatorFloors: '/api/core/Elevator/SavePersonElevatorFloors',
 } as const;
 
 export const ELEVATOR_FLOOR_ENDPOINTS = {
@@ -302,6 +312,18 @@ export const PERSON_LOCATION_ACCESS_REPORT_ENDPOINTS = {
   report: '/api/core/Person/LocationAccessReport',
 } as const;
 
+/** Temporary uploads: the answer is the temp path that a later save (e.g. Person/Update ImagePath) takes over. */
+export const UPLOAD_ENDPOINTS = {
+  image: '/api/core/Upload/Image',
+} as const;
+
+/** Tags and their values on entities (TagController); the entity type is EntityTypeEnumeration (1 = person). */
+export const TAG_ENDPOINTS = {
+  getByEntityType: (entityType: number) => `/api/core/Tag/GetByEntityType/${entityType}`,
+  getValues: (entityType: number, entityId: string) => `/api/core/Tag/GetTagValuesByEntityIdAndType/${entityType}/${entityId}`,
+  saveValues: (entityType: number) => `/api/core/Tag/SaveTagValue/${entityType}`,
+} as const;
+
 export const CAR_ENDPOINTS = {
   getById: (id: string) => `/api/core/Car/GetById/${id}`,
   getByPersonId: (personId: string) => `/api/core/Car/GetByPersonId/${personId}`,
@@ -319,6 +341,23 @@ export const CONTRACT_ENDPOINTS = {
   aggregateUpdate: '/api/core/Contract/AggregateUpdate',
   aggregateDelete: (id: string) => `/api/core/Contract/AggregateDelete/${id}`,
   mySearch: '/api/core/Contract/MySearch',
+} as const;
+
+export const CONTRACT_PERSON_ENDPOINTS = {
+  search: '/api/core/ContractPerson/Search',
+} as const;
+
+export const PERSON_DEVICE_ENROLL_ENDPOINTS = {
+  getByPersonId: (personId: string) => `/api/core/PersonDeviceEnrollData/GetDeviceEnrollDataById/${personId}`,
+  getVisibleImages: (personId: string) => `/api/core/PersonDeviceEnrollData/GetVisibleImagesById/${personId}`,
+  /** The general row of one producer + SDK version (no device). */
+  saveGeneral: '/api/core/PersonDeviceEnrollData/SaveGeneral',
+  /** A row of one device. */
+  add: '/api/core/PersonDeviceEnrollData/Add',
+  update: '/api/core/PersonDeviceEnrollData/Update',
+  delete: (id: string) => `/api/core/PersonDeviceEnrollData/DeletePersonDeviceEnroll/${id}`,
+  /** One visible-light image (PersonTemplate); the images come from the devices, there is no add or edit. */
+  deleteVisibleImage: (id: string) => `/api/core/PersonDeviceEnrollData/DeleteVisibleImage/${id}`,
 } as const;
 
 export const CONTRACTOR_ENDPOINTS = {

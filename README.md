@@ -297,7 +297,7 @@ from the placeholder "Users" label since that's what it actually is).
 | `AddPersonDialog` — dialog from `/persons` | Create a person: name, type, device number (auto-filled), start date, national ID, phone, email, active flag. | `Add`, `GetFirstUnusedPersonNumberOnDevice` |
 | `PersonDetailPage` — `/persons/:id` | Read-only view of every scalar field on the person, plus Edit / Activate / Deactivate actions. | `GetById` |
 | `EditPersonPage` — `/persons/:id/edit` | **Full page, not a dialog** — deliberately, so there's room for the fuller field set below. Edits everything `AddPersonDialog` does, plus other unique ID, fixed phone, address, father's name, birthday, emergency contacts, description, additional description, and field-of-study / position (dropdowns). | `GetById`, `Update`, `FieldOfStudy/GetAll`, `Position/GetAll` |
-| `PersonActivateDialog` / `PersonInactivateDialog` — from `PersonDetailPage` | "دعوت به کار" / "قطع کار": activate takes a start date and optional end date; deactivate requires an end date *and* a reason. Which one shows depends on the person's current `isActive`. | `PersonActivate`, `PersonInactive` |
+| `PersonActivateDialog` / `PersonInactivateDialog` — from `PersonDetailPage` | "فعال کردن" / "غیرفعال کردن": activate takes a start date and optional end date; deactivate requires an end date *and* a reason. Which one shows depends on the person's current `isActive`. | `PersonActivate`, `PersonInactive` |
 
 `EditPersonPage` intentionally has **no `isActive` toggle** — changing that
 goes through Activate/Deactivate instead, which is where the backend's

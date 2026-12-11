@@ -2,7 +2,9 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { PERSON_ENDPOINTS } from './config';
 import { buildGridViewQueryParams } from './gridViewProtocol';
+import { extractErrorCodes } from './errorCodes';
 import type { GridViewResponse } from '../types/gridView';
+import type { PersonAndDeviceOperationResult } from '../types/guardianControllerBoard';
 import {
   PersonError,
   type PersonActivateRequest,
@@ -74,14 +76,31 @@ export async function getPeopleFullInfoWithDevice(ids: readonly string[], signal
   return people;
 }
 
-export async function getPersonById(id: string): Promise<PersonFullInfo | null> {
+/** `includeLocations` also reads the person's direct locations (personLocations). */
+export async function getPersonById(id: string, { includeLocations = false } = {}): Promise<PersonFullInfo | null> {
   const searchParams = new URLSearchParams();
   searchParams.append('Ids', id);
+  if (includeLocations) searchParams.append('IncludePersonLocations', 'true');
   const { data } = await httpClient.get<PersonFullInfo | null>(
     `${PERSON_ENDPOINTS.getById}?${searchParams.toString()}`,
   );
   return data ?? null;
 }
+
+/** The person's photo (Person/GetImage), or null when there is none (the backend answers 204 without a body). */
+export async function getPersonImage(personId: string): Promise<Blob | null> {
+  const { data, status } = await httpClient.get<Blob>(PERSON_ENDPOINTS.getImage(personId), { responseType: 'blob' });
+  return status === 204 || !data || data.size === 0 ? null : data;
+}
+
+const PERSON_STATUS_PERSON_NOT_FOUND = 6001;
+const PERSON_STATUS_END_DATE_MUST_BE_GREATER_THAN_START_DATE = 6008;
+/** Both "activate an active person" and "inactivate an inactive person" (another user changed the status first). */
+const PERSON_STATUS_ALREADY_IN_THAT_STATUS = 6031;
+/** Person/Update with a new photo: the temp upload is gone (17), has no file name (18) or a bad extension (12). */
+const UPLOADED_EXTENSION_FILE_IS_NOT_VALID = 12;
+const GENERAL_UPLOADED_FILE_CAN_NOT_FOUND = 17;
+const GENERAL_FILE_NAME_IS_EMPTY = 18;
 
 function mapPersonError(err: unknown): PersonError {
   if (!(err instanceof AxiosError)) {
@@ -89,6 +108,20 @@ function mapPersonError(err: unknown): PersonError {
   }
   if (!err.response) {
     return new PersonError('network-error');
+  }
+  const errorCodes = extractErrorCodes(err.response.data);
+  if (errorCodes.includes(PERSON_STATUS_PERSON_NOT_FOUND)) {
+    return new PersonError('not-found');
+  }
+  if (errorCodes.includes(PERSON_STATUS_END_DATE_MUST_BE_GREATER_THAN_START_DATE)) {
+    return new PersonError('end-before-start');
+  }
+  if (errorCodes.includes(PERSON_STATUS_ALREADY_IN_THAT_STATUS)) {
+    return new PersonError('status-already-changed');
+  }
+  if ([UPLOADED_EXTENSION_FILE_IS_NOT_VALID, GENERAL_UPLOADED_FILE_CAN_NOT_FOUND, GENERAL_FILE_NAME_IS_EMPTY]
+    .some((code) => errorCodes.includes(code))) {
+    return new PersonError('image-invalid');
   }
   return new PersonError('unknown');
 }
@@ -120,6 +153,17 @@ export async function updatePerson(payload: PersonPayload): Promise<void> {
 export async function activatePerson(payload: PersonActivateRequest): Promise<void> {
   try {
     await httpClient.post(PERSON_ENDPOINTS.activate, payload);
+  } catch (err) {
+    throw mapPersonError(err);
+  }
+}
+
+/** Sends the person to every device of their allowed locations and removes them from the others; [] when sync is off. */
+export async function syncPerson(personId: string): Promise<PersonAndDeviceOperationResult[]> {
+  try {
+    const { data } = await httpClient.post<PersonAndDeviceOperationResult[]>(PERSON_ENDPOINTS.sync(personId), undefined,
+      { ownDeviceResults: true });
+    return data ?? [];
   } catch (err) {
     throw mapPersonError(err);
   }

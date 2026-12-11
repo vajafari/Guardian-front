@@ -27,6 +27,8 @@ import { apiValueToIsoDate } from '../utils/dateTime';
 interface ContractFormDialogProps {
   isOpen: boolean;
   contract: ContractEditModel | null;
+  /** A new contract starts with this person as its principal (the person's form); the user may still change the list. */
+  presetPerson?: { id: string; label: string } | null;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -62,7 +64,7 @@ function personLabel(person: PersonSummary): string {
   return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
 }
 
-export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: ContractFormDialogProps) {
+export function ContractFormDialog({ isOpen, contract, presetPerson = null, onClose, onSaved }: ContractFormDialogProps) {
   const { t } = useTranslation();
   const [buildingId, setBuildingId] = useState('');
   const [targetType, setTargetType] = useState<TargetType>('unit');
@@ -132,7 +134,9 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
         personLabel: [person.firstName, person.lastName].filter(Boolean).join(' ') || String(person.personNumberOnDevice),
         personRole: person.personRole,
         shareAmount: person.shareAmount != null ? String(person.shareAmount) : '',
-      })) ?? [],
+      })) ?? (presetPerson
+        ? [{ id: crypto.randomUUID(), personId: presetPerson.id, personLabel: presetPerson.label, personRole: PRINCIPAL_ROLE, shareAmount: '' }]
+        : []),
     );
     setPaymentRows(
       contract?.contractPaymentDetailsFullInfo.map((payment) => ({

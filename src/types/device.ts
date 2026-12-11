@@ -14,8 +14,8 @@ export type ModuleFlag = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256;
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;
 
-/** ProducerEnumeration. */
-export type Producer = 1 | 2 | 3 | 4 | 32;
+/** ProducerEnumeration: 1 ZK, 2 Suprema, 4 Virdi, 8 Timy, 16 PouyaFanavaran, 32 Guardian. */
+export type Producer = 1 | 2 | 4 | 8 | 16 | 32;
 export const PRODUCER_VIRDI: Producer = 4;
 export const PRODUCER_GUARDIAN: Producer = 32;
 
@@ -24,6 +24,8 @@ export interface DeviceType {
   id: string;
   title: string;
   producerNumber: Producer;
+  /** SdkVersionEnumeration: 2 only for Suprema's second SDK. */
+  sdkVersion: 1 | 2;
 }
 
 /** Row shape from GET /api/core/Device/GetById/{id} and the mapped grid row. */

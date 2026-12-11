@@ -7,6 +7,7 @@ import { getStoredUser } from '../api/tokenStorage';
 import { buildConditionString, buildGridViewQueryParams, type GridViewFilterGroup, type GridViewSortValue } from '../api/gridViewProtocol';
 import { GridProfileContext } from '../context/gridProfileContext';
 import type { GridViewColumn, GridViewResponse, GridViewRow } from '../types/gridView';
+import { isolateLtr } from '../utils/dateTime';
 import { downloadBlob } from '../utils/reportExport';
 import { readGridColumnLayout, type GridColumnLayout } from '../utils/gridProfile';
 import { gridCellValue, localGridExcel, queryLocalGrid } from '../utils/localGridView';
@@ -168,6 +169,7 @@ function GridViewContent<TRow extends object>({
   const [actionError, setActionError] = useState<'exportError' | 'copyError'>();
   const [menu, setMenu] = useState<{ x: number; y: number; text: string; items: GridViewCellMenuItem[]; key: number }>();
   const downloadRequest = useRef<AbortController | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const layout = columnLayout?.value ?? preferences;
   const orderedColumns = getColumnOrder(columns, layout.order);
@@ -205,6 +207,20 @@ function GridViewContent<TRow extends object>({
   const rows = filteredLocalRows?.slice((page - 1) * pageSize, page * pageSize) ?? data?.rows ?? [];
   const isRtl = i18n.dir() === 'rtl';
   const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage);
+  // A date-time cell reads date first, then time, in right-to-left languages too (Excel gets the plain text).
+  const cellText = (column: GridViewColumn<TRow>, row: TRow) => {
+    const text = String(gridCellValue(column, row, i18n.resolvedLanguage) ?? '—');
+    return column.dataType === 'dateTime' ? isolateLtr(text) : text;
+  };
+
+  // The empty / loading message stays in the visible part of a wide table: it is as wide as the scroll box shows.
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => box.style.setProperty('--grid-view-visible-width', `${box.clientWidth}px`));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (draftError || filterDrafts === appliedFilters) return;
@@ -367,8 +383,10 @@ function GridViewContent<TRow extends object>({
 
   const hasFilters = visibleColumns.some(getGridViewColumnFilter);
   const hasGroups = visibleColumns.some((column) => column.headerGroup);
-  const colspan = visibleColumns.length + Number(Boolean(selection)) + Number(Boolean(actions));
-  const showActions = Boolean(toolbar || exports.length || hasDrafts || selection?.selectedKeys.size);
+  // The fixed end column holds the row actions and, in the filter row, the button that clears every column filter.
+  const hasEndColumn = Boolean(actions) || hasFilters;
+  const colspan = visibleColumns.length + Number(Boolean(selection)) + Number(hasEndColumn);
+  const showActions = Boolean(toolbar || exports.length || selection?.selectedKeys.size);
 
   return (
     <div className="grid-view">
@@ -376,12 +394,6 @@ function GridViewContent<TRow extends object>({
         {showActions && (
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {toolbar}
-            {hasDrafts && (
-              <button type="button" className="grid-view-control grid-view-control-accent" onClick={clearFilters}>
-                <HiOutlineFunnel aria-hidden="true" />
-                {t('gridView.clearFilters')}
-              </button>
-            )}
             {selection && selection.selectedKeys.size > 0 && (
               <div className="grid-view-selection">
                 <span>{t('gridView.selectionCount', { count: selection.selectedKeys.size })}</span>
@@ -433,7 +445,7 @@ function GridViewContent<TRow extends object>({
           </div>
         </Alert>
       )}
-      <div className="grid-view-scroll" aria-busy={isLoading}>
+      <div ref={scrollRef} className="grid-view-scroll" aria-busy={isLoading}>
         <table className="grid-view-table">
           <thead>
             {hasGroups && (
@@ -444,7 +456,7 @@ function GridViewContent<TRow extends object>({
                     {group.label}
                   </th>
                 ))}
-                {actions && <th />}
+                {hasEndColumn && <th className="grid-view-row-actions" />}
               </tr>
             )}
             <tr className="grid-view-headings">
@@ -478,7 +490,7 @@ function GridViewContent<TRow extends object>({
                   </th>
                 );
               })}
-              {actions && <th scope="col" />}
+              {hasEndColumn && <th scope="col" className="grid-view-row-actions" />}
             </tr>
             {hasFilters && (
               <tr className="grid-view-filters">
@@ -489,7 +501,12 @@ function GridViewContent<TRow extends object>({
                       onChange={(value) => setFilterDrafts((drafts) => ({ ...drafts, [column.propertyName]: value }))} />
                   </td>
                 ))}
-                {actions && <td />}
+                <td className="grid-view-row-actions">
+                  <button type="button" className={`grid-view-control grid-view-control-icon ${hasDrafts ? 'grid-view-control-accent' : ''}`}
+                    aria-label={t('gridView.clearFilters')} title={t('gridView.clearFilters')} disabled={!hasDrafts} onClick={clearFilters}>
+                    <HiOutlineFunnel aria-hidden="true" />
+                  </button>
+                </td>
               </tr>
             )}
           </thead>
@@ -527,12 +544,12 @@ function GridViewContent<TRow extends object>({
                     <td key={column.propertyName}
                       className={column.dataType ? `whitespace-nowrap tabular-nums ${column.className ?? ''}`.trim() : column.className}
                       onContextMenu={cellMenu ? (event) => openCellMenu(event, row, column.propertyName) : undefined}>
-                      {column.render ? column.render(row) : String(gridCellValue(column, row, i18n.resolvedLanguage) ?? '—')}
+                      {column.render ? column.render(row) : cellText(column, row)}
                     </td>
                   ))}
-                  {actions && (
+                  {hasEndColumn && (
                     <td className="grid-view-row-actions" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1">{actions(row)}</div>
+                      {actions && <div className="flex items-center justify-end gap-1">{actions(row)}</div>}
                     </td>
                   )}
                 </tr>

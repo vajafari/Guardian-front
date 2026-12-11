@@ -10,7 +10,8 @@ import type { CalendarListItem } from '../types/calendar';
 import type { CarFullInfo } from '../types/car';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateTimeInput } from './DateInput';
-import { apiValueToLocalDateTime, localDateTimeToApi } from '../utils/dateTime';
+import { apiValueToLocalDateTime, isolateLtr, localDateTimeToApi } from '../utils/dateTime';
+import { plateDisplayText } from '../utils/carPlate';
 
 interface EasyAccessCarFormDialogProps {
   isOpen: boolean;
@@ -107,7 +108,7 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
                 <option value="">—</option>
                 {cars.map((car) => (
                   <option key={car.id} value={car.id}>
-                    {car.title} — {car.plateString}
+                    {car.title} — {isolateLtr(plateDisplayText(car.plateString))}
                   </option>
                 ))}
               </select>

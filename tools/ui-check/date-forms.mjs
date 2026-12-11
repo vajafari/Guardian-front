@@ -100,15 +100,14 @@ const validity = (locator) => locator.evaluate((input) => ({
   const [dbStart, id] = saved.split('|');
   check('fa: DB StartDate is 2025-03-21', dbStart === '2025-03-21', saved);
 
-  // Detail page shows it in Solar Hijri.
+  // There is no separate person preview: its old address opens the person's form, which shows the date in Solar Hijri.
+  const person = page.waitForResponse((r) => r.url().includes('/Person/'));
   await page.goto(`${BASE_URL}/persons/${id}`, { waitUntil: 'commit' });
-  await page.getByText('۱۴۰۴/۰۱/۰۱', { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
-  check('fa: person detail shows start date ۱۴۰۴/۰۱/۰۱', await page.getByText('۱۴۰۴/۰۱/۰۱', { exact: true }).first().isVisible());
+  await person;
+  await page.waitForURL(`**/persons/${id}/edit`, { timeout: 10000 }).catch(() => {});
+  check('fa: /persons/:id opens the person\'s form', page.url().endsWith(`/persons/${id}/edit`), page.url());
 
   // Edit: type a birthday in Solar Hijri with Latin digits.
-  const person = page.waitForResponse((r) => r.url().includes('/Person/'));
-  await page.goto(`${BASE_URL}/persons/${id}/edit`, { waitUntil: 'commit' });
-  await person;
   const birthday = page.locator('#editPersonBirthday');
   await birthday.waitFor();
   await page.locator('#editPersonStartDate').waitFor();
@@ -124,10 +123,14 @@ const validity = (locator) => locator.evaluate((input) => ({
   check('fa: Person/Update sends birthday 1991-09-22 and keeps startDate',
     updatePayload.birthday === '1991-09-22' && updatePayload.startDate === '2025-03-21' && (await updated).status() === 200,
     `${updatePayload.birthday} ${updatePayload.startDate}`);
-  await page.waitForURL(`**/persons/${id}`, { timeout: 10000 }).catch(() => {});
+  await page.waitForURL(/\/persons$/, { timeout: 10000 }).catch(() => {});
+  check('fa: saving returns to the persons list', new URL(page.url()).pathname === '/persons', page.url());
   check('fa: DB Birthday is 1991-09-22', sql(`SELECT CONVERT(varchar(10), Birthday, 23) FROM core.Person WHERE Id = '${id}'`) === '1991-09-22');
-  await page.getByText('۱۳۷۰/۰۶/۳۱', { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
-  check('fa: detail shows birthday ۱۳۷۰/۰۶/۳۱', await page.getByText('۱۳۷۰/۰۶/۳۱', { exact: true }).first().isVisible());
+  await page.goto(`${BASE_URL}/persons/${id}/edit`, { waitUntil: 'commit' });
+  await page.locator('#editPersonBirthday').waitFor();
+  await page.waitForTimeout(800);
+  check('fa: form shows birthday ۱۳۷۰/۰۶/۳۱ again', (await page.locator('#editPersonBirthday').inputValue()) === '۱۳۷۰/۰۶/۳۱',
+    await page.locator('#editPersonBirthday').inputValue());
   await shot('date-forms-fa-detail');
 
   // Report page: native date inputs replaced; footer year in Solar Hijri.
@@ -150,17 +153,13 @@ for (const [language, t, locale, expectedStart, expectedBirthday] of [
 ]) {
   const { page, shot, close } = await openSession({ locale, colorScheme: language === 'en' ? 'dark' : 'light' });
   const id = globalThis.personId;
-  await page.goto(`${BASE_URL}/persons/${id}`, { waitUntil: 'commit' });
-  await page.waitForTimeout(1500);
-  const text = dates.normalizeDigits(await page.locator('main').innerText());
-  check(`${language}: detail shows start ${expectedStart} and birthday ${expectedBirthday}`,
-    text.includes(expectedStart) && text.includes(expectedBirthday), expectedStart);
   await page.goto(`${BASE_URL}/persons/${id}/edit`, { waitUntil: 'commit' });
   const field = page.locator('#editPersonBirthday');
   await field.waitFor();
   await page.waitForTimeout(800);
-  check(`${language}: edit page shows birthday ${expectedBirthday}`, dates.normalizeDigits(await field.inputValue()) === expectedBirthday,
-    await field.inputValue());
+  const start = dates.normalizeDigits(await page.locator('#editPersonStartDate').inputValue());
+  check(`${language}: edit page shows start ${expectedStart} and birthday ${expectedBirthday}`,
+    start === expectedStart && dates.normalizeDigits(await field.inputValue()) === expectedBirthday, `${start} ${await field.inputValue()}`);
   await page.locator('.date-input:has(#editPersonBirthday)').getByRole('button', { name: t.datePicker.openCalendar }).click();
   await page.getByRole('dialog', { name: t.datePicker.chooseDate }).waitFor();
   await shot(`date-forms-${language}-edit-picker`);
