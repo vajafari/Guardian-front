@@ -1241,6 +1241,12 @@
     }
   },
   "cameras": {
+    "formSections": {
+      "identity": "Camera details",
+      "connection": "Connection and network",
+      "authentication": "Authentication",
+      "configuration": "Camera configuration"
+    },
     "title": "Cameras",
     "addButton": "Add camera",
     "addTitle": "Add camera",

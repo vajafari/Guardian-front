@@ -1241,6 +1241,12 @@
     }
   },
   "cameras": {
+    "formSections": {
+      "identity": "بيانات الكاميرا",
+      "connection": "الاتصال والشبكة",
+      "authentication": "المصادقة",
+      "configuration": "إعدادات الكاميرا"
+    },
     "title": "الكاميرات",
     "addButton": "إضافة كاميرا",
     "addTitle": "إضافة كاميرا",

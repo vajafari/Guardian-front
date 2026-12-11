@@ -1241,6 +1241,12 @@
     }
   },
   "cameras": {
+    "formSections": {
+      "identity": "مشخصات دوربین",
+      "connection": "اتصال و شبکه",
+      "authentication": "احراز هویت",
+      "configuration": "پیکربندی دوربین"
+    },
     "title": "دوربین‌ها",
     "addButton": "افزودن دوربین",
     "addTitle": "افزودن دوربین",
