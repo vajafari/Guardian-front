@@ -141,7 +141,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
       onRequestClose={onClose}
       width={720}
       aria={{ labelledby: titleId }}
-      contentClassName="my-3 flex h-[min(47rem,calc(100dvh-1.5rem))] flex-col p-4 sm:my-2 sm:h-[min(47rem,calc(100dvh-1rem))] sm:px-6"
+      contentClassName="my-3 flex h-[min(44rem,calc(100dvh-1.5rem))] flex-col p-4 sm:my-2 sm:h-[min(44rem,calc(100dvh-1rem))] sm:px-6"
     >
       <h4 id={titleId} className="mb-3 shrink-0 pe-9">{isEdit ? t('cars.editTitle') : t('cars.addTitle')}</h4>
 
