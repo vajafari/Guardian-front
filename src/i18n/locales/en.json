@@ -1011,6 +1011,16 @@
     }
   },
   "contracts": {
+    "formTabs": {
+      "details": "Details",
+      "people": "People",
+      "installments": "Installments"
+    },
+    "formSections": {
+      "identity": "Contract details",
+      "term": "Contract term",
+      "targetKind": "Subject type"
+    },
     "title": "Contracts",
     "addButton": "Add contract",
     "addTitle": "Add contract",
@@ -1070,6 +1080,7 @@
       "6": "Annual"
     },
     "contractPersons": {
+      "empty": "No people have been added to the contract.",
       "title": "Contract people",
       "selectPerson": "Select person",
       "person": "Person",
@@ -1077,6 +1088,7 @@
       "shareAmount": "Share amount"
     },
     "contractPaymentDetails": {
+      "empty": "No installments have been added to the contract.",
       "title": "Payment details",
       "paymentType": "Payment type",
       "paymentPeriod": "Payment period",

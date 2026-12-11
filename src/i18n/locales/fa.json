@@ -1011,6 +1011,16 @@
     }
   },
   "contracts": {
+    "formTabs": {
+      "details": "مشخصات",
+      "people": "افراد",
+      "installments": "اقساط"
+    },
+    "formSections": {
+      "identity": "مشخصات قرارداد",
+      "term": "بازهٔ قرارداد",
+      "targetKind": "نوع مورد قرارداد"
+    },
     "title": "قراردادها",
     "addButton": "افزودن قرارداد",
     "addTitle": "افزودن قرارداد",
@@ -1070,6 +1080,7 @@
       "6": "سالانه"
     },
     "contractPersons": {
+      "empty": "فردی به قرارداد اضافه نشده است.",
       "title": "افراد قرارداد",
       "selectPerson": "انتخاب فرد",
       "person": "فرد",
@@ -1077,6 +1088,7 @@
       "shareAmount": "میزان سهم"
     },
     "contractPaymentDetails": {
+      "empty": "قسطی برای قرارداد ثبت نشده است.",
       "title": "اقساط پرداخت",
       "paymentType": "نوع پرداخت",
       "paymentPeriod": "بازه پرداخت",

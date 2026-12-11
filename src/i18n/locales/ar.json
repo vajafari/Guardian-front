@@ -1011,6 +1011,16 @@
     }
   },
   "contracts": {
+    "formTabs": {
+      "details": "التفاصيل",
+      "people": "الأشخاص",
+      "installments": "الأقساط"
+    },
+    "formSections": {
+      "identity": "بيانات العقد",
+      "term": "مدة العقد",
+      "targetKind": "نوع موضوع العقد"
+    },
     "title": "العقود",
     "addButton": "إضافة عقد",
     "addTitle": "إضافة عقد",
@@ -1070,6 +1080,7 @@
       "6": "سنوي"
     },
     "contractPersons": {
+      "empty": "لم تتم إضافة أي أشخاص إلى العقد.",
       "title": "أشخاص العقد",
       "selectPerson": "اختر شخصًا",
       "person": "الشخص",
@@ -1077,6 +1088,7 @@
       "shareAmount": "مقدار الحصة"
     },
     "contractPaymentDetails": {
+      "empty": "لم تتم إضافة أي أقساط إلى العقد.",
       "title": "أقساط الدفع",
       "paymentType": "نوع الدفع",
       "paymentPeriod": "فترة الدفع",

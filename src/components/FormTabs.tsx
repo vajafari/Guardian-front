@@ -48,16 +48,17 @@ export function FormTabList<T extends string>({ state, labelledBy, label }: {
   );
 }
 
-/** One tab's panel: it fills the dialog's remaining height and scrolls on its own. Hidden tabs stay mounted. */
-export function FormTabPanel<T extends string>({ state, tab, busy, children }: {
+/** Hidden tabs stay mounted. Set scroll to false when the panel has its own scroll region. */
+export function FormTabPanel<T extends string>({ state, tab, busy, scroll = true, children }: {
   state: FormTabsState<T>;
   tab: T;
   busy?: boolean;
+  scroll?: boolean;
   children: ReactNode;
 }) {
   return (
     <div id={state.panelId(tab)} role="tabpanel" aria-labelledby={state.tabId(tab)} hidden={state.activeTab !== tab}
-      aria-busy={busy || undefined} className="min-h-0 flex-1 overflow-y-auto pe-1">
+      aria-busy={busy || undefined} className={`min-h-0 flex-1 ${scroll ? 'overflow-y-auto pe-1' : 'overflow-clip'}`}>
       {children}
     </div>
   );

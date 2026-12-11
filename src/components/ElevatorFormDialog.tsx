@@ -255,7 +255,8 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
 
         <div id={panelId('floors')} role="tabpanel" aria-labelledby={tabId('floors')}
           hidden={activeTab !== 'floors'} className="min-h-0 flex-1 overflow-clip">
-          <FormContainer size="sm" className="@container flex h-full min-h-0 flex-col gap-2 sm:gap-4 [&_.form-label]:mb-1">
+          <FormContainer size="sm"
+            className="@container flex h-full min-h-0 flex-col gap-2 sm:gap-4 [&_.form-label]:mb-1 [@media(max-height:560px)]:[&_.form-label]:text-xs [@media(max-height:560px)]:[&_.input]:h-8 [@media(max-height:560px)]:[&_.input]:py-1">
             <fieldset className={`${SECTION_CLASS} shrink-0 max-sm:px-2 max-sm:pb-2`}>
               <legend className={LEGEND_CLASS}>{t('elevators.formSections.floorSettings')}</legend>
               <div className="grid min-w-0 grid-cols-2 gap-2 pt-1 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
@@ -294,7 +295,7 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
                 <div role="region" aria-label={t('elevators.floors.title')} tabIndex={0}
                   className="mt-2 min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border border-gray-200 focus-visible:outline-2 focus-visible:outline-primary dark:border-gray-700 sm:mt-4">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-gray-50 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                    <thead className="sticky top-0 bg-gray-50 text-gray-600 dark:bg-gray-700 dark:text-gray-200 [@media(max-height:560px)]:text-xs [@media(max-height:560px)]:[&_th]:py-1">
                       <tr>
                         <th scope="col" className="px-2 py-2 text-start">{t('elevators.floors.floorTitle')}</th>
                         <th scope="col" className="px-2 py-2 text-start">{t('elevators.floors.actualFloorNumber')}</th>
