@@ -3867,6 +3867,29 @@
       "unknown": "Something went wrong"
     }
   },
+  "notifications": {
+    "mine": "My notification settings",
+    "mineHint": "Turning off an event stops future notifications for it on every channel.",
+    "mineEmpty": "No notifications are configured for you.",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "retry": "Retry",
+    "loadError": "Could not load notifications.",
+    "refreshError": "Changes were saved. The list could not be refreshed.",
+    "staleRefreshError": "Available events changed and the list could not be refreshed.",
+    "channels": {
+      "1": "System message",
+      "2": "SMS",
+      "3": "Email"
+    },
+    "errors": {
+      "6001": "The person could not be found or is outside your access.",
+      "24018": "This event can no longer be configured for one or more people. Review the current list.",
+      "unknown": "The operation failed.",
+      "network": "Could not connect to the server.",
+      "forbidden": "You do not have permission for this action."
+    }
+  },
   "reservations": {
     "formSections": {
       "schedule": "Space and schedule",

@@ -17,6 +17,11 @@ export const USER_PROFILE_ENDPOINTS = {
   save: '/api/core/UserProfile/Save',
 } as const;
 
+export const NOTIFICATION_ENDPOINTS = {
+  getMySettings: '/api/core/Notification/GetMySettings',
+  saveMySettings: '/api/core/Notification/SaveMySettings',
+} as const;
+
 export const CAPTCHA_ENDPOINTS = {
   image: '/api/Captcha/CaptchaImage',
 } as const;
