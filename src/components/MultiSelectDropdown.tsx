@@ -29,9 +29,12 @@ export function MultiSelectDropdown({ id, inline = false, options, selectedValue
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen]);
+    // An inline list changes the form layout when it closes. Let the clicked control
+    // receive its click before the list collapses.
+    const outsideEvent = inline ? 'click' : 'mousedown';
+    document.addEventListener(outsideEvent, handleClickOutside);
+    return () => document.removeEventListener(outsideEvent, handleClickOutside);
+  }, [inline, isOpen]);
 
   const toggleValue = (value: string) => {
     if (selectedValues.includes(value)) {
