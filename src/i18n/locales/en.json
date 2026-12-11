@@ -3861,6 +3861,10 @@
     }
   },
   "reservations": {
+    "formSections": {
+      "schedule": "Space and schedule",
+      "participants": "Unit and participants"
+    },
     "title": "Space reservations",
     "addButton": "New reservation",
     "addTitle": "Add reservation (manager)",

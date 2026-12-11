@@ -3861,6 +3861,10 @@
     }
   },
   "reservations": {
+    "formSections": {
+      "schedule": "فضا و زمان‌بندی",
+      "participants": "واحد و افراد"
+    },
     "title": "رزروهای فضا",
     "addButton": "رزرو جدید",
     "addTitle": "ثبت رزرو (مدیر)",

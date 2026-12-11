@@ -3861,6 +3861,10 @@
     }
   },
   "reservations": {
+    "formSections": {
+      "schedule": "المساحة والجدول الزمني",
+      "participants": "الوحدة والمشاركون"
+    },
     "title": "حجوزات الفضاءات",
     "addButton": "حجز جديد",
     "addTitle": "إضافة حجز (مدير)",
