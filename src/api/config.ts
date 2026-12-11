@@ -22,6 +22,14 @@ export const NOTIFICATION_ENDPOINTS = {
   saveMySettings: '/api/core/Notification/SaveMySettings',
 } as const;
 
+export const NOTIFICATION_RULE_ENDPOINTS = {
+  definitions: '/api/core/EventNotificationRule/GetEventDefinitions',
+  getAll: '/api/core/EventNotificationRule/GetAll',
+  getById: (id: string) => `/api/core/EventNotificationRule/GetById/${id}`,
+  save: (editing: boolean) => `/api/core/EventNotificationRule/Save/${editing ? 1 : 0}`,
+  delete: (id: string) => `/api/core/EventNotificationRule/Delete/${id}`,
+} as const;
+
 export const CAPTCHA_ENDPOINTS = {
   image: '/api/Captcha/CaptchaImage',
 } as const;
