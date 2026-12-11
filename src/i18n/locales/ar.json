@@ -1125,6 +1125,11 @@
     }
   },
   "devices": {
+    "sections": {
+      "identity": "بيانات الجهاز",
+      "connection": "الاتصال والشبكة",
+      "configuration": "إعدادات الجهاز"
+    },
     "title": "الأجهزة",
     "addButton": "إضافة جهاز",
     "addTitle": "إضافة جهاز",

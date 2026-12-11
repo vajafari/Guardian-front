@@ -1125,6 +1125,11 @@
     }
   },
   "devices": {
+    "sections": {
+      "identity": "مشخصات دستگاه",
+      "connection": "اتصال و شبکه",
+      "configuration": "پیکربندی دستگاه"
+    },
     "title": "دستگاه‌ها",
     "addButton": "افزودن دستگاه",
     "addTitle": "افزودن دستگاه",

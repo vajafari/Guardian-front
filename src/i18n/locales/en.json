@@ -1125,6 +1125,11 @@
     }
   },
   "devices": {
+    "sections": {
+      "identity": "Device details",
+      "connection": "Connection and network",
+      "configuration": "Device configuration"
+    },
     "title": "Devices",
     "addButton": "Add device",
     "addTitle": "Add device",

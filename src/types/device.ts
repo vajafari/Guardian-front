@@ -10,6 +10,7 @@ export type IoType = 0 | 1 | 2 | 3;
  * option.
  */
 export type ModuleFlag = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256;
+export const DEVICE_MODULE_FLAGS: readonly ModuleFlag[] = [1, 2, 4, 8, 16, 32, 64, 256];
 
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;

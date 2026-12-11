@@ -9,12 +9,13 @@ interface MultiSelectOption {
 
 interface MultiSelectDropdownProps {
   id?: string;
+  inline?: boolean;
   options: MultiSelectOption[];
   selectedValues: string[];
   onChange: (values: string[]) => void;
 }
 
-export function MultiSelectDropdown({ id, options, selectedValues, onChange }: MultiSelectDropdownProps) {
+export function MultiSelectDropdown({ id, inline = false, options, selectedValues, onChange }: MultiSelectDropdownProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -49,6 +50,7 @@ export function MultiSelectDropdown({ id, options, selectedValues, onChange }: M
       <button
         id={id}
         type="button"
+        aria-expanded={isOpen}
         className="input flex items-center justify-between w-full text-start"
         onClick={() => setIsOpen((open) => !open)}
       >
@@ -59,7 +61,7 @@ export function MultiSelectDropdown({ id, options, selectedValues, onChange }: M
       </button>
 
       {isOpen && (
-        <div className="absolute z-20 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800">
+        <div className={`mt-1 w-full rounded-lg border border-gray-200 bg-white dark:border-gray-600 dark:bg-gray-800 ${inline ? '' : 'absolute z-20 shadow-lg'}`}>
           {options.length > 6 && (
             <div className="p-2 border-b border-gray-100 dark:border-gray-700">
               <input

@@ -6,7 +6,7 @@ import { getDeviceById, listAllDevices } from '../api/deviceService';
 import { deleteDeviceDoorBase, searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { listDeviceTypes } from '../api/deviceTypeService';
 import { deleteGuardianControllerDeviceDoor, getGuardianControllerDeviceDoorById } from '../api/guardianControllerDeviceDoorService';
-import { PRODUCER_GUARDIAN, type DeviceFullInfo, type DeviceType } from '../types/device';
+import { DEVICE_MODULE_FLAGS, PRODUCER_GUARDIAN, type DeviceFullInfo, type DeviceType } from '../types/device';
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import type { GuardianControllerDeviceDoor } from '../types/guardianControllerDeviceDoor';
 import { Alert, Button, Card, Spinner } from '../components/ui';
@@ -111,16 +111,41 @@ export function DeviceDetailPage() {
     }
   };
 
-  const infoFields: Array<{ label: string; value: string }> = device
+  const infoSections: Array<{ key: string; fields: { label: string; value: string; wide?: boolean }[] }> = device
     ? [
-        { label: t('devices.fields.deviceNumber'), value: String(device.deviceNumber) },
-        { label: t('devices.fields.deviceType'), value: device.deviceTypeTitle },
-        { label: t('devices.fields.location'), value: device.locationTitle },
-        { label: t('devices.fields.connectionMode'), value: t(`devices.connectionModes.${device.connectionMode}`) },
-        { label: t('devices.fields.deviceIp'), value: device.deviceIp ?? '—' },
-        { label: t('devices.fields.tcpPort'), value: String(device.tcpPort) },
-        { label: t('devices.fields.serialNumber'), value: device.serialNumber ?? '—' },
-        { label: t('devices.fields.isActive'), value: device.isActive ? t('persons.detail.yes') : t('persons.detail.no') },
+        {
+          key: 'identity',
+          fields: [
+            { label: t('devices.fields.deviceNumber'), value: String(device.deviceNumber) },
+            { label: t('devices.fields.deviceType'), value: device.deviceTypeTitle },
+            { label: t('devices.fields.location'), value: device.locationTitle },
+            { label: t('devices.fields.serialNumber'), value: device.serialNumber ?? '—' },
+            { label: t('devices.fields.isActive'), value: device.isActive ? t('persons.detail.yes') : t('persons.detail.no') },
+            { label: t('devices.fields.deviceDescription'), value: device.deviceDescription ?? '—', wide: true },
+          ],
+        },
+        {
+          key: 'connection',
+          fields: [
+            { label: t('devices.fields.connectionMode'), value: t(`devices.connectionModes.${device.connectionMode}`) },
+            { label: t('devices.fields.deviceIp'), value: device.deviceIp ?? '—' },
+            { label: t('devices.fields.tcpPort'), value: String(device.tcpPort) },
+            { label: t('devices.fields.connectTimeout'), value: String(device.connectTimeout) },
+          ],
+        },
+        {
+          key: 'configuration',
+          fields: [
+            { label: t('devices.fields.ioType'), value: t(`devices.ioTypes.${device.ioType}`, { defaultValue: String(device.ioType) }) },
+            { label: t('devices.fields.timeZone'), value: t(`devices.timeZones.${device.timeZone}`, { defaultValue: String(device.timeZone) }) },
+            {
+              label: t('devices.fields.moduleId'),
+              value: DEVICE_MODULE_FLAGS.filter((flag) => (device.moduleId & flag) === flag)
+                .map((flag) => t(`devices.moduleFlags.${flag}`)).join(' · ') || '—',
+              wide: true,
+            },
+          ],
+        },
       ]
     : [];
 
@@ -157,12 +182,20 @@ export function DeviceDetailPage() {
         <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('devices.detail.notFound')}</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 mb-6">
-            {infoFields.map((field) => (
-              <div key={field.label}>
-                <div className="text-xs text-gray-500 dark:text-gray-400">{field.label}</div>
-                <div className="text-sm">{field.value}</div>
-              </div>
+          <div className="mb-6 grid gap-4 xl:grid-cols-3">
+            {infoSections.map(({ key, fields }) => (
+              <section key={key} aria-labelledby={`device-section-${key}`}
+                className="min-w-0 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                <h2 id={`device-section-${key}`} className="mb-3 text-base font-semibold">{t(`devices.sections.${key}`)}</h2>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {fields.map(({ label, value, wide }) => (
+                    <div key={label} className={wide ? 'col-span-2 min-w-0' : 'min-w-0'}>
+                      <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
+                      <dd className="whitespace-pre-line text-sm [overflow-wrap:anywhere]"><bdi>{value || '—'}</bdi></dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             ))}
           </div>
 

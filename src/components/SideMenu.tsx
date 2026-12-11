@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -288,7 +288,7 @@ function ResizableSideMenu({ isOpen, children }: { isOpen: boolean; children: Re
 }
 
 export function SideMenu({ isOpen }: { isOpen: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { canAccess } = useMenuAccess();
@@ -313,6 +313,10 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
     ].filter(({ item, groupKey }) => item.path !== null
       && matchesSearchTokens(`${t(`menu.${item.key}`)} ${groupKey ? t(`menu.${groupKey}`) : ''}`, searchTokens))
     : [];
+
+  useLayoutEffect(() => {
+    if (isSearching && resultsRef.current) resultsRef.current.scrollTop = 0;
+  }, [query, isSearching]);
 
   const handleSelect = (key: string) => {
     const item = ALL_LEAVES.find((menuItem) => menuItem.key === key);
@@ -357,6 +361,7 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
   };
 
   const searchLabel = t('menu.search');
+  const direction = i18n.dir();
 
   return (
     <ResizableSideMenu isOpen={isOpen}>
@@ -390,8 +395,9 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
         />
         <p className="sr-only" aria-live="polite">{isSearching ? t('menu.resultsCount', { total: results.length }) : ''}</p>
       </div>
-      {isSearching ? (
-        <div id="side-menu-search-results" ref={resultsRef} className="min-h-0 flex-1 overflow-y-auto p-3" onKeyDown={handleResultsKeyDown}>
+      <div id="side-menu-search-results" ref={resultsRef} hidden={!isSearching} dir="ltr"
+        className="side-menu-scroll" onKeyDown={handleResultsKeyDown}>
+        <div dir={direction} className="p-3">
           {results.length === 0 ? (
             <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{t('menu.noResults')}</p>
           ) : (
@@ -414,8 +420,10 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
             </Menu>
           )}
         </div>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      </div>
+      <div id="side-menu-navigation" hidden={isSearching} dir="ltr" role="region" aria-label={t('menu.groupTitle')}
+        tabIndex={0} className="side-menu-scroll focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+        <div dir={direction} className="p-3">
           <Menu
             defaultExpandedKeys={activeGroupKeys}
             defaultCollapseActiveKeys={activeGroupKeys}
@@ -459,7 +467,7 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
             </Menu.MenuGroup>
           </Menu>
         </div>
-      )}
+      </div>
     </ResizableSideMenu>
   );
 }

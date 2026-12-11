@@ -44,7 +44,7 @@ const resultTexts = async (page) => (await resultItems(page).allInnerTexts()).ma
   const receiptTexts = await resultTexts(page);
   check('fa: own title matches', receiptTexts.some((text) => text.startsWith(t.menu.receipts)), receiptTexts.join(' | '));
   check('fa: result shows its group', receiptTexts.some((text) => text.includes(t.menu.finGroup)));
-  check('fa: groups hidden while searching', await page.locator('.menu-collapse').count() === 0);
+  check('fa: groups hidden while searching', await page.locator('.menu-collapse:visible').count() === 0);
   await shot('menu-search-fa-receipts');
 
   // Typed with Arabic ي/ك and a plain space instead of the half-space of «گروه‌های کاربری».

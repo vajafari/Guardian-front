@@ -23,12 +23,12 @@ export function useFormTabs<T extends string>(baseId: string, tabs: readonly T[]
     if (!tab || tab === activeTab) return;
     // A field on a hidden tab cannot show its message; open its tab first.
     event.preventDefault();
+    const firstInvalid = event.currentTarget.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      'input:invalid, select:invalid, textarea:invalid',
+    );
+    if (firstInvalid !== event.target) return;
     setActiveTab(tab);
-    requestAnimationFrame(() => {
-      document.getElementById(panelId(tab))
-        ?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input:invalid, select:invalid, textarea:invalid')
-        ?.reportValidity();
-    });
+    requestAnimationFrame(() => firstInvalid.reportValidity());
   };
 
   return { tabs, activeTab, setActiveTab, tabId, panelId, revealInvalidField };

@@ -628,6 +628,16 @@
 }
 
 @layer components {
+  .side-menu-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gray-500) transparent;
+  }
+
   .menu {
     @apply flex flex-col gap-1;
   }
