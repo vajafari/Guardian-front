@@ -36,6 +36,8 @@
     "afterMax": "The date can't be after {{date}}."
   },
   "gridView": {
+    "rangeStartTime": "{{column}} start time",
+    "rangeEndTime": "{{column}} end time",
     "layoutLoadError": "Could not load column settings from your profile.",
     "layoutSaveError": "Could not save column settings to your profile.",
     "loadError": "Couldn't load data. Try again.",
@@ -77,6 +79,7 @@
     "exportError": "Couldn't download the export.",
     "exportSelected": "{{format}} for selected rows",
     "export": {
+      "csv": "CSV",
       "excel": "Excel",
       "pdf": "PDF"
     },
@@ -239,7 +242,17 @@
     "welcome": "Welcome",
     "description": "This is the main dashboard page."
   },
+  "personPicker": {
+    "open": "Choose from grid",
+    "none": "None chosen",
+    "required": "Choose a person from the grid.",
+    "clear": "Clear «{{name}}»",
+    "remove": "Remove «{{name}}» from the selection",
+    "singleHint": "Choose one person (double-click a row to choose and confirm).",
+    "multipleHint": "Tick the people you want; people already chosen are shown ticked."
+  },
   "persons": {
+    "newPerson": "New person",
     "deviceColumns": {
       "FingerPrintCount": "Fingerprint count",
       "HasFace": "Face enrolled",
@@ -345,6 +358,12 @@
       "isActive": "Active"
     },
     "errors": {
+      "number-duplicate": "This person number is already used by another person",
+      "number-invalid": "The person number must be a number above zero",
+      "national-id-duplicate": "This national ID is already used by another person",
+      "national-id-invalid": "The national ID is not valid",
+      "unique-code-required": "A national ID or another identification code is required",
+      "email-invalid": "The email is not valid",
       "missing-fields": "First name, last name, and gender are required",
       "not-found": "The person wasn't found or you don't have access to them",
       "end-before-start": "The end date must be after the person's start date",
@@ -392,10 +411,15 @@
       "elevatorFloors": "Elevator floors"
     },
     "partialSave": {
+      "device": "The person was saved, but the device settings «{{name}}» were not: {{reason}}",
+      "car": "The person was saved, but the car «{{name}}» was not: {{reason}}",
+      "contract": "The person was saved, but the contract «{{name}}» was not: {{reason}}",
+      "idNotFound": "The person was added, but its id could not be read and the other parts were not saved. Open the person from the persons list to complete it.",
       "tags": "The person was saved, but the tags were not: {{reason}}",
       "elevatorFloors": "The person was saved, but the elevator floors were not: {{reason}}"
     },
     "cars": {
+      "pendingHint": "This person's cars are saved with «Save», after the person.",
       "loadError": "Could not load the person's cars.",
       "hint": "This person's cars. Each change is saved at once.",
       "hintReadOnly": "This person's cars.",
@@ -408,6 +432,7 @@
       "activate": "Activate"
     },
     "contracts": {
+      "pendingHint": "This person's contracts are saved with «Save», after the person; the person is their principal.",
       "loadError": "Could not load the person's contracts.",
       "hint": "Contracts this person has a role in. Each change is saved at once.",
       "hintReadOnly": "Contracts this person has a role in.",
@@ -425,6 +450,7 @@
       "elevatorsLoadError": "Could not load the elevator list; only the person's current floors are shown."
     },
     "locations": {
+      "otherAfterSave": "Access from other sources is shown once the person is saved.",
       "directTitle": "Direct locations",
       "directHint": "Locations given to this person directly. «Save» stores the changes.",
       "directHintReadOnly": "Locations given to this person directly.",
@@ -447,6 +473,7 @@
       "treeLabel": "Choose locations"
     },
     "device": {
+      "pendingHint": "Used on every device of that maker. The settings are saved with «Save», after the person, and synced to the devices.",
       "generalTitle": "General settings per producer",
       "generalHint": "Used on every device of that producer. Each change is saved at once and synced to the devices. Visible-light (face) images are taken by the devices; here they can only be viewed and deleted.",
       "specificTitle": "Settings of one device",
@@ -1506,6 +1533,11 @@
       "not-found": "Car not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "parkPlaceGroupPicker": {
+      "open": "Choose from table",
+      "none": "No group selected",
+      "selectedOnly": "Selected groups only"
     },
     "formSections": {
       "details": "Car details",

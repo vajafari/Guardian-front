@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addPartyForPerson, addPartyWithTitle, searchActiveParties, searchPartiesByPerson } from '../api/partyService';
-import { searchPersonsByFullName } from '../api/personService';
 import type { PartyFullInfo } from '../types/party';
-import type { PersonSummary } from '../types/person';
 import { Button, FormItem, Input } from './ui';
+import { PersonPickerField } from './PersonPickerField';
 
 type PartyPickerMode = 'existing' | 'person' | 'vendor';
 
@@ -13,15 +12,10 @@ interface PartyPickerFieldProps {
   onResolved: (partyId: string) => void;
 }
 
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.id;
-}
-
 export function PartyPickerField({ isOpen, onResolved }: PartyPickerFieldProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<PartyPickerMode>('existing');
   const [parties, setParties] = useState<PartyFullInfo[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [selectedPartyId, setSelectedPartyId] = useState('');
   const [selectedPersonId, setSelectedPersonId] = useState('');
   const [vendorTitle, setVendorTitle] = useState('');
@@ -36,12 +30,7 @@ export function PartyPickerField({ isOpen, onResolved }: PartyPickerFieldProps) 
       setVendorTitle('');
       setNote(null);
       onResolved('');
-      Promise.all([searchActiveParties(), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-        ([partiesResult, personsResult]) => {
-          setParties(partiesResult);
-          setPersons(personsResult);
-        },
-      );
+      searchActiveParties().then(setParties);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -127,21 +116,8 @@ export function PartyPickerField({ isOpen, onResolved }: PartyPickerFieldProps) 
           ))}
         </select>
       ) : mode === 'person' ? (
-        <select
-          id="partyPickerPerson"
-          className="input"
-          value={selectedPersonId}
-          onChange={(event) => handlePersonChange(event.target.value)}
-          disabled={isResolving}
-          required
-        >
-          <option value="">—</option>
-          {persons.map((person) => (
-            <option key={person.id} value={person.id}>
-              {personLabel(person)}
-            </option>
-          ))}
-        </select>
+        <PersonPickerField id="partyPickerPerson" mode="single" required disabled={isResolving} title={t('party.modes.person')}
+          profileKey="party-person" value={selectedPersonId ? [selectedPersonId] : []} onChange={(ids) => handlePersonChange(ids[0] ?? '')} />
       ) : (
         <div className="flex items-center gap-3">
           <Input

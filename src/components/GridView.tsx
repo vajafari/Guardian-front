@@ -1,4 +1,4 @@
-import { useContext, useEffect, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useId, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiChevronUp, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineRefresh } from 'react-icons/hi';
 import { HiArrowsUpDown, HiOutlineArrowDownTray, HiOutlineFunnel, HiOutlineTableCells, HiOutlineXMark } from 'react-icons/hi2';
@@ -7,10 +7,10 @@ import { getStoredUser } from '../api/tokenStorage';
 import { buildConditionString, buildGridViewQueryParams, type GridViewFilterGroup, type GridViewSortValue } from '../api/gridViewProtocol';
 import { GridProfileContext } from '../context/gridProfileContext';
 import type { GridViewColumn, GridViewResponse, GridViewRow } from '../types/gridView';
-import { isolateLtr } from '../utils/dateTime';
+import { isolateLtr, todayIsoDate } from '../utils/dateTime';
 import { downloadBlob } from '../utils/reportExport';
 import { readGridColumnLayout, type GridColumnLayout } from '../utils/gridProfile';
-import { gridCellValue, localGridExcel, queryLocalGrid } from '../utils/localGridView';
+import { gridCellValue, localGridCsv, localGridExcel, queryLocalGrid } from '../utils/localGridView';
 import { getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, type GridViewFilterDraft } from '../utils/gridViewFilters';
 import { GridViewCellMenu, type GridViewCellMenuItem } from './GridViewCellMenu';
 import { GridViewColumnSettings, type GridViewColumnPreferences } from './GridViewColumnSettings';
@@ -24,12 +24,13 @@ export interface GridViewHandle {
 interface GridViewSelection<TRow extends object> {
   selectedKeys: ReadonlySet<string>;
   onChange: (keys: ReadonlySet<string>) => void;
+  /** single: a radio per row, and a click on a row chooses it too. */
   mode?: 'single' | 'multiple';
   isSelectable?: (row: TRow) => boolean;
 }
 
 interface GridViewExport {
-  format: 'excel' | 'pdf';
+  format: 'excel' | 'csv' | 'pdf';
   url?: string;
   filename: string;
   method?: 'get' | 'post';
@@ -68,6 +69,15 @@ export interface GridViewProps<TRow extends object> {
 }
 
 const FILTER_DEBOUNCE_MS = 400;
+/** Rows per request when an export reads every row of the current filter from the grid's own endpoint. */
+const EXPORT_PAGE_SIZE = 2000;
+const BUILT_IN_EXPORT_FORMATS = ['excel', 'csv'] as const;
+
+/** A file name for a built-in export: the grid's endpoint (or local key) and today's date. */
+function exportFileName(dataUrl: string, format: 'excel' | 'csv') {
+  const name = dataUrl.replace(/^\/api\/[a-z]+\//u, '').replace(/\/GridViewData$/u, '').replaceAll('/', '-') || 'grid';
+  return `${name}-${todayIsoDate()}.${format === 'excel' ? 'xml' : 'csv'}`;
+}
 const DEFAULT_PAGE_SIZES = [10, 15, 20, 50, 100];
 const EMPTY_FILTERS: Record<string, GridViewFilterDraft> = {};
 const EMPTY_PREFERENCES: GridViewColumnPreferences = { order: [], hidden: [] };
@@ -156,8 +166,16 @@ interface GridViewContentProps<TRow extends object> extends GridViewProps<TRow> 
 
 function GridViewContent<TRow extends object>({
   dataUrl, localRows, onLocalRefresh, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
-  externalFilters = [], defaultSort = [], toolbar, selection, exports = [], cellMenu, autoRefreshMs, ref, storageKey, columnLayout,
+  externalFilters = [], defaultSort = [], toolbar, selection, exports: ownExports = [], cellMenu, autoRefreshMs, ref, storageKey, columnLayout,
 }: GridViewContentProps<TRow>) {
+  const radioName = useId();
+  // Every grid exports Excel and CSV: a grid's own export of a format (a backend file) is used, else the grid builds the file
+  // from every row of the current filter and sort, with the visible columns as shown.
+  const exports: GridViewExport[] = [
+    ...ownExports,
+    ...BUILT_IN_EXPORT_FORMATS.filter((format) => !ownExports.some((option) => option.format === format))
+      .map((format) => ({ format, filename: exportFileName(dataUrl, format) })),
+  ];
   const { t, i18n } = useTranslation();
   const [filterDrafts, setFilterDrafts] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
@@ -317,6 +335,20 @@ function GridViewContent<TRow extends object>({
     updateColumnLayout({ order: keys, hidden: layout.hidden });
   };
 
+  /** Every row of the current filter and sort, read from the grid's endpoint page by page. */
+  const readAllRows = async (signal: AbortSignal) => {
+    const all: TRow[] = [];
+    for (let pageNumber = 1; ; pageNumber += 1) {
+      const params = { ...JSON.parse(paramsKey), P: pageNumber, I: EXPORT_PAGE_SIZE };
+      const { data: loaded } = await (method === 'post'
+        ? httpClient.post<GridViewResponse<TRow>>(dataUrl, params, { signal })
+        : httpClient.get<GridViewResponse<TRow>>(dataUrl, { params, signal }));
+      if (!Array.isArray(loaded?.rows)) throw new Error('Invalid grid response');
+      all.push(...loaded.rows);
+      if (loaded.rows.length < EXPORT_PAGE_SIZE || all.length >= loaded.totalRows) return all;
+    }
+  };
+
   const exportRows = async (option: GridViewExport, selectedOnly = false) => {
     if (downloadRequest.current) return;
     const controller = new AbortController();
@@ -324,11 +356,13 @@ function GridViewContent<TRow extends object>({
     setExporting(selectedOnly ? `${option.format}-selected` : option.format);
     setActionError(undefined);
     try {
-      if (localRows && option.format === 'excel') {
-        const exportData = selectedOnly
-          ? localRows.filter((row) => selection?.selectedKeys.has(rowKey(row)))
-          : filteredLocalRows ?? [];
-        downloadBlob(localGridExcel(exportData, visibleColumns, i18n.resolvedLanguage), option.filename);
+      if (!option.url && (option.format === 'excel' || option.format === 'csv')) {
+        const exportData = localRows
+          ? (selectedOnly ? localRows.filter((row) => selection?.selectedKeys.has(rowKey(row))) : filteredLocalRows ?? [])
+          : await readAllRows(controller.signal);
+        if (controller.signal.aborted) return;
+        const build = option.format === 'csv' ? localGridCsv : localGridExcel;
+        downloadBlob(build(exportData, visibleColumns, i18n.resolvedLanguage), option.filename);
         return;
       }
       if (!option.url) throw new Error('Missing grid export URL');
@@ -530,12 +564,17 @@ function GridViewContent<TRow extends object>({
                   onKeyDown={(event) => {
                     if (onRowClick && event.target === event.currentTarget && event.key === 'Enter') onRowClick(row);
                   }}
-                  onClick={() => onRowClick?.(row)} onDoubleClick={() => onRowDoubleClick?.(row)}
-                  className={`grid-view-row ${onRowClick || onRowDoubleClick ? 'cursor-pointer' : ''}`}
+                  onClick={() => {
+                    if (selection?.mode === 'single' && canSelect(row) && !isLoading) changeSelection([key], true);
+                    onRowClick?.(row);
+                  }}
+                  onDoubleClick={() => onRowDoubleClick?.(row)}
+                  className={`grid-view-row ${onRowClick || onRowDoubleClick || selection?.mode === 'single' ? 'cursor-pointer' : ''}`}
                   data-selected={selected}>
                   {selection && (
                     <td className="grid-view-checkbox-cell" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-                      <input className="grid-view-checkbox" type="checkbox" checked={selected} disabled={!canSelect(row) || isLoading}
+                      <input className="grid-view-checkbox" type={isMultiSelect ? 'checkbox' : 'radio'} name={isMultiSelect ? undefined : radioName}
+                        checked={selected} disabled={!canSelect(row) || isLoading}
                         aria-label={t('gridView.selectRow', { row: key })}
                         onChange={(event) => changeSelection([key], event.target.checked)} />
                     </td>

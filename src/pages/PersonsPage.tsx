@@ -8,7 +8,6 @@ import { PERSON_ENDPOINTS } from '../api/config';
 import type { GridViewFilterGroup } from '../api/gridViewProtocol';
 import { searchPersonsByFullName, syncPerson } from '../api/personService';
 import { Alert, Button, Card, Spinner } from '../components/ui';
-import { AddPersonDialog } from '../components/AddPersonDialog';
 import { PersonActivateDialog } from '../components/PersonActivateDialog';
 import { PersonInactivateDialog } from '../components/PersonInactivateDialog';
 import { PersonSyncDialog, type PersonSyncRequest } from '../components/PersonSyncDialog';
@@ -37,7 +36,6 @@ export function PersonsPage() {
   const gridRef = useRef<GridViewHandle>(null);
   const [query, setQuery] = useState(listState?.query ?? '');
   const [status, setStatus] = useState<PersonStatus>(listState?.status ?? 'active');
-  const [isAddOpen, setIsAddOpen] = useState(false);
   const [statusChange, setStatusChange] = useState<{ type: 'activate' | 'inactivate'; personId: string } | null>(null);
   const [personSync, setPersonSync] = useState<PersonSyncRequest | null>(null);
   const [searchVersion, setSearchVersion] = useState(0);
@@ -79,7 +77,8 @@ export function PersonsPage() {
     <Card>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1>{t('persons.title')}</h1>
-        <Button type="button" variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={() => setIsAddOpen(true)}>
+        <Button type="button" variant="solid" size="sm" icon={<HiOutlinePlus />}
+          onClick={() => navigate('/persons/new', { state: { query, status } satisfies PersonsListState })}>
           {t('persons.addButton')}
         </Button>
       </div>
@@ -103,7 +102,10 @@ export function PersonsPage() {
         externalFilters={filters}
         defaultSort={personGridSort}
         selection={{ selectedKeys, onChange: setSelectedKeys }}
-        exports={[{ format: 'excel', url: PERSON_ENDPOINTS.gridFullInfoWithDeviceExcel, filename: 'people.xlsx', includeVisibleColumns: true, selectedBy: 'Id' }]}
+        exports={[
+          { format: 'excel', url: PERSON_ENDPOINTS.gridFullInfoWithDeviceExcel, filename: 'people.xlsx', includeVisibleColumns: true, selectedBy: 'Id' },
+          { format: 'csv', url: PERSON_ENDPOINTS.gridFullInfoWithDeviceCsv, filename: 'people.csv', includeVisibleColumns: true, selectedBy: 'Id' },
+        ]}
         toolbar={(
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <label className="grid-view-search">
@@ -148,12 +150,6 @@ export function PersonsPage() {
       <PersonActivateDialog isOpen={statusChange?.type === 'activate'} personId={statusChange?.personId ?? ''}
         onClose={() => setStatusChange(null)} onActivated={() => gridRef.current?.reload()} />
       <PersonSyncDialog sync={personSync} onClose={() => setPersonSync(null)} />
-
-      <AddPersonDialog isOpen={isAddOpen} onClose={() => setIsAddOpen(false)}
-        onCreated={() => {
-          if (normalizedQuery) setSearchVersion((n) => n + 1);
-          gridRef.current?.reload();
-        }} />
     </Card>
   );
 }

@@ -13,6 +13,7 @@ import {
   type EnrollProducer,
   type PersonDeviceEnroll,
   type PersonDeviceEnrollErrorCode,
+  type PersonDeviceEnrollPayload,
   type SdkVersion,
 } from '../types/personDeviceEnroll';
 import { useProducerLabel } from '../hooks/useProducerLabel';
@@ -26,10 +27,13 @@ export type PersonDeviceEnrollTarget =
   | { kind: 'general'; producer: EnrollProducer; sdkVersion: SdkVersion; row: PersonDeviceEnroll | null }
   | { kind: 'device'; row: PersonDeviceEnroll | null };
 
-export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices, deviceTypes, onClose, onSaved }: {
+export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices, deviceTypes, save = savePersonDeviceEnroll,
+  onClose, onSaved }: {
   /** Null = closed. */
   target: PersonDeviceEnrollTarget | null;
   personId: string;
+  /** Saves the row; by default on the backend (a new person's form keeps it until the person is saved). */
+  save?: (payload: PersonDeviceEnrollPayload, isNew: boolean) => Promise<void>;
   /** The devices that may still get a row of their own (for a new device row). */
   devices: readonly DeviceFullInfo[];
   deviceTypes: readonly DeviceType[];
@@ -87,7 +91,7 @@ export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices
     const style = scheme === 'virdi' ? (virdiFlags & ~VIRDI_AND_OPERATION ? virdiFlags : null)
       : verificationStyle === '' ? null : Number(verificationStyle);
     try {
-      await savePersonDeviceEnroll({
+      await save({
         id: row?.id ?? EMPTY_ID,
         personId,
         deviceId: target.kind === 'general' ? null : deviceId,

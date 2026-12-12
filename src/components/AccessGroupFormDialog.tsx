@@ -4,15 +4,14 @@ import { HiOutlineTrash } from 'react-icons/hi';
 import { getFirstUnusedAccessGroupNumber, saveAccessGroup } from '../api/guardianControllerAccessGroupService';
 import { getAllAccessLevels } from '../api/guardianControllerAccessLevelService';
 import { getAllCalendars } from '../api/calendarService';
-import { searchPersonsByFullName } from '../api/personService';
 import { listAllCars } from '../api/carService';
 import { AccessGroupError, type AccessGroupErrorCode, type AccessGroupFullInfo } from '../types/guardianControllerAccessGroup';
 import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel';
 import type { CalendarListItem } from '../types/calendar';
-import type { PersonSummary } from '../types/person';
 import type { CarFullInfo } from '../types/car';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { PersonPickerField } from './PersonPickerField';
 import { isolateLtr } from '../utils/dateTime';
 import { plateDisplayText } from '../utils/carPlate';
 
@@ -44,7 +43,6 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
 
   const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
   const [calendars, setCalendars] = useState<CalendarListItem[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [cars, setCars] = useState<CarFullInfo[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -69,11 +67,10 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([getAllAccessLevels(), getAllCalendars(), searchPersonsByFullName('', { itemsPerPage: 500 }), listAllCars()]).then(
-        ([accessLevelsResult, calendarsResult, personsResult, carsResult]) => {
+      Promise.all([getAllAccessLevels(), getAllCalendars(), listAllCars()]).then(
+        ([accessLevelsResult, calendarsResult, carsResult]) => {
           setAccessLevels(accessLevelsResult);
           setCalendars(calendarsResult);
-          setPersons(personsResult);
           setCars(carsResult);
         },
       );
@@ -216,12 +213,8 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
 
           <div className="grid grid-cols-2 gap-3 mt-4">
             <FormItem label={t('accessGroups.fields.persons')} htmlFor="accessGroupPersons">
-              <MultiSelectDropdown
-                id="accessGroupPersons"
-                options={persons.map((person) => ({ value: person.id, label: [person.firstName, person.lastName].filter(Boolean).join(' ') }))}
-                selectedValues={personIds}
-                onChange={setPersonIds}
-              />
+              <PersonPickerField id="accessGroupPersons" mode="multiple" title={t('accessGroups.fields.persons')}
+                profileKey="access-group-people" value={personIds} onChange={setPersonIds} />
             </FormItem>
             <FormItem label={t('accessGroups.fields.cars')} htmlFor="accessGroupCars">
               <MultiSelectDropdown

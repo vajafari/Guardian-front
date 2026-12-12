@@ -35,18 +35,20 @@ const validity = (locator) => locator.evaluate((input) => ({
   const grid = page.waitForResponse((r) => r.url().includes('/Person/GridView'));
   await page.goto(`${BASE_URL}/persons`, { waitUntil: 'commit' });
   await grid;
+  // Adding a person opens the person page (/persons/new), the same form as editing.
   await page.getByRole('button', { name: t.persons.addButton }).click();
-  const dialog = page.getByRole('dialog', { name: t.persons.addTitle });
-  await dialog.waitFor();
-  const start = dialog.locator('#personStartDate');
+  const dialog = page.locator('main');
+  await page.locator('#editPersonFirstName').waitFor();
+  const start = dialog.locator('#editPersonStartDate');
   check('fa: start date defaults to today in Solar Hijri',
     (await start.inputValue()) === dates.formatIsoDate(dates.todayIsoDate(), 'fa'), await start.inputValue());
 
-  await dialog.locator('#personFirstName').fill('PW');
-  await dialog.locator('#personLastName').fill(LAST_NAME);
-  await dialog.locator('#personGender').selectOption('1');
-  if (!(await dialog.locator('#personNumberOnDevice').inputValue())) {
-    await dialog.locator('#personNumberOnDevice').fill(String(900000 + Math.floor(Math.random() * 99999)));
+  await dialog.locator('#editPersonFirstName').fill('PW');
+  await dialog.locator('#editPersonLastName').fill(LAST_NAME);
+  await dialog.locator('#editPersonGender').selectOption('1');
+  await page.waitForFunction(() => document.getElementById('editPersonNumberOnDevice')?.value !== '', null, { timeout: 5000 }).catch(() => {});
+  if (!(await dialog.locator('#editPersonNumberOnDevice').inputValue())) {
+    await dialog.locator('#editPersonNumberOnDevice').fill(String(900000 + Math.floor(Math.random() * 99999)));
   }
 
   // Required: an empty date blocks the submit.
@@ -54,14 +56,14 @@ const validity = (locator) => locator.evaluate((input) => ({
   const onRequest = (r) => { if (r.url().includes('/Person/Add')) added = true; };
   page.on('request', onRequest);
   await start.fill('');
-  await dialog.locator('button[type=submit]').click();
+  await page.getByRole('button', { name: t.persons.save, exact: true }).click();
   await page.waitForTimeout(500);
   const empty = await validity(start);
   check('fa: empty required date blocks the submit', empty.missing && !added, JSON.stringify(empty));
 
   // A date that does not exist (Mehr has 30 days) is invalid and blocks the submit.
   await start.fill('۱۴۰۴/۰۷/۳۱');
-  await dialog.locator('button[type=submit]').click();
+  await page.getByRole('button', { name: t.persons.save, exact: true }).click();
   await page.waitForTimeout(500);
   const invalid = await validity(start);
   check('fa: non-existent Solar Hijri date is rejected with the translated message',
@@ -70,13 +72,13 @@ const validity = (locator) => locator.evaluate((input) => ({
   page.off('request', onRequest);
 
   // Picker inside the dialog: Escape closes only the picker.
-  const field = dialog.locator('.date-input:has(#personStartDate)');
+  const field = dialog.locator('.date-input:has(#editPersonStartDate)');
   await field.getByRole('button', { name: t.datePicker.openCalendar }).click();
   const picker = page.getByRole('dialog', { name: t.datePicker.chooseDate });
   await picker.waitFor();
   await shot('date-forms-fa-dialog-picker');
   await page.keyboard.press('Escape');
-  check('fa: Escape closes the picker and keeps the dialog open', !(await picker.isVisible()) && await dialog.isVisible());
+  check('fa: Escape closes the picker and keeps the form open', !(await picker.isVisible()) && await start.isVisible());
 
   // Pick 1404/01/01 = 2025-03-21 with the month/year selects.
   await field.getByRole('button', { name: t.datePicker.openCalendar }).click();
@@ -90,11 +92,11 @@ const validity = (locator) => locator.evaluate((input) => ({
 
   const request = page.waitForRequest((r) => r.url().includes('/Person/Add'));
   const response = page.waitForResponse((r) => r.url().includes('/Person/Add'));
-  await dialog.locator('button[type=submit]').click();
+  await page.getByRole('button', { name: t.persons.save, exact: true }).click();
   const payload = (await request).postDataJSON();
   const status = (await response).status();
   check('fa: Person/Add sends startDate 2025-03-21', payload.startDate === '2025-03-21' && status === 200, `${payload.startDate} ${status}`);
-  await dialog.waitFor({ state: 'hidden' }).catch(() => {});
+  await page.waitForURL((url) => url.pathname === '/persons', { timeout: 15000 }).catch(() => {});
   // The backend assigns its own id: find the newest test person.
   const saved = sql(`SELECT TOP 1 CONVERT(varchar(10), StartDate, 23) + '|' + CONVERT(varchar(36), Id) FROM core.Person WHERE LastName = N'${LAST_NAME}' ORDER BY InsertedAt DESC`);
   const [dbStart, id] = saved.split('|');
@@ -118,7 +120,7 @@ const validity = (locator) => locator.evaluate((input) => ({
   check('fa: typed 1370/6/31 is shown as ۱۳۷۰/۰۶/۳۱', (await birthday.inputValue()) === '۱۳۷۰/۰۶/۳۱', await birthday.inputValue());
   const update = page.waitForRequest((r) => r.url().includes('/Person/Update'));
   const updated = page.waitForResponse((r) => r.url().includes('/Person/Update'));
-  await page.locator('form button[type=submit]').click();
+  await page.getByRole('button', { name: t.persons.save, exact: true }).click();
   const updatePayload = (await update).postDataJSON();
   check('fa: Person/Update sends birthday 1991-09-22 and keeps startDate',
     updatePayload.birthday === '1991-09-22' && updatePayload.startDate === '2025-03-21' && (await updated).status() === 200,

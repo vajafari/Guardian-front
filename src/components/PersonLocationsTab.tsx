@@ -24,11 +24,12 @@ interface OtherAccessRow {
 /**
  * The person's locations: the direct ones as a tree to check (saved with the person), and below it every location the person
  * reaches another way (contracts, elevator floors, cabinets, ...) as a grid to search and filter, without actions.
- * The grid is the saved state (Person/LocationAccessReport); it needs the location access report menu.
+ * The grid is the saved state (Person/LocationAccessReport); it needs the location access report menu, and a saved person
+ * (`personId` null: a new person).
  */
 export function PersonLocationsTab({ personId, locations, locationsFailed, onRetryLocations, selectedIds, onChange, readOnly,
   canSeeOtherAccess, isDirty }: {
-  personId: string;
+  personId: string | null;
   /** Every location (Location/GetAll); null while loading. */
   locations: Location[] | null;
   locationsFailed: boolean;
@@ -45,6 +46,7 @@ export function PersonLocationsTab({ personId, locations, locationsFailed, onRet
   const [reportFailed, setReportFailed] = useState(false);
 
   const loadReport = async () => {
+    if (personId === null) return;
     try {
       const result = await getPersonLocationAccessReport({ personIds: [personId] });
       setRows(result
@@ -120,6 +122,8 @@ export function PersonLocationsTab({ personId, locations, locationsFailed, onRet
         <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('persons.locations.otherHint')}</p>
         {!canSeeOtherAccess ? (
           <Alert type="info">{t('persons.locations.otherNoAccess')}</Alert>
+        ) : personId === null ? (
+          <Alert type="info">{t('persons.locations.otherAfterSave')}</Alert>
         ) : reportFailed ? (
           <Alert type="danger">
             <div className="flex flex-wrap items-center justify-between gap-3">

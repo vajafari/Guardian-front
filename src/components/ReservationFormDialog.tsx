@@ -3,14 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { addReservation, searchReservationSlots } from '../api/reservationService';
 import { searchBuildingSpaces } from '../api/buildingSpaceService';
 import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
-import { searchPersonsByFullName } from '../api/personService';
 import { ReservationError, type ReservationErrorCode, type ReservationSlot } from '../types/reservation';
 import type { PersonAndDeviceOperationResult } from '../types/guardianControllerBoard';
 import type { BuildingSpace } from '../types/buildingSpace';
 import type { BuildingUnit } from '../types/buildingUnit';
-import type { PersonSummary } from '../types/person';
 import { FormItem, Input } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { PersonPickerField } from './PersonPickerField';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
 import { DateInput } from './DateInput';
 import { ReservationDialog, ReservationFormLayout } from './ReservationFormLayout';
@@ -24,7 +22,6 @@ interface ReservationFormDialogProps {
 function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogProps, 'isOpen'>) {
   const { t } = useTranslation();
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [units, setUnits] = useState<BuildingUnit[]>([]);
   const [slots, setSlots] = useState<ReservationSlot[]>([]);
 
@@ -41,12 +38,9 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
   const [error, setError] = useState<ReservationErrorCode | null>(null);
 
   useEffect(() => {
-    Promise.all([searchBuildingSpaces({ spaceNatures: [2], isActive: true }), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-      ([spacesResult, personsResult]) => {
-        setSpaces(spacesResult.filter((space) => space.isReservable));
-        setPersons(personsResult);
-      },
-    );
+    searchBuildingSpaces({ spaceNatures: [2], isActive: true }).then((spacesResult) => {
+      setSpaces(spacesResult.filter((space) => space.isReservable));
+    });
   }, []);
 
   const selectedSpace = spaces.find((space) => space.id === buildingSpaceId);
@@ -154,23 +148,17 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
             </select>
           </FormItem>
           <FormItem label={t('reservations.fields.reserver')} htmlFor="reservationReserver" asterisk>
-            <select id="reservationReserver" className="input" value={reserverPersonId} onChange={(event) => setReserverPersonId(event.target.value)} required>
-              <option value="">—</option>
-              {persons.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {[person.firstName, person.lastName].filter(Boolean).join(' ')}
-                </option>
-              ))}
-            </select>
+            <PersonPickerField id="reservationReserver" mode="single" required title={t('reservations.fields.reserver')}
+              profileKey="reservation-reserver" value={reserverPersonId ? [reserverPersonId] : []}
+              onChange={(ids) => {
+                setReserverPersonId(ids[0] ?? '');
+                setPersonIds((current) => current.filter((id) => id !== ids[0]));
+              }} />
           </FormItem>
           <FormItem label={t('reservations.fields.companions')} htmlFor="reservationCompanions" className="@sm:col-span-2">
-            <MultiSelectDropdown
-              id="reservationCompanions"
-              inline
-              options={persons.filter((person) => person.id !== reserverPersonId).map((person) => ({ value: person.id, label: [person.firstName, person.lastName].filter(Boolean).join(' ') }))}
-              selectedValues={personIds}
-              onChange={setPersonIds}
-            />
+            <PersonPickerField id="reservationCompanions" mode="multiple" title={t('reservations.fields.companions')}
+              profileKey="reservation-companions" value={personIds} onChange={setPersonIds}
+              disabledIds={reserverPersonId ? [reserverPersonId] : []} />
           </FormItem>
         </>
       )}

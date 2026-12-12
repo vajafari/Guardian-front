@@ -8,13 +8,24 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { Alert, Button, Spinner } from './ui';
 import { plateDisplayText } from '../utils/carPlate';
 
+const sortCars = (cars: readonly Car[]) => [...cars].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.title.localeCompare(b.title));
+
 /**
  * The person's cars as cards: add (for this person only), edit, turn on / off in place and delete; every change is saved at once.
+ * A new person (`personId` null) has no saved cars yet: the changes go to `pendingCars`, saved after the person.
  * `canEdit`: the user may change cars (parking car menu); without it the cards are only shown.
  */
-export function PersonCarsTab({ personId, personName, canEdit }: { personId: string; personName: string; canEdit: boolean }) {
+export function PersonCarsTab({ personId, personName, canEdit, pendingCars = [], onPendingCarsChange }: {
+  personId: string | null;
+  personName: string;
+  canEdit: boolean;
+  pendingCars?: Car[];
+  onPendingCarsChange?: (cars: Car[]) => void;
+}) {
   const { t } = useTranslation();
-  const [cars, setCars] = useState<Car[] | null>(null);
+  const isPending = personId === null;
+  const [savedCars, setSavedCars] = useState<Car[] | null>(null);
+  const cars = isPending ? sortCars(pendingCars) : savedCars;
   const [loadFailed, setLoadFailed] = useState(false);
   const [dialogCar, setDialogCar] = useState<Car | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<Car | null>(null);
@@ -24,9 +35,9 @@ export function PersonCarsTab({ personId, personName, canEdit }: { personId: str
   const [actionError, setActionError] = useState<string | null>(null);
 
   const load = async () => {
+    if (personId === null) return;
     try {
-      const result = await getCarsByPersonId(personId);
-      setCars([...result].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.title.localeCompare(b.title)));
+      setSavedCars(sortCars(await getCarsByPersonId(personId)));
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);
@@ -42,6 +53,10 @@ export function PersonCarsTab({ personId, personName, canEdit }: { personId: str
 
   const toggleActive = async (car: Car) => {
     if (togglingId) return;
+    if (personId === null) {
+      onPendingCarsChange?.(pendingCars.map((item) => (item.id === car.id ? { ...item, isActive: !item.isActive } : item)));
+      return;
+    }
     setActionError(null);
     setTogglingId(car.id);
     try {
@@ -56,6 +71,11 @@ export function PersonCarsTab({ personId, personName, canEdit }: { personId: str
 
   const confirmDelete = async () => {
     if (!deleting) return;
+    if (personId === null) {
+      onPendingCarsChange?.(pendingCars.filter((car) => car.id !== deleting.id));
+      setDeleting(null);
+      return;
+    }
     setIsDeleting(true);
     setDeleteError(null);
     try {
@@ -83,7 +103,7 @@ export function PersonCarsTab({ personId, personName, canEdit }: { personId: str
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-500 dark:text-gray-400">{t(canEdit ? 'persons.cars.hint' : 'persons.cars.hintReadOnly')}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t(!canEdit ? 'persons.cars.hintReadOnly' : isPending ? 'persons.cars.pendingHint' : 'persons.cars.hint')}</p>
         {canEdit && (
           <Button type="button" variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={() => setDialogCar(null)}>
             {t('persons.cars.add')}
@@ -163,6 +183,9 @@ export function PersonCarsTab({ personId, personName, canEdit }: { personId: str
         personId={personId}
         personDisplayName={personName}
         lockPerson
+        save={isPending ? async (car, isEdit) => {
+          onPendingCarsChange?.(isEdit ? pendingCars.map((item) => (item.id === car.id ? car : item)) : [...pendingCars, car]);
+        } : undefined}
         onClose={() => setDialogCar(undefined)}
         onSaved={load}
       />

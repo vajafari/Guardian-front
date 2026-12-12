@@ -78,7 +78,10 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   FormSection (titled two-column fieldset of a form), FormTabList / FormTabPanel (form dialog tabs, with
                   hooks/useFormTabs: opens the tab of the first invalid field), MappedAccessFields (read-only locations +
                   elevator floors of a unit or space in a details <dl>),
-                  PartyPickerField, UserGroupPeopleDialog / LocationPeopleDialog (person pickers on the full person grid),
+                  PartyPickerField, PersonPickerField / PersonPickerDialog (choosing people on the full person grid, single or multiple:
+                  **every place that chooses people uses it, never a drop-down**; it opens with the current choice ticked, in add and edit
+                  mode alike), LocationPeopleDialog (staged people of a location),
+                  ParkPlaceGroupPickerDialog (multi-select grid of park place groups, the car form's «گروه‌های جای پارک»),
                   CarPlateInput (a plate typed in parts by plate type, with utils/carPlate: layouts, compose/parse,
                   validation, plateDisplayText for showing a plate in printed order),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog, DeviceResultsTable (per-device sync outcomes table,
@@ -113,7 +116,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 ## Module map (what exists)
 
 - **Personnel**: Person (list with device columns and a sync-to-devices button, activate/inactivate dialogs, gender mandatory;
-  `/persons/:id` redirects to the edit page, read-only for view-only users. Its tabs: personal info + photo, device profile,
+  `/persons/:id` redirects to the edit page, read-only for view-only users; adding a person uses the same page at `/persons/new`
+  (no add dialog), with every tab usable before the first save. Its tabs: personal info + photo, device profile,
   locations (direct + other access), cars, tags, contracts, elevator floors — the last three only with their own menu), FieldOfStudy, Position.
 - **Property**: Building → Floor → Unit (buildings page shows a `BuildingTree`), BuildingSpace (+ reservation/membership settings
   dialog), Contract, Contractor (+ contracts), Location (hierarchical list, full edit page `/locations/:id/edit` with staged
@@ -155,6 +159,11 @@ their tab with " •" while unsaved; tabs of other modules (cars, contracts) sav
 
 **Staged child assignments** (`LocationPeopleDialog` → `LocationPeopleChanges { added, removed }`): the picker dialog only collects
 changes; they are sent together with the parent's save (`updateLocation(payload, peopleChanges)`), not on their own.
+The new-person page does the same for the tabs that otherwise save at once: `PersonDeviceTab` / `PersonCarsTab` /
+`PersonContractsTab` with `personId={null}` keep their rows in `pending…` props (their dialogs take a `save` callback instead of
+calling the API; a contract names the new person as `NEW_PERSON_ID`), and «ذخیره» sends them after `Person/Add`. A part that fails
+is reported per part and the page goes on as the new person's edit page (router state `saveErrors`), so a second save does not
+add the person twice.
 
 **Form dialog** (`FieldOfStudyFormDialog.tsx`): `Dialog` + `<form onSubmit>` + `FormContainer`/`FormItem`/`Input`, reset state in a
 `useEffect` on `isOpen`, `isSubmitting` → `Button loading`, error shown as `<Alert type="danger">{t('<module>.errors.<code>')}</Alert>`,
@@ -170,18 +179,24 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   used for in-memory lists such as the rows of a picker dialog.
 - Props: `columns` (`propertyName` = backend PascalCase name, `sortable`, `filterOperator` or
   `filter: {type: text|number|date|numberRange|dateRange|dateTimeRange|select|multiSelect}`, `render`, `headerGroup`),
-  `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection`, `exports` (Excel/PDF; without `url`
+  `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection` (`mode: 'single'` draws radios and a row click chooses), `exports` (Excel/PDF; without `url`
   in local mode the Excel is built client-side), `cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`,
   `preferencesKey`, `profileKey`.
 - Layout persistence: with `profileKey="<grid-state-key>"` the column order/visibility is saved in the signed-in user's profile on the
   backend (`UserProfile/GetAll` / `UserProfile/Save`, setting code 1 = grid view settings, JSON shape:
   `gridViewSettings.<key>.columns[{columnPropNames, isVisible, sortNumber}]`) through `GridProfileProvider`, debounced, with
   load/save error alerts and retry. Without `profileKey` it falls back to `localStorage` (`guardian.gridView.<userId>.<key>`).
-  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `user-group-people-full-info`,
-  `user-group-people-summary`, `location-people-full-info`, `location-people-members`.
+  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `location-people-full-info`, `location-people-members`, `car-park-place-group-picker`,
+  and per person picker `<key>-full-info` / `<key>-summary` (`user-group-people`, `car-person-picker`, `access-group-people`, ...).
 - Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
   `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
 - Filter values may not contain `α β ¤ =`.
+- Exports (user rule, every grid): each grid offers **Excel and CSV**, and a file holds every row of the current filter and sort
+  (all pages). GridView adds both on its own: without a grid-specific `exports` entry for a format it reads all rows from
+  `dataUrl` page by page (local mode: the filtered rows) and builds the file from the visible columns as shown
+  (`gridExportValue`: the column's `render` text, dates in the UI calendar; CSV is UTF-8 with BOM). An `exports` entry with a
+  backend `url` (persons, users: `…Excel` / `…Csv` with `includeVisibleColumns`) replaces the built-in one of its format. When
+  adding or changing a grid, check both files.
 
 **Device-sync results**: saves that touch person access (person, device, contract, location, elevator, cabinet, board, reservation,
 membership, ...) return `DtoPersonAndDeviceOperationResult[]`. `httpClient` detects that shape and `DeviceResultsDialog` shows it
@@ -224,7 +239,8 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   `apiValueToIsoDate()` — never `new Date().toISOString().slice(0, 10)` (that is the UTC day).
 - GridView: give date columns `dataType: 'date' | 'dateTime'` — cells, local filters and Excel then format them. A `dateRange`
   filter on a `dateTime` column covers whole local days; use `dateTimeRange` when the time matters. Range filters are one field
-  that opens a small from/to popover (`GridViewDateRangeFilter`), applied only on submit.
+  that opens a small from/to popover (`GridViewDateRangeFilter`), applied only on submit. In a `dateTimeRange` each end has its own
+  date field and time field; a chosen start date starts at 00:00 and an end date at 23:59 until another time is typed.
 - **A grid date filter follows the column's SQL type** (user rule, everywhere): check the table/view column in the DB
   (`INFORMATION_SCHEMA.COLUMNS`) — `date` → `dateRange` (from/to date only); `datetime` / `datetime2` → `dateTimeRange`
   (from/to date and time). Don't guess from the column name or the DTO.
@@ -248,6 +264,10 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   location and elevator-floor maps, while `BuildingUnit/Update` / `BuildingSpace/Update` replace both maps with the lists they are
   sent. The unit and space dialogs therefore load the record with `GetById` and block Save until it has loaded. Check for the same
   trap before editing any parent with child maps.
+  Same for cars: the `Car` GridView row has no park place groups and `UpdatePersonCar` replaces them, so the cars page opens the
+  edit form with `getCarById` (`Car/GetById` sends the groups in `carParkPlaceGroupsFullInfo`, not `carParkPlaceGroups`).
+- `Person/Add` ignores the id it is sent and answers with the device results only: `addPerson` reads the new id back from the
+  person summary grid by the (unique) person number on device.
 - Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
   maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
   `TODO.md` §3 / `BACKEND_HANDOFF.md`.
@@ -283,8 +303,13 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors and locations), `building-tree.mjs` (buildings tree:
      expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form tabs,
      locations and elevator floors, view dialog, permissions; also the unit/person forms that share FormSection/FormTabs),
-     `elevator.mjs`, `car-form.mjs` (car form sections, plate parts per type, plate display order), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
-     view-only and mixed-permission users).
+     `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-park-place-groups.mjs` (the car form's
+     park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all
+     pages, rendered values, local grid, backend exports), `person-add.mjs` (adding a person on `/persons/new`: every tab
+     filled before the save, duplicate number, a part failing after the save, view-only), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
+     view-only and mixed-permission users), `person-picker.mjs` (choosing people on the grid: single/multiple, reopen ticked,
+     car type rules, user/access group, reservation, report, summary grid without the persons menu; helpers in
+     `person-picker-helpers.mjs`), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters).
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - sqlcmd prints some Persian `nvarchar` columns as `?`; read titles for assertions from the API instead.
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default

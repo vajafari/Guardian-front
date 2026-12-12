@@ -1,34 +1,25 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { searchPersonsByFullName } from '../api/personService';
 import { listLocations } from '../api/locationService';
 import { getPersonLocationAccessReport } from '../api/personLocationAccessService';
-import type { PersonSummary } from '../types/person';
 import type { Location } from '../types/location';
 import type { PersonLocationAccessFullInfo } from '../types/personLocationAccess';
 import { Alert, Button, Card, FormItem, Spinner } from '../components/ui';
 import { useDateFormat } from '../hooks/useDateFormat';
-
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
-}
+import { PersonPickerField } from '../components/PersonPickerField';
 
 export function LocationAccessReportPage() {
   const { t } = useTranslation();
   const { formatDate } = useDateFormat();
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
-  const [personId, setPersonId] = useState('');
+  const [personIds, setPersonIds] = useState<string[]>([]);
   const [locationId, setLocationId] = useState('');
   const [rows, setRows] = useState<PersonLocationAccessFullInfo[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    Promise.all([searchPersonsByFullName('', { itemsPerPage: 500 }), listLocations()]).then(([personsResult, locationsResult]) => {
-      setPersons(personsResult);
-      setLocations(locationsResult);
-    });
+    listLocations().then(setLocations);
   }, []);
 
   const runReport = async () => {
@@ -36,7 +27,7 @@ export function LocationAccessReportPage() {
     setHasError(false);
     try {
       const result = await getPersonLocationAccessReport({
-        personIds: personId ? [personId] : undefined,
+        personIds: personIds.length ? personIds : undefined,
         locationIds: locationId ? [locationId] : undefined,
       });
       setRows(result);
@@ -53,14 +44,9 @@ export function LocationAccessReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('locationAccessReport.fields.person')} htmlFor="locationAccessReportPerson">
-          <select id="locationAccessReportPerson" className="input" value={personId} onChange={(event) => setPersonId(event.target.value)}>
-            <option value="">—</option>
-            {persons.map((person) => (
-              <option key={person.id} value={person.id}>
-                {personLabel(person)}
-              </option>
-            ))}
-          </select>
+          {/* Any number of people (none = everyone), active or not. */}
+          <PersonPickerField id="locationAccessReportPerson" mode="multiple" activeOnly={false} title={t('locationAccessReport.fields.person')}
+            emptyText={t('gridView.allValues')} profileKey="location-access-report-people" value={personIds} onChange={setPersonIds} />
         </FormItem>
         <FormItem label={t('locationAccessReport.fields.location')} htmlFor="locationAccessReportLocation">
           <select id="locationAccessReportLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)}>

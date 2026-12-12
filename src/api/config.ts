@@ -30,6 +30,7 @@ export const PERSON_ENDPOINTS = {
   gridView: '/api/core/Person/GridViewPersonSummary',
   gridFullInfoWithDevice: '/api/core/Person/GridViewPersonFullInfoWithDevice',
   gridFullInfoWithDeviceExcel: '/api/core/Person/GridViewPersonFullInfoWithDeviceExcel',
+  gridFullInfoWithDeviceCsv: '/api/core/Person/GridViewPersonFullInfoWithDeviceCsv',
   getSummaryByIds: '/api/core/Person/GetSummaryByIds',
   searchSummaryByFullName: (itemsPerPage: number, isActive: 0 | 1 | 2) =>
     `/api/core/Person/SearchSummaryByFullName/${itemsPerPage}/${isActive}`,
@@ -392,6 +393,7 @@ export const USER_GROUP_ENDPOINTS = {
 export const USER_ENDPOINTS = {
   gridView: '/api/core/Account/GridViewDataSummary',
   gridExcel: '/api/core/Account/GridViewDataSummaryExcel',
+  gridCsv: '/api/core/Account/GridViewDataSummaryCsv',
   save: (forceLogoutOnUserChange: 0 | 1) => `/api/core/Account/Save/${forceLogoutOnUserChange}`,
   delete: (id: string) => `/api/core/Account/Delete/${id}`,
 } as const;

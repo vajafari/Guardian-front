@@ -2,13 +2,16 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft } from 'react-icons/hi';
-import { getPersonById, getPersonImage, updatePerson } from '../api/personService';
+import { addPerson, getFirstUnusedPersonNumberOnDevice, getPersonById, getPersonImage, updatePerson } from '../api/personService';
 import { getFieldOfStudies, getPositions } from '../api/referenceDataService';
 import { listLocations } from '../api/locationService';
 import { getTags, getTagValues, saveTagValues } from '../api/tagService';
 import { savePersonElevatorFloors, searchAllElevatorsWithFloors } from '../api/elevatorService';
 import { searchElevatorFloorsOfPerson } from '../api/elevatorFloorPersonService';
 import { uploadImage } from '../api/uploadService';
+import { savePersonDeviceEnroll } from '../api/personDeviceEnrollService';
+import { addPersonCar } from '../api/carService';
+import { aggregateSaveContract } from '../api/contractService';
 import { PERSON_TYPE_OPTIONS, PersonError, type PersonFullInfo, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import type { FieldOfStudy, Position } from '../types/referenceData';
 import type { Location } from '../types/location';
@@ -16,6 +19,9 @@ import { TAG_ENTITY_PERSON, TagError, type EntityTagValue, type Tag } from '../t
 import { ElevatorError, type ElevatorFullInfo } from '../types/elevator';
 import type { ElevatorFloorPersonFullInfo } from '../types/elevatorFloorPerson';
 import { UploadError } from '../types/upload';
+import { PersonDeviceEnrollError, type PersonDeviceEnroll } from '../types/personDeviceEnroll';
+import { CarError, type Car } from '../types/car';
+import { ContractError } from '../types/contract';
 import { FormSection } from '../components/FormSection';
 import { FormTabList, FormTabPanel } from '../components/FormTabs';
 import { PersonFormActions } from '../components/PersonFormLayout';
@@ -24,11 +30,13 @@ import { PersonDeviceTab } from '../components/PersonDeviceTab';
 import { PersonLocationsTab } from '../components/PersonLocationsTab';
 import { PersonCarsTab } from '../components/PersonCarsTab';
 import { PersonTagsTab } from '../components/PersonTagsTab';
-import { PersonContractsTab } from '../components/PersonContractsTab';
+import { NEW_PERSON_ID, PersonContractsTab, type PendingContract } from '../components/PersonContractsTab';
 import { PersonElevatorFloorsTab } from '../components/PersonElevatorFloorsTab';
 import { Alert, Button, Card, FormContainer, FormItem, Input, Spinner } from '../components/ui';
 import { DateInput } from '../components/DateInput';
 import { useFormTabs } from '../hooks/useFormTabs';
+import { useProducerLabel } from '../hooks/useProducerLabel';
+import { todayIsoDate } from '../utils/dateTime';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 
@@ -47,21 +55,29 @@ const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.l
 const sameValues = (a: Record<string, string>, b: Record<string, string>) =>
   Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, value]) => b[key] === value);
 
+/** Router state of the page: the list's search and status (from PersonsPage), and after adding a person whose parts did not all
+ * save, those errors (shown on the new person's edit page). */
+type PersonPageState = Record<string, unknown> & { saveErrors?: string[] };
+
 /**
- * The person's full form, in tabs. «ذخیره» saves the personal info (with the photo and the direct locations), the tags and the
- * elevator floors, one after the other; the device profile, cars and contracts tabs save each change at once in their own dialogs.
+ * The person's full form, in tabs, the same for a new person (/persons/new) and a saved one (/persons/:id/edit).
+ * «ذخیره» saves the personal info (with the photo and the direct locations), then the tags and the elevator floors. For a saved
+ * person the device profile, cars and contracts tabs save each change at once in their own dialogs; for a new person they keep
+ * the changes, saved after the person too. A part that fails is reported, and a new person's page then becomes its edit page.
  */
 export function EditPersonPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const producerLabel = useProducerLabel();
+  const { saveErrors: initialErrors, ...listState } = (useLocation().state ?? {}) as PersonPageState;
   const { id } = useParams<{ id: string }>();
+  const isNew = id === undefined;
   // View-only users get the same page read-only (the persons grid opens it for viewing too).
   const { canAccess, canEdit } = useMenuAccess();
   const readOnly = !canEdit(menuCodesForPath('/persons'));
   const canEditFloors = !readOnly && canEdit(ELEVATOR_MENU);
   // Back to the list with its search and status filter (router state from PersonsPage).
-  const back = () => navigate('/persons', { replace: true, state });
+  const back = () => navigate('/persons', { replace: true, state: listState });
 
   const visibleTabs: PersonTab[] = [
     'personal', 'device', 'locations',
@@ -124,8 +140,13 @@ export function EditPersonPage() {
   const [floorsFailed, setFloorsFailed] = useState(false);
   const [floorIds, setFloorIds] = useState<string[]>([]);
 
+  // A new person's device profile rows, cars and contracts, saved after the person.
+  const [pendingEnrolls, setPendingEnrolls] = useState<PersonDeviceEnroll[]>([]);
+  const [pendingCars, setPendingCars] = useState<Car[]>([]);
+  const [pendingContracts, setPendingContracts] = useState<PendingContract[]>([]);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<string[]>(() => initialErrors ?? []);
 
   const fill = (source: PersonFullInfo) => {
     setFirstName(source.firstName ?? '');
@@ -153,9 +174,23 @@ export function EditPersonPage() {
   };
 
   const load = async () => {
-    if (!id) return;
     setIsLoading(true);
     setHasError(false);
+    if (!id) {
+      // A new person: today's start, and the first free number on device (left empty and editable if that fails).
+      setStartDate(todayIsoDate());
+      getFirstUnusedPersonNumberOnDevice().then((number) => setPersonNumberOnDevice(String(number))).catch(() => undefined);
+      try {
+        const [fieldOfStudyResult, positionResult] = await Promise.all([getFieldOfStudies(), getPositions()]);
+        setFieldOfStudies(fieldOfStudyResult);
+        setPositions(positionResult);
+      } catch {
+        setHasError(true);
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
     try {
       const [personResult, fieldOfStudyResult, positionResult] = await Promise.all([
         getPersonById(id, { includeLocations: true }),
@@ -197,10 +232,9 @@ export function EditPersonPage() {
   }, []);
 
   const loadTags = useCallback(async () => {
-    if (!id) return;
     setTagsError(null);
     try {
-      const [tagList, values] = await Promise.all([getTags(TAG_ENTITY_PERSON), getTagValues(TAG_ENTITY_PERSON, id)]);
+      const [tagList, values] = await Promise.all([getTags(TAG_ENTITY_PERSON), id ? getTagValues(TAG_ENTITY_PERSON, id) : []]);
       setTags(tagList);
       setSavedTagValues(values);
       setTagValues(Object.fromEntries(values.map((row) => [row.tagId, row.tagValue])));
@@ -210,11 +244,13 @@ export function EditPersonPage() {
   }, [id, t]);
 
   const loadFloors = useCallback(async () => {
-    if (!id || !canAccess(ELEVATOR_MENU)) return;
+    if (!canAccess(ELEVATOR_MENU)) return;
     setFloorsFailed(false);
     setElevatorsFailed(false);
     setMappedFloors(null);
-    const [elevatorResult, floorResult] = await Promise.allSettled([searchAllElevatorsWithFloors(), searchElevatorFloorsOfPerson(id)]);
+    const [elevatorResult, floorResult] = await Promise.allSettled([
+      searchAllElevatorsWithFloors(), id ? searchElevatorFloorsOfPerson(id) : Promise.resolve([]),
+    ]);
     if (elevatorResult.status === 'fulfilled') setElevators(elevatorResult.value);
     else setElevatorsFailed(true);
     if (floorResult.status === 'fulfilled') {
@@ -266,7 +302,7 @@ export function EditPersonPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!person || readOnly || isSubmitting) return;
+    if ((!person && !isNew) || readOnly || isSubmitting) return;
     setErrors([]);
     setIsSubmitting(true);
 
@@ -287,10 +323,10 @@ export function EditPersonPage() {
 
       // 2. The person, with the photo and (when changed) the direct locations.
       const payload: PersonPayload = {
-        id: person.id,
+        id: person?.id ?? crypto.randomUUID(),
         personType,
         gender: gender as PersonGender,
-        contractorContractId: person.contractorContractId,
+        contractorContractId: person?.contractorContractId ?? null,
         personNumberOnDevice: Number(personNumberOnDevice),
         firstName,
         lastName,
@@ -302,14 +338,15 @@ export function EditPersonPage() {
         address: address || null,
         fatherName: fatherName || null,
         startDate,
-        endDate: person.endDate,
+        endDate: person?.endDate ?? null,
         birthday: birthday || null,
         emergencyContacts: emergencyContacts || null,
         additionalDescription: additionalDescription || null,
-        isActive: person.isActive,
+        // A new person starts active; activating and inactivating (with its end date) is done from the persons list.
+        isActive: person?.isActive ?? true,
         fieldOfStudyId: fieldOfStudyId || null,
         positionId: positionId || null,
-        inactiveDescription: person.inactiveDescription,
+        inactiveDescription: person?.inactiveDescription ?? null,
         description: description || null,
         // Without updateLocations the backend keeps the direct locations; with it, locationIds replaces them all.
         locationIds: isLocationsDirty ? locationIds : null,
@@ -318,29 +355,42 @@ export function EditPersonPage() {
         imagePath,
         isImageChanged,
       };
+      let personId: string;
       try {
-        await updatePerson(payload);
+        if (person) {
+          await updatePerson(payload);
+          personId = person.id;
+        } else {
+          const newId = await addPerson(payload);
+          if (!newId) {
+            setErrors([t('persons.partialSave.idNotFound')]);
+            return;
+          }
+          personId = newId;
+        }
       } catch (err) {
         setErrors([t(`persons.errors.${err instanceof PersonError ? err.code : 'unknown'}`)]);
         tabs.setActiveTab('personal');
         return;
       }
-      setSavedLocationIds(locationIds);
-      if (isImageChanged) {
-        setNewPhoto(null);
-        setIsPhotoRemoved(false);
-        loadPhoto();
+      if (person) {
+        setSavedLocationIds(locationIds);
+        if (isImageChanged) {
+          setNewPhoto(null);
+          setIsPhotoRemoved(false);
+          loadPhoto();
+        }
       }
 
-      // 3. Tags and elevator floors; the person is saved already, so a failure here is reported per part.
+      // 3. The other parts; the person is saved already, so a failure here is reported per part.
       const partErrors: string[] = [];
       if (isTagsDirty) {
         const savedIds = Object.fromEntries((savedTagValues ?? []).map((row) => [row.tagId, row.id]));
         try {
-          await saveTagValues(TAG_ENTITY_PERSON, person.id, Object.entries(tagValues).map(([tagId, tagValue]) => ({
-            id: savedIds[tagId] ?? EMPTY_ID, entityId: person.id, tagId, tagValue,
+          await saveTagValues(TAG_ENTITY_PERSON, personId, Object.entries(tagValues).map(([tagId, tagValue]) => ({
+            id: savedIds[tagId] ?? EMPTY_ID, entityId: personId, tagId, tagValue,
           })));
-          await loadTags();
+          if (person) await loadTags();
         } catch (err) {
           partErrors.push(t('persons.partialSave.tags', {
             reason: t(`persons.tags.errors.${err instanceof TagError ? err.code : 'unknown'}`),
@@ -349,16 +399,54 @@ export function EditPersonPage() {
       }
       if (isFloorsDirty && canEditFloors) {
         try {
-          await savePersonElevatorFloors(person.id, floorIds, null);
-          await loadFloors();
+          await savePersonElevatorFloors(personId, floorIds, null);
+          if (person) await loadFloors();
         } catch (err) {
           partErrors.push(t('persons.partialSave.elevatorFloors', {
             reason: t(`elevators.errors.${err instanceof ElevatorError ? err.code : 'unknown'}`),
           }));
         }
       }
+      // A new person's device profile rows, cars and contracts.
+      for (const row of pendingEnrolls) {
+        try {
+          await savePersonDeviceEnroll({ ...row, id: EMPTY_ID, personId }, true);
+        } catch (err) {
+          partErrors.push(t('persons.partialSave.device', {
+            name: producerLabel(row.producerNumber, row.sdkVersion),
+            reason: t(`persons.device.errors.${err instanceof PersonDeviceEnrollError ? err.code : 'unknown'}`),
+          }));
+        }
+      }
+      for (const car of pendingCars) {
+        try {
+          await addPersonCar(personId, car);
+        } catch (err) {
+          partErrors.push(t('persons.partialSave.car', {
+            name: car.title, reason: t(`cars.errors.${err instanceof CarError ? err.code : 'unknown'}`),
+          }));
+        }
+      }
+      for (const { payload: contract } of pendingContracts) {
+        try {
+          await aggregateSaveContract({
+            ...contract,
+            contractPersons: contract.contractPersons.map((row) => (row.personId === NEW_PERSON_ID ? { ...row, personId } : row)),
+          });
+        } catch (err) {
+          partErrors.push(t('persons.partialSave.contract', {
+            name: contract.title, reason: t(`contracts.errors.${err instanceof ContractError ? err.code : 'unknown'}`),
+          }));
+        }
+      }
+
       if (partErrors.length > 0) {
-        setErrors(partErrors);
+        if (person) {
+          setErrors(partErrors);
+        } else {
+          // The person exists now: go on on its edit page, so «ذخیره» does not add it again.
+          navigate(`/persons/${personId}/edit`, { replace: true, state: { ...listState, saveErrors: partErrors } });
+        }
         return;
       }
       back();
@@ -369,9 +457,12 @@ export function EditPersonPage() {
 
   const photoSrc = newPhoto?.url ?? (isPhotoRemoved ? null : savedPhotoUrl);
   const personName = person ? [person.firstName, person.lastName].filter(Boolean).join(' ') : '';
+  // How a new person's contracts and cars name the person until it is saved.
+  const newPersonName = [firstName, lastName].filter(Boolean).join(' ') || t('persons.newPerson');
   const tabLabel = (tab: PersonTab) => {
     const dirty = (tab === 'locations' && isLocationsDirty) || (tab === 'tags' && isTagsDirty) || (tab === 'elevatorFloors' && isFloorsDirty)
-      || (tab === 'personal' && (newPhoto !== null || isPhotoRemoved));
+      || (tab === 'personal' && (newPhoto !== null || isPhotoRemoved)) || (tab === 'device' && pendingEnrolls.length > 0)
+      || (tab === 'cars' && pendingCars.length > 0) || (tab === 'contracts' && pendingContracts.length > 0);
     return dirty ? `${t(`persons.tabs.${tab}`)} •` : t(`persons.tabs.${tab}`);
   };
 
@@ -387,7 +478,7 @@ export function EditPersonPage() {
           {t('persons.detail.back')}
         </Button>
         <h1 id="personFormTitle" className="min-w-0">
-          {t(readOnly ? 'persons.viewTitle' : 'persons.editTitle')}
+          {t(isNew ? 'persons.addTitle' : readOnly ? 'persons.viewTitle' : 'persons.editTitle')}
           {personName && <span className="ms-2 text-base font-normal text-gray-500 dark:text-gray-400"><bdi>{personName}</bdi></span>}
         </h1>
       </div>
@@ -405,7 +496,9 @@ export function EditPersonPage() {
             </Button>
           </div>
         </Alert>
-      ) : !person ? (
+      ) : isNew && readOnly ? (
+        <Alert type="warning">{t('noAccess.message')}</Alert>
+      ) : !person && !isNew ? (
         <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('persons.detail.notFound')}</p>
       ) : (
         <>
@@ -568,12 +661,13 @@ export function EditPersonPage() {
           </form>
 
           <FormTabPanel state={tabs} tab="device">
-            <PersonDeviceTab personId={person.id} readOnly={readOnly} />
+            <PersonDeviceTab personId={person?.id ?? null} readOnly={readOnly}
+              pendingRows={pendingEnrolls} onPendingRowsChange={setPendingEnrolls} />
           </FormTabPanel>
 
           <FormTabPanel state={tabs} tab="locations">
             <PersonLocationsTab
-              personId={person.id}
+              personId={person?.id ?? null}
               locations={locations}
               locationsFailed={locationsFailed}
               onRetryLocations={loadLocations}
@@ -587,13 +681,16 @@ export function EditPersonPage() {
 
           {visibleTabs.includes('cars') && (
             <FormTabPanel state={tabs} tab="cars">
-              <PersonCarsTab personId={person.id} personName={personName} canEdit={!readOnly && canEdit(CAR_MENU)} />
+              <PersonCarsTab personId={person?.id ?? null} personName={person ? personName : newPersonName}
+                canEdit={!readOnly && canEdit(CAR_MENU)} pendingCars={pendingCars} onPendingCarsChange={setPendingCars} />
             </FormTabPanel>
           )}
 
           {visibleTabs.includes('contracts') && (
             <FormTabPanel state={tabs} tab="contracts">
-              <PersonContractsTab personId={person.id} personName={personName} canEdit={!readOnly && canEdit(CONTRACT_MENU)} />
+              <PersonContractsTab personId={person?.id ?? null} personName={person ? personName : newPersonName}
+                canEdit={!readOnly && canEdit(CONTRACT_MENU)} pendingContracts={pendingContracts}
+                onPendingContractsChange={setPendingContracts} />
             </FormTabPanel>
           )}
 

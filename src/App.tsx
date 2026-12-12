@@ -196,9 +196,11 @@ function App() {
                 <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
                 <Route path="/elevators" element={<ElevatorsPage />} />
                 <Route path="/elevators/:id" element={<ElevatorDetailPage />} />
-                {/* No separate person preview: old links open the person's form. */}
+                {/* No separate person preview: old links open the person's form. A new person uses the same form; the keys make
+                    it a fresh page when a new person's form goes on as its edit page. */}
+                <Route path="/persons/new" element={<EditPersonPage key="new" />} />
                 <Route path="/persons/:id" element={<Navigate to="edit" replace />} />
-                <Route path="/persons/:id/edit" element={<EditPersonPage />} />
+                <Route path="/persons/:id/edit" element={<EditPersonPage key="edit" />} />
                 <Route path="/contractors" element={<ContractorsPage />} />
                 <Route path="/contractors/:id" element={<ContractorDetailPage />} />
                 <Route path="/locations" element={<LocationsPage />} />

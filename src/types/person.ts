@@ -122,6 +122,12 @@ export type PersonErrorCode =
   | 'end-before-start'
   | 'status-already-changed'
   | 'image-invalid'
+  | 'number-duplicate'
+  | 'number-invalid'
+  | 'national-id-duplicate'
+  | 'national-id-invalid'
+  | 'unique-code-required'
+  | 'email-invalid'
   | 'network-error'
   | 'unknown';
 

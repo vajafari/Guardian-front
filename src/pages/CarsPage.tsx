@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteCar, mapCarGridRow, type CarGridRow } from '../api/carService';
+import { deleteCar, getCarById, mapCarGridRow, type CarGridRow } from '../api/carService';
 import { CAR_ENDPOINTS } from '../api/config';
 import { CarError, type Car, type CarFullInfo } from '../types/car';
 import { Alert, Button, Card } from '../components/ui';
@@ -33,13 +33,19 @@ export function CarsPage() {
     setIsFormOpen(true);
   };
 
-  const openEdit = (row: CarGridRow) => {
+  /** Loads the car first: the grid row has no park place groups, and saving would clear them. */
+  const openEdit = async (row: CarGridRow) => {
     setHasError(false);
-    const full = mapCarGridRow(row);
-    setEditingCar(full);
-    setEditingPersonId(full.personId);
-    setEditingPersonDisplayName(personDisplayName(row));
-    setIsFormOpen(true);
+    try {
+      const full = await getCarById(row.Id);
+      if (!full) throw new CarError('not-found');
+      setEditingCar(full);
+      setEditingPersonId(row.PersinId);
+      setEditingPersonDisplayName(personDisplayName(row));
+      setIsFormOpen(true);
+    } catch {
+      setHasError(true);
+    }
   };
 
   const confirmDelete = async () => {

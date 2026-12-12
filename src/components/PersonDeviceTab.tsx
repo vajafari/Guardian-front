@@ -55,16 +55,25 @@ interface DeviceRow {
  * - general: one row per device maker (and SDK) the system works with, used on every device of that maker;
  * - per device: a row for one device, used there instead of the general one.
  * Each producer's card also shows the visible-light (face) images the devices captured, which can only be deleted.
- * Every settings change is saved at once (and resyncs the person).
+ * Every settings change is saved at once (and resyncs the person). A new person (`personId` null) has no saved rows or images yet:
+ * the rows go to `pendingRows`, saved after the person.
  */
-export function PersonDeviceTab({ personId, readOnly }: { personId: string; readOnly: boolean }) {
+export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendingRowsChange }: {
+  personId: string | null;
+  readOnly: boolean;
+  pendingRows?: PersonDeviceEnroll[];
+  onPendingRowsChange?: (rows: PersonDeviceEnroll[]) => void;
+}) {
   const { t } = useTranslation();
   const producerLabel = useProducerLabel();
   const { info } = useApplicationInfo();
   // Device/GetActiveProducer is only open to device managers (edit on the devices menu); others see every producer.
   const { canEdit } = useMenuAccess();
   const canReadLicence = canEdit(menuCodesForPath('/devices'));
-  const [rows, setRows] = useState<PersonDeviceEnroll[] | null>(null);
+  const isPending = personId === null;
+  const [savedRows, setSavedRows] = useState<PersonDeviceEnroll[] | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const rows = isPending ? (isLoaded ? pendingRows : null) : savedRows;
   const [deviceTypes, setDeviceTypes] = useState<DeviceType[]>([]);
   const [devices, setDevices] = useState<DeviceFullInfo[]>([]);
   const [licensedProducers, setLicensedProducers] = useState<number | null>(null);
@@ -80,10 +89,11 @@ export function PersonDeviceTab({ personId, readOnly }: { personId: string; read
   const loadRows = async () => {
     try {
       const [enrolls, types, allDevices, producers] = await Promise.all([
-        getPersonDeviceEnrolls(personId), listDeviceTypes(), listAllDevices(),
+        personId === null ? [] : getPersonDeviceEnrolls(personId), listDeviceTypes(), listAllDevices(),
         canReadLicence ? getActiveProducers().catch(() => null) : null,
       ]);
-      setRows(enrolls);
+      setSavedRows(enrolls);
+      setIsLoaded(true);
       setDeviceTypes(types);
       setDevices(allDevices);
       setLicensedProducers(producers);
@@ -94,6 +104,10 @@ export function PersonDeviceTab({ personId, readOnly }: { personId: string; read
   };
 
   const loadImages = async () => {
+    if (personId === null) {
+      setImages([]);
+      return;
+    }
     try {
       setImages(await getPersonVisibleLightImages(personId));
       setImagesFailed(false);
@@ -217,6 +231,11 @@ export function PersonDeviceTab({ personId, readOnly }: { personId: string; read
 
   const confirmDelete = async () => {
     if (!deleting || isDeleting) return;
+    if (isPending) {
+      onPendingRowsChange?.(pendingRows.filter((row) => row.id !== deleting.id));
+      setDeleting(null);
+      return;
+    }
     setIsDeleting(true);
     setDeleteError(null);
     try {
@@ -248,7 +267,7 @@ export function PersonDeviceTab({ personId, readOnly }: { personId: string; read
     <div className="space-y-8">
       <section aria-labelledby="personDeviceGeneralTitle">
         <h2 id="personDeviceGeneralTitle" className="mb-1 text-base font-semibold">{t('persons.device.generalTitle')}</h2>
-        <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('persons.device.generalHint')}</p>
+        <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t(isPending ? 'persons.device.pendingHint' : 'persons.device.generalHint')}</p>
         {imagesFailed && (
           <Alert type="danger" className="mb-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -371,9 +390,14 @@ export function PersonDeviceTab({ personId, readOnly }: { personId: string; read
 
       <PersonDeviceEnrollDialog
         target={dialogTarget}
-        personId={personId}
+        personId={personId ?? ''}
         devices={dialogTarget?.kind === 'device' && !dialogTarget.row ? freeDevices : devices}
         deviceTypes={deviceTypes}
+        save={isPending ? async (payload, isNew) => {
+          onPendingRowsChange?.(isNew
+            ? [...pendingRows, { ...payload, id: crypto.randomUUID() }]
+            : pendingRows.map((row) => (row.id === payload.id ? payload : row)));
+        } : undefined}
         onClose={() => setDialogTarget(null)}
         onSaved={loadRows}
       />

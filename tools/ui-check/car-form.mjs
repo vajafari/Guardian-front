@@ -1,4 +1,4 @@
-// Live check of the car form (/cars): the three titled sections, the plate typed in parts for every plate type, its
+// Live check of the car form (/cars): its tabs and titled sections, the plate typed in parts for every plate type, its
 // validation messages, the saved PlateString ("12 ب 345 67": printed order, Latin digits, one space), reopening, a saved
 // plate that does not fit its type, the duplicate-plate error, plates shown left to right in the grid, en/dark.
 // Test data (removed before and after the run): cars «PW Plate …» of the person with device number 3.
@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { choosePeople } from './person-picker-helpers.mjs';
 
 const L = Object.fromEntries(['fa', 'en'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
@@ -24,7 +25,8 @@ const savedPlate = (title) => sql(`SELECT CONCAT(PlateType, '|', PlateString) FR
 const cleanup = () => sql(`DELETE core.CarParkPlaceGroup WHERE CarId IN (SELECT Id FROM core.Car WHERE Title LIKE 'PW Plate%');
   DELETE core.CarPerson WHERE CarId IN (SELECT Id FROM core.Car WHERE Title LIKE 'PW Plate%');
   DELETE core.Car WHERE Title LIKE 'PW Plate%'`);
-const personRow = sql("SELECT CONCAT(FirstName, ' ', LastName) FROM core.Person WHERE PersonNumberOnDevice = 3");
+const [personFirst, personLast] = sql("SELECT CONCAT(FirstName, '|', LastName) FROM core.Person WHERE PersonNumberOnDevice = 3").split('|');
+const personRow = { first: personFirst, last: personLast };
 const errorText = (key, part, length) => fa.cars.plate.errors[key].replace('{{part}}', fa.cars.plate.parts[part]).replace('{{length}}', String(length ?? ''));
 
 cleanup();
@@ -74,8 +76,10 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   let dialog = await openAdd(page);
 
   const legends = await dialog.locator('legend').allTextContents();
-  check('form: three titled sections', JSON.stringify(legends) === JSON.stringify(
-    [fa.cars.formSections.car, fa.cars.formSections.plate, fa.cars.formSections.traffic]), legends.join(' | '));
+  const tabs = await dialog.getByRole('tab').allTextContents();
+  check('form: details and traffic tabs, details in two titled sections', JSON.stringify(tabs) === JSON.stringify(
+    [fa.cars.formSections.details, fa.cars.formSections.traffic]) && JSON.stringify(legends) === JSON.stringify(
+    [fa.cars.formSections.car, fa.cars.formSections.plate]), `${tabs.join(' | ')} / ${legends.join(' | ')}`);
   check('plate: national by default with four parts', await dialog.locator('#carPlateType').inputValue() === '0'
     && await dialog.locator('#carPlateString').count() === 1 && await dialog.locator('#carPlateString-3').count() === 1);
   check('plate: label points at the first part', await dialog.locator('label[for="carPlateString"]').count() === 1);
@@ -93,7 +97,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
 
   // Validation through native validity, in the user's language.
   await dialog.locator('#carTitle').fill('PW Plate National');
-  await dialog.locator('#carPerson').selectOption({ label: personRow });
+  await choosePeople(page, fa, dialog.locator('#carPerson'), fa.cars.fields.person, [personRow]);
   let invalid = await firstInvalid(dialog);
   check('validation: missing letter → «choose from the list»', invalid?.id === 'carPlateString-1' && invalid.message === errorText('choice', 'letter'), JSON.stringify(invalid));
   await dialog.locator('#carPlateString-1').selectOption('ب');
@@ -189,7 +193,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   // Same plate on another car → the backend's duplicate error.
   dialog = await openAdd(page);
   await dialog.locator('#carTitle').fill('PW Plate Duplicate');
-  await dialog.locator('#carPerson').selectOption({ label: personRow });
+  await choosePeople(page, fa, dialog.locator('#carPerson'), fa.cars.fields.person, [personRow]);
   await typeNational(dialog, ['12', 'ب', '345', '67']);
   saved = await save(dialog, page);
   check('duplicate plate: «already used» message', await dialog.getByText(fa.cars.errors['plate-string-must-be-unique']).isVisible(), String(saved?.status()));

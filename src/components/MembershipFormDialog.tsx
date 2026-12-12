@@ -4,15 +4,14 @@ import { addMembership } from '../api/membershipService';
 import { getMembershipSetting } from '../api/rsvSettingService';
 import { searchBuildingSpaces } from '../api/buildingSpaceService';
 import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
-import { searchPersonsByFullName } from '../api/personService';
 import { MembershipError, type MembershipErrorCode } from '../types/membership';
 import type { MembershipPlan } from '../types/rsvSetting';
 import type { PersonAndDeviceOperationResult } from '../types/guardianControllerBoard';
 import type { BuildingSpace } from '../types/buildingSpace';
 import type { BuildingUnit } from '../types/buildingUnit';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
+import { PersonPickerField } from './PersonPickerField';
 
 interface MembershipFormDialogProps {
   isOpen: boolean;
@@ -23,7 +22,6 @@ interface MembershipFormDialogProps {
 function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps, 'isOpen'>) {
   const { t } = useTranslation();
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [units, setUnits] = useState<BuildingUnit[]>([]);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
 
@@ -38,12 +36,9 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
   const [error, setError] = useState<MembershipErrorCode | null>(null);
 
   useEffect(() => {
-    Promise.all([searchBuildingSpaces({ spaceNatures: [2], isActive: true }), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-      ([spacesResult, personsResult]) => {
-        setSpaces(spacesResult.filter((space) => space.isMembershipEnabled));
-        setPersons(personsResult);
-      },
-    );
+    searchBuildingSpaces({ spaceNatures: [2], isActive: true }).then((spacesResult) => {
+      setSpaces(spacesResult.filter((space) => space.isMembershipEnabled));
+    });
   }, []);
 
   const handleSpaceChange = (spaceId: string) => {
@@ -110,14 +105,8 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
             </select>
           </FormItem>
           <FormItem label={t('memberships.fields.person')} htmlFor="membershipPerson">
-            <select id="membershipPerson" className="input" value={personId} onChange={(event) => setPersonId(event.target.value)} required>
-              <option value="">—</option>
-              {persons.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {[person.firstName, person.lastName].filter(Boolean).join(' ')}
-                </option>
-              ))}
-            </select>
+            <PersonPickerField id="membershipPerson" mode="single" required title={t('memberships.fields.person')}
+              profileKey="membership-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
           </FormItem>
           <FormItem label={t('memberships.fields.unit')} htmlFor="membershipUnit">
             <select id="membershipUnit" className="input" value={buildingUnitId} onChange={(event) => setBuildingUnitId(event.target.value)} required>

@@ -11,6 +11,11 @@ export interface PersonGridRow {
   OtherUniqueIdentificationCode: string | null;
 }
 
+/** A person's name as lists show it: first and last name, else the person number. */
+export function personDisplayName(person: Pick<PersonSummary, 'firstName' | 'lastName' | 'personNumberOnDevice'>): string {
+  return [person.firstName, person.lastName].filter(Boolean).join(' ') || String(person.personNumberOnDevice);
+}
+
 export const personGridSort = [{ propertyName: 'PersonNumberOnDevice', direction: 'asc' }] as const;
 
 export function toPersonGridRow(person: PersonSummary): PersonGridRow {

@@ -3,13 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { saveEasyAccessPerson } from '../api/guardianControllerEasyAccessService';
 import { getAllAccessLevels } from '../api/guardianControllerAccessLevelService';
 import { getAllCalendars } from '../api/calendarService';
-import { searchPersonsByFullName } from '../api/personService';
 import { EasyAccessPersonError, type EasyAccessPersonErrorCode, type EasyAccessPersonFullInfo } from '../types/guardianControllerEasyAccess';
 import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel';
 import type { CalendarListItem } from '../types/calendar';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateTimeInput } from './DateInput';
+import { PersonPickerField } from './PersonPickerField';
 import { apiValueToLocalDateTime, localDateTimeToApi } from '../utils/dateTime';
 
 interface EasyAccessPersonFormDialogProps {
@@ -31,7 +30,6 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
 
   const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
   const [calendars, setCalendars] = useState<CalendarListItem[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<EasyAccessPersonErrorCode | null>(null);
@@ -52,11 +50,10 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([getAllAccessLevels(), getAllCalendars(), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-        ([accessLevelsResult, calendarsResult, personsResult]) => {
+      Promise.all([getAllAccessLevels(), getAllCalendars()]).then(
+        ([accessLevelsResult, calendarsResult]) => {
           setAccessLevels(accessLevelsResult);
           setCalendars(calendarsResult);
-          setPersons(personsResult);
         },
       );
     }
@@ -104,15 +101,9 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('easyAccessPersons.fields.person')} htmlFor="easyAccessPersonPerson">
-              <select id="easyAccessPersonPerson" className="input" value={personId} onChange={(event) => setPersonId(event.target.value)} disabled={isEdit} required>
-                <option value="">—</option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {[person.firstName, person.lastName].filter(Boolean).join(' ')}
-                  </option>
-                ))}
-              </select>
+            <FormItem label={t('easyAccessPersons.fields.person')} htmlFor="easyAccessPersonPerson" className="col-span-2">
+              <PersonPickerField id="easyAccessPersonPerson" mode="single" required disabled={isEdit} title={t('easyAccessPersons.fields.person')}
+                profileKey="easy-access-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.accessLevel')} htmlFor="easyAccessPersonAccessLevel">
               <select id="easyAccessPersonAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)} required>

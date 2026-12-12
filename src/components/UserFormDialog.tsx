@@ -2,12 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveUser } from '../api/userService';
 import { listUserGroups } from '../api/userGroupService';
-import { searchPersonsByFullName } from '../api/personService';
 import { UserError, type User, type UserErrorCode } from '../types/user';
 import type { UserGroup } from '../types/userGroup';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
+import { PersonPickerField } from './PersonPickerField';
 import { apiValueToIsoDate } from '../utils/dateTime';
 
 /**
@@ -24,10 +23,6 @@ interface UserFormDialogProps {
   onSaved: () => void;
 }
 
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
-}
-
 export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialogProps) {
   const { t } = useTranslation();
   const [username, setUsername] = useState('');
@@ -39,7 +34,6 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
   const [expireDate, setExpireDate] = useState('');
 
   const [userGroups, setUserGroups] = useState<UserGroup[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<UserErrorCode | null>(null);
@@ -60,12 +54,7 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([listUserGroups(), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-        ([userGroupsResult, personsResult]) => {
-          setUserGroups(userGroupsResult);
-          setPersons(personsResult);
-        },
-      );
+      listUserGroups().then(setUserGroups);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, user]);
@@ -145,20 +134,8 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
               </select>
             </FormItem>
             <FormItem label={t('users.fields.person')} htmlFor="userPerson">
-              <select
-                id="userPerson"
-                className="input"
-                value={personId}
-                onChange={(event) => setPersonId(event.target.value)}
-                required
-              >
-                <option value="">—</option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {personLabel(person)}
-                  </option>
-                ))}
-              </select>
+              <PersonPickerField id="userPerson" mode="single" required title={t('users.fields.person')}
+                profileKey="user-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
             </FormItem>
           </div>
 

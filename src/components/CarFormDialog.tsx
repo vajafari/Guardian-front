@@ -1,18 +1,18 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineChevronDown } from 'react-icons/hi';
+import { HiOutlineTableCells } from 'react-icons/hi2';
 import { addPersonCar, updatePersonCar } from '../api/carService';
-import { searchPersonsByFullName } from '../api/personService';
 import { listParkPlaceGroups } from '../api/parkPlaceGroupService';
 import { CarError, type Car, type CarErrorCode, type CarPlateType, type CarType, type CarVerificationStyle } from '../types/car';
-import type { PersonSummary } from '../types/person';
 import type { ParkPlaceGroup } from '../types/parkPlaceGroup';
 import { composePlate, convertPlateParts, emptyPlateParts, parsePlate } from '../utils/carPlate';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { CarPlateInput } from './CarPlateInput';
 import { FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { ParkPlaceGroupPickerDialog } from './ParkPlaceGroupPickerDialog';
+import { PersonPickerField } from './PersonPickerField';
 import { useFormTabs } from '../hooks/useFormTabs';
 
 interface CarFormDialogProps {
@@ -20,26 +20,27 @@ interface CarFormDialogProps {
   car: Car | null;
   personId: string | null;
   personDisplayName: string;
-  /** Adds the car for `personId` only (the person's form): the person is shown, not chosen. */
+  /**
+   * Adds the car for `personId` only (the person's form): the person is shown, not chosen, and the car is always a personal
+   * car (no type field).
+   */
   lockPerson?: boolean;
+  /** Saves instead of the backend (a new person's form keeps the car until the person is saved). */
+  save?: (car: Car, isEdit: boolean) => Promise<void>;
   onClose: () => void;
   onSaved: () => void;
 }
 
-const CAR_TYPE_OPTIONS: CarType[] = [1, 2];
+/** Types a new car can get here: the backend saves personal cars only (visitor cars belong to visitor forms, not built). */
+const NEW_CAR_TYPES: CarType[] = [1];
 const PLATE_TYPE_OPTIONS: CarPlateType[] = [0, 2, 3, 4, 5, 6, 7, 1];
 const CAR_TABS = ['details', 'traffic'] as const;
 
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
-}
-
-export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPerson = false, onClose, onSaved }: CarFormDialogProps) {
+export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPerson = false, save, onClose, onSaved }: CarFormDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const tabs = useFormTabs(titleId, CAR_TABS);
   const [selectedPersonId, setSelectedPersonId] = useState('');
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [title, setTitle] = useState('');
   const [carType, setCarType] = useState<CarType>(1);
   const [plateType, setPlateType] = useState<CarPlateType>(0);
@@ -54,6 +55,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
   const [isActive, setIsActive] = useState(true);
   const [parkPlaceGroupIds, setParkPlaceGroupIds] = useState<string[]>([]);
   const [parkPlaceGroups, setParkPlaceGroups] = useState<ParkPlaceGroup[]>([]);
+  const [isGroupPickerOpen, setIsGroupPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<CarErrorCode | null>(null);
 
@@ -77,19 +79,23 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
     setCarDescription(car?.carDescription ?? '');
     setIsActive(car?.isActive ?? true);
     setParkPlaceGroupIds(car?.carParkPlaceGroups.map((group) => group.parkPlaceGroupId) ?? []);
+    setIsGroupPickerOpen(false);
     setError(null);
   };
 
   useEffect(() => {
     if (isOpen) {
       reset();
-      listParkPlaceGroups().then(setParkPlaceGroups);
-      if (!isPersonFixed) {
-        searchPersonsByFullName('', { itemsPerPage: 500 }).then(setPersons);
-      }
+      listParkPlaceGroups().then(setParkPlaceGroups).catch(() => setParkPlaceGroups([]));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, car]);
+
+  const groupsById = new Map(parkPlaceGroups.map((group) => [group.id, group]));
+  /** The chosen groups in the picker grid's order (priority, then title); one not in the list yet shows as «…». */
+  const chosenGroups = parkPlaceGroupIds
+    .map((id) => ({ id, title: groupsById.get(id)?.title ?? '…', priority: groupsById.get(id)?.priority ?? Number.MAX_SAFE_INTEGER }))
+    .sort((first, second) => first.priority - second.priority || first.title.localeCompare(second.title));
 
   const changePlateType = (next: CarPlateType) => {
     setPlateParts(convertPlateParts(plateType, next, plateParts));
@@ -104,7 +110,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
     const payload: Car = {
       id: car?.id ?? crypto.randomUUID(),
       title,
-      carType,
+      carType: lockPerson ? 1 : carType,
       plateString: composePlate(plateType, plateParts),
       plateType,
       modelName: modelName || null,
@@ -120,7 +126,9 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
     };
 
     try {
-      if (isEdit) {
+      if (save) {
+        await save(payload, isEdit);
+      } else if (isEdit) {
         await updatePersonCar(selectedPersonId, payload);
       } else {
         await addPersonCar(selectedPersonId, payload);
@@ -135,6 +143,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
   };
 
   return (
+    <>
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
@@ -152,33 +161,30 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
           <FormContainer size="sm" className="space-y-2 [&_.form-label]:mb-1">
             <FormSection title={t('cars.formSections.car')}>
               <div className="grid min-w-0 gap-x-4 gap-y-3 @sm:col-span-2 @sm:grid-cols-2 @xl:grid-cols-3 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
-                <FormItem label={t('cars.fields.person')} htmlFor="carPerson" asterisk className="@sm:col-span-2 @xl:col-span-1">
-                  {isPersonFixed ? (
-                    <Input id="carPerson" value={personDisplayName} disabled />
-                  ) : (
-                    <select id="carPerson" className="input h-10" value={selectedPersonId} onChange={(event) => setSelectedPersonId(event.target.value)} required>
-                      <option value="">—</option>
-                      {persons.map((person) => (
-                        <option key={person.id} value={person.id}>
-                          {personLabel(person)}
+                {!lockPerson && (
+                  <FormItem label={t('cars.fields.carType')} htmlFor="carType">
+                    {/* The type of a saved car cannot change (backend 19033). */}
+                    <select id="carType" className="input h-10" value={carType} disabled={isEdit}
+                      onChange={(event) => setCarType(Number(event.target.value) as CarType)}>
+                      {(isEdit ? [carType] : NEW_CAR_TYPES).map((value) => (
+                        <option key={value} value={value}>
+                          {t(`cars.carTypes.${value}`)}
                         </option>
                       ))}
                     </select>
+                  </FormItem>
+                )}
+                {/* A personal car belongs to a person, chosen on the person grid (one person). */}
+                <FormItem label={t('cars.fields.person')} htmlFor="carPerson" asterisk className="@sm:col-span-2">
+                  {isPersonFixed ? (
+                    <Input id="carPerson" value={personDisplayName} disabled />
+                  ) : (
+                    <PersonPickerField id="carPerson" mode="single" required title={t('cars.fields.person')} profileKey="car-person-picker"
+                      value={selectedPersonId ? [selectedPersonId] : []} onChange={(ids) => setSelectedPersonId(ids[0] ?? '')} />
                   )}
                 </FormItem>
                 <FormItem label={t('cars.fields.title')} htmlFor="carTitle" asterisk>
                   <Input id="carTitle" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} required />
-                </FormItem>
-                <FormItem label={t('cars.fields.carType')} htmlFor="carType">
-                  {/* The type of a saved car cannot change (backend 19033). */}
-                  <select id="carType" className="input h-10" value={carType} disabled={isEdit}
-                    onChange={(event) => setCarType(Number(event.target.value) as CarType)}>
-                    {CAR_TYPE_OPTIONS.map((value) => (
-                      <option key={value} value={value}>
-                        {t(`cars.carTypes.${value}`)}
-                      </option>
-                    ))}
-                  </select>
                 </FormItem>
                 <FormItem label={t('cars.fields.modelName')} htmlFor="carModelName">
                   <Input id="carModelName" value={modelName} maxLength={200} onChange={(event) => setModelName(event.target.value)} />
@@ -222,14 +228,27 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
               <FormItem label={t('cars.fields.tagNumber')} htmlFor="carTagNumber">
                 <Input id="carTagNumber" dir="ltr" value={tagNumber} maxLength={100} onChange={(event) => setTagNumber(event.target.value)} />
               </FormItem>
-              <FormItem label={t('cars.fields.parkPlaceGroups')} htmlFor="carParkPlaceGroups">
-                <MultiSelectDropdown
-                  id="carParkPlaceGroups"
-                  inline
-                  options={parkPlaceGroups.map((group) => ({ value: group.id, label: group.title }))}
-                  selectedValues={parkPlaceGroupIds}
-                  onChange={setParkPlaceGroupIds}
-                />
+              <FormItem label={t('cars.fields.parkPlaceGroups')} className="@sm:col-span-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button id="carParkPlaceGroups" type="button" size="sm" icon={<HiOutlineTableCells />}
+                    aria-describedby="carParkPlaceGroupsSummary" onClick={() => setIsGroupPickerOpen(true)}>
+                    {t('cars.parkPlaceGroupPicker.open')}
+                  </Button>
+                  <span id="carParkPlaceGroupsSummary" className="text-sm text-gray-600 dark:text-gray-300">
+                    {parkPlaceGroupIds.length === 0
+                      ? t('cars.parkPlaceGroupPicker.none')
+                      : t('common.selectedCount', { count: parkPlaceGroupIds.length })}
+                  </span>
+                </div>
+                {chosenGroups.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t('cars.fields.parkPlaceGroups')}>
+                    {chosenGroups.map((group) => (
+                      <li key={group.id} className="max-w-full truncate rounded-md bg-gray-100 px-2 py-0.5 text-sm text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                        {group.title}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </FormItem>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 @sm:col-span-2">
                 <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
@@ -265,5 +284,16 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
         </div>
       </form>
     </Dialog>
+    {isOpen && isGroupPickerOpen && (
+      <ParkPlaceGroupPickerDialog
+        selectedIds={parkPlaceGroupIds}
+        onClose={() => setIsGroupPickerOpen(false)}
+        onConfirm={(ids) => {
+          setParkPlaceGroupIds(ids);
+          setIsGroupPickerOpen(false);
+        }}
+      />
+    )}
+    </>
   );
 }

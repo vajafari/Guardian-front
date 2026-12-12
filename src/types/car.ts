@@ -7,7 +7,10 @@ export type CarPlateType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 /** CarVerificationStyleEnumeration — [Flags]. */
 export type CarVerificationStyle = 1 | 2 | 3; // 1 Tag, 2 Plate, 3 Tag|Plate
 
-/** Row shape from GET /api/core/Car/GetById/{id} and /GetByPersonId/{personId} — body for AddPersonCar/UpdatePersonCar too (DtoCar directly). */
+/**
+ * Row shape from GET /api/core/Car/GetById/{id} and /GetByPersonId/{personId} — body for AddPersonCar/UpdatePersonCar too (DtoCar
+ * directly). GetById sends the groups in carParkPlaceGroupsFullInfo instead (getCarById moves them here).
+ */
 export interface Car {
   id: string;
   title: string;

@@ -1,3 +1,4 @@
+import { isValidElement, type ReactNode } from 'react';
 import { isValueFreeOperator, type GridViewFilterGroup, type GridViewFilterValue, type GridViewSortValue } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewRow } from '../types/gridView';
 import { apiValueToIsoDate, formatApiDate, formatApiDateTime, parseApiValue } from './dateTime';
@@ -94,6 +95,45 @@ export function gridCellValue<TRow extends object>(column: GridViewColumn<TRow>,
   return (column.dataType === 'dateTime' ? formatApiDateTime(text, language) : formatApiDate(text, language)) || text;
 }
 
+/** The text a rendered cell shows (strings and numbers inside elements, in order). */
+function nodeText(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number' || typeof node === 'bigint') return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).join('');
+  if (isValidElement(node)) return nodeText((node.props as { children?: ReactNode }).children);
+  return '';
+}
+
+// Bidi marks and isolates only order the text on screen; a file gets the plain text.
+// eslint-disable-next-line no-control-regex
+const BIDI_CONTROLS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+
+/**
+ * The value an export (Excel, CSV) puts in a cell: what the cell shows — its render's text (a translated status, a title
+ * looked up by id, ...), else the value with dates in the UI language's calendar — without bidi controls. Numbers stay numbers.
+ */
+export function gridExportValue<TRow extends object>(column: GridViewColumn<TRow>, row: TRow, language: string | undefined): string | number | null {
+  const value: unknown = column.render ? column.render(row) : gridCellValue(column, row, language);
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (value == null) return null;
+  const text = (typeof value === 'object' ? nodeText(value as ReactNode) : String(value)).replace(BIDI_CONTROLS, '');
+  return text;
+}
+
+/** Rows as CSV: UTF-8 with a byte order mark (so Excel reads Persian text), every field quoted, CRLF line ends. */
+export function localGridCsv<TRow extends object>(
+  rows: readonly TRow[],
+  columns: readonly GridViewColumn<TRow>[],
+  language?: string,
+): Blob {
+  const field = (value: unknown) => (typeof value === 'number' ? String(value) : `"${String(value ?? '').replaceAll('"', '""')}"`);
+  const lines = [
+    columns.map(({ header }) => field(header)).join(','),
+    ...rows.map((row) => columns.map((column) => field(gridExportValue(column, row, language))).join(',')),
+  ];
+  return new Blob(['\uFEFF', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+}
+
 export function localGridExcel<TRow extends object>(
   rows: readonly TRow[],
   columns: readonly GridViewColumn<TRow>[],
@@ -107,7 +147,7 @@ export function localGridExcel<TRow extends object>(
     ? `<Cell><Data ss:Type="Number">${value}</Data></Cell>`
     : `<Cell><Data ss:Type="String">${escapeXml(String(value ?? ''))}</Data></Cell>`;
   const header = `<Row>${columns.map(({ header: title }) => cell(title)).join('')}</Row>`;
-  const body = rows.map((row) => `<Row>${columns.map((column) => cell(gridCellValue(column, row, language))).join('')}</Row>`);
+  const body = rows.map((row) => `<Row>${columns.map((column) => cell(gridExportValue(column, row, language))).join('')}</Row>`);
   return new Blob([
     '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>',
     '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">',

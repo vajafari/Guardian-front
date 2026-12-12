@@ -139,17 +139,26 @@ async function stickyLayout(page) {
   check('row: edit, sync and deactivate buttons', same(await row.locator('.grid-view-row-actions button').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label'))),
     [t.persons.actions.edit.replace('{{name}}', name), fill(t.persons.actions.sync, { name }), t.persons.actions.inactivate.replace('{{name}}', name)]));
 
-  // The add dialog lists the type names too.
+  // The add page (/persons/new) lists the type names too; going back returns to the filtered list.
   await page.getByRole('button', { name: t.persons.addButton }).click();
-  await page.locator('#personType').waitFor();
-  check('person type: the add dialog lists the real type names',
-    same(await page.locator('#personType option').allInnerTexts(), ['1', '2', '3', '4'].map((value) => t.persons.personTypes[value])));
-  await page.keyboard.press('Escape');
-  await page.locator('#personType').waitFor({ state: 'hidden' });
-  const typeCell = await row.locator('td').evaluateAll((cells, header) => {
+  await page.locator('#editPersonType').waitFor();
+  check('person type: the add page lists the real type names',
+    same(await page.locator('#editPersonType option').allInnerTexts(), ['1', '2', '3', '4'].map((value) => t.persons.personTypes[value])));
+  const backToList = page.waitForResponse((r) => r.url().includes('/Person/GridViewPersonFullInfoWithDevice'));
+  await page.getByRole('button', { name: t.persons.detail.back }).click();
+  await backToList;
+  await page.locator('tr.grid-view-row', { hasText: LAST_NAME }).first().waitFor();
+  check('add page: back returns to the list with the search kept', await page.getByLabel(t.persons.searchPlaceholder).inputValue() === LAST_NAME);
+  row = await personRow(page);
+  const readTypeCell = () => row.locator('td').evaluateAll((cells, header) => {
     const index = [...document.querySelectorAll('.grid-view-headings th')].findIndex((th) => th.textContent.trim() === header);
     return cells[index]?.textContent.trim();
   }, t.persons.fields.personType);
+  let typeCell = await readTypeCell();
+  for (let attempt = 0; attempt < 10 && typeCell !== t.persons.personTypes['1']; attempt += 1) {
+    await page.waitForTimeout(300);
+    typeCell = await readTypeCell();
+  }
   check('person type: the grid cell shows the type name', typeCell === t.persons.personTypes['1'], typeCell);
 
   // ----- Sync with devices -----
@@ -237,15 +246,16 @@ async function stickyLayout(page) {
   await page.locator('#editPersonFirstName').waitFor();
   // The form does not manage direct locations: saving must keep them (the backend deletes them unless told not to).
   const keptLocationId = sql('SELECT TOP 1 LOWER(CONVERT(varchar(36), Id)) FROM core.Location ORDER BY LocationNumber');
+  const linksBefore = Number(sql(`SELECT COUNT(*) FROM core.PersonLocation WHERE PersonId = '${personId}' AND LocationId <> '${keptLocationId}'`));
   sql(`INSERT core.PersonLocation (Id, PersonId, LocationId, InsertedAt) VALUES (NEWID(), '${personId}', '${keptLocationId}', GETDATE())`);
   const updated = page.waitForResponse((r) => r.url().includes('/Person/Update'));
-  await page.locator('form button[type=submit]').click();
+  await page.getByRole('button', { name: t.persons.save, exact: true }).click();
   const updateResponse = await updated;
   check('save: Person/Update succeeds', updateResponse.status() === 200);
   const sentLocations = JSON.parse(updateResponse.request().postData() ?? '{}');
   const keptLinks = sql(`SELECT COUNT(*) FROM core.PersonLocation WHERE PersonId = '${personId}'`);
   sql(`DELETE core.PersonLocation WHERE PersonId = '${personId}' AND LocationId = '${keptLocationId}'`);
-  check('save: the person\'s direct locations are kept', sentLocations.updateLocations === false && keptLinks === '1',
+  check('save: the person\'s direct locations are kept', sentLocations.updateLocations === false && Number(keptLinks) === linksBefore + 1,
     `updateLocations=${sentLocations.updateLocations}, links after save=${keptLinks}`);
   await page.waitForURL(/\/persons$/, { timeout: 10000 }).catch(() => {});
   check('save: back on the list with the search', new URL(page.url()).pathname === '/persons'
@@ -363,7 +373,7 @@ async function stickyLayout(page) {
   await page.locator('#editPersonFirstName').waitFor();
   await page.route('**/Person/Update', (route) => route.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify([stubRow('PW Device Down', 13500)]) }));
-  await page.locator('form button[type=submit]').click();
+  await page.getByRole('button', { name: t.persons.save, exact: true }).click();
   const central = page.getByRole('dialog').filter({ hasText: t.deviceResults.title });
   await central.waitFor({ timeout: 10000 }).catch(() => {});
   check('central results dialog: still opens with the shared table', await central.isVisible()
@@ -472,7 +482,7 @@ if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
   await page.locator('#editPersonFirstName').waitFor();
   check('pw_view_6: the form opens read-only, without save', await page.getByRole('heading', { name: t.persons.viewTitle }).isVisible()
     && await page.locator('#editPersonFirstName').isDisabled() && await page.locator('#editPersonBirthday').isDisabled()
-    && await page.locator('form button[type=submit]').count() === 0);
+    && await page.locator('button[type=submit]').count() === 0);
   await shot('persons-grid-view-only');
   await page.getByRole('button', { name: t.persons.detail.back }).click();
   await page.waitForURL(/\/persons$/);

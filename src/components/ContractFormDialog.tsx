@@ -5,11 +5,12 @@ import { aggregateSaveContract, aggregateUpdateContract } from '../api/contractS
 import { searchBuildings } from '../api/buildingService';
 import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
 import { searchBuildingSpaces } from '../api/buildingSpaceService';
-import { searchPersonsByFullName } from '../api/personService';
+import { getPersonSummaries } from '../api/personService';
 import {
   ContractError,
   type ContractEditModel,
   type ContractErrorCode,
+  type ContractPayload,
   type ContractPaymentPeriod,
   type ContractPaymentType,
   type ContractPersonRole,
@@ -19,19 +20,25 @@ import {
 import type { Building } from '../types/building';
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate } from '../utils/dateTime';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
+import { PersonPickerField } from './PersonPickerField';
+import { personDisplayName } from '../utils/personGrid';
 
 interface ContractFormDialogProps {
   isOpen: boolean;
   contract: ContractEditModel | null;
   /** A new contract starts with this person as its principal (the person's form); the user may still change the list. */
   presetPerson?: { id: string; label: string } | null;
+  /**
+   * Saves instead of the backend (a new person's form keeps the contract until the person is saved). `draft` is the same
+   * contract as an edit model, to show it and to open it again.
+   */
+  save?: (payload: ContractPayload, draft: ContractEditModel) => Promise<void>;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -67,10 +74,6 @@ const ROW_EDITOR_CLASS = 'grid shrink-0 grid-cols-2 items-end gap-2 [&>*]:min-w-
 const ROW_CLASS = 'border-b border-gray-100 last:border-0 dark:border-gray-700';
 const CELL_CLASS = 'px-2 py-1.5';
 
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
-}
-
 function ContractRowList({ label, headers, actionLabel, emptyText, children }: {
   label: string;
   headers: string[];
@@ -96,7 +99,7 @@ function ContractRowList({ label, headers, actionLabel, emptyText, children }: {
   );
 }
 
-export function ContractFormDialog({ isOpen, contract, presetPerson = null, onClose, onSaved }: ContractFormDialogProps) {
+export function ContractFormDialog({ isOpen, contract, presetPerson = null, save, onClose, onSaved }: ContractFormDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const tabs = useFormTabs(titleId, TABS);
@@ -117,7 +120,6 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [units, setUnits] = useState<BuildingUnit[]>([]);
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
 
   const [newPersonId, setNewPersonId] = useState('');
   const [newPersonRole, setNewPersonRole] = useState<ContractPersonRole>(PRINCIPAL_ROLE);
@@ -166,7 +168,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
       contract?.contractPersonsFullInfo.map((person) => ({
         id: person.id,
         personId: person.personId,
-        personLabel: [person.firstName, person.lastName].filter(Boolean).join(' ') || String(person.personNumberOnDevice),
+        personLabel: personDisplayName(person),
         personRole: person.personRole,
         shareAmount: person.shareAmount != null ? String(person.shareAmount) : '',
       })) ?? (presetPerson
@@ -195,12 +197,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([searchBuildings(), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-        ([buildingsResult, personsResult]) => {
-          setBuildings(buildingsResult);
-          setPersons(personsResult);
-        },
-      );
+      searchBuildings().then(setBuildings);
       loadBuildingScopedData(contract?.buildingId ?? '');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,15 +223,15 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
     }
   };
 
-  const addPersonRow = () => {
+  const addPersonRow = async () => {
     if (!newPersonId || personRows.some((row) => row.personId === newPersonId)) return;
-    const person = persons.find((candidate) => candidate.id === newPersonId);
+    const [person] = await getPersonSummaries([newPersonId]).catch(() => []);
     setPersonRows((rows) => [
       ...rows,
       {
         id: crypto.randomUUID(),
         personId: newPersonId,
-        personLabel: person ? personLabel(person) : newPersonId,
+        personLabel: person ? personDisplayName(person) : newPersonId,
         personRole: newPersonRole,
         shareAmount: newPersonRole === PRINCIPAL_ROLE ? newPersonShareAmount : '',
       },
@@ -289,7 +286,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
     setIsSubmitting(true);
     const id = contract?.id ?? crypto.randomUUID();
 
-    const payload = {
+    const payload: ContractPayload = {
       id,
       title,
       contractNumber,
@@ -318,7 +315,25 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
     };
 
     try {
-      if (isEdit) {
+      if (save) {
+        const building = buildings.find((item) => item.id === buildingId);
+        await save(payload, {
+          ...payload,
+          buildingId,
+          buildingTitle: building?.title ?? '',
+          buildingNumber: building?.buildingNumber ?? 0,
+          buildingUnitTitle: payload.buildingUnitId ? String(units.find((unit) => unit.id === payload.buildingUnitId)?.title ?? '') : null,
+          buildingSpaceTitle: payload.buildingSpaceId ? spaces.find((space) => space.id === payload.buildingSpaceId)?.title ?? null : null,
+          contractPersonCount: personRows.length,
+          // The label goes in firstName: the form shows first + last name of each person.
+          contractPersonsFullInfo: personRows.map((row) => ({
+            id: row.id, contractId: id, personId: row.personId, personRole: row.personRole,
+            shareAmount: row.shareAmount === '' ? null : Number(row.shareAmount),
+            personNumberOnDevice: 0, firstName: row.personLabel, lastName: null, nationalId: null,
+          })),
+          contractPaymentDetailsFullInfo: payload.contractPaymentDetails,
+        });
+      } else if (isEdit) {
         await aggregateUpdateContract(payload);
       } else {
         await aggregateSaveContract(payload);
@@ -331,8 +346,6 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
       setIsSubmitting(false);
     }
   };
-
-  const availablePersons = persons.filter((person) => !personRows.some((row) => row.personId === person.id));
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={880}
@@ -491,14 +504,11 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, onCl
         <FormTabPanel state={tabs} tab="people" scroll={false}>
           <FormContainer size="sm" className="flex h-full min-h-0 flex-col gap-3">
             <div className={`${ROW_EDITOR_CLASS} sm:grid-cols-4`}>
-              <select className="input" aria-label={t('contracts.contractPersons.person')} value={newPersonId} onChange={(event) => setNewPersonId(event.target.value)}>
-                <option value="">{t('contracts.contractPersons.selectPerson')}</option>
-                {availablePersons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {personLabel(person)}
-                  </option>
-                ))}
-              </select>
+              {/* One person per row; people already in the contract are shown but cannot be chosen again. */}
+              <PersonPickerField id="contractNewPerson" mode="single" title={t('contracts.contractPersons.person')}
+                emptyText={t('contracts.contractPersons.selectPerson')} profileKey="contract-person"
+                disabledIds={personRows.map((row) => row.personId)}
+                value={newPersonId ? [newPersonId] : []} onChange={(ids) => setNewPersonId(ids[0] ?? '')} />
               <select
                 className="input"
                 aria-label={t('contracts.contractPersons.role')}

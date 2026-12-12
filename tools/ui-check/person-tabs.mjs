@@ -420,8 +420,12 @@ const pageErrors = [];
   check('contracts: start/end filters are date-only (SQL date)', startFilter === 2 && await contractsPanel.locator('[data-input="dateTimeRange"]').count() === 0);
   await contractsPanel.getByRole('button', { name: fa.contracts.addButton }).click();
   dialog = page.getByRole('dialog');
+  // The contract's people are on its «people» tab.
+  await dialog.getByRole('tab').nth(1).click();
+  const peopleTable = dialog.locator('table').filter({ hasText: fa.contracts.contractPersonRoles['1'] });
   check('contracts: new contract starts with the person as principal',
-    await dialog.getByText(personName).first().waitFor({ timeout: 5000 }).then(() => true, () => false));
+    await peopleTable.getByText(personName).first().waitFor({ timeout: 5000 }).then(() => true, () => false),
+    (await dialog.getByRole('tab').allTextContents()).join('|') + ' / ' + (await dialog.locator('table').allTextContents()).join(' || '));
   await dialog.getByRole('button', { name: fa.common.cancel }).first().click().catch(() => page.keyboard.press('Escape'));
   await dialog.waitFor({ state: 'detached' }).catch(async () => { await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'detached' }); });
   await contractRow.getByRole('button', { name: fa.persons.contracts.edit }).click();

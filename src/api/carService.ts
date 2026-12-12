@@ -105,6 +105,23 @@ function mapCarError(err: unknown): CarError {
   return new CarError('unknown');
 }
 
+/** GetById answer: its groups come in carParkPlaceGroupsFullInfo, while carParkPlaceGroups is empty there. */
+interface CarByIdResponse extends Car {
+  carParkPlaceGroupsFullInfo?: { parkPlaceGroupId: string }[] | null;
+}
+
+/**
+ * The car with its park place groups, for its edit form: the GridView row has no groups, and UpdatePersonCar replaces the
+ * car's groups with the list it is sent.
+ */
+export async function getCarById(id: string): Promise<Car | null> {
+  const { data } = await httpClient.get<CarByIdResponse | null>(CAR_ENDPOINTS.getById(id));
+  if (!data) return null;
+  const { carParkPlaceGroupsFullInfo, ...car } = data;
+  const groups = car.carParkPlaceGroups?.length ? car.carParkPlaceGroups : carParkPlaceGroupsFullInfo ?? [];
+  return { ...car, carParkPlaceGroups: groups.map(({ parkPlaceGroupId }) => ({ parkPlaceGroupId })) };
+}
+
 export async function getCarsByPersonId(personId: string): Promise<Car[]> {
   const { data } = await httpClient.get<Car[]>(CAR_ENDPOINTS.getByPersonId(personId));
   return data;

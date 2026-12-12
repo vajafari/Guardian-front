@@ -9,20 +9,40 @@ import {
   searchContractPersonsOfPerson,
   type ContractGridRow,
 } from '../api/contractService';
-import { ContractError, type ContractEditModel, type ContractFullInfo, type ContractPerson } from '../types/contract';
+import { ContractError, type ContractEditModel, type ContractFullInfo, type ContractPayload, type ContractPerson } from '../types/contract';
 import type { GridViewColumn } from '../types/gridView';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ContractFormDialog } from './ContractFormDialog';
 import { GridView, type GridViewHandle } from './GridView';
 import { Alert, Button, Spinner } from './ui';
+import { useDateFormat } from '../hooks/useDateFormat';
+
+/** A contract of a new person, kept until the person is saved: the body to send, and the same contract to show and edit. */
+export interface PendingContract {
+  payload: ContractPayload;
+  draft: ContractEditModel;
+}
+
+/** The person id a new person's contracts use until the person is saved and has an id. */
+export const NEW_PERSON_ID = '00000000-0000-0000-0000-000000000000';
 
 /**
  * The contracts the person is in (as principal, family member, ...), on the contract grid filtered to their ids, with add
  * (the person starts as principal), edit and delete as on the contracts page; every change is saved at once.
+ * A new person (`personId` null) is in no saved contract yet: new contracts go to `pendingContracts` (the person as
+ * NEW_PERSON_ID), saved after the person.
  * `canEdit`: the user may change contracts (building management menu).
  */
-export function PersonContractsTab({ personId, personName, canEdit }: { personId: string; personName: string; canEdit: boolean }) {
+export function PersonContractsTab({ personId, personName, canEdit, pendingContracts = [], onPendingContractsChange }: {
+  personId: string | null;
+  personName: string;
+  canEdit: boolean;
+  pendingContracts?: PendingContract[];
+  onPendingContractsChange?: (contracts: PendingContract[]) => void;
+}) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
+  const isPending = personId === null;
   const gridRef = useRef<GridViewHandle>(null);
   const [memberships, setMemberships] = useState<ContractPerson[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -34,6 +54,7 @@ export function PersonContractsTab({ personId, personName, canEdit }: { personId
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = async () => {
+    if (personId === null) return;
     try {
       setMemberships(await searchContractPersonsOfPerson(personId));
       setLoadFailed(false);
@@ -83,6 +104,11 @@ export function PersonContractsTab({ personId, personName, canEdit }: { personId
 
   const confirmDelete = async () => {
     if (!deleting || isDeleting) return;
+    if (isPending) {
+      onPendingContractsChange?.(pendingContracts.filter((item) => item.payload.id !== deleting.id));
+      setDeleting(null);
+      return;
+    }
     setIsDeleting(true);
     setDeleteError(null);
     try {
@@ -128,7 +154,9 @@ export function PersonContractsTab({ personId, personName, canEdit }: { personId
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-500 dark:text-gray-400">{t(canEdit ? 'persons.contracts.hint' : 'persons.contracts.hintReadOnly')}</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {t(!canEdit ? 'persons.contracts.hintReadOnly' : isPending ? 'persons.contracts.pendingHint' : 'persons.contracts.hint')}
+        </p>
         {canEdit && (
           <Button type="button" variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={openAdd}>
             {t('contracts.addButton')}
@@ -138,7 +166,53 @@ export function PersonContractsTab({ personId, personName, canEdit }: { personId
 
       {openError && <Alert type="danger" className="mb-3">{t('contracts.loadError')}</Alert>}
 
-      {!memberships ? (
+      {isPending ? (
+        pendingContracts.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-gray-300 py-10 text-center text-gray-500 dark:border-gray-600 dark:text-gray-400">
+            {t('persons.contracts.empty')}
+          </p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {pendingContracts.map(({ draft }) => {
+              const roles = draft.contractPersonsFullInfo.filter((row) => row.personId === NEW_PERSON_ID)
+                .map((row) => t(`contracts.contractPersonRoles.${row.personRole}`)).join(t('applicationInfo.listSeparator'));
+              const target = draft.buildingUnitTitle || draft.buildingSpaceTitle;
+              return (
+                <li key={draft.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-gray-200 p-4 dark:border-gray-600">
+                  <div className="min-w-0">
+                    <p className="font-semibold [overflow-wrap:anywhere]"><bdi>{draft.title}</bdi></p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {t(`contracts.contractTypes.${draft.contractType}`)} · <bdi>{draft.contractNumber}</bdi>
+                    </p>
+                  </div>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+                    <dt className="text-gray-500 dark:text-gray-400">{t('persons.contracts.role')}</dt>
+                    <dd>{roles || '—'}</dd>
+                    <dt className="text-gray-500 dark:text-gray-400">{t('contracts.fields.building')}</dt>
+                    <dd className="[overflow-wrap:anywhere]">{[draft.buildingTitle, target].filter(Boolean).join(' — ') || '—'}</dd>
+                    <dt className="text-gray-500 dark:text-gray-400">{t('contracts.fields.startDate')}</dt>
+                    <dd>{formatDate(draft.startDate)}</dd>
+                    <dt className="text-gray-500 dark:text-gray-400">{t('contracts.fields.endDate')}</dt>
+                    <dd>{draft.endDate ? formatDate(draft.endDate) : '—'}</dd>
+                  </dl>
+                  {canEdit && (
+                    <div className="mt-auto flex flex-wrap gap-1 border-t border-gray-100 pt-2 dark:border-gray-700">
+                      <Button type="button" variant="plain" size="xs" icon={<HiOutlinePencil />}
+                        onClick={() => { setEditingContract(draft); setIsFormOpen(true); }}>
+                        {t('persons.contracts.edit')}
+                      </Button>
+                      <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />}
+                        onClick={() => { setDeleteError(null); setDeleting(draft); }}>
+                        {t('common.delete')}
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : !memberships ? (
         <div className="flex justify-center py-10"><Spinner size={28} /></div>
       ) : contractIds.length === 0 ? (
         <p className="rounded-xl border border-dashed border-gray-300 py-10 text-center text-gray-500 dark:border-gray-600 dark:text-gray-400">
@@ -169,7 +243,13 @@ export function PersonContractsTab({ personId, personName, canEdit }: { personId
       <ContractFormDialog
         isOpen={isFormOpen}
         contract={editingContract}
-        presetPerson={{ id: personId, label: personName }}
+        presetPerson={{ id: personId ?? NEW_PERSON_ID, label: personName }}
+        save={isPending ? async (payload, draft) => {
+          const item = { payload, draft };
+          onPendingContractsChange?.(pendingContracts.some((row) => row.payload.id === payload.id)
+            ? pendingContracts.map((row) => (row.payload.id === payload.id ? item : row))
+            : [...pendingContracts, item]);
+        } : undefined}
         onClose={() => setIsFormOpen(false)}
         onSaved={reload}
       />

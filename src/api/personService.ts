@@ -94,6 +94,12 @@ export async function getPersonImage(personId: string): Promise<Blob | null> {
 }
 
 const PERSON_STATUS_PERSON_NOT_FOUND = 6001;
+const PERSON_STATUS_EMAIL_IS_NOT_VALID = 6006;
+const PERSON_STATUS_PERSON_NUMBER_ON_DEVICE_MUST_BE_UNIQUE = 6020;
+const PERSON_STATUS_PERSON_NUMBER_ON_DEVICE_IS_NOT_VALID = 6029;
+const PERSON_STATUS_NATIONAL_ID_MUST_BE_UNIQUE = 6040;
+const PERSON_STATUS_NATIONAL_ID_IS_NOT_VALID = 6072;
+const PERSON_STATUS_UNIQUE_IDENTIFICATION_CODE_ID_MANDATORY = 6074;
 const PERSON_STATUS_END_DATE_MUST_BE_GREATER_THAN_START_DATE = 6008;
 /** Both "activate an active person" and "inactivate an inactive person" (another user changed the status first). */
 const PERSON_STATUS_ALREADY_IN_THAT_STATUS = 6031;
@@ -119,6 +125,24 @@ function mapPersonError(err: unknown): PersonError {
   if (errorCodes.includes(PERSON_STATUS_ALREADY_IN_THAT_STATUS)) {
     return new PersonError('status-already-changed');
   }
+  if (errorCodes.includes(PERSON_STATUS_PERSON_NUMBER_ON_DEVICE_MUST_BE_UNIQUE)) {
+    return new PersonError('number-duplicate');
+  }
+  if (errorCodes.includes(PERSON_STATUS_PERSON_NUMBER_ON_DEVICE_IS_NOT_VALID)) {
+    return new PersonError('number-invalid');
+  }
+  if (errorCodes.includes(PERSON_STATUS_NATIONAL_ID_MUST_BE_UNIQUE)) {
+    return new PersonError('national-id-duplicate');
+  }
+  if (errorCodes.includes(PERSON_STATUS_NATIONAL_ID_IS_NOT_VALID)) {
+    return new PersonError('national-id-invalid');
+  }
+  if (errorCodes.includes(PERSON_STATUS_UNIQUE_IDENTIFICATION_CODE_ID_MANDATORY)) {
+    return new PersonError('unique-code-required');
+  }
+  if (errorCodes.includes(PERSON_STATUS_EMAIL_IS_NOT_VALID)) {
+    return new PersonError('email-invalid');
+  }
   if ([UPLOADED_EXTENSION_FILE_IS_NOT_VALID, GENERAL_UPLOADED_FILE_CAN_NOT_FOUND, GENERAL_FILE_NAME_IS_EMPTY]
     .some((code) => errorCodes.includes(code))) {
     return new PersonError('image-invalid');
@@ -126,7 +150,20 @@ function mapPersonError(err: unknown): PersonError {
   return new PersonError('unknown');
 }
 
-export async function addPerson(payload: PersonPayload): Promise<void> {
+/** The id of the person with this number on device (unique), from the person summary grid; null when not found. */
+async function findPersonIdByNumber(personNumberOnDevice: number): Promise<string | null> {
+  const params = buildGridViewQueryParams(
+    [{ propertyName: 'PersonNumberOnDevice', operator: 'equal', value: String(personNumberOnDevice) }], [], 1, 1,
+  );
+  const { data } = await httpClient.get<GridViewResponse<{ Id: string }>>(PERSON_ENDPOINTS.gridView, { params });
+  return data?.rows?.[0]?.Id ?? null;
+}
+
+/**
+ * Adds the person and returns its id. Person/Add gives the person an id of its own and answers with the device results only,
+ * so the id is read back by the person's number on device; null when that read fails (the person is saved anyway).
+ */
+export async function addPerson(payload: PersonPayload): Promise<string | null> {
   if (!payload.firstName.trim() || !payload.lastName.trim() || (payload.gender !== 1 && payload.gender !== 2)) {
     throw new PersonError('missing-fields');
   }
@@ -136,6 +173,7 @@ export async function addPerson(payload: PersonPayload): Promise<void> {
   } catch (err) {
     throw mapPersonError(err);
   }
+  return findPersonIdByNumber(payload.personNumberOnDevice).catch(() => null);
 }
 
 export async function updatePerson(payload: PersonPayload): Promise<void> {

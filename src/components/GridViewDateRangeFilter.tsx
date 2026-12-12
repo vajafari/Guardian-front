@@ -4,8 +4,8 @@ import { autoUpdate, flip, FloatingFocusManager, FloatingPortal, offset, shift,
 import { useTranslation } from 'react-i18next';
 import { HiOutlineCalendarDays, HiOutlineXMark } from 'react-icons/hi2';
 import { formatIsoDate, formatLocalDateTime, isolateLtr } from '../utils/dateTime';
-import { DateInput, DateTimeInput } from './DateInput';
-import { FormContainer, FormItem } from './ui';
+import { DateInput } from './DateInput';
+import { FormContainer, FormItem, Input } from './ui';
 
 interface GridViewDateRangeFilterProps {
   header: string;
@@ -16,9 +16,17 @@ interface GridViewDateRangeFilterProps {
   onChange: (values: string[]) => void;
 }
 
+/** The time a range end takes when its date is chosen and no time is typed: the whole first / last minute of the day. */
+const START_TIME = '00:00';
+const END_TIME = '23:59';
+
+/** "yyyy-MM-ddTHH:mm" → [date, time]; a date alone → [date, '']. */
+const splitValue = (value: string) => [value.slice(0, 10), value.slice(11, 16)] as const;
+
 /**
  * A date (or date-time) range filter in one grid filter cell: the cell shows the chosen range, and a small popover on
- * that column holds the start and end fields. The range is applied with the popover's Apply button.
+ * that column holds the start and end fields. With time, each end has a date field and a time field of its own; a chosen
+ * start date starts at 00:00 and an end date at 23:59 until another time is typed. The range is applied with Apply.
  */
 export function GridViewDateRangeFilter({ header, withTime, values, invalid, onChange }: GridViewDateRangeFilterProps) {
   const { t, i18n } = useTranslation();
@@ -27,8 +35,13 @@ export function GridViewDateRangeFilter({ header, withTime, values, invalid, onC
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [fromTime, setFromTime] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [toTime, setToTime] = useState('');
+  const compose = (date: string, time: string, fallback: string) => (!date ? '' : withTime ? `${date}T${time || fallback}` : date);
+  const from = compose(fromDate, fromTime, START_TIME);
+  const to = compose(toDate, toTime, END_TIME);
   const [applied = '', appliedTo = ''] = values;
 
   const { refs: { setReference, setFloating }, floatingStyles, context } = useFloating({
@@ -57,8 +70,12 @@ export function GridViewDateRangeFilter({ header, withTime, values, invalid, onC
   const label = t('gridView.filterColumn', { column: header });
 
   const openPopover = () => {
-    setFrom(applied);
-    setTo(appliedTo);
+    const [startDate, startTime] = splitValue(applied);
+    const [endDate, endTime] = splitValue(appliedTo);
+    setFromDate(startDate);
+    setFromTime(startTime);
+    setToDate(endDate);
+    setToTime(endTime);
     setPortalRoot(triggerRef.current?.closest<HTMLElement>('.dialog-content') ?? document.body);
     setOpen(true);
   };
@@ -75,7 +92,14 @@ export function GridViewDateRangeFilter({ header, withTime, values, invalid, onC
     closePopover();
   };
 
-  const Field = withTime ? DateTimeInput : DateInput;
+  // A newly chosen date brings its end's default time; clearing the date clears the time.
+  const changeDate = (date: string, current: string, setDate: (value: string) => void, setTime: (value: string) => void,
+    time: string, fallback: string) => {
+    setDate(date);
+    if (!withTime) return;
+    if (!date) setTime('');
+    else if (!current || !time) setTime(time || fallback);
+  };
 
   return (
     <>
@@ -105,7 +129,7 @@ export function GridViewDateRangeFilter({ header, withTime, values, invalid, onC
           <FloatingFocusManager context={context} modal={false}>
             <div ref={setFloating} style={floatingStyles} data-picker-root="" {...getFloatingProps({
               'aria-label': label,
-              className: `z-50 rounded-xl border border-gray-200 bg-white p-3 text-gray-900 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 ${withTime ? 'w-80' : 'w-72'}`,
+              className: `z-50 rounded-xl border border-gray-200 bg-white p-3 text-gray-900 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 ${withTime ? 'w-[23rem] max-w-[calc(100vw-1rem)]' : 'w-72'}`,
             })} onKeyDown={(event) => {
               if (event.key !== 'Escape') return;
               event.stopPropagation();
@@ -115,12 +139,26 @@ export function GridViewDateRangeFilter({ header, withTime, values, invalid, onC
                 <p className="mb-2 text-sm font-semibold">{header}</p>
                 <FormContainer size="sm" className="[&_.form-item]:mb-3">
                   <FormItem label={t('gridView.fromValue')} htmlFor={`${fieldId}-from`}>
-                    <Field id={`${fieldId}-from`} value={from} onChange={setFrom} max={to || undefined}
-                      aria-label={t('gridView.rangeStart', { column: header })} />
+                    <div className={withTime ? 'grid grid-cols-[1fr_7rem] gap-2' : undefined}>
+                      <DateInput id={`${fieldId}-from`} value={fromDate} max={toDate || undefined}
+                        onChange={(date) => changeDate(date, fromDate, setFromDate, setFromTime, fromTime, START_TIME)}
+                        aria-label={t('gridView.rangeStart', { column: header })} />
+                      {withTime && (
+                        <Input type="time" dir="ltr" value={fromTime} disabled={!fromDate} onChange={(event) => setFromTime(event.target.value)}
+                          aria-label={t('gridView.rangeStartTime', { column: header })} />
+                      )}
+                    </div>
                   </FormItem>
                   <FormItem label={t('gridView.toValue')} htmlFor={`${fieldId}-to`}>
-                    <Field id={`${fieldId}-to`} value={to} onChange={setTo} min={from || undefined}
-                      aria-label={t('gridView.rangeEnd', { column: header })} />
+                    <div className={withTime ? 'grid grid-cols-[1fr_7rem] gap-2' : undefined}>
+                      <DateInput id={`${fieldId}-to`} value={toDate} min={fromDate || undefined}
+                        onChange={(date) => changeDate(date, toDate, setToDate, setToTime, toTime, END_TIME)}
+                        aria-label={t('gridView.rangeEnd', { column: header })} />
+                      {withTime && (
+                        <Input type="time" dir="ltr" value={toTime} disabled={!toDate} onChange={(event) => setToTime(event.target.value)}
+                          aria-label={t('gridView.rangeEndTime', { column: header })} />
+                      )}
+                    </div>
                   </FormItem>
                 </FormContainer>
                 {reversed && <p role="alert" className="mb-2 text-xs text-error">{t('gridView.invalidRange')}</p>}

@@ -5,7 +5,6 @@ import { addUserGroup, listUserGroups, updateUserGroup } from '../api/userGroupS
 import { searchBuildings } from '../api/buildingService';
 import { listLocations } from '../api/locationService';
 import { listContractors } from '../api/contractorService';
-import { searchPersonsByFullName } from '../api/personService';
 import {
   UserGroupError,
   type AccessType,
@@ -17,13 +16,12 @@ import {
 import type { Building } from '../types/building';
 import type { Location } from '../types/location';
 import type { Contractor } from '../types/contractor';
-import type { PersonSummary } from '../types/person';
 import { groupMenuCatalogBySection, isActiveMenuGrant } from '../data/userGroupMenus';
 import type { LocationTreeNode } from '../utils/locationHierarchy';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { LocationTreeSelect } from './LocationTreeSelect';
-import { UserGroupPeopleDialog } from './UserGroupPeopleDialog';
+import { PersonPickerDialog } from './PersonPickerDialog';
 
 interface UserGroupFormDialogProps {
   isOpen: boolean;
@@ -41,10 +39,6 @@ const EDIT_TABS = ['overview', 'access', 'menus'] as const;
 const ACCESS_OPTIONS_PER_PAGE = 6;
 const DIALOG_SCROLLBAR = '[scrollbar-width:thin] [scrollbar-color:var(--gray-400)_transparent] dark:[scrollbar-color:var(--gray-500)_transparent]';
 type EditTab = (typeof EDIT_TABS)[number];
-
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
-}
 
 function mergeOptions<T extends { id: string; title: string }>(
   assigned: T[],
@@ -149,7 +143,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [contractors, setContractors] = useState<Contractor[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [allUserGroups, setAllUserGroups] = useState<UserGroup[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -207,7 +200,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
     load(searchBuildings(), setBuildings);
     load(listLocations(signal), setLocations);
     load(listContractors(), setContractors);
-    if (!isEdit) load(searchPersonsByFullName('', { itemsPerPage: 500, signal }), setPersons);
     load(listUserGroups(), setAllUserGroups);
     return () => controller.abort();
   }, [isEdit, isOpen, catalogRevision]);
@@ -445,21 +437,16 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
                       options={buildings.map((building) => ({ value: building.id, label: building.title }))}
                       selectedValues={buildingIds} onChange={setBuildingIds} />
 
-                    {isEdit ? (
-                      <div className="flex flex-wrap items-center gap-3 self-start rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-                        <Button type="button" size="sm" icon={<HiOutlineUsers />} disabled={isSubmitting}
-                          onClick={() => setPeopleOpen(true)}>
-                          {t('userGroups.fields.persons')}
-                        </Button>
-                        <span className="text-sm text-gray-600 dark:text-gray-300">
-                          {t('common.selectedCount', { count: personIds.length })}
-                        </span>
-                      </div>
-                    ) : (
-                      <AccessOptions id="userGroupPersons" label={t('userGroups.fields.persons')} inline={false}
-                        options={persons.map((person) => ({ value: person.id, label: personLabel(person) }))}
-                        selectedValues={personIds} onChange={setPersonIds} />
-                    )}
+                    {/* Add and edit alike: the people grid opens with the people chosen so far ticked. */}
+                    <div className="flex flex-wrap items-center gap-3 self-start rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                      <Button id="userGroupPersons" type="button" size="sm" icon={<HiOutlineUsers />} disabled={isSubmitting}
+                        onClick={() => setPeopleOpen(true)}>
+                        {t('userGroups.fields.persons')}
+                      </Button>
+                      <span className="text-sm text-gray-600 dark:text-gray-300">
+                        {t('common.selectedCount', { count: personIds.length })}
+                      </span>
+                    </div>
                   </>
                 )}
 
@@ -518,7 +505,8 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
       </form>
     </Dialog>
     {isOpen && peopleOpen && (
-      <UserGroupPeopleDialog personIds={personIds} onClose={() => setPeopleOpen(false)} onConfirm={(ids) => {
+      <PersonPickerDialog title={t('userGroups.fields.persons')} mode="multiple" selectedIds={personIds} activeOnly={false}
+        profileKey="user-group-people" onClose={() => setPeopleOpen(false)} onConfirm={(ids) => {
         setPersonIds(ids);
         setPeopleOpen(false);
       }} />
