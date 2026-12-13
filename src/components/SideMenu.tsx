@@ -66,7 +66,7 @@ import { useMenuAccess } from '../context/useMenuAccess';
 import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import useWindowSize from './ui/hooks/useWindowSize';
 
-type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null };
+type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null; matchSubpaths?: boolean };
 
 const STANDALONE_ITEMS: MenuLeaf[] = [{ key: 'dashboard', icon: HiOutlineViewGrid, path: '/dashboard' }];
 
@@ -95,6 +95,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineServer,
     items: [
       { key: 'devices', icon: HiOutlineServer, path: '/devices' },
+      { key: 'boardDesigner', icon: HiOutlineChip, path: '/devices/board-designer', matchSubpaths: true },
       { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
       { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
       { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
@@ -299,7 +300,8 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
   const isVisible = (item: MenuLeaf) => item.path === null || canAccess(menuCodesForPath(item.path));
   const visibleGroups = MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
 
-  const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname)?.key ?? 'dashboard';
+  const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname
+    || (item.matchSubpaths && item.path && location.pathname.startsWith(`${item.path}/`)))?.key ?? 'dashboard';
   const activeGroupKey = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey))?.key;
   const activeGroupKeys = GROUP_KEYS.get(activeGroupKey ?? '') ?? NO_GROUP_KEYS;
 

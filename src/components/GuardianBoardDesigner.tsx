@@ -1,0 +1,328 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { HiOutlineArrowLeft } from 'react-icons/hi';
+import isEqual from 'lodash/isEqual';
+import { Alert, Button, Card, Spinner } from './ui';
+import { ConfirmDialog } from './ConfirmDialog';
+import { GuardianBoardInspector } from './GuardianBoardInspector';
+import { GuardianBoardCanvas } from './GuardianBoardCanvas';
+import {
+  PALETTE, PALETTE_TYPE, clampBoardPoint, defaultBoardPoint, freePortPoint,
+  type BoardPoint, type BoardPositions, type BoardSocket, type PaletteItem,
+} from '../utils/guardianBoardCanvasModel';
+import type { DeviceFullInfo } from '../types/device';
+import { GuardianControllerDeviceDoorError } from '../types/guardianControllerDeviceDoor';
+import { IoPortError, RelayError, WiegandError } from '../types/guardianControllerPort';
+import {
+  BoardSaveError, NODE_LOCALES, TERMINAL_COUNTS, channelNumber, connectDoor, connectTerminal, createBoardNode,
+  loadBoardNodes, saveBoardNodes, validateBoardNodes, type BoardNode,
+} from '../utils/guardianBoardLayout';
+import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
+import './guardianBoardDesigner.css';
+
+type Props = {
+  board: DeviceFullInfo;
+  readers: DeviceFullInfo[];
+  onBack: () => void;
+  backLabel: string;
+};
+
+function storageKey(boardId: string) {
+  return `guardian:board-layout:${boardId}`;
+}
+
+function readPositions(boardId: string, nodes: BoardNode[]): BoardPositions {
+  let stored: BoardPositions = {};
+  try {
+    stored = JSON.parse(localStorage.getItem(storageKey(boardId)) ?? '{}') ?? {};
+  } catch {
+    // Board settings can also be edited when browser storage is unavailable.
+  }
+  const result: BoardPositions = {};
+  const setPoint = (id: string, fallback: BoardPoint) => {
+    const point = stored[id];
+    result[id] = clampBoardPoint(id, Number.isFinite(point?.x) && Number.isFinite(point?.y) ? point : fallback);
+  };
+  if (nodes.length || stored.board) setPoint('board', defaultBoardPoint('board'));
+  let portIndex = 0;
+  for (const node of nodes) {
+    const index = node.kind === 'door' ? channelNumber(node) - 1 : portIndex++;
+    setPoint(node.data.id, defaultBoardPoint(node.kind, index));
+  }
+  return result;
+}
+
+export function GuardianBoardDesigner({ board, readers, onBack, backLabel }: Props) {
+  const { t } = useTranslation();
+  const [nodes, setNodes] = useState<BoardNode[]>([]);
+  const [baseline, setBaseline] = useState<BoardNode[]>([]);
+  const [positions, setPositions] = useState<BoardPositions>({});
+  const [savedPositions, setSavedPositions] = useState<BoardPositions>({});
+  const [selection, setSelection] = useState<string | null>(null);
+  const [pending, setPending] = useState<BoardSocket | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'danger' | 'success' | 'warning'; text: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<'close' | 'delete' | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadBoardNodes(board.id).then((result) => {
+      if (!active) return;
+      const layout = readPositions(board.id, result);
+      setNodes(result);
+      setBaseline(result);
+      setPositions(layout);
+      setSavedPositions(layout);
+    }).catch(() => {
+      if (active) setLoadError(true);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [board.id, attempt]);
+
+  const selectedNode = nodes.find((node) => node.data.id === selection);
+  const savedNodes = new Map(baseline.map((node) => [node.data.id, node]));
+  const dirty = !isEqual(positions, savedPositions)
+    || baseline.length !== nodes.length
+    || nodes.some((node) => !isEqual(savedNodes.get(node.data.id)?.data, node.data));
+  const removals = baseline.filter((node) => !nodes.some((entry) => entry.data.id === node.data.id));
+  const report = (key: string) => setFeedback({ type: 'danger', text: t(`boardDesigner.${key}`) });
+
+  useEffect(() => {
+    if (!dirty && !saving) return;
+    const preventLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', preventLeaving);
+    return () => window.removeEventListener('beforeunload', preventLeaving);
+  }, [dirty, saving]);
+
+  const update = (node: BoardNode) => {
+    setNodes((items) => items.map((item) => item.data.id === node.data.id ? node : item));
+    setFeedback(null);
+    setPending(null);
+  };
+
+  const add = ({ key, kind }: PaletteItem, point?: BoardPoint) => {
+    setFeedback(null);
+    setPending(null);
+    if (kind === 'board') {
+      setPositions((locations) => ({ ...locations, board: point ?? defaultBoardPoint('board') }));
+      setSelection('board');
+      return;
+    }
+    if (!positions.board) {
+      report('dropBoard');
+      return;
+    }
+    const matching = nodes.filter((node) => node.kind === kind);
+    const capacity = kind === 'door' ? GUARDIAN_C3_CAPACITY.doorCount : TERMINAL_COUNTS[kind];
+    if (matching.length >= capacity) {
+      report('capacity');
+      return;
+    }
+    const doorNumber = kind === 'door'
+      ? firstUnusedPortNumber([...matching, ...baseline.filter((node) => node.kind === 'door')].map(channelNumber), capacity)
+      : 0;
+    if (doorNumber === null) {
+      report('saveRemovedDoors');
+      return;
+    }
+    const node = createBoardNode(kind, board.id, t(`boardDesigner.kinds.${key}`), doorNumber);
+    if (node.kind === 'gpio' && key === 'exitButton') node.data.gpioType = 4;
+    const defaultPoint = kind === 'door' ? defaultBoardPoint(kind, doorNumber - 1) : freePortPoint(positions);
+    setNodes((items) => [...items, node]);
+    setPositions((locations) => ({ ...locations, [node.data.id]: point ?? defaultPoint }));
+    setSelection(node.data.id);
+  };
+
+  const setTerminal = (node: BoardNode, number: number) => {
+    if (node.kind === 'door') return;
+    setSelection(node.data.id);
+    if (channelNumber(node) === number) return;
+    if (savedNodes.has(node.data.id)) return report('fixedTerminal');
+    if (number && nodes.some((entry) => entry.kind === node.kind && channelNumber(entry) === number)) return report('occupied');
+    update(connectTerminal(node, number));
+  };
+
+  const link = (start: BoardSocket, end: BoardSocket) => {
+    setPending(null);
+    setFeedback(null);
+    if (JSON.stringify(start) === JSON.stringify(end)) return;
+    const from = start.type === 'node' ? nodes.find((node) => node.data.id === start.id) : null;
+    const to = end.type === 'node' ? nodes.find((node) => node.data.id === end.id) : null;
+    if (start.type === 'terminal' && end.type === 'node' && end.side === 'terminal' && to?.kind === start.kind) {
+      return setTerminal(to, start.number);
+    }
+    if (end.type === 'terminal' && start.type === 'node' && start.side === 'terminal' && from?.kind === end.kind) {
+      return setTerminal(from, end.number);
+    }
+    if (start.type === 'node' && end.type === 'node' && from && to) {
+      if (start.side === 'door' && end.side === 'terminal' && from.kind !== 'door' && to.kind === 'door') {
+        setSelection(from.data.id);
+        return update(connectDoor(from, to.data.id));
+      }
+      if (end.side === 'door' && start.side === 'terminal' && to.kind !== 'door' && from.kind === 'door') {
+        setSelection(to.data.id);
+        return update(connectDoor(to, from.data.id));
+      }
+    }
+    report('incompatible');
+  };
+
+  const removeSelected = () => {
+    if (!selectedNode) return;
+    const { id } = selectedNode.data;
+    if (nodes.some((node) => node.kind !== 'door' && node.data.doorId === id)) return report('detachFirst');
+    setNodes((items) => items.filter((node) => node.data.id !== id));
+    setPositions(({ [id]: _removed, ...layout }) => layout);
+    setSelection(null);
+    setPending(null);
+    setFeedback(null);
+  };
+
+  const save = async () => {
+    setConfirmation(null);
+    const invalid = validateBoardNodes(nodes);
+    if (invalid) {
+      setSelection(invalid.node.data.id);
+      report(invalid.key);
+      return;
+    }
+    setSaving(true);
+    setPending(null);
+    setFeedback(null);
+    let applied = 0;
+    try {
+      await saveBoardNodes(nodes, baseline, (node, removed) => {
+        applied += 1;
+        setBaseline((items) => {
+          if (removed) return items.filter((item) => item.data.id !== node.data.id);
+          if (items.some((item) => item.data.id === node.data.id)) {
+            return items.map((item) => item.data.id === node.data.id ? node : item);
+          }
+          return [...items, node];
+        });
+      });
+      setSavedPositions(positions);
+      try {
+        localStorage.setItem(storageKey(board.id), JSON.stringify(positions));
+        setFeedback({ type: 'success', text: t('boardDesigner.saved') });
+      } catch {
+        setFeedback({ type: 'warning', text: t('boardDesigner.layoutStorageError') });
+      }
+    } catch (failure) {
+      const reason = failure instanceof BoardSaveError ? failure.cause : failure;
+      const node = failure instanceof BoardSaveError ? failure.node : null;
+      const known = reason instanceof GuardianControllerDeviceDoorError || reason instanceof IoPortError
+        || reason instanceof RelayError || reason instanceof WiegandError;
+      if (node) setSelection(node.data.id);
+      const detail = node && known ? t(`${NODE_LOCALES[node.kind]}.errors.${reason.code}`) : t('boardDesigner.saveError');
+      setFeedback({ type: 'danger', text: t(applied ? 'boardDesigner.partialSave' : 'boardDesigner.failedItem',
+        { title: node?.data.title ?? board.title, detail }) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const requestBack = () => {
+    if (saving) return;
+    if (dirty) setConfirmation('close');
+    else onBack();
+  };
+
+  return (
+    <Card className="guardian-designer-page">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1>{t('boardDesigner.title')}</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{board.title}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" icon={<HiOutlineArrowLeft className="rtl:rotate-180" />} disabled={saving} onClick={requestBack}>
+            {backLabel}
+          </Button>
+          {!loading && !loadError && (
+            <Button size="sm" variant="solid" disabled={!dirty} loading={saving}
+              onClick={() => removals.length ? setConfirmation('delete') : void save()}>{t('guardianDoors.save')}</Button>
+          )}
+        </div>
+      </header>
+      {loading ? <div className="flex justify-center p-16"><Spinner size={28} /></div> : loadError ? (
+        <Alert type="danger">
+          <div className="flex items-center justify-between gap-3">
+            <span>{t('boardDesigner.loadError')}</span>
+            <Button size="sm" onClick={() => { setLoadError(false); setLoading(true); setAttempt((value) => value + 1); }}>
+              {t('devices.retry')}
+            </Button>
+          </div>
+        </Alert>
+      ) : (
+        <>
+          <div className="guardian-designer">
+            <section className="guardian-designer-palette" aria-label={t('boardDesigner.equipment')}>
+              <h5>{t('boardDesigner.equipment')}</h5>
+              {PALETTE.map((item) => {
+                const { kind, key, Icon } = item;
+                const disabled = saving || (kind === 'board' ? Boolean(positions.board) : !positions.board);
+                return <button key={key} type="button" className="guardian-palette-item" data-kind={kind}
+                  disabled={disabled} draggable={!disabled}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData(PALETTE_TYPE, key);
+                    event.dataTransfer.effectAllowed = 'copy';
+                  }} onClick={() => add(item)}>
+                  <Icon />{t(`boardDesigner.kinds.${key}`)}
+                </button>;
+              })}
+            </section>
+            <section className="guardian-designer-workspace">
+              <GuardianBoardCanvas boardTitle={board.title} boardModel={board.deviceTypeTitle} nodes={nodes}
+                positions={positions} selection={selection} pending={pending} disabled={saving}
+                onSelect={(id) => { setSelection(id); setPending(null); }} onCancelConnect={() => setPending(null)}
+                onConnect={(socket) => pending ? link(pending, socket) : setPending(socket)}
+                onLink={link} onAdd={add}
+                onMove={(id, point) => setPositions((locations) => ({ ...locations, [id]: point }))} />
+            </section>
+            <section className="guardian-designer-inspector" aria-label={t('boardDesigner.settings')}>
+              <fieldset disabled={saving}>
+                {selectedNode ? (
+                  <GuardianBoardInspector node={selectedNode} nodes={nodes} readers={readers}
+                    isSaved={savedNodes.has(selectedNode.data.id)} onUpdate={update} onRemove={removeSelected}
+                    onTerminal={(number) => setTerminal(selectedNode, number)}
+                    onDoor={(id) => selectedNode.kind !== 'door' && update(connectDoor(selectedNode, id))} />
+                ) : (
+                  <>
+                    <h5>{t('boardDesigner.settings')}</h5>
+                    <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+                      {selection === 'board' ? board.deviceTypeTitle : t('boardDesigner.selectItem')}
+                    </p>
+                  </>
+                )}
+              </fieldset>
+            </section>
+          </div>
+          <div className="guardian-designer-status" aria-live="polite">
+            {feedback && <Alert type={feedback.type}>{feedback.text}</Alert>}
+            {removals.length > 0 && <p className="text-sm text-red-600 dark:text-red-400">
+              {t('boardDesigner.removalCount', { count: removals.length })}
+            </p>}
+          </div>
+        </>
+      )}
+      <ConfirmDialog isOpen={Boolean(confirmation)}
+        message={t(confirmation === 'delete' ? 'boardDesigner.confirmRemoval' : 'boardDesigner.discard')}
+        confirmText={t(confirmation === 'delete' ? 'guardianDoors.save' : 'boardDesigner.discardButton')}
+        isConfirming={saving}
+        onClose={() => setConfirmation(null)}
+        onConfirm={() => {
+          if (confirmation === 'delete') void save();
+          else onBack();
+        }} />
+    </Card>
+  );
+}

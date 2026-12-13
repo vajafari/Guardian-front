@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { HiOutlineArrowLeft, HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlineChip, HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { getDeviceById, listAllDevices } from '../api/deviceService';
 import { deleteDeviceDoorBase, searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { listDeviceTypes } from '../api/deviceTypeService';
@@ -199,7 +199,15 @@ export function DeviceDetailPage() {
             ))}
           </div>
 
-          {isGuardianBoard && <GuardianControllerBoardActions deviceId={device.id} />}
+          {isGuardianBoard && (
+            <div className="mb-4">
+              <Button variant="solid" size="sm" className="mb-3" icon={<HiOutlineChip />}
+                onClick={() => navigate(`/devices/board-designer/${device.id}`, { state: { fromDevice: true } })}>
+                {t('boardDesigner.title')}
+              </Button>
+              <GuardianControllerBoardActions deviceId={device.id} />
+            </div>
+          )}
 
           <div className="flex items-center justify-between mb-3 mt-4">
             <h4>{t('deviceDoors.title')}</h4>

@@ -1,0 +1,185 @@
+import isEqual from 'lodash/isEqual';
+import { searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
+import { deleteGuardianControllerDeviceDoor, getGuardianControllerDeviceDoorById, saveGuardianControllerDeviceDoor } from '../api/guardianControllerDeviceDoorService';
+import {
+  deleteIoPort, deleteRelay, deleteWiegand,
+  getIoPortsByDevice, getRelaysByDevice, getWiegandsByDevice,
+  saveIoPort, saveRelay, saveWiegand,
+} from '../api/guardianControllerPortService';
+import type { GuardianControllerDeviceDoorSavePayload } from '../types/guardianControllerDeviceDoor';
+import type { IoPortSavePayload, RelaySavePayload, WiegandSavePayload } from '../types/guardianControllerPort';
+import { GUARDIAN_C3_CAPACITY } from './guardianControllerBoardCapacity';
+
+type DoorNode = { kind: 'door'; data: GuardianControllerDeviceDoorSavePayload };
+type PortNode =
+  | { kind: 'wiegand'; data: WiegandSavePayload }
+  | { kind: 'relay'; data: RelaySavePayload }
+  | { kind: 'gpio'; data: IoPortSavePayload };
+export type BoardNode = DoorNode | PortNode;
+export type BoardNodeKind = BoardNode['kind'];
+export type TerminalKind = PortNode['kind'];
+
+export const TERMINAL_COUNTS = {
+  wiegand: GUARDIAN_C3_CAPACITY.wiegandCount,
+  relay: GUARDIAN_C3_CAPACITY.relayCount,
+  gpio: GUARDIAN_C3_CAPACITY.ioPortCount,
+};
+
+export const NODE_LOCALES = { door: 'guardianDoors', wiegand: 'wiegands', relay: 'relays', gpio: 'ioPorts' } as const;
+
+export function channelNumber(node: BoardNode) {
+  switch (node.kind) {
+    case 'door': return node.data.doorNumber;
+    case 'wiegand': return node.data.wiegandNumber;
+    case 'relay': return node.data.relayNumber;
+    case 'gpio': return node.data.ioNumber;
+  }
+}
+
+export function connectTerminal(node: PortNode, number: number): PortNode {
+  switch (node.kind) {
+    case 'wiegand': return { ...node, data: { ...node.data, wiegandNumber: number } };
+    case 'relay': return { ...node, data: { ...node.data, relayNumber: number } };
+    case 'gpio': return { ...node, data: { ...node.data, ioNumber: number } };
+  }
+}
+
+export function connectDoor(node: PortNode, id: string): PortNode {
+  if (node.kind === 'gpio') return { ...node, data: { ...node.data, doorId: id || null } };
+  if (node.kind === 'wiegand') return { ...node, data: { ...node.data, doorId: id } };
+  return { ...node, data: { ...node.data, doorId: id } };
+}
+
+export function requiresDoor(node: PortNode) {
+  return node.kind !== 'gpio' || node.data.gpioType === 1 || node.data.gpioType === 4;
+}
+
+export function createBoardNode(kind: BoardNodeKind, deviceId: string, title: string, doorNumber = 0): BoardNode {
+  const identity = { id: crypto.randomUUID(), deviceId, title, isActive: true };
+  const port = { ...identity, doorId: '', description: null };
+  switch (kind) {
+    case 'door':
+      return {
+        kind,
+        data: {
+          ...identity, doorNumber, readerDeviceId: null, readerCameraId: null, openDoorDelay: 3, doorType: 1,
+          masterAccessPrimerToggleMode: false, masterAccessPrimerResetPeriod: 3, masterAccessPrimerResetTime: 0,
+          masterAccessPrimerApplyToEnterOnly: true, matchOnServerEnabled: false, matchOnServerLocalCheckEnabled: false,
+          doorHeldTimeoutInSecond: null, calendarCodes: [], masterAccessPrimerGroups: [],
+        },
+      };
+    case 'wiegand': return { kind, data: { ...port, wiegandNumber: 0, wiegandDataType: 1 } };
+    case 'relay': return { kind, data: { ...port, relayNumber: 0, relayType: 1, contactType: 1 } };
+    case 'gpio': return { kind, data: { ...port, doorId: null, ioNumber: 0, gpioType: 1, contactType: 1 } };
+  }
+}
+
+export async function loadBoardNodes(deviceId: string): Promise<BoardNode[]> {
+  const [doorRows, wiegands, relays, gpios] = await Promise.all([
+    searchDeviceDoorsByDevice(deviceId), getWiegandsByDevice(deviceId), getRelaysByDevice(deviceId), getIoPortsByDevice(deviceId),
+  ]);
+  const doors = await Promise.all(doorRows.map(async ({ id }): Promise<DoorNode> => {
+    const door = await getGuardianControllerDeviceDoorById(id);
+    if (!door) throw new Error('not-found');
+    const { calendarCodesFullInfo, masterAccessPrimerGroupsFullInfo, ...data } = door;
+    return {
+      kind: 'door',
+      data: {
+        ...data,
+        calendarCodes: (calendarCodesFullInfo ?? []).map(({ calendarMode, calendarId, accessGroupId }) => ({ calendarMode, calendarId, accessGroupId })),
+        masterAccessPrimerGroups: (masterAccessPrimerGroupsFullInfo ?? []).map(({ accessGroupId }) => ({ accessGroupId })),
+      },
+    };
+  }));
+  return [
+    ...doors,
+    ...wiegands.map(({ id, deviceId, doorId, wiegandNumber, title, wiegandDataType, description, isActive }): PortNode =>
+      ({ kind: 'wiegand', data: { id, deviceId, doorId, wiegandNumber, title, wiegandDataType, description, isActive } })),
+    ...relays.map(({ id, deviceId, doorId, relayNumber, title, relayType, contactType, description, isActive }): PortNode =>
+      ({ kind: 'relay', data: { id, deviceId, doorId, relayNumber, title, relayType, contactType, description, isActive } })),
+    ...gpios.map(({ id, deviceId, doorId, ioNumber, title, gpioType, contactType, description, isActive }): PortNode =>
+      ({ kind: 'gpio', data: { id, deviceId, doorId, ioNumber, title, gpioType, contactType, description, isActive } })),
+  ];
+}
+
+export function validateBoardNodes(nodes: BoardNode[]) {
+  const channels = new Set<string>();
+  const doorRoles = new Set<string>();
+  const doors = new Set(nodes.filter((node) => node.kind === 'door').map((node) => node.data.id));
+  for (const node of nodes) {
+    const { kind, data } = node;
+    const issue = (key: string) => ({ node, key });
+    if (!data.title.trim()) return issue('titleRequired');
+    const number = channelNumber(node);
+    const limit = kind === 'door' ? GUARDIAN_C3_CAPACITY.doorCount : TERMINAL_COUNTS[kind];
+    if (!Number.isInteger(number) || number < 1 || number > limit) return issue('terminalRequired');
+    const channel = `${kind}:${number}`;
+    if (channels.has(channel)) return issue('occupied');
+    channels.add(channel);
+    if (kind === 'door') {
+      if (!data.readerDeviceId) return issue('readerRequired');
+      if (!Number.isInteger(data.openDoorDelay) || data.openDoorDelay < 0) return issue('invalidTime');
+      continue;
+    }
+    if (data.doorId ? !doors.has(data.doorId) : requiresDoor(node)) return issue('doorRequired');
+    if (!data.doorId) continue;
+    const role = kind === 'relay' ? data.relayType : kind === 'gpio' ? data.gpioType : 0;
+    const doorRole = `${data.doorId}:${kind}:${role}`;
+    if (doorRoles.has(doorRole)) return issue('duplicateRole');
+    doorRoles.add(doorRole);
+  }
+  return null;
+}
+
+export class BoardSaveError extends Error {
+  readonly node: BoardNode;
+
+  constructor(node: BoardNode, cause: unknown) {
+    super('Could not save board item', { cause });
+    this.node = node;
+  }
+}
+
+async function writeNode(node: BoardNode, isEdit: boolean) {
+  switch (node.kind) {
+    case 'door': return saveGuardianControllerDeviceDoor(node.data, isEdit);
+    case 'wiegand': return saveWiegand(node.data, isEdit);
+    case 'relay': return saveRelay(node.data, isEdit);
+    case 'gpio': return saveIoPort(node.data, isEdit);
+  }
+}
+
+const deleteNode = {
+  door: deleteGuardianControllerDeviceDoor, wiegand: deleteWiegand, relay: deleteRelay, gpio: deleteIoPort,
+};
+
+export async function saveBoardNodes(
+  nodes: BoardNode[],
+  baseline: BoardNode[],
+  onApplied: (node: BoardNode, removed: boolean) => void,
+) {
+  const previous = new Map(baseline.map((node) => [node.data.id, node]));
+  const remainingIds = new Set(nodes.map((node) => node.data.id));
+  const removed = baseline.filter((node) => !remainingIds.has(node.data.id));
+  const changes = nodes.filter((node) => !isEqual(previous.get(node.data.id)?.data, node.data));
+  const remove = async (node: BoardNode) => {
+    try {
+      await deleteNode[node.kind](node.data.id);
+      onApplied(node, true);
+    } catch (error) {
+      throw new BoardSaveError(node, error);
+    }
+  };
+  const save = async (node: BoardNode) => {
+    try {
+      await writeNode(node, previous.has(node.data.id));
+      onApplied(node, false);
+    } catch (error) {
+      throw new BoardSaveError(node, error);
+    }
+  };
+  for (const node of removed.filter((node) => node.kind !== 'door')) await remove(node);
+  for (const node of changes.filter((node) => node.kind === 'door')) await save(node);
+  for (const node of changes.filter((node) => node.kind !== 'door')) await save(node);
+  for (const node of removed.filter((node) => node.kind === 'door')) await remove(node);
+}

@@ -11,6 +11,7 @@ import { FloorDetailPage } from './pages/FloorDetailPage';
 import { BuildingSpacesPage } from './pages/BuildingSpacesPage';
 import { ContractsPage } from './pages/ContractsPage';
 import { DevicesPage } from './pages/DevicesPage';
+import { BoardDesignerPage } from './pages/BoardDesignerPage';
 import { CamerasPage } from './pages/CamerasPage';
 import { FieldOfStudiesPage } from './pages/FieldOfStudiesPage';
 import { PositionsPage } from './pages/PositionsPage';
@@ -129,6 +130,7 @@ function App() {
                 <Route path="/building-spaces" element={<BuildingSpacesPage />} />
                 <Route path="/contracts" element={<ContractsPage />} />
                 <Route path="/devices" element={<DevicesPage />} />
+                <Route path="/devices/board-designer/:boardId?" element={<BoardDesignerPage />} />
                 <Route path="/devices/:id" element={<DeviceDetailPage />} />
                 <Route path="/cameras" element={<CamerasPage />} />
                 <Route path="/field-of-studies" element={<FieldOfStudiesPage />} />

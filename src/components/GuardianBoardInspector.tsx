@@ -1,0 +1,131 @@
+import { useTranslation } from 'react-i18next';
+import { cloneElement, useId, type ReactElement } from 'react';
+import type { DeviceFullInfo } from '../types/device';
+import type { GuardianDoorType } from '../types/guardianControllerDeviceDoor';
+import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
+import { channelNumber, NODE_LOCALES, requiresDoor, TERMINAL_COUNTS, type BoardNode } from '../utils/guardianBoardLayout';
+import { Button, Input } from './ui';
+
+type Props = {
+  node: BoardNode;
+  nodes: BoardNode[];
+  readers: DeviceFullInfo[];
+  isSaved: boolean;
+  onUpdate: (node: BoardNode) => void;
+  onTerminal: (number: number) => void;
+  onDoor: (id: string) => void;
+  onRemove: () => void;
+};
+
+function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
+  const id = useId();
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className="text-xs font-medium">{label}</label>
+      {cloneElement(children, { id })}
+    </div>
+  );
+}
+
+function EnumField({ label, labels, values, value, onChange }: {
+  label: string;
+  labels: (value: number) => string;
+  values: number[];
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return <Field label={label}>
+    <select className="input" value={value} onChange={(event) => onChange(Number(event.target.value))}>
+      {values.map((option) => <option key={option} value={option}>{labels(option)}</option>)}
+    </select>
+  </Field>;
+}
+
+export function GuardianBoardInspector({ node, nodes, readers, isSaved, onUpdate, onTerminal, onDoor, onRemove }: Props) {
+  const { t } = useTranslation();
+  const { kind, data } = node;
+  const locale = NODE_LOCALES[kind];
+  const updateCommon = (patch: Partial<{ title: string; isActive: boolean }>) => {
+    onUpdate({ ...node, data: { ...data, ...patch } } as BoardNode);
+  };
+  const number = channelNumber(node);
+  const doors = nodes.filter((entry) => entry.kind === 'door');
+  return (
+    <div className="grid gap-3">
+      <h5>{t(`boardDesigner.kinds.${kind}`)}</h5>
+      <Field label={t('deviceDoors.fields.title')}>
+        <Input value={data.title} onChange={(event) => updateCommon({ title: event.target.value })} />
+      </Field>
+      {kind === 'door' ? (
+        <>
+          <Field label={t('guardianDoors.fields.doorNumber')}><Input value={number} readOnly /></Field>
+          <Field label={t('guardianDoors.fields.readerDevice')}>
+            <select className="input" value={data.readerDeviceId ?? ''}
+              onChange={(event) => onUpdate({ kind, data: { ...data, readerDeviceId: event.target.value || null } })}>
+              <option value="">{t('boardDesigner.chooseReader')}</option>
+              {data.readerDeviceId && !readers.some((reader) => reader.id === data.readerDeviceId) &&
+                <option value={data.readerDeviceId}>{t('boardDesigner.currentReader')}</option>}
+              {readers.map((reader) => <option key={reader.id} value={reader.id}>{reader.title}</option>)}
+            </select>
+          </Field>
+          <EnumField label={t('guardianDoors.fields.doorType')} labels={(value) => t(`guardianDoors.doorTypes.${value}`)}
+            values={[1, 2, 3]} value={data.doorType} onChange={(value) => onUpdate({ kind, data: { ...data, doorType: value as GuardianDoorType } })} />
+          <Field label={t('guardianDoors.fields.openDoorDelay')}>
+            <Input type="number" min={0} value={data.openDoorDelay}
+              onChange={(event) => onUpdate({ kind, data: { ...data, openDoorDelay: Number(event.target.value) } })} />
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field label={t('boardDesigner.terminal')}>
+            <select className="input" value={number} disabled={isSaved} onChange={(event) => onTerminal(Number(event.target.value))}>
+              <option value={0}>{t('boardDesigner.unconnected')}</option>
+              {Array.from({ length: TERMINAL_COUNTS[kind] }, (_, index) => {
+                const channel = index + 1;
+                return <option key={channel} value={channel}
+                  disabled={channel !== number && nodes.some((entry) => entry.kind === kind && channelNumber(entry) === channel)}>
+                  {t(`boardDesigner.kinds.${kind}`)} {channel}
+                </option>;
+              })}
+            </select>
+          </Field>
+          <Field label={t('boardDesigner.kinds.door') + (requiresDoor(node) ? ' *' : '')}>
+            <select className="input" value={data.doorId ?? ''} onChange={(event) => onDoor(event.target.value)}>
+              <option value="">{t('boardDesigner.unconnected')}</option>
+              {doors.map((door) => <option key={door.data.id} value={door.data.id}>{door.data.title}</option>)}
+            </select>
+          </Field>
+          {kind === 'wiegand' && <EnumField label={t('wiegands.fields.wiegandDataType')}
+            labels={(value) => t(`wiegands.dataTypes.${value}`)} values={[1, 2]} value={data.wiegandDataType}
+            onChange={(value) => onUpdate({ kind, data: { ...data, wiegandDataType: value as WiegandDataType } })} />}
+          {kind === 'relay' && <EnumField label={t('relays.fields.relayType')}
+            labels={(value) => t(`relays.relayTypes.${value}`)} values={[1, 2, 3]} value={data.relayType}
+            onChange={(value) => onUpdate({ kind, data: { ...data, relayType: value as RelayType } })} />}
+          {kind === 'gpio' && <EnumField label={t('ioPorts.fields.gpioType')}
+            labels={(value) => t(`ioPorts.gpioTypes.${value}`)} values={[1, 2, 3, 4, 5, 6]} value={data.gpioType}
+            onChange={(value) => onUpdate({ kind, data: { ...data, gpioType: value as GpioType } })} />}
+          {kind !== 'wiegand' && <EnumField label={t(`${locale}.fields.contactType`)}
+            labels={(value) => t(`${locale}.contactTypes.${value}`)} values={[1, 2]} value={data.contactType}
+            onChange={(value) => {
+              const contactType = value as ContactType;
+              if (kind === 'relay') onUpdate({ kind, data: { ...data, contactType } });
+              else onUpdate({ kind, data: { ...data, contactType } });
+            }} />}
+          <Field label={t(`${locale}.fields.description`)}>
+            <Input value={data.description ?? ''} onChange={(event) => {
+              const description = event.target.value || null;
+              if (kind === 'wiegand') onUpdate({ kind, data: { ...data, description } });
+              else if (kind === 'relay') onUpdate({ kind, data: { ...data, description } });
+              else onUpdate({ kind, data: { ...data, description } });
+            }} />
+          </Field>
+        </>
+      )}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={data.isActive} onChange={(event) => updateCommon({ isActive: event.target.checked })} />
+        {t(`${locale}.fields.isActive`)}
+      </label>
+      <Button type="button" className="mt-1 text-red-600 dark:text-red-400" size="sm" onClick={onRemove}>{t('common.delete')}</Button>
+    </div>
+  );
+}
