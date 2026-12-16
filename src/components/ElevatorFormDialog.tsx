@@ -40,7 +40,6 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
   const { t } = useTranslation();
   const titleId = useId();
   const locationFieldId = `${titleId}-location`;
-  const [formElement, setFormElement] = useState<HTMLFormElement | null>(null);
   const [activeTab, setActiveTab] = useState<ElevatorTab>('details');
   const [buildingId, setBuildingId] = useState('');
   const [title, setTitle] = useState('');
@@ -200,7 +199,7 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
       aria={{ labelledby: titleId }}
       contentClassName="my-4 flex h-[min(44rem,calc(100dvh-2rem))] flex-col p-4 sm:my-6 sm:h-[min(44rem,calc(100dvh-3rem))] sm:p-6 [@media(max-height:560px)]:my-2 [@media(max-height:560px)]:h-[calc(100dvh-1rem)] [@media(max-height:560px)]:p-3">
       <h4 id={titleId} className="mb-2 shrink-0 pe-9 sm:mb-4">{(isEdit ? withObjectName(t('elevators.editTitle'), elevator?.title) : t('elevators.addTitle'))}</h4>
-      <form ref={setFormElement} onSubmit={handleSubmit} onInvalid={revealInvalidField} className="flex min-h-0 flex-1 flex-col">
+      <form onSubmit={handleSubmit} onInvalid={revealInvalidField} className="flex min-h-0 flex-1 flex-col">
         <div role="tablist" aria-labelledby={titleId}
           className="mb-2 flex shrink-0 gap-1 border-b border-gray-200 sm:mb-4 dark:border-gray-700">
           {TABS.map((tab) => (
@@ -223,11 +222,15 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
                   <Input id="elevatorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
                 </FormItem>
                 <FormItem label={t('elevators.fields.building')} htmlFor="elevatorBuilding" asterisk>
-                  <select id="elevatorBuilding" className="input" value={buildingId}
-                    onChange={(event) => setBuildingId(event.target.value)} required>
+                  <SearchableSelect
+                    id="elevatorBuilding"
+                    value={buildingId}
+                    onChange={(value) => setBuildingId(value)}
+                    required
+                  >
                     <option value="">{t('elevators.chooseOption')}</option>
                     {buildings.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
-                  </select>
+                  </SearchableSelect>
                 </FormItem>
               </div>
             </fieldset>
@@ -248,8 +251,8 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
                       placeholder={t('elevators.chooseOption')}
                       searchLabel={t('elevators.searchLocation')}
                       emptyText={t('locations.notFound')}
-                      portalRoot={formElement}
                       invalid={error === 'missing-fields' && !locationId}
+                      allowEmpty={false}
                     />
                   </FormItem>
                 )}

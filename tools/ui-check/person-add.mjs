@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, waitForOptions } from './searchable-select.mjs';
 
 const L = Object.fromEntries(['fa', 'en'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
@@ -83,7 +84,7 @@ const cleanupCarsAndContracts = () => sql(`
   check('add: title «افزودن فرد»', (await page.locator('#personFormTitle').textContent()).trim() === fa.persons.addTitle);
   const tabs = await page.getByRole('tab').allTextContents();
   check('add: the seven tabs of the edit page', JSON.stringify(tabs) === JSON.stringify(
-    ['personal', 'device', 'locations', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), tabs.join(' | '));
+    ['personal', 'contact', 'device', 'locations', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), tabs.join(' | '));
   await page.waitForFunction(() => document.getElementById('editPersonNumberOnDevice')?.value !== '');
   check('add: person number and start date filled in', Number(await page.locator('#editPersonNumberOnDevice').inputValue()) > 0
     && (await page.locator('#editPersonStartDate').inputValue()) !== '');
@@ -106,8 +107,10 @@ const cleanupCarsAndContracts = () => sql(`
   await locations.locator('input[type=checkbox]').first().check();
   check('locations: «other access» waits for the save', await locations.getByText(fa.persons.locations.otherAfterSave).isVisible());
   const floors = await openTab(page, 'elevatorFloors');
-  await floors.locator('input[type=checkbox]').first().waitFor();
-  await floors.locator('input[type=checkbox]').first().check();
+  // The first box of each elevator is its heading (it ticks all its floors): tick one floor under it.
+  const floorBox = floors.locator('li[role=group] > ul input[type=checkbox]').first();
+  await floorBox.waitFor();
+  await floorBox.check();
 
   // Device profile: the first producer's general settings, kept until the save.
   const device = await openTab(page, 'device');
@@ -143,12 +146,16 @@ const cleanupCarsAndContracts = () => sql(`
   const contractDialog = page.getByRole('dialog').filter({ has: page.locator('#contractTitle') });
   await contractDialog.locator('#contractTitle').fill(`PW Add Contract ${STAMP}`);
   await contractDialog.locator('#contractNumber').fill(`PWA-${STAMP}`);
-  await contractDialog.locator('#contractBuilding option').nth(1).waitFor({ state: 'attached' });
-  // A building that has units (from the DB).
-  await contractDialog.locator('#contractBuilding').selectOption(sql(`SELECT TOP 1 LOWER(CAST(f.BuildingId AS char(36)))
-    FROM core.BuildingUnit u JOIN core.BuildingFloor f ON f.Id = u.BuildingFloorId`));
-  await contractDialog.locator('#contractUnit option').nth(1).waitFor({ state: 'attached' });
-  await contractDialog.locator('#contractUnit').selectOption({ index: 1 });
+  await waitForOptions(contractDialog, '#contractBuilding', 1);
+  // A building that has units (from the DB); the unit is chosen on the picker grid.
+  await chooseOption(contractDialog, '#contractBuilding', { value: sql(`SELECT TOP 1 LOWER(CAST(f.BuildingId AS char(36)))
+    FROM core.BuildingUnit u JOIN core.BuildingFloor f ON f.Id = u.BuildingFloorId`) });
+  await contractDialog.locator('#contractTarget').click();
+  const unitPicker = page.getByRole('dialog', { name: fa.buildingPlacePicker.unitTitle, exact: true });
+  await unitPicker.locator('tbody tr.grid-view-row').first().waitFor();
+  await unitPicker.locator('tbody tr.grid-view-row').first().click();
+  await unitPicker.getByRole('button', { name: fa.common.confirmTitle }).click();
+  await unitPicker.waitFor({ state: 'detached' });
   await contractDialog.locator('#contractStartDate').fill('۱۴۰۵/۰۱/۰۱');
   const contractSent = page.waitForRequest((request) => request.url().includes('/Contract/'), { timeout: 1500 }).then(() => true, () => false);
   await contractDialog.locator('button[type=submit]').click();

@@ -10,6 +10,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 const FORGIVENESS_KINDS: ForgivenessKind[] = [1, 2];
 
@@ -110,11 +111,10 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('forgivenesses.fields.accountingEntity')} htmlFor="forgivenessAccountingEntity">
-              <select
+              <SearchableSelect
                 id="forgivenessAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
+                onChange={(value) => setAccountingEntityId(value)}
                 required
               >
                 <option value="">—</option>
@@ -123,7 +123,7 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('forgivenesses.fields.forgivenessKind')} htmlFor="forgivenessKind">
               <select

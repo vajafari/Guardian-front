@@ -20,6 +20,7 @@ import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface DeviceFormDialogProps {
   isOpen: boolean;
@@ -173,24 +174,34 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
                 />
               </FormItem>
               <FormItem label={t('devices.fields.deviceType')} htmlFor="deviceType" asterisk>
-                <select id="deviceType" className="input" value={deviceTypeId} onChange={(event) => setDeviceTypeId(event.target.value)} required>
+                <SearchableSelect
+                  id="deviceType"
+                  value={deviceTypeId}
+                  onChange={(value) => setDeviceTypeId(value)}
+                  required
+                >
                   <option value="">—</option>
                   {deviceTypes.map((deviceType) => (
                     <option key={deviceType.id} value={deviceType.id}>
                       {deviceType.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('devices.fields.location')} htmlFor="deviceLocation" asterisk>
-                <select id="deviceLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)} required>
+                <SearchableSelect
+                  id="deviceLocation"
+                  value={locationId}
+                  onChange={(value) => setLocationId(value)}
+                  required
+                >
                   <option value="">—</option>
                   {locations.map((location) => (
                     <option key={location.id} value={location.id}>
                       {location.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('devices.fields.serialNumber')} htmlFor="deviceSerialNumber">
                 <Input id="deviceSerialNumber" value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} />

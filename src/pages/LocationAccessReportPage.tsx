@@ -7,6 +7,7 @@ import type { PersonLocationAccessFullInfo } from '../types/personLocationAccess
 import { Alert, Button, Card, FormItem, Spinner } from '../components/ui';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { PersonPickerField } from '../components/PersonPickerField';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function LocationAccessReportPage() {
   const { t } = useTranslation();
@@ -49,14 +50,18 @@ export function LocationAccessReportPage() {
             emptyText={t('gridView.allValues')} profileKey="location-access-report-people" value={personIds} onChange={setPersonIds} />
         </FormItem>
         <FormItem label={t('locationAccessReport.fields.location')} htmlFor="locationAccessReportLocation">
-          <select id="locationAccessReportLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)}>
+          <SearchableSelect
+            id="locationAccessReportLocation"
+            value={locationId}
+            onChange={(value) => setLocationId(value)}
+          >
             <option value="">—</option>
             {locations.map((location) => (
               <option key={location.id} value={location.id}>
                 {location.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <div className="flex items-end">
           <Button variant="solid" onClick={runReport} loading={isLoading}>

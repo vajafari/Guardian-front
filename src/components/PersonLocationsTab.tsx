@@ -105,15 +105,14 @@ export function PersonLocationsTab({ personId, locations, locationsFailed, onRet
         ) : locations.length === 0 ? (
           <p className="py-6 text-center text-gray-500 dark:text-gray-400">{t('persons.locations.noLocations')}</p>
         ) : (
-          <fieldset disabled={readOnly} className="min-w-0 disabled:opacity-70">
-            <LocationTreeSelect
-              id="personDirectLocations"
-              label={t('persons.locations.treeLabel')}
-              locations={locations}
-              selectedIds={selectedIds}
-              onChange={onChange}
-            />
-          </fieldset>
+          <LocationTreeSelect
+            id="personDirectLocations"
+            label={t('persons.locations.treeLabel')}
+            locations={locations}
+            selectedIds={selectedIds}
+            onChange={onChange}
+            readOnly={readOnly}
+          />
         )}
       </section>
 

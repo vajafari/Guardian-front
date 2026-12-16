@@ -7,6 +7,7 @@ import type { BudgetRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function BudgetReportPage() {
   const { t } = useTranslation();
@@ -28,11 +29,10 @@ export function BudgetReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="budgetAccountingEntity">
-          <select
+          <SearchableSelect
             id="budgetAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -40,7 +40,7 @@ export function BudgetReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="budgetDateFrom">
           <DateInput id="budgetDateFrom" value={dateFrom} onChange={setDateFrom} required />

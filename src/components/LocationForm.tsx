@@ -5,6 +5,7 @@ import { addLocation, updateLocation } from '../api/locationService';
 import { LocationError, type Location, type LocationErrorCode, type LocationPayload, type LocationPeopleChanges } from '../types/location';
 import { getLocationSubtreeIds } from '../utils/locationHierarchy';
 import { Alert, Button, FormContainer, FormItem, Input } from './ui';
+import { SearchableSelect } from './SearchableSelect';
 
 interface LocationFormProps {
   location?: Location;
@@ -97,14 +98,17 @@ export function LocationForm({
             {parentLocation ? (
               <Input id="locationParent" value={parentLocation.title} readOnly />
             ) : (
-              <select id="locationParent" className="input" value={parentLocationId}
-                onChange={(event) => setParentLocationId(event.target.value)}>
+              <SearchableSelect
+                id="locationParent"
+                value={parentLocationId}
+                onChange={(value) => setParentLocationId(value)}
+              >
                 <option value="">—</option>
                 {missingParent && <option value={parentLocationId} disabled>{t('locations.currentParent')}</option>}
                 {parentOptions.map((candidate) => (
                   <option key={candidate.id} value={candidate.id}>{candidate.title}</option>
                 ))}
-              </select>
+              </SearchableSelect>
             )}
           </FormItem>
 

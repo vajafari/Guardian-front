@@ -9,6 +9,7 @@ import { DateInput } from './DateInput';
 import { PersonPickerField } from './PersonPickerField';
 import { apiValueToIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 /**
  * Unlike every other entity's Add endpoint, /api/core/Account/Save decides Add vs.
@@ -119,11 +120,10 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('users.fields.userGroup')} htmlFor="userUserGroup">
-              <select
+              <SearchableSelect
                 id="userUserGroup"
-                className="input"
                 value={userGroupId}
-                onChange={(event) => setUserGroupId(event.target.value)}
+                onChange={(value) => setUserGroupId(value)}
                 required
               >
                 <option value="">—</option>
@@ -132,7 +132,7 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
                     {group.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('users.fields.person')} htmlFor="userPerson">
               <PersonPickerField id="userPerson" mode="single" required title={t('users.fields.person')}

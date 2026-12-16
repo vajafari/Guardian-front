@@ -17,6 +17,7 @@ import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CameraFormDialogProps {
   isOpen: boolean;
@@ -142,14 +143,19 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
                 <Input id="cameraTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
               </FormItem>
               <FormItem label={t('cameras.fields.location')} htmlFor="cameraLocation" asterisk>
-                <select id="cameraLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)} required>
+                <SearchableSelect
+                  id="cameraLocation"
+                  value={locationId}
+                  onChange={(value) => setLocationId(value)}
+                  required
+                >
                   <option value="">—</option>
                   {locations.map((location) => (
                     <option key={location.id} value={location.id}>
                       {location.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('cameras.fields.cameraProducer')} htmlFor="cameraProducer">
                 <select

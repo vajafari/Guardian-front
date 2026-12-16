@@ -15,6 +15,7 @@ import { PartyPickerField } from '../components/PartyPickerField';
 import { DateInput } from '../components/DateInput';
 import { apiValueToIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 
@@ -270,11 +271,10 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('cheques.fields.accountingEntity')} htmlFor="chequeAccountingEntity">
-              <select
+              <SearchableSelect
                 id="chequeAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
+                onChange={(value) => setAccountingEntityId(value)}
                 disabled={isEdit}
                 required
               >
@@ -284,7 +284,7 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('cheques.fields.chequeDirection')} htmlFor="chequeDirection">
               <select
@@ -332,11 +332,10 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
             </FormItem>
             {chequeDirection === 2 && (
               <FormItem label={t('cheques.fields.cashAccount')} htmlFor="chequeCashAccount">
-                <select
+                <SearchableSelect
                   id="chequeCashAccount"
-                  className="input"
                   value={cashAccountId}
-                  onChange={(event) => setCashAccountId(event.target.value)}
+                  onChange={(value) => setCashAccountId(value)}
                   disabled={!accountingEntityId}
                   required
                 >
@@ -346,7 +345,7 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
                       {account.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
             )}
           </div>

@@ -8,6 +8,7 @@ import { Alert, Button, Card, Dialog } from '../components/ui';
 import { AccessLevelFormDialog } from '../components/AccessLevelFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function AccessLevelsPage() {
   const { t } = useTranslation();
@@ -146,14 +147,18 @@ export function AccessLevelsPage() {
           <p className="text-gray-500 dark:text-gray-400">{t('accessLevels.sendToDevice.noBoards')}</p>
         ) : (
           <>
-            <select className="input mb-4 w-full" value={sendDeviceId} onChange={(event) => setSendDeviceId(event.target.value)}>
+            <SearchableSelect
+              className="mb-4 w-full"
+              value={sendDeviceId}
+              onChange={(value) => setSendDeviceId(value)}
+            >
               <option value="">—</option>
               {boardsForSending.map(([deviceId, deviceTitle]) => (
                 <option key={deviceId} value={deviceId}>
                   {deviceTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
             <Button variant="solid" block loading={isSending} disabled={!sendDeviceId} onClick={confirmSend}>
               {t('accessLevels.sendToDevice.confirm')}
             </Button>

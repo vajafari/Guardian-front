@@ -55,6 +55,7 @@ Removed on purpose (gone from the backend's `Reserve` branch): `PersonGroup`, `T
 - The older chapters of `تغییرات شاخهٔ Reserve(2).html` (15 Aban and earlier) were not re-compared with the code after the file was superseded; the "۸ آذر" table and the Guardian-controller / reservation / membership chapters were audited and are complete.
 
 ## 3. Backend problems found (not fixed on the frontend side)
+- `ElevatorFloor/SearchFullInfo` binds `PagingData` (filter only), so `IncludeBuildingUnit/SpaceElevatorFloors…` cannot be asked for and its floors come without units / spaces. The frontend reads the elevator page's floors through `Elevator/SearchFullInfo` instead (before that, the floor's «manage units / spaces» dialogs opened empty and a save cleared the floor).
 - `PositionComponent.UpdateAsync` has no duplicate-number check (raw SQL unique violation instead of a clean `3000`).
 - `UserGroupAccessSearchAsync` (delete guard) only checks the owner side — deleting a group another group references via `UserGroupAccesses` hits a raw FK violation instead of `1062`. (Standing rule while working on UserGroup: debug-only, no new backend endpoints.)
 - `AccountingStatusUserGroup…MustHaveValueBecauseOfUserGroupRole` codes exist but only the type-4 buildings/persons rule (`1063`) is thrown; the frontend pre-checks it.

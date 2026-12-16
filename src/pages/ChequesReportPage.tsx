@@ -9,6 +9,7 @@ import type { ChequeReportRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const CHEQUE_STATUSES = [1, 2, 3, 4, 5, 6] as const;
 
@@ -49,11 +50,10 @@ export function ChequesReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="chequesReportAccountingEntity">
-          <select
+          <SearchableSelect
             id="chequesReportAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -61,7 +61,7 @@ export function ChequesReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('cheques.fields.chequeDirection')} htmlFor="chequesReportDirection">
           <select id="chequesReportDirection" className="input" value={chequeDirection} onChange={(event) => setChequeDirection(event.target.value)}>
@@ -71,14 +71,18 @@ export function ChequesReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.chequesReport.fields.party')} htmlFor="chequesReportParty">
-          <select id="chequesReportParty" className="input" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
+          <SearchableSelect
+            id="chequesReportParty"
+            value={partyId}
+            onChange={(value) => setPartyId(value)}
+          >
             <option value="">—</option>
             {parties.map((party) => (
               <option key={party.id} value={party.id}>
                 {party.displayName}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
       </div>
 

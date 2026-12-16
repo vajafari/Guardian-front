@@ -6,6 +6,7 @@ import { RsvSettingError, type MembershipPlan, type MembershipPlanDurationUnit, 
 import type { ServiceBillingType } from '../types/serviceBillingType';
 import { Alert, Button, FormItem, Input } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
+import { SearchableSelect } from './SearchableSelect';
 
 interface MembershipSettingFormProps {
   buildingSpaceId: string;
@@ -147,14 +148,18 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes }: Members
       )}
       <div className="grid grid-cols-3 gap-3">
         <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="msBillingType">
-          <select id="msBillingType" className="input" value={serviceBillingTypeId} onChange={(event) => setServiceBillingTypeId(event.target.value)}>
+          <SearchableSelect
+            id="msBillingType"
+            value={serviceBillingTypeId}
+            onChange={(value) => setServiceBillingTypeId(value)}
+          >
             <option value="">—</option>
             {billingTypes.map((type) => (
               <option key={type.id} value={type.id}>
                 {type.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('rsvSettings.membership.maxActiveMemberCount')} htmlFor="msMaxMembers">
           <Input id="msMaxMembers" type="number" min={1} value={maxActiveMemberCount} onChange={(event) => setMaxActiveMemberCount(event.target.value)} placeholder={t('rsvSettings.unlimited')} />

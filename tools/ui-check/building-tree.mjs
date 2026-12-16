@@ -139,7 +139,7 @@ const expandedStates = (locator) => locator.evaluateAll((buttons) => buttons.map
     buildingStates.join(','));
   check('expand all: every floor open', floorStates.length === floorCount && floorStates.every((state) => state === 'true'), floorStates.join(','));
   const usedUnitName = fill(t.buildings.tree.unitNumber, { number: number(language, usedUnit.title) });
-  check('expand all: units visible', await page.getByRole('button', { name: new RegExp(`^${usedUnitName}`) }).isVisible());
+  check('expand all: units visible', await page.getByText(usedUnitName, { exact: true }).first().isVisible());
   await shot('building-tree-expanded-fa');
 
   // Collapse all.
@@ -191,12 +191,9 @@ const expandedStates = (locator) => locator.evaluateAll((buttons) => buttons.map
   check('edit unit: DB updated, location map kept', savedArea === '95' && unitLocations(usedUnit.id) === '1',
     `area ${savedArea}, locations ${unitLocations(usedUnit.id)}`);
 
-  // View a unit from the tree still opens the view dialog.
-  await page.getByRole('button', { name: new RegExp(`^${usedUnitName}`) }).click();
-  dialog = page.getByRole('dialog');
-  check('view unit: view dialog opens', await dialog.getByText(t.buildingUnits.viewTitle).isVisible());
-  await page.keyboard.press('Escape');
-  await dialog.waitFor({ state: 'hidden' });
+  // The tree shows no details (user decision): a unit row is plain text, only edit / delete act.
+  check('unit row: its name is not a button (no details dialog)', await page.getByRole('button', { name: new RegExp(`^${usedUnitName}`) }).count() === 0
+    && await page.locator('[aria-label*="جزئیات"], [aria-label^="مشاهدهٔ"]').count() === 0);
 
   // Delete a unit that a space still uses: message in the dialog, nothing deleted.
   const deleteUsedUnit = fill(t.buildings.tree.deleteUnit, { number: number(language, usedUnit.title) });

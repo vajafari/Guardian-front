@@ -4,6 +4,7 @@ import { addPartyForPerson, addPartyWithTitle, searchActiveParties, searchPartie
 import type { PartyFullInfo } from '../types/party';
 import { Button, FormItem, Input } from './ui';
 import { PersonPickerField } from './PersonPickerField';
+import { SearchableSelect } from './SearchableSelect';
 
 type PartyPickerMode = 'existing' | 'person' | 'vendor';
 
@@ -101,11 +102,10 @@ export function PartyPickerField({ isOpen, onResolved }: PartyPickerFieldProps) 
       </div>
 
       {mode === 'existing' ? (
-        <select
+        <SearchableSelect
           id="partyPickerExisting"
-          className="input"
           value={selectedPartyId}
-          onChange={(event) => handleExistingPartyChange(event.target.value)}
+          onChange={(value) => handleExistingPartyChange(value)}
           required
         >
           <option value="">—</option>
@@ -114,7 +114,7 @@ export function PartyPickerField({ isOpen, onResolved }: PartyPickerFieldProps) 
               {party.displayName}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
       ) : mode === 'person' ? (
         <PersonPickerField id="partyPickerPerson" mode="single" required disabled={isResolving} title={t('party.modes.person')}
           profileKey="party-person" value={selectedPersonId ? [selectedPersonId] : []} onChange={(ids) => handlePersonChange(ids[0] ?? '')} />

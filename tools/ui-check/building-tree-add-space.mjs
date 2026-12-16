@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -69,14 +70,15 @@ async function contentBox(page) {
   await page.waitForTimeout(700); // the dialog scales up while it opens
   return content(page).boundingBox();
 }
-const selectedText = (page, selector) => page.locator(selector).evaluate((el) => el.selectedOptions[0]?.textContent?.trim() ?? null);
+/** The chosen option's text; «—» when nothing is chosen (the drop-down then shows its «انتخاب کنید» placeholder). */
+const selectedText = async (page, selector) => (await selectedValue(page, selector) ? selectedLabel(page, selector) : '—');
 /** Building, floor and owner of a space are on the dialog's placement tab. */
 const openPlacementTab = async (page, t) => {
   await page.getByRole('dialog').getByRole('tab', { name: t.buildingSpaces.formSections.placement, exact: true }).click();
   await page.waitForTimeout(150);
 };
 /** The floor drop-down lists a building's floors only after they were loaded. */
-const floorsLoaded = (page) => page.waitForFunction(() => document.querySelectorAll('#spaceFloor option').length > 2, null, { timeout: 15000 });
+const floorsLoaded = (page) => waitForOptions(page, '#spaceFloor', 2);
 const near = (value, expected) => Math.abs(value - expected) <= 2;
 
 // ---------- fa / light, full admin ----------
@@ -93,12 +95,14 @@ async function adminFa() {
     const spaceLabel = fill(t.buildings.tree.addSpaceTo, { title: FLOOR_TITLE });
     const spaceButton = page.getByRole('button', { name: spaceLabel, exact: true }).first();
     const labels = await spaceButton.locator('xpath=..').locator(':scope > *').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')));
-    check('floor row: add space comes right after add unit, before details / edit / delete',
-      labels.length === 5 && labels[0] === unitLabel && labels[1] === spaceLabel, labels.join(' | '));
+    check('floor row: add unit, add space, edit, delete (no details)',
+      labels.length === 4 && labels[0] === unitLabel && labels[1] === spaceLabel
+      && labels[2] === fill(t.buildings.tree.editFloor, { title: FLOOR_TITLE }) && labels[3] === fill(t.buildings.tree.deleteFloor, { title: FLOOR_TITLE }), labels.join(' | '));
     check('add space button shows its text', (await spaceButton.innerText()).trim() === t.buildingSpaces.addButton);
     const spaceButtons = await page.getByRole('button', { name: prefixOf(t.buildings.tree.addSpaceTo) }).count();
     const unitButtons = await page.getByRole('button', { name: prefixOf(t.buildings.tree.addUnitTo) }).count();
-    check('every floor row has both buttons (one pair per floor: 23 floors)', spaceButtons === 23 && unitButtons === 23, `space ${spaceButtons}, unit ${unitButtons}`);
+    const floorTotal = Number(String(sql('SELECT COUNT(*) FROM core.BuildingFloor')));
+    check(`every floor row has both buttons (one pair per floor: ${floorTotal} floors)`, spaceButtons === floorTotal && unitButtons === floorTotal, `space ${spaceButtons}, unit ${unitButtons}`);
 
     // --- open: building and floor are preset, the dialog is bigger
     await spaceButton.click();
@@ -160,9 +164,15 @@ async function adminFa() {
 
     // --- changing the building inside the dialog resets the floor and lists the other block's floors
     await openPlacementTab(page, t);
-    await page.selectOption('#spaceBuilding', { label: BLOCK_B });
-    await page.waitForFunction(() => document.querySelectorAll('#spaceFloor option').length === 12, null, { timeout: 15000 });
-    check('other building: floor reset to "—", block B\'s 11 floors listed', await selectedText(page, '#spaceFloor') === '—');
+    await chooseOption(page, '#spaceBuilding', { label: BLOCK_B });
+    // Block B's floors (read from the database: the count changes when floors are added).
+    const blockBFloors = String(sql(`SELECT COUNT(*) FROM core.BuildingFloor f JOIN core.Building b ON b.Id = f.BuildingId WHERE b.Title = N'${BLOCK_B}'`));
+    await page.waitForFunction((count) => document.querySelector('#spaceFloor')?.dataset.optionCount === count, blockBFloors, { timeout: 15000 })
+      .catch(async (error) => {
+        console.log('floor options:', await page.locator('#spaceFloor').getAttribute('data-option-count'), 'expected', blockBFloors);
+        throw error;
+      });
+    check(`other building: floor reset to "—", block B's ${blockBFloors} floors listed`, await selectedText(page, '#spaceFloor') === '—');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
 
@@ -177,12 +187,6 @@ async function adminFa() {
     check('unit form dialog is 800 wide and 800 high (50rem)', near(unitBox.width, 800) && near(unitBox.height, 800), `${unitBox.width} x ${unitBox.height}`);
     check('unit edit heading carries the unit number', (await heading(page)).startsWith(`${t.buildingUnits.editTitle} - `), await heading(page));
     await shot('tree-unit-dialog');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-    await page.locator('button.min-h-8').first().click();
-    const unitViewBox = await contentBox(page);
-    check('unit view dialog is 680 wide (was 560)', near(unitViewBox.width, 680), String(unitViewBox.width));
-    await shot('tree-unit-view-dialog');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
 
@@ -320,13 +324,14 @@ async function otherLanguage(language, colorScheme, locale) {
 async function permissions() {
   const t = locales.fa;
   if (!TEST_PASSWORD) { console.log('SKIP  permission users (GUARDIAN_UI_TEST_PASSWORD not set)'); return; }
+  const floorCount = Number(String(sql('SELECT COUNT(*) FROM core.BuildingFloor')));
   for (const [user, canEdit] of [['pw_check_view_4', false], ['pw_check_edit_4', true]]) {
     const { page, close } = await openSession({ locale: 'fa-IR', user, password: TEST_PASSWORD });
     try {
       await openTree(page, t);
       const space = await page.getByRole('button', { name: prefixOf(t.buildings.tree.addSpaceTo) }).count();
       const unit = await page.getByRole('button', { name: prefixOf(t.buildings.tree.addUnitTo) }).count();
-      check(`${user}: add space ${canEdit ? 'shown' : 'hidden'} together with add unit`, canEdit ? space === 23 && unit === 23 : space === 0 && unit === 0, `space ${space}, unit ${unit}`);
+      check(`${user}: add space ${canEdit ? 'shown' : 'hidden'} together with add unit`, canEdit ? space === floorCount && unit === floorCount : space === 0 && unit === 0, `space ${space}, unit ${unit}`);
       if (canEdit) {
         await page.getByRole('button', { name: fill(t.buildings.tree.addSpaceTo, { title: FLOOR_TITLE }), exact: true }).first().click();
         await floorsLoaded(page);

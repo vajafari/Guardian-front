@@ -78,7 +78,7 @@ await page.waitForResponse((response) => response.url().includes('Car/GridView')
 await page.getByRole('button', { name: fa.cars.addButton }).click();
 const carDialog = page.getByRole('dialog').filter({ has: page.locator('#carTitle') });
 await carDialog.getByRole('tab', { name: fa.cars.formSections.traffic }).click();
-await carDialog.getByRole('button', { name: fa.cars.parkPlaceGroupPicker.open }).click();
+await carDialog.locator('#carParkPlaceGroups').click();
 const picker = page.getByRole('dialog', { name: fa.cars.fields.parkPlaceGroups, exact: true });
 // The dev DB holds a group per unit besides the test groups: narrow the picker to the test groups first (Enter searches).
 const pickerTitleFilter = picker.locator('thead input:not([type=checkbox])').first();

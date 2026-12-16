@@ -26,7 +26,8 @@ export interface GridViewHandle {
 
 interface GridViewSelection<TRow extends object> {
   selectedKeys: ReadonlySet<string>;
-  onChange: (keys: ReadonlySet<string>) => void;
+  /** `added`: the rows (of the current page) that were just ticked, for a picker that needs more than the key. */
+  onChange: (keys: ReadonlySet<string>, added: TRow[]) => void;
   /** single: a radio per row, and a click on a row chooses it too. */
   mode?: 'single' | 'multiple';
   isSelectable?: (row: TRow) => boolean;
@@ -420,7 +421,7 @@ function GridViewContent<TRow extends object>({
       if (checked) next.add(key);
       else next.delete(key);
     }
-    selection.onChange(next);
+    selection.onChange(next, checked ? rows.filter((row) => keys.includes(rowKey(row))) : []);
   };
 
   const openCellMenu = (event: MouseEvent<HTMLTableCellElement>, row: TRow, propertyName: string) => {
@@ -453,7 +454,7 @@ function GridViewContent<TRow extends object>({
               <div className="grid-view-selection">
                 <span>{t('gridView.selectionCount', { count: selection.selectedKeys.size })}</span>
                 <button type="button" aria-label={t('gridView.clearSelection')} title={t('gridView.clearSelection')}
-                  onClick={() => selection.onChange(new Set())}>
+                  onClick={() => selection.onChange(new Set(), [])}>
                   <HiOutlineXMark aria-hidden="true" />
                 </button>
               </div>

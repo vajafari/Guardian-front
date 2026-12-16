@@ -12,6 +12,7 @@ import { PersonPickerField } from './PersonPickerField';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
 import { DateInput } from './DateInput';
 import { ReservationDialog, ReservationFormLayout } from './ReservationFormLayout';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ReservationFormDialogProps {
   isOpen: boolean;
@@ -112,14 +113,19 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
       schedule={(
         <>
           <FormItem label={t('reservations.fields.space')} htmlFor="reservationSpace" asterisk>
-            <select id="reservationSpace" className="input" value={buildingSpaceId} onChange={(event) => handleSpaceChange(event.target.value)} required>
+            <SearchableSelect
+              id="reservationSpace"
+              value={buildingSpaceId}
+              onChange={(value) => handleSpaceChange(value)}
+              required
+            >
               <option value="">—</option>
               {spaces.map((space) => (
                 <option key={space.id} value={space.id}>
                   {space.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('reservations.fields.date')} htmlFor="reservationDate" asterisk>
             <DateInput id="reservationDate" value={date} onChange={handleDateChange} required />
@@ -138,14 +144,19 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
       participants={(
         <>
           <FormItem label={t('reservations.fields.unit')} htmlFor="reservationUnit" asterisk>
-            <select id="reservationUnit" className="input" value={buildingUnitId} onChange={(event) => setBuildingUnitId(event.target.value)} required>
+            <SearchableSelect
+              id="reservationUnit"
+              value={buildingUnitId}
+              onChange={(value) => setBuildingUnitId(value)}
+              required
+            >
               <option value="">—</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
                   {unit.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('reservations.fields.reserver')} htmlFor="reservationReserver" asterisk>
             <PersonPickerField id="reservationReserver" mode="single" required title={t('reservations.fields.reserver')}

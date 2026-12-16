@@ -20,6 +20,7 @@ import { reservationConflictsText } from '../utils/reservationConflicts';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CalendarFormDialogProps {
   isOpen: boolean;
@@ -186,11 +187,10 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
               </select>
             </FormItem>
             <FormItem label={t('calendars.fields.buildingSpace')} htmlFor="calendarBuildingSpace">
-              <select
+              <SearchableSelect
                 id="calendarBuildingSpace"
-                className="input"
                 value={buildingSpaceId}
-                onChange={(event) => handleBuildingSpaceChange(event.target.value)}
+                onChange={(value) => handleBuildingSpaceChange(value)}
                 disabled={isEdit}
               >
                 <option value="">{t('calendars.generalCalendarOption')}</option>
@@ -199,7 +199,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                     {space.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 
@@ -213,11 +213,10 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
           {calendarType === TEMPLATE ? (
             <div className="grid grid-cols-2 gap-3 mt-3">
               <FormItem label={t('calendars.fields.calendarTemplate')} htmlFor="calendarTemplateId">
-                <select
+                <SearchableSelect
                   id="calendarTemplateId"
-                  className="input"
                   value={calendarTemplateId}
-                  onChange={(event) => setCalendarTemplateId(event.target.value)}
+                  onChange={(value) => setCalendarTemplateId(value)}
                   required
                 >
                   <option value="">—</option>
@@ -226,7 +225,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                       {tpl.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('calendars.fields.cycleStartDate')} htmlFor="calendarCycleStartDate">
                 <DateInput

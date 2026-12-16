@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineChevronDown } from 'react-icons/hi';
-import { HiOutlineTableCells } from 'react-icons/hi2';
+import { HiOutlineSquares2X2 } from 'react-icons/hi2';
 import { addPersonCar, updatePersonCar } from '../api/carService';
 import { listParkPlaceGroups } from '../api/parkPlaceGroupService';
 import { CarError, type Car, type CarErrorCode, type CarPlateType, type CarType, type CarVerificationStyle } from '../types/car';
@@ -13,6 +13,7 @@ import { FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { ParkPlaceGroupPickerDialog } from './ParkPlaceGroupPickerDialog';
 import { PersonPickerField } from './PersonPickerField';
+import { PickerField } from './PickerField';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { withObjectName } from '../utils/objectTitle';
 
@@ -36,6 +37,8 @@ interface CarFormDialogProps {
 const NEW_CAR_TYPES: CarType[] = [1];
 const PLATE_TYPE_OPTIONS: CarPlateType[] = [0, 2, 3, 4, 5, 6, 7, 1];
 const CAR_TABS = ['details', 'traffic'] as const;
+// A checkbox as a full-width tile, the height of an input, so it lines up with the fields beside it.
+const checkTileClass = 'flex h-10 w-full cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200';
 
 export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPerson = false, save, onClose, onSaved }: CarFormDialogProps) {
   const { t } = useTranslation();
@@ -96,7 +99,8 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
   /** The chosen groups in the picker grid's order (priority, then title); one not in the list yet shows as «…». */
   const chosenGroups = parkPlaceGroupIds
     .map((id) => ({ id, title: groupsById.get(id)?.title ?? '…', priority: groupsById.get(id)?.priority ?? Number.MAX_SAFE_INTEGER }))
-    .sort((first, second) => first.priority - second.priority || first.title.localeCompare(second.title));
+    .sort((first, second) => first.priority - second.priority || first.title.localeCompare(second.title))
+    .map(({ id, title }) => ({ id, label: title }));
 
   const changePlateType = (next: CarPlateType) => {
     setPlateParts(convertPlateParts(plateType, next, plateParts));
@@ -193,6 +197,12 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
                 <FormItem label={t('cars.fields.color')} htmlFor="carColor">
                   <Input id="carColor" value={color} maxLength={50} onChange={(event) => setColor(event.target.value)} />
                 </FormItem>
+                <div className="flex items-end">
+                  <label className={checkTileClass}>
+                    <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
+                    {t('cars.fields.isActive')}
+                  </label>
+                </div>
               </div>
             </FormSection>
 
@@ -224,47 +234,34 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
         </FormTabPanel>
 
         <FormTabPanel state={tabs} tab="traffic">
-          <FormContainer className="@container">
-            <div className="grid min-w-0 gap-x-5 gap-y-4 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
+          {/* Three titled sections, as on the details tab: parking, entry, notes. */}
+          <FormContainer size="sm" className="space-y-2 [&_.form-label]:mb-1">
+            <FormSection title={t('cars.formSections.parking')}>
+              <FormItem label={t('cars.fields.parkPlaceGroups')} htmlFor="carParkPlaceGroups" className="@sm:col-span-2">
+                <PickerField id="carParkPlaceGroups" mode="multiple" icon={HiOutlineSquares2X2} items={chosenGroups}
+                  emptyText={t('cars.parkPlaceGroupPicker.none')} listLabel={t('cars.fields.parkPlaceGroups')}
+                  onOpen={() => setIsGroupPickerOpen(true)}
+                  onRemove={(groupId) => setParkPlaceGroupIds((ids) => ids.filter((id) => id !== groupId))} />
+              </FormItem>
+            </FormSection>
+
+            <FormSection title={t('cars.formSections.entry')}>
               <FormItem label={t('cars.fields.tagNumber')} htmlFor="carTagNumber">
                 <Input id="carTagNumber" dir="ltr" value={tagNumber} maxLength={100} onChange={(event) => setTagNumber(event.target.value)} />
               </FormItem>
-              <FormItem label={t('cars.fields.parkPlaceGroups')} className="@sm:col-span-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button id="carParkPlaceGroups" type="button" size="sm" icon={<HiOutlineTableCells />}
-                    aria-describedby="carParkPlaceGroupsSummary" onClick={() => setIsGroupPickerOpen(true)}>
-                    {t('cars.parkPlaceGroupPicker.open')}
-                  </Button>
-                  <span id="carParkPlaceGroupsSummary" className="text-sm text-gray-600 dark:text-gray-300">
-                    {parkPlaceGroupIds.length === 0
-                      ? t('cars.parkPlaceGroupPicker.none')
-                      : t('common.selectedCount', { count: parkPlaceGroupIds.length })}
-                  </span>
-                </div>
-                {chosenGroups.length > 0 && (
-                  <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t('cars.fields.parkPlaceGroups')}>
-                    {chosenGroups.map((group) => (
-                      <li key={group.id} className="max-w-full truncate rounded-md bg-gray-100 px-2 py-0.5 text-sm text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                        {group.title}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </FormItem>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 @sm:col-span-2">
-                <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
+              <div className="flex items-end">
+                <label className={checkTileClass}>
                   <input type="checkbox" checked={autoOpenDoor} onChange={(event) => setAutoOpenDoor(event.target.checked)} className="accent-primary" />
                   {t('cars.fields.autoOpenDoor')}
                 </label>
-                <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
-                  <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
-                  {t('cars.fields.isActive')}
-                </label>
               </div>
+            </FormSection>
+
+            <FormSection title={t('cars.formSections.notes')}>
               <FormItem label={t('cars.fields.carDescription')} htmlFor="carDescription" className="@sm:col-span-2">
                 <Input id="carDescription" textArea rows={2} value={carDescription} onChange={(event) => setCarDescription(event.target.value)} />
               </FormItem>
-            </div>
+            </FormSection>
           </FormContainer>
         </FormTabPanel>
 

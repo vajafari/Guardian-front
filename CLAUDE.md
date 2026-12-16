@@ -71,25 +71,42 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
   DashboardLayout.tsx Header (with side-menu toggle) + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess>
                       + DeviceResultsDialog; full-height layout, only <main> scrolls
   SideMenu.tsx        grouped, collapsible, resizable, hideable sidebar (MENU_GROUPS), filtered by menu access
-  Shared widgets: ConfirmDialog, SearchableSelect (single select with search, floating-ui), MultiSelectDropdown,
-                  LocationTreeSelect (multi-select over the location hierarchy; the expand all / collapse all buttons are
-                  LocationTreeExpandButtons, shared with the locations page), BuildingTree (building → floor → unit tree with
-                  edit/delete and expand/collapse all; a floor row adds a unit or a space — the space form opens on that building
+  Shared widgets: ConfirmDialog, SearchableSelect (**every drop-down whose list comes from the database**: buildings, floors,
+                  units, locations, accounts, funds, devices, user groups, ...; a button like the other fields that opens a list
+                  always with a search box, however short the list (`utils/searchText` matching), keyboard, a tick on the chosen item, «— هیچ‌کدام —»
+                  first when optional, a hidden input for `required`; written like a native select — `<option>` children,
+                  `onChange(value)` — or with `options`; fixed short lists (enums) stay native `<select>`), MultiSelectDropdown (several records of a
+                  short list — doors, calendars, cars, …; the look of SearchableSelect: the button names the chosen ones, the list always
+                  has a search box, `utils/searchText`),
+                  **One model for every chooser (user rule)**: records chosen on a grid use `PickerField` (the card field: icon, the choice —
+                  title + second line, or a count and removable chips —, «انتخاب از جدول» / «تغییر», red when required and empty) and
+                  `PickerDialog` (the frame: 1280 wide, title + hint, the grid with `PickerSelectedOnly` in its toolbar, footer with what
+                  is chosen and «انصراف» / «تایید»); trees and flat record lists to tick use `CheckTree` (titled frame, one toolbar row —
+                  `TreeSearchBox` always at the start (named by `searchLabel`, «جست‌وجو در مناطق» on location trees), `LocationTreeExpandButtons` at the end —, checkboxes, «N مورد انتخاب شده»,
+                  `readOnly` still browses; a non-selectable heading node's checkbox chooses / clears its children). Never build a
+                  chooser of DB records another way.
+                  CheckTree, LocationTreeSelect (CheckTree over the location hierarchy), BuildingTree (building → floor → unit tree with
+                  edit/delete on every row — buildings, floors, units and spaces (a space opens the space form; after its save every
+                  building the tree has read is read again, as the space may have moved) — and expand/collapse all; no row has a
+                  details button or opens details on a click (user decision: the tree already shows them); a floor row adds a unit or a space — the space form opens on that building
                   and floor through `presetBuildingId` / `presetBuildingFloorId`; the spaces are in the tree too: one a unit owns is
-                  under that unit (its row gets an arrow and «N فضا»), any other under its floor, as «title (type)» with the icon of
+                  under that unit (its row — like a building's or a floor's — opens and closes with a click and says «N فضا»), any other under its floor, as «title (type)» with the icon of
                   its type (`utils/spaceTypeIcon`); the search box above it, `TreeSearchBox`, filters buildings / floors / units / spaces
                   in the browser — a building is read with `Building/GetById` when it is opened or searched, once — through
                   `utils/buildingTreeView`; the locations page has the same box), BuildingUnitSpaces (read-only cards of the spaces
                   a unit owns, grouped; the unit form's «فضاهای واحد» tab and a section of the unit view dialog),
                   DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
-                  ElevatorFloorChecklist (elevator floors grouped by elevator, checkboxes),
+                  ElevatorFloorChecklist (CheckTree: each elevator heads its floors),
                   FormSection (titled two-column fieldset of a form), FormTabList / FormTabPanel (form dialog tabs, with
                   hooks/useFormTabs: opens the tab of the first invalid field), MappedAccessFields (read-only locations +
                   elevator floors of a unit or space in a details <dl>),
                   PartyPickerField, PersonPickerField / PersonPickerDialog (choosing people on the full person grid, single or multiple:
                   **every place that chooses people uses it, never a drop-down**; it opens with the current choice ticked, in add and edit
-                  mode alike), LocationPeopleDialog (staged people of a location),
+                  mode alike), LocationPeopleDialog (staged people of a location, in the PickerDialog frame),
                   ParkPlaceGroupPickerDialog (multi-select grid of park place groups, the car form's «گروه‌های جای پارک»),
+                  BuildingPlacePickerField (units or spaces of a building chosen on their page's grid: single — the contract form's
+                  subject, `exclusiveOnly` — or multiple — an elevator floor's units / spaces; columns from `utils/buildingUnitGrid` /
+                  `utils/buildingSpaceGrid`, shared with the units and spaces pages),
                   CarPlateInput (a plate typed in parts by plate type, with utils/carPlate: layouts, compose/parse,
                   validation, plateDisplayText for showing a plate in printed order),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog, DeviceResultsTable (per-device sync outcomes table,
@@ -105,7 +122,7 @@ context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext
               GeneralInfo/GetApplicationInfo (modules, Suprema SDKs, counts), shown on `/about` (footer link)
 data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
               UserMenuCodeConstants; isActiveMenuGrant; the permission list of the user-group form is built from it, and its first
-              two sections «افراد و پیمانکاران» and «ساختمان و ملک» mirror the side menu's groups of the same names — when a menu
+              two sections «اطلاعات پایه» and «ساختمان و ملک» mirror the side menu's groups of the same names — when a menu
               moves in `SideMenu.tsx`, move its catalog row too; a page that shares an existing code, such as the units page on
               code 4, is named in that row's title), operationResultMessages.ts (device/communication result code → Persian
               text), timeZones.ts
@@ -136,13 +153,16 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 
 - **Personnel**: Person (list with device columns and a sync-to-devices button, activate/inactivate dialogs, gender mandatory;
   `/persons/:id` redirects to the edit page, read-only for view-only users; adding a person uses the same page at `/persons/new`
-  (no add dialog), with every tab usable before the first save. Its tabs: personal info + photo, device profile,
+  (no add dialog), with every tab usable before the first save. Its tabs: personal info + photo (identity beside registration, the notes
+  under registration), contact details, device profile,
   locations (direct + other access), cars, tags, contracts, elevator floors — the last three only with their own menu), FieldOfStudy, Position,
-  Contractor (add/edit form in three tabs: «مشخصات» with the contractor-type drop-down — `ContactorType`, the backend's spelling,
+  Contractor (add/edit form, a 1120 px dialog, in three tabs: «مشخصات» — sections «مشخصات پیمانکار» (title on its own row, the
+  contractor-type drop-down, economic code, subject, «فعال») and «دورهٔ همکاری» beside «اطلاعات تماس» and «توضیحات», no scroll bar on a
+  1366×650 screen — with the contractor-type drop-down — `ContactorType`, the backend's spelling,
   15 types —, «قراردادها» (the contractor's contracts on the contract grid: add / edit / delete) and «افراد» (everyone under one of
   its contracts, with the contract of each: add on the person grid + a contract, change the contract, take out; only for users who
   also have the persons menu). A new contractor stays open after its first save, as its edit form, so the tabs can be used;
-  `/contractors/:id` shows the same two grids) — the side-menu group «افراد و پیمانکاران» holds persons, contractors, fields of
+  `/contractors/:id` shows the same two grids) — the side-menu group «اطلاعات پایه» holds persons, contractors, fields of
   study and positions.
 - **Property**: Building → Floor → Unit (buildings page shows a `BuildingTree`; the tree's floor row adds a unit or a space),
   BuildingUnit page `/building-units` (server GridView `BuildingUnit/GridView` with building, floor, unit number, type, area,
@@ -217,7 +237,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   used for in-memory lists such as the rows of a picker dialog.
 - Props: `columns` (`propertyName` = backend PascalCase name, `sortable`, `filterOperator` or
   `filter: {type: text|number|date|numberRange|dateRange|dateTimeRange|select|multiSelect}`, `render`, `headerGroup`),
-  `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection` (`mode: 'single'` draws radios and a row click chooses), `exports` (Excel/PDF; without `url`
+  `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection` (`mode: 'single'` draws radios and a row click chooses; `onChange(keys, added)` also gets the rows just ticked), `exports` (Excel/PDF; without `url`
   in local mode the Excel is built client-side), `cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`,
   `preferencesKey`, `profileKey`.
 - Layout persistence: with `profileKey="<grid-state-key>"` the column order/visibility is saved in the signed-in user's profile on the
@@ -295,6 +315,11 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   (from/to date and time). Don't guess from the column name or the DTO.
 
 ## Backend contract gotchas
+
+- `ElevatorFloor/SearchFullInfo` takes a filter only (no include flags), so its floors never carry their units / spaces; the
+  elevator page reads its floors through `Elevator/SearchFullInfo` with `includeElevatorFloorsFullInfo` and the unit / space
+  FullInfo flags (`searchElevatorFloorsByElevator`). The floor's «manage units / spaces» dialogs save a full replacement of
+  those lists, so they must start from them.
 
 - Errors come as `{ errorCodes: number[], additionalInfo, stackTrace }`, usually HTTP **500** (also login failures and model-state
   validation). Never rely on status codes alone. `1039` invalid credentials, `1009` expired, `1051` must change password.
@@ -376,7 +401,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      sorts, filters, paging, Excel/CSV, view / add with the placement tab / edit / delete incl. the in-use refusal, load
      failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
      mirror the side menu, all 60 codes once, add / edit round trip of grants, en/ar layout),
-     `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-park-place-groups.mjs` (the car form's
+     `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
+     tab: parking / entry / notes sections, «فعال» on the details tab, save and edit round trip, en/ar/390 px), `car-park-place-groups.mjs` (the car form's
      park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all
      pages, rendered values, local grid, backend exports), `person-add.mjs` (adding a person on `/persons/new`: every tab
      filled before the save, duplicate number, a part failing after the save, view-only), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
@@ -384,18 +410,32 @@ The user expects Claude to test new or changed code itself, against the real Bac
      car type rules, user/access group, reservation, report, summary grid without the persons menu; helpers in
      `person-picker-helpers.mjs`), `grid-text-filter-enter.mjs` (text filters and the person search boxes search on Enter, one
      request each; list filters still apply by themselves; operator change, invalid text, clear, local grid, picker, location
-     people, cars), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters),
+     people, cars), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters), `person-contact-tab.mjs` (the person page's
+     «اطلاعات تماس» tab and the notes under registration), `location-tree-search-row.mjs` (the location tree's search box and expand
+     buttons on one row: person page, space form, en/ar/390 px),
      `building-tree-spaces-search.mjs` (the spaces in the buildings tree under their unit / floor, icons, the search box, add-space refresh, a building
      that fails while searching, a change made while searching, en/ar/360 px, view-only user), `locations-search.mjs` (the locations search box; the view-only user `pw_view_5` comes from `setup-permission-users.mjs 5`),
      `space-default-access.mjs` (default access of parking / storage spaces: new, changed by hand, existing, other type, en/ar/360 px, a user without
      the elevators menu, a failed locations list, a slow elevators list), `unit-spaces-tab.mjs` (the persons grid's contractor column, the unit form's «فضاهای واحد» tab and the view dialog, the spaces grid's filters on every column),
      `building-tree-add-space.mjs` (add unit / add space on the tree's floor rows, preset building and floor, the bigger unit and
      space dialogs, narrow screens, permissions with the `pw_check_view_4` / `pw_check_edit_4` / `pw_check_none` users),
+     `building-tree-space-actions.mjs` (edit / delete on the tree's space rows: edit keeps the location map, a space moved to another
+     floor / out of «without a floor» / to the other building, delete with cancel and the space errors, no details anywhere in the
+     tree, en/ar/360 px, `pw_check_view_4` / `pw_check_edit_4`),
      `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
      `elevator-floor-order.mjs`, `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
-     `device-type-order.mjs`, `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «افراد و پیمانکاران»: order of the items, renamed group, links),
+     `device-type-order.mjs`, `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
      `contractor-form.mjs` (the contractor form: type drop-down, contracts tab, people tab, detail page, delete refusals, en/dark/ar/narrow,
-     permissions — it creates the `pw_ctrf_*` users itself and needs `GUARDIAN_UI_TEST_PASSWORD`).
+     permissions — it creates the `pw_ctrf_*` users itself and needs `GUARDIAN_UI_TEST_PASSWORD`),
+     `contractor-details-tab.mjs` (the contractor form's «مشخصات» tab: its four sections, two columns, no scroll bar at 1366×650,
+     en/ar/390 px), `contract-target-picker.mjs` (the contract form's building drop-down and unit / space grid picker: add with a unit, edit to a
+     space, reopen ticked, cancel/Escape, building or kind change clears, required, en/ar/390 px),
+     `searchable-select-forms.mjs` (the database drop-down: search with letter variants, count, nothing found, keyboard, «none»,
+     required in a dialog, RTL alignment, en dark/ar/390 px), `pickers-unified.mjs` (one model for every chooser: an elevator floor's
+     units / spaces on the grid picker, the user-group form's trees and people field, the unit form's elevator-floor tree, a
+     read-only tree, the multi drop-down, one dialog frame, en/ar). A check that works a database drop-down uses the helpers of
+     `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
+     `selectOption` only works on a native select.
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - sqlcmd prints some Persian `nvarchar` columns as `?`; read titles for assertions from the API instead.
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default

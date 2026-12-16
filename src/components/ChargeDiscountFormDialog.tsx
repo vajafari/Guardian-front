@@ -12,6 +12,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 type TargetType = 'unit' | 'space';
 
@@ -142,11 +143,10 @@ export function ChargeDiscountFormDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('chargePlans.discounts.fields.building')} htmlFor="chargeDiscountBuilding">
-              <select
+              <SearchableSelect
                 id="chargeDiscountBuilding"
-                className="input"
                 value={buildingId}
-                onChange={(event) => handleBuildingChange(event.target.value)}
+                onChange={(value) => handleBuildingChange(value)}
                 required
               >
                 <option value="">—</option>
@@ -155,7 +155,7 @@ export function ChargeDiscountFormDialog({
                     {building.buildingTitle}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.discounts.fields.targetType')} htmlFor="chargeDiscountTargetType">
               <div className="flex items-center gap-4 h-full">
@@ -183,25 +183,35 @@ export function ChargeDiscountFormDialog({
 
           {targetType === 'unit' ? (
             <FormItem label={t('chargePlans.discounts.fields.buildingUnit')} htmlFor="chargeDiscountUnit">
-              <select id="chargeDiscountUnit" className="input" value={buildingUnitId} onChange={(event) => setBuildingUnitId(event.target.value)} required>
+              <SearchableSelect
+                id="chargeDiscountUnit"
+                value={buildingUnitId}
+                onChange={(value) => setBuildingUnitId(value)}
+                required
+              >
                 <option value="">—</option>
                 {units.map((unit) => (
                   <option key={unit.id} value={unit.id}>
                     {unit.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           ) : (
             <FormItem label={t('chargePlans.discounts.fields.buildingSpace')} htmlFor="chargeDiscountSpace">
-              <select id="chargeDiscountSpace" className="input" value={buildingSpaceId} onChange={(event) => setBuildingSpaceId(event.target.value)} required>
+              <SearchableSelect
+                id="chargeDiscountSpace"
+                value={buildingSpaceId}
+                onChange={(value) => setBuildingSpaceId(value)}
+                required
+              >
                 <option value="">—</option>
                 {spaces.map((space) => (
                   <option key={space.id} value={space.id}>
                     {space.spaceNumber}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 

@@ -15,7 +15,7 @@ import { personDeviceGridColumns } from '../utils/personDeviceGrid';
 import { personGridColumns, personGridSort, toPersonGridRow } from '../utils/personGrid';
 import { GridView } from './GridView';
 import { GridViewSearchBox } from './GridViewSearchBox';
-import { Alert, Button, Dialog, Spinner } from './ui';
+import { PickerDialog, PickerSelectedOnly } from './PickerDialog';
 
 type PersonStatus = 'active' | 'inactive' | 'all';
 const EMPTY_ROWS: readonly PersonFullInfoWithDeviceGridRow[] = [];
@@ -158,19 +158,10 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
   const busy = isLoading || statusIsLoading || scopedLoading;
 
   return (
-    <Dialog isOpen onClose={onClose} onRequestClose={onClose} width={1440} overlayClassName="overflow-y-auto"
-      className="max-w-[calc(100vw-1rem)]" contentLabel={t('locations.people.title', { title })}>
-      <h4 className="mb-3 pe-10">{t('locations.people.title', { title })}</h4>
-      {editable && <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">{t('locations.people.selectionHint')}</p>}
-      {busy && <div className="flex justify-center py-4" aria-busy="true"><Spinner size={24} /></div>}
-      {(loadFailed || statusFailed || scopedFailed) && (
-        <Alert type="danger" className="mb-3">
-          <div className="flex items-center justify-between gap-3">
-            {t('locations.people.loadError')}
-            <Button type="button" size="xs" onClick={reload}>{t('locations.retry')}</Button>
-          </div>
-        </Alert>
-      )}
+    <PickerDialog title={t('locations.people.title', { title })} hint={editable ? t('locations.people.selectionHint') : undefined}
+      summary={editable ? t('common.selectedCount', { count: selectedKeys.size }) : null} loading={busy}
+      loadError={loadFailed || statusFailed || scopedFailed ? t('locations.people.loadError') : null} onRetry={reload}
+      confirmDisabled={!result} onClose={onClose} onConfirm={onConfirm ? () => onConfirm(changes) : undefined}>
       {result && (
         <div inert={busy || loadFailed} className={busy || loadFailed ? 'opacity-60' : undefined}>
           <GridView<PersonFullInfoWithDeviceGridRow>
@@ -203,26 +194,12 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
                   <option value="active">{t('persons.activeOnly')}</option>
                   <option value="inactive">{t('persons.inactiveOnly')}</option>
                 </select>
-                {editable && (
-                  <label className="grid-view-control">
-                    <input type="checkbox" className="grid-view-checkbox" checked={selectedOnly}
-                      onChange={(event) => setSelectedOnly(event.target.checked)} />
-                    {t('locations.people.selectedOnly')}
-                  </label>
-                )}
+                {editable && <PickerSelectedOnly checked={selectedOnly} onChange={setSelectedOnly} />}
               </div>
             )}
           />
         </div>
       )}
-      {onConfirm && (
-        <div className="mt-4 flex justify-end gap-2">
-          <Button type="button" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="button" variant="solid" disabled={!result || isLoading || loadFailed} onClick={() => onConfirm(changes)}>
-            {t('common.confirmTitle')}
-          </Button>
-        </div>
-      )}
-    </Dialog>
+    </PickerDialog>
   );
 }

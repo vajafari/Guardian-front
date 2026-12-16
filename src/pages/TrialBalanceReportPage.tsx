@@ -7,6 +7,7 @@ import type { TrialBalanceRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function TrialBalanceReportPage() {
   const { t } = useTranslation();
@@ -50,11 +51,10 @@ export function TrialBalanceReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="trialBalanceAccountingEntity">
-          <select
+          <SearchableSelect
             id="trialBalanceAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => handleAccountingEntityChange(event.target.value)}
+            onChange={(value) => handleAccountingEntityChange(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -62,7 +62,7 @@ export function TrialBalanceReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.trialBalance.fields.asOfDate')} htmlFor="trialBalanceAsOfDate">
           <DateInput id="trialBalanceAsOfDate" value={asOfDate} onChange={setAsOfDate} />
@@ -71,21 +71,24 @@ export function TrialBalanceReportPage() {
           <DateInput id="trialBalanceDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.trialBalance.fields.fund')} htmlFor="trialBalanceFund">
-          <select id="trialBalanceFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)}>
+          <SearchableSelect
+            id="trialBalanceFund"
+            value={fundId}
+            onChange={(value) => setFundId(value)}
+          >
             <option value="">—</option>
             {funds.map((fund) => (
               <option key={fund.id} value={fund.id}>
                 {fund.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.trialBalance.fields.building')} htmlFor="trialBalanceBuilding">
-          <select
+          <SearchableSelect
             id="trialBalanceBuilding"
-            className="input"
             value={buildingId}
-            onChange={(event) => setBuildingId(event.target.value)}
+            onChange={(value) => setBuildingId(value)}
             disabled={!accountingEntityId}
           >
             <option value="">—</option>
@@ -94,7 +97,7 @@ export function TrialBalanceReportPage() {
                 {building.buildingTitle}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.trialBalance.fields.excludeClosingEntries')} htmlFor="trialBalanceExcludeClosingEntries">
           <label className="flex items-center gap-2 text-sm h-full">

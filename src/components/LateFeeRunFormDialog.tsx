@@ -6,6 +6,7 @@ import { LateFeeRunError, type LateFeeRunErrorCode, type LateFeeRunPreview } fro
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
+import { SearchableSelect } from './SearchableSelect';
 
 interface LateFeeRunFormDialogProps {
   isOpen: boolean;
@@ -93,12 +94,11 @@ export function LateFeeRunFormDialog({ isOpen, onClose, onIssued }: LateFeeRunFo
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('lateFeeRuns.fields.accountingEntity')} htmlFor="lateFeeRunAccountingEntity">
-              <select
+              <SearchableSelect
                 id="lateFeeRunAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => {
-                  setAccountingEntityId(event.target.value);
+                onChange={(value) => {
+                  setAccountingEntityId(value);
                   invalidatePreview();
                 }}
                 required
@@ -109,7 +109,7 @@ export function LateFeeRunFormDialog({ isOpen, onClose, onIssued }: LateFeeRunFo
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('lateFeeRuns.fields.documentDate')} htmlFor="lateFeeRunDocumentDate">
               <DateInput

@@ -21,6 +21,7 @@ import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface BuildingUnitFormDialogProps {
   isOpen: boolean;
@@ -294,11 +295,10 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
                 ) : (
                   <>
                     <FormItem label={t('buildingUnits.fields.building')} htmlFor="unitBuilding" asterisk>
-                      <select
+                      <SearchableSelect
                         id="unitBuilding"
-                        className="input"
                         value={buildingId}
-                        onChange={(event) => handleBuildingChange(event.target.value)}
+                        onChange={(value) => handleBuildingChange(value)}
                         required
                       >
                         <option value="">—</option>
@@ -307,14 +307,13 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
                             {building.title}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </FormItem>
                     <FormItem label={t('buildingUnits.fields.buildingFloor')} htmlFor="unitFloor" asterisk>
-                      <select
+                      <SearchableSelect
                         id="unitFloor"
-                        className="input"
                         value={placementFloorId}
-                        onChange={(event) => setPlacementFloorId(event.target.value)}
+                        onChange={(value) => setPlacementFloorId(value)}
                         required
                       >
                         <option value="">—</option>
@@ -323,7 +322,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
                             {floor.title}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </FormItem>
                   </>
                 )}

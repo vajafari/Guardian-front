@@ -6,6 +6,7 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { FundsSummary } from '../types/finReport';
 import { Alert, Card, FormItem } from '../components/ui';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function FundsAndCashReportPage() {
   const { t } = useTranslation();
@@ -43,11 +44,10 @@ export function FundsAndCashReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="fundsAndCashAccountingEntity">
-          <select
+          <SearchableSelect
             id="fundsAndCashAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -55,7 +55,7 @@ export function FundsAndCashReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="fundsAndCashDateFrom">
           <DateInput id="fundsAndCashDateFrom" value={dateFrom} onChange={setDateFrom} />

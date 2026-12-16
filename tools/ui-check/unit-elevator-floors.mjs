@@ -86,13 +86,13 @@ const unitRow = (page) => page.locator('tr', { hasText: UNIT_TITLE });
 const elevatorGroup = (dialog) => dialog.locator('#unitElevatorFloors [role=group]')
   .filter({ has: dialog.page().locator('bdi', { hasText: elevatorTitle }) });
 const groupHeadings = (dialog) => dialog.locator('#unitElevatorFloors [role=group] > div:first-child');
-const floorBox = (dialog, floor) => elevatorGroup(dialog).locator('label', { hasText: floor.title }).locator('input[type=checkbox]');
+const floorBox = (dialog, floor) => elevatorGroup(dialog).locator(':scope > ul label', { hasText: floor.title }).locator('input[type=checkbox]');
 async function openTab(dialog, t, tab) {
   await dialog.getByRole('tab', { name: t.buildingUnits.formSections[tab] }).click();
 }
 /** The location's checkbox in the access tab: the tree starts closed, so the search box of the tree finds it. */
 async function locationBox(dialog) {
-  const search = dialog.locator('#unitLocations input[type=search]');
+  const search = dialog.locator('#unitLocations input[type=text]');
   if (await search.count()) await search.fill(locationTitle);
   return dialog.locator('#unitLocations label', { hasText: locationTitle }).first().locator('input');
 }
@@ -133,7 +133,7 @@ async function checkedFloors(dialog) {
     return heading.top - legend.bottom;
   });
   check('add: space between the section title and the first elevator', gap >= 6, `${gap.toFixed(1)}px`);
-  const labels = await elevatorGroup(dialog).locator('label').allInnerTexts();
+  const labels = await elevatorGroup(dialog).locator(':scope > ul label').allInnerTexts();
   check('add: floors of the building elevator in floor order', same(labels.map((text) => text.replace(/\s*\(.*\)\s*$/, '').trim()),
     elevatorFloors.map((floor) => floor.title)), labels.join(' | '));
   check('add: nothing checked for a new unit', (await checkedFloors(dialog)).length === 0);
@@ -269,7 +269,7 @@ async function checkedFloors(dialog) {
   await shot('unit-ef-other-building');
   await addB.getByRole('button', { name: t.common.cancel }).click();
 
-  // Buildings tree: add-unit dialog offers the building's elevator; tree unit view lists the floors.
+  // Buildings tree: add-unit dialog offers the building's elevator; the tree's unit edit shows the saved floors.
   const buildingsLoad = page.waitForResponse((r) => r.url().includes('/Building/'));
   await page.goto(`${BASE_URL}/buildings`, { waitUntil: 'commit' });
   await buildingsLoad;
@@ -280,15 +280,17 @@ async function checkedFloors(dialog) {
   await floorBox(treeAdd, elevatorFloors[0]).waitFor({ timeout: 10000 }).catch(() => {});
   check('tree add: elevator floors of the building offered', await floorBox(treeAdd, elevatorFloors[0]).count() === 1);
   await treeAdd.getByRole('button', { name: t.common.cancel }).click();
+  // The tree has no unit view any more (user decision): its edit button opens the unit with the saved floors ticked.
   await page.getByRole('button', { name: t.buildings.tree.expand.replace('{{title}}', FLOOR_TITLE) }).click().catch(() => {});
-  const treeView = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
-  // Anchored: the unit's edit/delete buttons ("ویرایش واحد ۹۱۰۱", ...) also contain the unit label.
-  const unitLabel = t.buildings.tree.unitNumber.replace('{{number}}', new Intl.NumberFormat('fa', { useGrouping: false }).format(Number(UNIT_TITLE)));
-  await page.getByRole('button', { name: new RegExp(`^${unitLabel}`) }).click();
-  await treeView;
-  const treeDialog = page.getByRole('dialog');
-  await treeDialog.getByText(elevatorFloors[2].title, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
-  check('tree view: unit elevator floors listed', await treeDialog.getByText(elevatorFloors[2].title, { exact: true }).isVisible());
+  const treeUnitLoaded = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
+  const unitNumber = new Intl.NumberFormat('fa', { useGrouping: false }).format(Number(UNIT_TITLE));
+  await page.getByRole('button', { name: t.buildings.tree.editUnit.replace('{{number}}', unitNumber), exact: true }).click();
+  await treeUnitLoaded;
+  const treeEdit = page.getByRole('dialog');
+  await openTab(treeEdit, t, 'elevatorFloors');
+  await floorBox(treeEdit, elevatorFloors[0]).waitFor({ timeout: 10000 }).catch(() => {});
+  check('tree edit: the unit\'s saved elevator floors come ticked', same(await checkedFloors(treeEdit), idsOf(2, 3)), (await checkedFloors(treeEdit)).join(','));
+  await treeEdit.getByRole('button', { name: t.common.cancel }).click();
   check('admin: no page errors', errors.length === 0, errors.join(' | '));
   await close();
 }

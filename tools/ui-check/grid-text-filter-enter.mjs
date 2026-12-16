@@ -241,7 +241,7 @@ try {
   await picker.locator('tr.grid-view-row').first().click();
   await picker.getByRole('button', { name: fa.common.confirmTitle, exact: true }).click();
   await carDialog.locator('#carPerson').click();
-  await picker.getByLabel(fa.locations.people.selectedOnly).check();
+  await picker.getByLabel(fa.picker.selectedOnly).check();
   await page.waitForTimeout(1200);
   const localBefore = await picker.locator('tr.grid-view-row').count();
   const anyPersonRequest = watch(page, /\/api\/core\/Person\//u);

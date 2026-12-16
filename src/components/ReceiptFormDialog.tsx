@@ -15,6 +15,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 const PAYMENT_METHODS: ReceiptPaymentMethod[] = [1, 2, 3, 4];
 const RECEIPT_KINDS: ReceiptKind[] = [1, 2];
@@ -207,11 +208,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
           )}
 
           <FormItem label={t('receipts.fields.accountingEntity')} htmlFor="receiptAccountingEntity">
-            <select
+            <SearchableSelect
               id="receiptAccountingEntity"
-              className="input"
               value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
+              onChange={(value) => setAccountingEntityId(value)}
               required
             >
               <option value="">—</option>
@@ -220,7 +220,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                   {entity.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <FormItem label={t('receipts.fields.receiptKind')} htmlFor="receiptKind">
@@ -241,11 +241,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
               {unidentifiedDeposits.length === 0 ? (
                 <p className="text-sm text-gray-500 dark:text-gray-400">{t('receipts.depositPicker.noneAvailable')}</p>
               ) : (
-                <select
+                <SearchableSelect
                   id="receiptUnidentifiedDeposit"
-                  className="input"
                   value={unidentifiedDepositId}
-                  onChange={(event) => setUnidentifiedDepositId(event.target.value)}
+                  onChange={(value) => setUnidentifiedDepositId(value)}
                   required
                 >
                   <option value="">—</option>
@@ -254,7 +253,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                       {deposit.documentNumber} — {deposit.cashAccountTitle} — {deposit.amount.toLocaleString()}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               )}
             </FormItem>
           )}
@@ -264,11 +263,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
           <div className="grid grid-cols-2 gap-3">
             {paymentMethod !== 4 && (
               <FormItem label={t('receipts.fields.cashAccount')} htmlFor="receiptCashAccount">
-                <select
+                <SearchableSelect
                   id="receiptCashAccount"
-                  className="input"
                   value={cashAccountId}
-                  onChange={(event) => setCashAccountId(event.target.value)}
+                  onChange={(value) => setCashAccountId(value)}
                   disabled={!accountingEntityId}
                   required
                 >
@@ -278,7 +276,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                       {account.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
             )}
             <FormItem label={t('receipts.fields.paymentMethod')} htmlFor="receiptPaymentMethod">

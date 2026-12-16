@@ -18,6 +18,7 @@ import { Alert, Button, Card, Dialog, FormContainer, FormItem, Input } from '../
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 function mapServiceBillingTypeGridRow(row: ServiceBillingTypeGridRow): ServiceBillingType {
   return {
@@ -235,11 +236,10 @@ function ServiceBillingTypeFormDialog({ isOpen, serviceBillingType, onClose, onS
           )}
 
           <FormItem label={t('serviceBillingTypes.fields.accountingEntity')} htmlFor="serviceBillingTypeAccountingEntity">
-            <select
+            <SearchableSelect
               id="serviceBillingTypeAccountingEntity"
-              className="input"
               value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
+              onChange={(value) => setAccountingEntityId(value)}
               disabled={isEdit}
               required
             >
@@ -249,7 +249,7 @@ function ServiceBillingTypeFormDialog({ isOpen, serviceBillingType, onClose, onS
                   {entity.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <div className="grid grid-cols-2 gap-3">
@@ -269,21 +269,25 @@ function ServiceBillingTypeFormDialog({ isOpen, serviceBillingType, onClose, onS
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('serviceBillingTypes.fields.fund')} htmlFor="serviceBillingTypeFund">
-              <select id="serviceBillingTypeFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)} required>
+              <SearchableSelect
+                id="serviceBillingTypeFund"
+                value={fundId}
+                onChange={(value) => setFundId(value)}
+                required
+              >
                 <option value="">—</option>
                 {funds.map((fund) => (
                   <option key={fund.id} value={fund.id}>
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('serviceBillingTypes.fields.costCategory')} htmlFor="serviceBillingTypeCostCategory">
-              <select
+              <SearchableSelect
                 id="serviceBillingTypeCostCategory"
-                className="input"
                 value={costCategoryId}
-                onChange={(event) => setCostCategoryId(event.target.value)}
+                onChange={(value) => setCostCategoryId(value)}
               >
                 <option value="">—</option>
                 {leafCostCategories.map((category) => (
@@ -291,7 +295,7 @@ function ServiceBillingTypeFormDialog({ isOpen, serviceBillingType, onClose, onS
                     {category.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

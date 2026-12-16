@@ -9,6 +9,7 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CashTransferFormDialogProps {
   isOpen: boolean;
@@ -107,11 +108,10 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
           )}
 
           <FormItem label={t('cashTransfers.fields.accountingEntity')} htmlFor="cashTransferAccountingEntity">
-            <select
+            <SearchableSelect
               id="cashTransferAccountingEntity"
-              className="input"
               value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
+              onChange={(value) => setAccountingEntityId(value)}
               required
             >
               <option value="">—</option>
@@ -120,16 +120,15 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
                   {entity.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('cashTransfers.fields.source')} htmlFor="cashTransferSource">
-              <select
+              <SearchableSelect
                 id="cashTransferSource"
-                className="input"
                 value={sourceCashAccountId}
-                onChange={(event) => handleSourceChange(event.target.value)}
+                onChange={(value) => handleSourceChange(value)}
                 disabled={!accountingEntityId}
                 required
               >
@@ -139,14 +138,13 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
                     {account.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('cashTransfers.fields.destination')} htmlFor="cashTransferDestination">
-              <select
+              <SearchableSelect
                 id="cashTransferDestination"
-                className="input"
                 value={destinationCashAccountId}
-                onChange={(event) => setDestinationCashAccountId(event.target.value)}
+                onChange={(value) => setDestinationCashAccountId(value)}
                 disabled={!sourceCashAccountId}
                 required
               >
@@ -156,7 +154,7 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
                     {account.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

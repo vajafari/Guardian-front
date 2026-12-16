@@ -102,8 +102,8 @@ try {
     check('search box on top of the tree', await searchBox(page, fa).isVisible());
     check('collapsed tree lists no space (and reads no building)', await visibleSpaceCount(page) === 0 && getByIdRequests.length === 0);
     await expandAll(page, fa);
-    const total = blockA.spacesFullInfo.length + blockB.spacesFullInfo.length;
-    check('expand all: every space of both buildings is listed exactly once (under its unit or its floor)', await visibleSpaceCount(page) === total, `${await visibleSpaceCount(page)} / ${total}`);
+    const total = allSpaces.length;
+    check('expand all: every space of every building is listed exactly once (under its unit or its floor)', await visibleSpaceCount(page) === total, `${await visibleSpaceCount(page)} / ${total}`);
 
     // a unit that owns spaces: the spaces are inside that unit's row group, with «title (type)»
     const unit = unitsOf(blockA).find((candidate) => candidate.spacesFullInfo.length >= 3);
@@ -115,7 +115,7 @@ try {
       && unit.spacesFullInfo.every((space) => underUnit.includes(space.id)), `${underUnit.length}`);
     const unitText = squash(await unitLi.locator(`#building-tree-unit-${unit.id}`).innerText());
     check('each space row reads «title (type)»', unit.spacesFullInfo.every((space) => unitText.includes(spaceText(fa, space))), unitText.slice(0, 160));
-    check('the unit row says how many spaces it owns', squash(await unitLi.locator('button[title]').first().innerText()).includes(fill(fa.buildings.tree.spaceCount, { count: unit.spacesFullInfo.length })), unitName);
+    check('the unit row says how many spaces it owns', squash(await unitLi.locator(':scope > div').first().innerText()).includes(fill(fa.buildings.tree.spaceCount, { count: unit.spacesFullInfo.length })), unitName);
     const toggle = unitLi.locator(`button[aria-controls="building-tree-unit-${unit.id}"]`);
     check('the unit toggle is named «بستن واحد …» and open (expand all opened it)', await toggle.getAttribute('aria-expanded') === 'true'
       && (await toggle.getAttribute('aria-label')) === fill(fa.buildings.tree.collapse, { title: unitName }), String(await toggle.getAttribute('aria-label')));
@@ -140,8 +140,8 @@ try {
     if (bareUnit) check('a unit without spaces has no toggle', await page.locator(`button[aria-controls="building-tree-unit-${bareUnit.id}"]`).count() === 0);
     // icons: parking and storage differ
     const iconOf = async () => page.locator('li[data-tree-space] svg').count();
-    const parkingSvg = await spaceRows(unitLi).filter({ hasText: fa.buildingSpaces.spaceTypes[1] }).first().locator('svg').innerHTML();
-    const storageSvg = await spaceRows(unitLi).filter({ hasText: fa.buildingSpaces.spaceTypes[2] }).first().locator('svg').innerHTML();
+    const parkingSvg = await spaceRows(unitLi).filter({ hasText: fa.buildingSpaces.spaceTypes[1] }).first().locator('svg').first().innerHTML();
+    const storageSvg = await spaceRows(unitLi).filter({ hasText: fa.buildingSpaces.spaceTypes[2] }).first().locator('svg').first().innerHTML();
     check('each type has its own icon (parking ≠ storage)', parkingSvg.length > 20 && storageSvg.length > 20 && parkingSvg !== storageSvg && await iconOf() > 0);
     await shot('tree-spaces-fa');
     const treeBox = await page.locator('main ul.divide-y').boundingBox();
@@ -272,7 +272,7 @@ try {
       await searchBox(page, fa).fill(pick.word);
       await page.waitForTimeout(600);
       const unitLi = page.locator(`button[aria-controls="building-tree-unit-${pick.unit.id}"]`).locator('xpath=ancestor::li[1]');
-      const unitText = squash(await unitLi.locator('button[title]').first().innerText());
+      const unitText = squash(await unitLi.locator(':scope > div').first().innerText());
       check('searching a space number: the unit row still says how many spaces it owns (not how many matched)',
         unitText.includes(fill(fa.buildings.tree.spaceCount, { count: pick.unit.spacesFullInfo.length })), unitText);
       check('…while only the matching spaces are listed under it', await spaceRows(unitLi).count() === pick.hit, `${await spaceRows(unitLi).count()} / ${pick.hit}`);

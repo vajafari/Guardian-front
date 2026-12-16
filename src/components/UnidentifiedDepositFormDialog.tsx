@@ -9,6 +9,7 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 interface UnidentifiedDepositFormDialogProps {
   isOpen: boolean;
@@ -98,11 +99,10 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('unidentifiedDeposits.fields.accountingEntity')} htmlFor="unidentifiedDepositAccountingEntity">
-              <select
+              <SearchableSelect
                 id="unidentifiedDepositAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
+                onChange={(value) => setAccountingEntityId(value)}
                 required
               >
                 <option value="">—</option>
@@ -111,14 +111,13 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('unidentifiedDeposits.fields.cashAccount')} htmlFor="unidentifiedDepositCashAccount">
-              <select
+              <SearchableSelect
                 id="unidentifiedDepositCashAccount"
-                className="input"
                 value={cashAccountId}
-                onChange={(event) => setCashAccountId(event.target.value)}
+                onChange={(value) => setCashAccountId(value)}
                 disabled={!accountingEntityId}
                 required
               >
@@ -128,7 +127,7 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
                     {account.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

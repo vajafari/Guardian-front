@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, isRequired, isValid, optionTexts, selectedValue, waitForOptions } from './searchable-select.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -67,7 +68,9 @@ await cleanup();
 
 // Titles come from the API: sqlcmd prints this DB's Persian titles as '?'.
 const buildings = await api('/api/core/Building/Search', token, {});
-const sortedBuildings = [...buildings].sort((a, b) => a.title.localeCompare(b.title));
+// The order of utils/buildingOrder: titles by the fa collator (numbers as numbers), then the building number.
+const { compare: compareFa } = new Intl.Collator('fa', { numeric: true, sensitivity: 'base' });
+const sortedBuildings = [...buildings].sort((a, b) => compareFa(a.title, b.title) || a.buildingNumber - b.buildingNumber);
 const [[blockAId]] = rows('SELECT LOWER(CAST(Id AS char(36))) FROM core.Building WHERE BuildingNumber = 1');
 const blockA = await api(`/api/core/Building/GetById/${blockAId}`, token);
 const blockAFloorsByNumber = [...blockA.floorsFullInfo].sort((a, b) => a.floorActualNumber - b.floorActualNumber);
@@ -288,7 +291,7 @@ async function adminFa() {
     // --- add: the dialog and its placement tab
     await page.getByRole('button', { name: u.addButton, exact: true }).click();
     let dialog = dialogOf(page, u.addTitle);
-    await dialog.locator('#unitBuilding option', { hasText: blockA.title }).waitFor({ state: 'attached' });
+    await waitForOptions(dialog, '#unitBuilding', sortedBuildings.length);
     check('add: four tabs, placement second', same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors]), (await tabNames(dialog)).join(' | '));
     check('add: opens on the details tab, which has no building or floor', await selectedTab(dialog) === uf.details
       && await dialog.locator('[role=tabpanel]:not([hidden]) #unitBuilding, [role=tabpanel]:not([hidden]) #unitFloor').count() === 0);
@@ -307,27 +310,26 @@ async function adminFa() {
     await dialog.getByRole('button', { name: u.save, exact: true }).click();
     await page.waitForTimeout(500);
     check('validation: no building, saved from the access tab, opens the placement tab', sent.add.length === 0 && await selectedTab(dialog) === uf.placement
-      && await dialog.locator('#unitBuilding').evaluate((select) => !select.validity.valid));
+      && !(await isValid(dialog, '#unitBuilding')));
     const placementLegends = await legends(dialog);
     check('placement tab: its own section, building and floor both required', same(placementLegends, [uf.placement])
-      && await dialog.locator('#unitBuilding').evaluate((select) => select.required) && await dialog.locator('#unitFloor').evaluate((select) => select.required));
-    check('placement tab: buildings alphabetically, floors empty until a building is chosen', same(
-      (await dialog.locator('#unitBuilding option').allInnerTexts()).slice(1), sortedBuildings.map((building) => building.title))
-      && await dialog.locator('#unitFloor option').count() === 1);
+      && await isRequired(dialog, '#unitBuilding') && await isRequired(dialog, '#unitFloor'));
+    const placementBuildings = await optionTexts(dialog, '#unitBuilding');
+    check('placement tab: buildings alphabetically, floors empty until a building is chosen', same(placementBuildings, sortedBuildings.map((building) => building.title))
+      && await dialog.locator('#unitFloor').getAttribute('data-option-count') === '0', `${placementBuildings.join(' | ')} / floors ${await dialog.locator('#unitFloor').getAttribute('data-option-count')}`);
     const floorsLoaded = page.waitForResponse((r) => r.url().toLowerCase().includes(`/building/getbyid/${blockAId}`));
-    await dialog.locator('#unitBuilding').selectOption(blockAId);
+    await chooseOption(dialog, '#unitBuilding', { value: blockAId });
     await floorsLoaded;
-    await dialog.locator('#unitFloor option', { hasText: floor3Title }).first().waitFor({ state: 'attached' });
-    check('placement tab: the building\'s floors listed by floor number', same(
-      (await dialog.locator('#unitFloor option').allInnerTexts()).slice(1), blockAFloorsByNumber.map((floor) => floor.title)),
-      (await dialog.locator('#unitFloor option').allInnerTexts()).join(' | '));
+    await waitForOptions(dialog, '#unitFloor', blockAFloorsByNumber.length);
+    const floorTexts = await optionTexts(dialog, '#unitFloor');
+    check('placement tab: the building\'s floors listed by floor number', same(floorTexts, blockAFloorsByNumber.map((floor) => floor.title)), floorTexts.join(' | '));
     await openTab(dialog, t, 'elevatorFloors');
     await dialog.getByRole('button', { name: u.save, exact: true }).click();
     await page.waitForTimeout(500);
     check('validation: building but no floor opens the placement tab, nothing sent', sent.add.length === 0 && await selectedTab(dialog) === uf.placement
-      && await dialog.locator('#unitFloor').evaluate((select) => !select.validity.valid));
-    await dialog.locator('#unitBuilding').selectOption(blockAId); // the same building again keeps the list
-    await dialog.locator('#unitFloor').selectOption({ label: floor3Title });
+      && !(await isValid(dialog, '#unitFloor')));
+    await chooseOption(dialog, '#unitBuilding', { value: blockAId }); // the same building again keeps the list
+    await chooseOption(dialog, '#unitFloor', { label: floor3Title });
     await shot('building-units-add-placement-fa');
 
     // Details, a location and two elevator floors.
@@ -338,7 +340,7 @@ async function adminFa() {
     await dialog.locator('#unitPostalCode').fill('1234567890');
     await dialog.locator('#unitDescription').fill('PW unit page');
     await openTab(dialog, t, 'access');
-    if (await dialog.locator('#unitLocations input[type=search]').count()) await dialog.locator('#unitLocations input[type=search]').fill(location.title);
+    if (await dialog.locator('#unitLocations input[type=text]').count()) await dialog.locator('#unitLocations input[type=text]').fill(location.title);
     await locationBox(dialog).check();
     await openTab(dialog, t, 'elevatorFloors');
     await floorBox(dialog, 0).waitFor();
@@ -354,7 +356,7 @@ async function adminFa() {
     dialog = dialogOf(page, u.addTitle);
     await page.waitForTimeout(500);
     check('reopened add dialog is empty (nothing left from the cancelled one)', await dialog.locator('#unitTitle').inputValue() === ''
-      && await dialog.locator('#unitBuilding').inputValue() === '' && await dialog.locator('#unitFloor').inputValue() === '' && await selectedTab(dialog) === uf.details);
+      && await selectedValue(dialog, '#unitBuilding') === '' && await selectedValue(dialog, '#unitFloor') === '' && await selectedTab(dialog) === uf.details);
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     check('Escape: closes without a request', sent.add.length === 0);
@@ -362,7 +364,7 @@ async function adminFa() {
     // The real add.
     await page.getByRole('button', { name: u.addButton, exact: true }).click();
     dialog = dialogOf(page, u.addTitle);
-    await dialog.locator('#unitBuilding option', { hasText: blockA.title }).waitFor({ state: 'attached' });
+    await waitForOptions(dialog, '#unitBuilding', sortedBuildings.length);
     await dialog.locator('#unitTitle').fill(UNIT_TITLE);
     await dialog.locator('#unitType').selectOption('2');
     await dialog.locator('#unitBuildingArea').fill('55.5');
@@ -372,12 +374,12 @@ async function adminFa() {
     await dialog.locator('#unitDescription').fill('PW unit page');
     await openTab(dialog, t, 'placement');
     const floorsLoaded2 = page.waitForResponse((r) => r.url().toLowerCase().includes(`/building/getbyid/${blockAId}`));
-    await dialog.locator('#unitBuilding').selectOption(blockAId);
+    await chooseOption(dialog, '#unitBuilding', { value: blockAId });
     await floorsLoaded2;
-    await dialog.locator('#unitFloor option', { hasText: floor3Title }).first().waitFor({ state: 'attached' });
-    await dialog.locator('#unitFloor').selectOption({ label: floor3Title });
+    await waitForOptions(dialog, '#unitFloor', blockAFloorsByNumber.length);
+    await chooseOption(dialog, '#unitFloor', { label: floor3Title });
     await openTab(dialog, t, 'access');
-    if (await dialog.locator('#unitLocations input[type=search]').count()) await dialog.locator('#unitLocations input[type=search]').fill(location.title);
+    if (await dialog.locator('#unitLocations input[type=text]').count()) await dialog.locator('#unitLocations input[type=text]').fill(location.title);
     await locationBox(dialog).check();
     await openTab(dialog, t, 'elevatorFloors');
     await floorBox(dialog, 0).waitFor();
@@ -590,7 +592,7 @@ async function otherLanguage(language, colorScheme, locale) {
 
     await page.getByRole('button', { name: u.addButton, exact: true }).click();
     let dialog = dialogOf(page, u.addTitle);
-    await dialog.locator('#unitBuilding option', { hasText: blockA.title }).waitFor({ state: 'attached' });
+    await waitForOptions(dialog, '#unitBuilding', sortedBuildings.length);
     check(`${tag}: add dialog tabs`, same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors]), (await tabNames(dialog)).join(' | '));
     await openTab(dialog, t, 'placement');
     check(`${tag}: placement section and field labels`, same(await legends(dialog), [uf.placement])
@@ -673,8 +675,8 @@ async function permissions() {
       if (canEdit) {
         await page.getByRole('button', { name: u.addButton, exact: true }).click();
         const dialog = dialogOf(page, u.addTitle);
-        await dialog.locator('#unitBuilding option', { hasText: blockA.title }).waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
-        check(`${user}: the add dialog lists the buildings`, await dialog.locator('#unitBuilding option').count() === sortedBuildings.length + 1);
+        await waitForOptions(dialog, '#unitBuilding', sortedBuildings.length, 10000).catch(() => {});
+        check(`${user}: the add dialog lists the buildings`, await dialog.locator('#unitBuilding').getAttribute('data-option-count') === String(sortedBuildings.length));
         await page.keyboard.press('Escape');
       } else {
         const view = bodyRows(page).first().getByRole('button', { name: u.viewTitle, exact: true });

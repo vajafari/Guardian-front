@@ -17,6 +17,7 @@ import { PayrollEmployeePickerDialog } from './PayrollEmployeePickerDialog';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 interface LineRow {
   id: string;
@@ -186,11 +187,10 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('payrolls.fields.accountingEntity')} htmlFor="payrollAccountingEntity">
-              <select
+              <SearchableSelect
                 id="payrollAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
+                onChange={(value) => setAccountingEntityId(value)}
                 required
               >
                 <option value="">—</option>
@@ -199,27 +199,31 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('payrolls.fields.fund')} htmlFor="payrollFund">
-              <select id="payrollFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)} required>
+              <SearchableSelect
+                id="payrollFund"
+                value={fundId}
+                onChange={(value) => setFundId(value)}
+                required
+              >
                 <option value="">—</option>
                 {funds.map((fund) => (
                   <option key={fund.id} value={fund.id}>
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('payrolls.fields.fiscalYear')} htmlFor="payrollFiscalYear">
-              <select
+              <SearchableSelect
                 id="payrollFiscalYear"
-                className="input"
                 value={fiscalYearId}
-                onChange={(event) => setFiscalYearId(event.target.value)}
+                onChange={(value) => setFiscalYearId(value)}
                 disabled={!accountingEntityId}
                 required
               >
@@ -229,14 +233,13 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                     {year.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('payrolls.fields.fiscalPeriod')} htmlFor="payrollFiscalPeriod">
-              <select
+              <SearchableSelect
                 id="payrollFiscalPeriod"
-                className="input"
                 value={fiscalPeriodId}
-                onChange={(event) => setFiscalPeriodId(event.target.value)}
+                onChange={(value) => setFiscalPeriodId(value)}
                 disabled={!fiscalYearId}
                 required
               >
@@ -246,16 +249,15 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                     {period.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 
           <FormItem label={t('payrolls.fields.building')} htmlFor="payrollBuilding">
-            <select
+            <SearchableSelect
               id="payrollBuilding"
-              className="input"
               value={buildingId}
-              onChange={(event) => setBuildingId(event.target.value)}
+              onChange={(value) => setBuildingId(value)}
               disabled={!accountingEntityId}
             >
               <option value="">—</option>
@@ -264,7 +266,7 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                   {building.buildingTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
@@ -296,14 +298,17 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                 {lines.map((row) => (
                   <tr key={row.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                     <td className="py-1 px-2">
-                      <select className="input" value={row.partyId} onChange={(event) => updateLine(row.id, { partyId: event.target.value })}>
+                      <SearchableSelect
+                        value={row.partyId}
+                        onChange={(value) => updateLine(row.id, { partyId: value })}
+                      >
                         <option value="">—</option>
                         {parties.map((party) => (
                           <option key={party.id} value={party.id}>
                             {party.displayName}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
                       <Input

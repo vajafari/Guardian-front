@@ -1,11 +1,18 @@
 import { httpClient } from './httpClient';
-import { ELEVATOR_FLOOR_ENDPOINTS } from './config';
+import { ELEVATOR_ENDPOINTS } from './config';
 import type { ElevatorFloorFullInfo } from '../types/elevator';
 
-/** Floors of one elevator, with PersonCount/titles — for the detail page's floor table. */
+/**
+ * The floors of one elevator with the units and spaces each is given to. Read through `Elevator/SearchFullInfo`:
+ * `ElevatorFloor/SearchFullInfo` takes a filter only and never sends those lists, while the floor's «manage units / spaces»
+ * dialogs start from them and save a full replacement — read from there, they opened empty and a save cleared the floor.
+ */
 export async function searchElevatorFloorsByElevator(elevatorId: string): Promise<ElevatorFloorFullInfo[]> {
-  const { data } = await httpClient.post<ElevatorFloorFullInfo[]>(ELEVATOR_FLOOR_ENDPOINTS.searchFullInfo, {
-    filter: { elevatorIds: [elevatorId] },
+  const { data } = await httpClient.post<{ elevatorFloorsFullInfo?: ElevatorFloorFullInfo[] }[]>(ELEVATOR_ENDPOINTS.searchFullInfo, {
+    filter: { ids: [elevatorId] },
+    includeElevatorFloorsFullInfo: true,
+    includeBuildingUnitElevatorFloorsFullInfo: true,
+    includeBuildingSpaceElevatorFloorsFullInfo: true,
   });
-  return data;
+  return data[0]?.elevatorFloorsFullInfo ?? [];
 }

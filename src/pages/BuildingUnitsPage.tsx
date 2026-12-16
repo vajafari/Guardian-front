@@ -9,8 +9,7 @@ import { BuildingUnitFormDialog } from '../components/BuildingUnitFormDialog';
 import { BuildingUnitViewDialog } from '../components/BuildingUnitViewDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
-
-const UNIT_TYPES = [1, 2, 3, 4, 5] as const;
+import { buildingUnitGridColumns, buildingUnitGridSort } from '../utils/buildingUnitGrid';
 
 export function BuildingUnitsPage() {
   const { t } = useTranslation();
@@ -67,71 +66,8 @@ export function BuildingUnitsPage() {
         rowKey={(row) => row.Id}
         emptyText={t('buildingUnits.empty')}
         profileKey="building-units"
-        // Buildings alphabetically, then their floors by floor number (not by title) and their units by number.
-        defaultSort={[
-          { propertyName: 'BuildingTitle', direction: 'asc' },
-          { propertyName: 'FloorActualNumber', direction: 'asc' },
-          { propertyName: 'Title', direction: 'asc' },
-        ]}
-        columns={[
-          {
-            propertyName: 'BuildingTitle',
-            header: t('buildingUnits.fields.building'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            // Shown by its title, but sorted and filtered by its number: sorted as text, "طبقه 10" would come before "طبقه 2".
-            propertyName: 'FloorActualNumber',
-            header: t('buildingUnits.fields.buildingFloor'),
-            sortable: true,
-            filter: { type: 'numberRange' },
-            render: (row) => row.FloorTitle,
-          },
-          {
-            propertyName: 'Title',
-            header: t('buildingUnits.fields.title'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            propertyName: 'UnitType',
-            header: t('buildingUnits.fields.unitType'),
-            sortable: true,
-            filter: {
-              type: 'select',
-              options: UNIT_TYPES.map((value) => ({ value: String(value), label: t(`buildingUnits.unitTypes.${value}`) })),
-            },
-            render: (row) => t(`buildingUnits.unitTypes.${row.UnitType}`),
-          },
-          {
-            propertyName: 'BuildingArea',
-            header: t('buildingUnits.fields.buildingArea'),
-            sortable: true,
-            filter: { type: 'numberRange' },
-            className: 'tabular-nums',
-          },
-          {
-            propertyName: 'ResidancePersons',
-            header: t('buildingUnits.fields.residancePersons'),
-            sortable: true,
-            filter: { type: 'numberRange' },
-            className: 'tabular-nums',
-          },
-          {
-            propertyName: 'IsEmpty',
-            header: t('buildingUnits.fields.isEmpty'),
-            sortable: true,
-            filter: {
-              type: 'select',
-              options: [
-                { value: '1', label: t('common.yes') },
-                { value: '0', label: t('common.no') },
-              ],
-            },
-            render: (row) => (row.IsEmpty ? t('persons.detail.yes') : t('persons.detail.no')),
-          },
-        ]}
+        defaultSort={buildingUnitGridSort}
+        columns={buildingUnitGridColumns(t)}
         actions={(row) => (
           <>
             <Button variant="plain" size="xs" icon={<HiOutlineEye />} aria-label={t('buildingUnits.viewTitle')}

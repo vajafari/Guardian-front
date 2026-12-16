@@ -7,6 +7,7 @@ import type { FinAccountingEntity, FinFiscalPeriod, FinFiscalYear } from '../typ
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ChargeIssueFormDialogProps {
   isOpen: boolean;
@@ -134,12 +135,11 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('chargeIssues.fields.accountingEntity')} htmlFor="chargeIssueAccountingEntity">
-              <select
+              <SearchableSelect
                 id="chargeIssueAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => {
-                  setAccountingEntityId(event.target.value);
+                onChange={(value) => {
+                  setAccountingEntityId(value);
                   invalidatePreview();
                 }}
                 required
@@ -150,15 +150,14 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargeIssues.fields.fiscalYear')} htmlFor="chargeIssueFiscalYear">
-              <select
+              <SearchableSelect
                 id="chargeIssueFiscalYear"
-                className="input"
                 value={fiscalYearId}
-                onChange={(event) => {
-                  setFiscalYearId(event.target.value);
+                onChange={(value) => {
+                  setFiscalYearId(value);
                   invalidatePreview();
                 }}
                 disabled={!accountingEntityId}
@@ -170,15 +169,14 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                     {year.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargeIssues.fields.fiscalPeriod')} htmlFor="chargeIssueFiscalPeriod">
-              <select
+              <SearchableSelect
                 id="chargeIssueFiscalPeriod"
-                className="input"
                 value={fiscalPeriodId}
-                onChange={(event) => {
-                  setFiscalPeriodId(event.target.value);
+                onChange={(value) => {
+                  setFiscalPeriodId(value);
                   invalidatePreview();
                 }}
                 disabled={!fiscalYearId}
@@ -190,7 +188,7 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                     {period.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

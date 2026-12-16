@@ -19,6 +19,7 @@ import {
 import { useProducerLabel } from '../hooks/useProducerLabel';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 /** Id of a row the backend creates (a general row is matched by person + producer + SDK instead). */
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
@@ -135,7 +136,12 @@ export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices
           {target?.kind === 'device' && (
             <FormItem label={t('persons.device.fields.device')} htmlFor="enrollDevice" asterisk={isNewDeviceRow}>
               {isNewDeviceRow ? (
-                <select id="enrollDevice" className="input" value={deviceId} onChange={(event) => changeDevice(event.target.value)} required>
+                <SearchableSelect
+                  id="enrollDevice"
+                  value={deviceId}
+                  onChange={(value) => changeDevice(value)}
+                  required
+                >
                   <option value="">—</option>
                   {devices.map((device) => {
                     const deviceTypeProfile = deviceProfile(device, deviceTypes);
@@ -146,7 +152,7 @@ export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices
                       </option>
                     );
                   })}
-                </select>
+                </SearchableSelect>
               ) : (
                 <Input id="enrollDevice" value={editingDevice ? `${editingDevice.deviceNumber} - ${editingDevice.title}` : '—'} disabled />
               )}

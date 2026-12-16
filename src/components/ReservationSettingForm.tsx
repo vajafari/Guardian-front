@@ -5,6 +5,7 @@ import { RsvSettingError, type ReservationSetting, type ReservationSlotType } fr
 import type { ServiceBillingType } from '../types/serviceBillingType';
 import { Alert, Button, FormItem, Input } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ReservationSettingFormProps {
   buildingSpaceId: string;
@@ -157,14 +158,18 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes }: Reserv
           <Input id="rsvSlotPrice" type="number" min={0} value={slotPrice} onChange={(event) => setSlotPrice(event.target.value)} required />
         </FormItem>
         <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="rsvBillingType">
-          <select id="rsvBillingType" className="input" value={serviceBillingTypeId} onChange={(event) => setServiceBillingTypeId(event.target.value)}>
+          <SearchableSelect
+            id="rsvBillingType"
+            value={serviceBillingTypeId}
+            onChange={(value) => setServiceBillingTypeId(value)}
+          >
             <option value="">—</option>
             {billingTypes.map((type) => (
               <option key={type.id} value={type.id}>
                 {type.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('rsvSettings.reservation.depositAmount')} htmlFor="rsvDeposit">
           <Input id="rsvDeposit" type="number" min={1} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} placeholder={t('rsvSettings.none')} />

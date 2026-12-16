@@ -160,7 +160,7 @@
     "searchResults": "Search results",
     "noResults": "No matching items",
     "resultsCount": "Results: {{total}}",
-    "personnelGroup": "Personnel and contractors",
+    "baseInfoGroup": "Base information",
     "propertyGroup": "Property",
     "hardwareGroup": "Hardware & access",
     "finGroup": "Financial",
@@ -245,13 +245,50 @@
     "description": "This is the main dashboard page."
   },
   "personPicker": {
-    "open": "Choose from grid",
     "none": "None chosen",
     "required": "Choose a person from the grid.",
-    "clear": "Clear «{{name}}»",
-    "remove": "Remove «{{name}}» from the selection",
     "singleHint": "Choose one person (double-click a row to choose and confirm).",
-    "multipleHint": "Tick the people you want; people already chosen are shown ticked."
+    "multipleHint": "Tick the people you want; people already chosen are shown ticked.",
+    "number": "Person no. {{number}}"
+  },
+  "picker": {
+    "open": "Choose from table",
+    "change": "Change",
+    "selectedOnly": "Selected only",
+    "chosen": "Chosen: “{{name}}”",
+    "clear": "Clear “{{name}}”",
+    "remove": "Remove “{{name}}”",
+    "close": "Close"
+  },
+  "checkTree": {
+    "search": "Search the list",
+    "clearSearch": "Clear search",
+    "noMatch": "Nothing matches this search."
+  },
+  "searchableSelect": {
+    "placeholder": "Select",
+    "none": "— None —",
+    "search": "Search the list…",
+    "noMatch": "Nothing found.",
+    "required": "Select an item from the list.",
+    "clearSearch": "Clear search",
+    "matchCount": "{{count}} found",
+    "more": "{{count}} more items; refine the search to see them."
+  },
+  "buildingPlacePicker": {
+    "unitTitle": "Choose a unit",
+    "spaceTitle": "Choose a space",
+    "unitHint": "Choose one of this building's units (a double click on a row chooses and confirms).",
+    "spaceHint": "Choose one of this building's exclusive spaces (a double click on a row chooses and confirms).",
+    "unitEmpty": "This building has no units.",
+    "spaceEmpty": "This building has no exclusive spaces.",
+    "unitNone": "No unit chosen",
+    "spaceNone": "No space chosen",
+    "chooseBuildingFirst": "Choose the building first",
+    "unitRequired": "Choose a unit from the table.",
+    "spaceRequired": "Choose a space from the table.",
+    "unitMultipleHint": "Tick the units you want; units already chosen open ticked.",
+    "spaceMultipleHint": "Tick the spaces you want; spaces already chosen open ticked."
   },
   "persons": {
     "newPerson": "New person",
@@ -406,6 +443,7 @@
     },
     "tabs": {
       "personal": "Personal info",
+      "contact": "Contact details",
       "device": "Device profile",
       "locations": "Locations",
       "cars": "Cars",
@@ -642,7 +680,6 @@
       "addSpaceTo": "Add space to {{title}}",
       "expand": "Expand {{title}}",
       "collapse": "Collapse {{title}}",
-      "openDetails": "View details for {{title}}",
       "buildingNumber": "Building #{{number}}",
       "floorNumber": "Floor {{number}}",
       "unitNumber": "Unit {{number}}",
@@ -650,9 +687,10 @@
       "collapseAll": "Collapse all",
       "editFloor": "Edit floor {{title}}",
       "deleteFloor": "Delete floor {{title}}",
-      "viewUnit": "View unit {{number}}",
       "editUnit": "Edit unit {{number}}",
       "deleteUnit": "Delete unit {{number}}",
+      "editSpace": "Edit space {{title}}",
+      "deleteSpace": "Delete space {{title}}",
       "searchLabel": "Search buildings, floors, units and spaces",
       "clearSearch": "Clear search",
       "noMatches": "Nothing matches this search.",
@@ -905,6 +943,12 @@
       "contracts": "Contracts",
       "persons": "Personnel"
     },
+    "formSections": {
+      "identity": "Contractor details",
+      "contact": "Contact details",
+      "term": "Cooperation period",
+      "notes": "Notes"
+    },
     "empty": "No contractors found",
     "retry": "Retry",
     "deleteConfirm": "Delete contractor \"{{title}}\"?",
@@ -1016,7 +1060,6 @@
       "empty": "No matching people found in this location.",
       "loadError": "Could not load the people list.",
       "selectionHint": "Select people for direct access. Confirm your selection here, then save the location to apply it.",
-      "selectedOnly": "Selected people only",
       "pending": "People changes are pending save."
     },
     "title": "Locations",
@@ -1258,7 +1301,8 @@
       "target-space-must-be-exclusive": "Only an exclusive space can be contracted; a shared space can't",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
-    }
+    },
+    "searchBuilding": "Search buildings…"
   },
   "devices": {
     "sections": {
@@ -1644,15 +1688,17 @@
       "unknown": "Something went wrong"
     },
     "parkPlaceGroupPicker": {
-      "open": "Choose from table",
       "none": "No group selected",
-      "selectedOnly": "Selected groups only"
+      "hint": "Tick the car's park place groups; groups already chosen open ticked."
     },
     "formSections": {
       "details": "Car details",
       "car": "Owner and car",
       "plate": "Plate",
-      "traffic": "Traffic and parking"
+      "traffic": "Traffic and parking",
+      "parking": "Parking",
+      "entry": "Entry",
+      "notes": "Notes"
     },
     "plate": {
       "iran": "Iran",

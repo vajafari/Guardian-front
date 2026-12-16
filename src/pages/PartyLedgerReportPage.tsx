@@ -10,6 +10,7 @@ import type { PartyLedgerRow, PartyLedgerSummary } from '../types/finReport';
 import { Alert, Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function PartyLedgerReportPage() {
   const { t } = useTranslation();
@@ -53,11 +54,10 @@ export function PartyLedgerReportPage() {
 
       <div className="grid grid-cols-4 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="partyLedgerAccountingEntity">
-          <select
+          <SearchableSelect
             id="partyLedgerAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -65,17 +65,21 @@ export function PartyLedgerReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.partyLedger.fields.party')} htmlFor="partyLedgerParty">
-          <select id="partyLedgerParty" className="input" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
+          <SearchableSelect
+            id="partyLedgerParty"
+            value={partyId}
+            onChange={(value) => setPartyId(value)}
+          >
             <option value="">—</option>
             {parties.map((party) => (
               <option key={party.id} value={party.id}>
                 {party.displayName}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="partyLedgerDateFrom">
           <DateInput id="partyLedgerDateFrom" value={dateFrom} onChange={setDateFrom} />

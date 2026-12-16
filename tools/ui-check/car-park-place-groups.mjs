@@ -60,7 +60,7 @@ async function filterTestCars(page, language = fa) {
 }
 async function openPicker(page, dialog, language = fa) {
   await dialog.getByRole('tab', { name: language.cars.formSections.traffic }).click();
-  await dialog.getByRole('button', { name: language.cars.parkPlaceGroupPicker.open }).click();
+  await dialog.locator('#carParkPlaceGroups').click();
   const picker = pickerOf(page, language);
   // Hundreds of groups sit in the grid: a title filter (searched on Enter) keeps the test groups on its first page.
   await picker.locator('thead').getByRole('textbox', { name: language.parkPlaceGroups.fields.title }).fill('PW Group');
@@ -132,7 +132,7 @@ async function save(dialog, page) {
   check('edit: picker opens with the saved groups ticked', await ticked(picker) === 'PW Group A,PW Group B', await ticked(picker));
   await rowBox(picker, 'PW Group A').uncheck();
   await rowBox(picker, 'PW Group C').check();
-  await picker.getByRole('checkbox', { name: fa.cars.parkPlaceGroupPicker.selectedOnly }).check();
+  await picker.getByRole('checkbox', { name: fa.picker.selectedOnly }).check();
   const shownRows = await picker.locator('tbody tr').allTextContents();
   check('picker: «selected only» shows just the ticked groups', shownRows.length === 2
     && shownRows.some((text) => text.includes('PW Group B')) && shownRows.some((text) => text.includes('PW Group C')), String(shownRows.length));

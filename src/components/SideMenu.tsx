@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   HiOutlineViewGrid,
+  HiOutlineDatabase,
   HiOutlineUsers,
   HiOutlineOfficeBuilding,
   HiOutlineBriefcase,
@@ -72,8 +73,9 @@ const STANDALONE_ITEMS: MenuLeaf[] = [{ key: 'dashboard', icon: HiOutlineViewGri
 
 const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: MenuLeaf[] }> = [
   {
-    key: 'personnelGroup',
-    icon: HiOutlineUsers,
+    // Base information: persons, contractors and the lists they use; more base lists can join it later.
+    key: 'baseInfoGroup',
+    icon: HiOutlineDatabase,
     items: [
       { key: 'persons', icon: HiOutlineUsers, path: '/persons' },
       { key: 'contractors', icon: HiOutlineBriefcase, path: '/contractors' },

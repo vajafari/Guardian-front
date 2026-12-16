@@ -6,6 +6,7 @@ import { ParkingError, type Parking, type ParkingErrorCode } from '../types/park
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ParkingFormDialogProps {
   isOpen: boolean;
@@ -81,14 +82,19 @@ export function ParkingFormDialog({ isOpen, parking, onClose, onSaved }: Parking
           </FormItem>
 
           <FormItem label={t('parkings.fields.location')} htmlFor="parkingLocation">
-            <select id="parkingLocation" className="input" value={locationId} onChange={(event) => setLocationId(event.target.value)} required>
+            <SearchableSelect
+              id="parkingLocation"
+              value={locationId}
+              onChange={(value) => setLocationId(value)}
+              required
+            >
               <option value="">—</option>
               {locations.map((location) => (
                 <option key={location.id} value={location.id}>
                   {location.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <Button variant="solid" block type="submit" loading={isSubmitting}>

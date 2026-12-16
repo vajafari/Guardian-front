@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, waitForOptions } from './searchable-select.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -99,20 +100,20 @@ async function openAdd(page, t) {
   await loaded;
   await page.getByRole('button', { name: t.buildingSpaces.addButton }).click();
   const dialog = page.getByRole('dialog', { name: t.buildingSpaces.addTitle });
-  await dialog.locator('#spaceBuilding option', { hasText: blockB.title }).waitFor({ state: 'attached' });
+  await waitForOptions(dialog, '#spaceBuilding', 2);
   return dialog;
 }
 async function chooseBuilding(dialog, t, building, floor) {
   await tabOf(dialog, t, 'placement').click();
-  await dialog.locator('#spaceBuilding').selectOption(building.id);
+  await chooseOption(dialog, '#spaceBuilding', { value: building.id });
   if (floor) {
-    await dialog.locator(`#spaceFloor option[value="${floor.id}"]`).waitFor({ state: 'attached' });
-    await dialog.locator('#spaceFloor').selectOption(floor.id);
+    await waitForOptions(dialog, '#spaceFloor', 1);
+    await chooseOption(dialog, '#spaceFloor', { value: floor.id });
   }
 }
 async function chooseFloor(dialog, t, floor) {
   await tabOf(dialog, t, 'placement').click();
-  await dialog.locator('#spaceFloor').selectOption(floor.id);
+  await chooseOption(dialog, '#spaceFloor', { value: floor.id });
 }
 async function fillAndSave(page, dialog, t, number, spaceType) {
   await tabOf(dialog, t, 'details').click();

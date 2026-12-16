@@ -5,6 +5,7 @@ import { DeviceDoorBaseError, type DeviceDoorBase, type DeviceDoorBaseErrorCode 
 import type { Device } from '../types/device';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface DeviceDoorBaseFormDialogProps {
   isOpen: boolean;
@@ -111,11 +112,10 @@ export function DeviceDoorBaseFormDialog({
           </FormItem>
 
           <FormItem label={t('deviceDoors.fields.readerDevice')} htmlFor="readerDevice">
-            <select
+            <SearchableSelect
               id="readerDevice"
-              className="input"
               value={readerDeviceId}
-              onChange={(event) => setReaderDeviceId(event.target.value)}
+              onChange={(value) => setReaderDeviceId(value)}
               required
             >
               <option value="">—</option>
@@ -124,7 +124,7 @@ export function DeviceDoorBaseFormDialog({
                   {device.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mb-5">

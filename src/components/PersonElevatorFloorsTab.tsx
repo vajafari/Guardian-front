@@ -52,8 +52,7 @@ export function PersonElevatorFloorsTab({ elevators, elevatorsFailed, mapped, ma
         {t(readOnly ? 'persons.elevatorFloors.hintReadOnly' : 'persons.elevatorFloors.hint')}
       </p>
       {isDirty && <Alert type="info" className="mb-3">{t('persons.elevatorFloors.unsaved')}</Alert>}
-      <fieldset disabled={readOnly} className="min-w-0 disabled:opacity-70">
-        <ElevatorFloorChecklist
+      <ElevatorFloorChecklist
           id="personElevatorFloors"
           label={t('persons.elevatorFloors.label')}
           groups={groups}
@@ -62,8 +61,8 @@ export function PersonElevatorFloorsTab({ elevators, elevatorsFailed, mapped, ma
           isLoading={isLoading}
           emptyText={t('persons.elevatorFloors.empty')}
           notice={elevatorsFailed ? t('persons.elevatorFloors.elevatorsLoadError') : null}
+          readOnly={readOnly}
         />
-      </fieldset>
     </div>
   );
 }

@@ -5,6 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, waitForOptions } from './searchable-select.mjs';
 
 const fa = JSON.parse(readFileSync(new URL('../../src/i18n/locales/fa.json', import.meta.url), 'utf8'));
 const en = JSON.parse(readFileSync(new URL('../../src/i18n/locales/en.json', import.meta.url), 'utf8'));
@@ -77,8 +78,8 @@ async function addFloor(dialog, title, actual, hardware) {
 
     // Validation: no location
     await dialog.locator('#elevatorTitle').fill(TITLE);
-    const buildingValue = await dialog.locator('#elevatorBuilding option').nth(1).getAttribute('value');
-    await dialog.locator('#elevatorBuilding').selectOption(buildingValue);
+    await waitForOptions(dialog, '#elevatorBuilding', 1);
+    await chooseOption(dialog, '#elevatorBuilding', { index: 0 });
     await dialog.getByRole('button', { name: fa.elevators.save, exact: true }).click();
     check('validation: missing location shows message',
       await dialog.getByText(fa.elevators.errors['missing-fields']).isVisible());

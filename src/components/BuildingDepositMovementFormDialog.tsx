@@ -11,6 +11,7 @@ import type { FinFund } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 const MOVEMENT_KINDS: BuildingDepositMovementKind[] = [1, 2, 3, 4];
 
@@ -138,11 +139,10 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
 
           {(movementKind === 1 || movementKind === 2) && (
             <FormItem label={t('buildingDeposits.movements.fields.cashAccount')} htmlFor="buildingDepositMovementCashAccount">
-              <select
+              <SearchableSelect
                 id="buildingDepositMovementCashAccount"
-                className="input"
                 value={cashAccountId}
-                onChange={(event) => setCashAccountId(event.target.value)}
+                onChange={(value) => setCashAccountId(value)}
                 required
               >
                 <option value="">—</option>
@@ -151,20 +151,25 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
                     {account.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 
           {movementKind === 3 && (
             <FormItem label={t('buildingDeposits.movements.fields.fund')} htmlFor="buildingDepositMovementFund">
-              <select id="buildingDepositMovementFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)} required>
+              <SearchableSelect
+                id="buildingDepositMovementFund"
+                value={fundId}
+                onChange={(value) => setFundId(value)}
+                required
+              >
                 <option value="">—</option>
                 {funds.map((fund) => (
                   <option key={fund.id} value={fund.id}>
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 

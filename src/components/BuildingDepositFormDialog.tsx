@@ -11,6 +11,7 @@ import type { BuildingSpace } from '../types/buildingSpace';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 const DEPOSIT_KINDS: BuildingDepositKind[] = [1, 2, 3, 9];
 
@@ -156,11 +157,10 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
               {isEdit ? (
                 <Input id="buildingDepositAccountingEntity" value={buildingDeposit?.accountingEntityTitle ?? ''} disabled />
               ) : (
-                <select
+                <SearchableSelect
                   id="buildingDepositAccountingEntity"
-                  className="input"
                   value={accountingEntityId}
-                  onChange={(event) => setAccountingEntityId(event.target.value)}
+                  onChange={(value) => setAccountingEntityId(value)}
                   required
                 >
                   <option value="">—</option>
@@ -169,7 +169,7 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
                       {entity.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               )}
             </FormItem>
             <FormItem label={t('buildingDeposits.fields.depositKind')} htmlFor="buildingDepositKind">
@@ -205,11 +205,10 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
           {isChangingTarget ? (
             <>
               <FormItem label={t('buildingDeposits.fields.building')} htmlFor="buildingDepositBuilding">
-                <select
+                <SearchableSelect
                   id="buildingDepositBuilding"
-                  className="input"
                   value={buildingId}
-                  onChange={(event) => handleBuildingChange(event.target.value)}
+                  onChange={(value) => handleBuildingChange(value)}
                   disabled={!accountingEntityId}
                 >
                   <option value="">—</option>
@@ -218,7 +217,7 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
                       {building.buildingTitle}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
 
               {buildingId && (
@@ -237,25 +236,33 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
                   </FormItem>
                   {targetMode === 'unit' ? (
                     <FormItem label={t('buildingDeposits.fields.buildingUnit')} htmlFor="buildingDepositUnit">
-                      <select id="buildingDepositUnit" className="input" value={buildingUnitId} onChange={(event) => setBuildingUnitId(event.target.value)}>
+                      <SearchableSelect
+                        id="buildingDepositUnit"
+                        value={buildingUnitId}
+                        onChange={(value) => setBuildingUnitId(value)}
+                      >
                         <option value="">—</option>
                         {units.map((unit) => (
                           <option key={unit.id} value={unit.id}>
                             {unit.title}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </FormItem>
                   ) : (
                     <FormItem label={t('buildingDeposits.fields.buildingSpace')} htmlFor="buildingDepositSpace">
-                      <select id="buildingDepositSpace" className="input" value={buildingSpaceId} onChange={(event) => setBuildingSpaceId(event.target.value)}>
+                      <SearchableSelect
+                        id="buildingDepositSpace"
+                        value={buildingSpaceId}
+                        onChange={(value) => setBuildingSpaceId(value)}
+                      >
                         <option value="">—</option>
                         {spaces.map((space) => (
                           <option key={space.id} value={space.id}>
                             {space.spaceNumber}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </FormItem>
                   )}
                 </div>

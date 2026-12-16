@@ -5,6 +5,7 @@ import type { GuardianDoorType } from '../types/guardianControllerDeviceDoor';
 import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
 import { channelNumber, NODE_LOCALES, requiresDoor, TERMINAL_COUNTS, type BoardNode } from '../utils/guardianBoardLayout';
 import { Button, Input } from './ui';
+import { SearchableSelect } from './SearchableSelect';
 
 type Props = {
   node: BoardNode;
@@ -60,13 +61,15 @@ export function GuardianBoardInspector({ node, nodes, readers, isSaved, onUpdate
         <>
           <Field label={t('guardianDoors.fields.doorNumber')}><Input value={number} readOnly /></Field>
           <Field label={t('guardianDoors.fields.readerDevice')}>
-            <select className="input" value={data.readerDeviceId ?? ''}
-              onChange={(event) => onUpdate({ kind, data: { ...data, readerDeviceId: event.target.value || null } })}>
+            <SearchableSelect
+              value={data.readerDeviceId ?? ''}
+              onChange={(value) => onUpdate({ kind, data: { ...data, readerDeviceId: value || null } })}
+            >
               <option value="">{t('boardDesigner.chooseReader')}</option>
               {data.readerDeviceId && !readers.some((reader) => reader.id === data.readerDeviceId) &&
                 <option value={data.readerDeviceId}>{t('boardDesigner.currentReader')}</option>}
               {readers.map((reader) => <option key={reader.id} value={reader.id}>{reader.title}</option>)}
-            </select>
+            </SearchableSelect>
           </Field>
           <EnumField label={t('guardianDoors.fields.doorType')} labels={(value) => t(`guardianDoors.doorTypes.${value}`)}
             values={[1, 2, 3]} value={data.doorType} onChange={(value) => onUpdate({ kind, data: { ...data, doorType: value as GuardianDoorType } })} />
@@ -90,10 +93,13 @@ export function GuardianBoardInspector({ node, nodes, readers, isSaved, onUpdate
             </select>
           </Field>
           <Field label={t('boardDesigner.kinds.door') + (requiresDoor(node) ? ' *' : '')}>
-            <select className="input" value={data.doorId ?? ''} onChange={(event) => onDoor(event.target.value)}>
+            <SearchableSelect
+              value={data.doorId ?? ''}
+              onChange={(value) => onDoor(value)}
+            >
               <option value="">{t('boardDesigner.unconnected')}</option>
               {doors.map((door) => <option key={door.data.id} value={door.data.id}>{door.data.title}</option>)}
-            </select>
+            </SearchableSelect>
           </Field>
           {kind === 'wiegand' && <EnumField label={t('wiegands.fields.wiegandDataType')}
             labels={(value) => t(`wiegands.dataTypes.${value}`)} values={[1, 2]} value={data.wiegandDataType}

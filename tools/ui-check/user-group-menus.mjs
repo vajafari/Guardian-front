@@ -1,5 +1,5 @@
 // Live check of the menu permission list of the user group form: the people and property menus sit in the sections of the side
-// menu («افراد و پیمانکاران», «ساختمان و ملک»), the BuildingManagement row names the units page too, no menu is lost or listed
+// menu («اطلاعات پایه», «ساختمان و ملک»), the BuildingManagement row names the units page too, no menu is lost or listed
 // twice, and saved grants come back at their new places (add, then edit).
 // Test data: user group «PW Menu Places» (access type "all buildings"), deleted again at the end (also when a check fails).
 // node tools/ui-check/user-group-menus.mjs   (env GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD, GUARDIAN_API_URL for the backend)
@@ -50,7 +50,7 @@ await cleanup();
 
 // The menus as they were before the change: the same 60 codes, only moved. The first three sections are the new arrangement.
 const EXPECTED_SECTIONS = [
-  ['افراد و پیمانکاران', ['مدیریت افراد', 'مدیریت پیمانکاران', 'رشته‌های تحصیلی', 'سمت‌ها']],
+  ['اطلاعات پایه', ['مدیریت افراد', 'مدیریت پیمانکاران', 'رشته‌های تحصیلی', 'سمت‌ها']],
   ['ساختمان و ملک', ['ساختمان‌ها، واحدها، فضاها و قراردادها', 'نواحی', 'آسانسور', 'کمدداری']],
   ['1 اطلاعات پایه > 1 عمومی', ['کاربران', 'گروه‌های دسترسی', 'تنظیمات نرم افزار']],
 ];
@@ -100,7 +100,7 @@ async function adminFa() {
     check('contractors left the base-information section, locations too', !sections.find((section) => section.title === '1 اطلاعات پایه > 1 عمومی').rows.some((row) => ['مدیریت پیمانکاران', 'نواحی', 'سمت‌ها', 'مدیریت افراد'].includes(row)));
     check('the units page is named in the BuildingManagement row, inside «ساختمان و ملک»', await sectionOf(page, 4) === 'ساختمان و ملک'
       && (await dialog.locator('label[for="userGroupMenu-4"]').innerText()).includes('واحدها'));
-    check('each moved menu sits in its new section (code 12 people, 5 / 2105 / 2106 property)', await sectionOf(page, 12) === 'افراد و پیمانکاران'
+    check('each moved menu sits in its new section (code 12 people, 5 / 2105 / 2106 property)', await sectionOf(page, 12) === 'اطلاعات پایه'
       && await sectionOf(page, 5) === 'ساختمان و ملک' && await sectionOf(page, 2105) === 'ساختمان و ملک' && await sectionOf(page, 2106) === 'ساختمان و ملک');
 
     // No menu lost or listed twice: the same codes as the catalog file, each once.
@@ -182,7 +182,7 @@ async function layout(language, colorScheme, locale) {
     let result = await fits();
     check(`${tag}: the menu list does not overflow sideways, every title and select inside it`, result.overflowX <= 1 && result.outside === 0, JSON.stringify(result));
     const sections = await readSections(page);
-    check(`${tag}: same sections and rows as in Persian (the list is not translated)`, same(sections.slice(0, 2).map((section) => section.title), ['افراد و پیمانکاران', 'ساختمان و ملک']));
+    check(`${tag}: same sections and rows as in Persian (the list is not translated)`, same(sections.slice(0, 2).map((section) => section.title), ['اطلاعات پایه', 'ساختمان و ملک']));
     await dialog.locator('#userGroupMenu-4').scrollIntoViewIfNeeded();
     await shot(`user-group-menus-${language}-${colorScheme}`);
     if (language === 'ar') {

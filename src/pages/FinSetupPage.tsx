@@ -16,6 +16,7 @@ import type { UserGroup } from '../types/userGroup';
 import { Alert, Button, Card, FormContainer, FormItem, Input } from '../components/ui';
 import { MultiSelectDropdown } from '../components/MultiSelectDropdown';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 const MENU_BUNDLE_OPTIONS: FinMenuBundle[] = [1, 2, 3, 4];
@@ -332,11 +333,10 @@ function ResidentUsersCard() {
               />
             </FormItem>
             <FormItem label={t('finSetup.residentUsers.userGroup')} htmlFor="finSetupResidentUserGroup">
-              <select
+              <SearchableSelect
                 id="finSetupResidentUserGroup"
-                className="input"
                 value={userGroupId}
-                onChange={(event) => setUserGroupId(event.target.value)}
+                onChange={(value) => setUserGroupId(value)}
                 required
               >
                 <option value="">—</option>
@@ -345,7 +345,7 @@ function ResidentUsersCard() {
                     {userGroup.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('finSetup.residentUsers.password')} htmlFor="finSetupResidentPassword">
               <Input
@@ -416,11 +416,10 @@ function MenuBundleCard() {
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('finSetup.menuBundle.userGroup')} htmlFor="finSetupBundleUserGroup">
-              <select
+              <SearchableSelect
                 id="finSetupBundleUserGroup"
-                className="input"
                 value={userGroupId}
-                onChange={(event) => setUserGroupId(event.target.value)}
+                onChange={(value) => setUserGroupId(value)}
                 required
               >
                 <option value="">—</option>
@@ -429,7 +428,7 @@ function MenuBundleCard() {
                     {userGroup.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('finSetup.menuBundle.bundle')} htmlFor="finSetupBundle">
               <select

@@ -15,6 +15,7 @@ import { PersonPickerField } from './PersonPickerField';
 import { isolateLtr } from '../utils/dateTime';
 import { plateDisplayText } from '../utils/carPlate';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface AccessGroupFormDialogProps {
   isOpen: boolean;
@@ -170,10 +171,9 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
                   {accessDataRows.map((row) => (
                     <tr key={row.rowId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-1 px-2">
-                        <select
-                          className="input"
+                        <SearchableSelect
                           value={row.accessLevelId}
-                          onChange={(event) => updateAccessDataRow(row.rowId, { accessLevelId: event.target.value })}
+                          onChange={(value) => updateAccessDataRow(row.rowId, { accessLevelId: value })}
                           required
                         >
                           <option value="">—</option>
@@ -182,13 +182,12 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
                               {level.title}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       </td>
                       <td className="py-1 px-2">
-                        <select
-                          className="input"
+                        <SearchableSelect
                           value={row.calendarId}
-                          onChange={(event) => updateAccessDataRow(row.rowId, { calendarId: event.target.value })}
+                          onChange={(value) => updateAccessDataRow(row.rowId, { calendarId: value })}
                           required
                         >
                           <option value="">—</option>
@@ -197,7 +196,7 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
                               {calendar.title}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       </td>
                       <td className="py-1 px-2">
                         <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removeAccessDataRow(row.rowId)} />

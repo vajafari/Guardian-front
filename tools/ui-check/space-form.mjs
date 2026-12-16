@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, isRequired, isValid, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -105,7 +106,7 @@ async function openSpaces(page, t) {
 async function openAdd(page, t) {
   await page.getByRole('button', { name: t.buildingSpaces.addButton }).click();
   const dialog = page.getByRole('dialog', { name: t.buildingSpaces.addTitle });
-  await dialog.locator('#spaceBuilding option', { hasText: buildingTitle }).waitFor({ state: 'attached' });
+  await waitForOptions(dialog, '#spaceBuilding', 1);
   return dialog;
 }
 const spaceRowOf = (page) => page.locator('tr', { hasText: SPACE_TITLE });
@@ -150,8 +151,8 @@ async function noHorizontalOverflow(dialog) {
   check('add (exclusive): building, floor, owner unit and chargeable inside placement', await placement.locator('#spaceBuilding').isVisible()
     && await placement.locator('#spaceFloor').isVisible() && await placement.locator('#spaceOwnerUnit').isVisible()
     && await placement.getByLabel(f.isChargeable).isVisible());
-  check('add: building is required, floor is not', await placement.locator('#spaceBuilding').evaluate((select) => select.required)
-    && !(await placement.locator('#spaceFloor').evaluate((select) => select.required)));
+  check('add: building is required, floor is not', await isRequired(placement, '#spaceBuilding')
+    && !(await isRequired(placement, '#spaceFloor')));
   check('add: no horizontal overflow', await noHorizontalOverflow(dialog));
   const fit = await dialog.evaluate((element) => {
     const panel = element.querySelector('[role=tabpanel]:not([hidden])');
@@ -200,15 +201,15 @@ async function noHorizontalOverflow(dialog) {
   await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
   await page.waitForTimeout(500);
   check('validation: no building, saved from the access tab, opens the placement tab', !addSent && await selectedTab(dialog) === s.placement
-    && await dialog.locator('#spaceBuilding').evaluate((select) => !select.validity.valid));
+    && !(await isValid(dialog, '#spaceBuilding')));
   page.off('request', onRequest);
 
   // Add a shared, reservable space with a location and two elevator floors (the placement tab is open).
   const floorsLoaded = page.waitForResponse((r) => r.url().toLowerCase().includes(`/building/getbyid/${buildingId}`));
-  await dialog.locator('#spaceBuilding').selectOption(buildingId);
+  await chooseOption(dialog, '#spaceBuilding', { value: buildingId });
   await floorsLoaded;
-  await dialog.locator('#spaceFloor option', { hasText: floorTitle }).waitFor({ state: 'attached' });
-  await dialog.locator('#spaceFloor').selectOption({ label: floorTitle });
+  await waitForOptions(dialog, '#spaceFloor', 1);
+  await chooseOption(dialog, '#spaceFloor', { label: floorTitle });
   await openTab(dialog, t, 'details');
   // A sports hall: a parking or storage space would start with the default access of its building (space-default-access.mjs).
   await dialog.locator('#spaceType').selectOption('7');
@@ -217,7 +218,7 @@ async function noHorizontalOverflow(dialog) {
   await openTab(dialog, t, 'access');
   check('access tab: the location tree, titled like the unit form', (await activePanel(dialog).locator('#spaceLocations legend, #spaceLocations label').first().innerText()).includes(f.locations));
   // The search box appears only with more than six locations.
-  if (await dialog.locator('#spaceLocations input[type=search]').count()) await dialog.locator('#spaceLocations input[type=search]').fill(location.title);
+  if (await dialog.locator('#spaceLocations input[type=text]').count()) await dialog.locator('#spaceLocations input[type=text]').fill(location.title);
   await locationBox(dialog).check();
   await openTab(dialog, t, 'elevatorFloors');
   await floorBox(dialog, 0).waitFor();
@@ -261,7 +262,7 @@ async function noHorizontalOverflow(dialog) {
   await dialog.locator('#spaceNumber').fill(SPACE_NUMBER);
   await dialog.locator('#spaceType').selectOption('7'); // the number is unique per type: the same type as the first space
   await openTab(dialog, t, 'placement');
-  await dialog.locator('#spaceBuilding').selectOption(buildingId);
+  await chooseOption(dialog, '#spaceBuilding', { value: buildingId });
   await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
   const duplicate = dialog.getByText(t.buildingSpaces.errors['number-already-exists']);
   await duplicate.waitFor({ timeout: 10000 }).catch(() => {});
@@ -276,12 +277,12 @@ async function noHorizontalOverflow(dialog) {
 
   // Edit: saved values and maps come back; switch to exclusive with an owner unit, swap elevator floor 1 for 3.
   dialog = await openEdit(page, t);
-  await dialog.locator('#spaceFloor option', { hasText: floorTitle }).waitFor({ state: 'attached' });
+  await waitForOptions(dialog, '#spaceFloor', 1);
   check('edit: saved details filled in', await dialog.locator('#spaceTitle').inputValue() === SPACE_TITLE
     && await dialog.locator('#spaceNature').inputValue() === '2' && await dialog.getByLabel(f.isReservable).isChecked());
   await openTab(dialog, t, 'placement');
-  check('edit: placement tab shows the saved building and floor', await dialog.locator('#spaceBuilding').inputValue() === buildingId
-    && await dialog.locator('#spaceFloor').inputValue() === floorId);
+  check('edit: placement tab shows the saved building and floor', await selectedValue(dialog, '#spaceBuilding') === buildingId
+    && await selectedValue(dialog, '#spaceFloor') === floorId);
   await openTab(dialog, t, 'access');
   check('edit: saved location comes checked', await locationBox(dialog).isChecked()
     && await dialog.locator('#spaceLocations input[type=checkbox]:checked').count() === 1);
@@ -293,8 +294,8 @@ async function noHorizontalOverflow(dialog) {
   await openTab(dialog, t, 'details');
   await dialog.locator('#spaceNature').selectOption('1');
   await openTab(dialog, t, 'placement');
-  await dialog.locator('#spaceOwnerUnit option', { hasText: unitTitle }).first().waitFor({ state: 'attached' });
-  await dialog.locator('#spaceOwnerUnit').selectOption(unitId);
+  await waitForOptions(dialog, '#spaceOwnerUnit', 1);
+  await chooseOption(dialog, '#spaceOwnerUnit', { value: unitId });
   await dialog.getByLabel(f.isChargeable).check();
   const updateRequest = page.waitForRequest((r) => r.url().includes('/BuildingSpace/Update'));
   await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
@@ -405,10 +406,10 @@ if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
     const { page, shot, close } = await openSession({ user: 'pw_check_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
     await openSpaces(page, t);
     const dialog = await openEdit(page, t);
-    await dialog.locator('#spaceBuilding option', { hasText: buildingTitle }).waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
-    check('pw_check_edit_4: buildings listed although the access levels are not readable', await dialog.locator('#spaceBuilding').inputValue() === buildingId);
-    const levelText = await dialog.locator('#spaceAccessLevel').evaluate((select) => select.selectedOptions[0]?.textContent ?? '');
-    check('pw_check_edit_4: the saved access level shown by its title', await dialog.locator('#spaceAccessLevel').inputValue().then((value) => value.toLowerCase())
+    await waitForOptions(dialog, '#spaceBuilding', 1, 10000).catch(() => {});
+    check('pw_check_edit_4: buildings listed although the access levels are not readable', await selectedValue(dialog, '#spaceBuilding') === buildingId);
+    const levelText = await selectedLabel(dialog, '#spaceAccessLevel');
+    check('pw_check_edit_4: the saved access level shown by its title', await selectedValue(dialog, '#spaceAccessLevel').then((value) => value.toLowerCase())
       === accessLevel.id.toLowerCase() && levelText === accessLevel.title, levelText);
     await openTab(dialog, t, 'elevatorFloors');
     await dialog.getByText(t.buildingSpaces.elevatorsLoadError).waitFor({ timeout: 10000 }).catch(() => {});
@@ -486,7 +487,7 @@ for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', '
   await page.locator('main fieldset > legend:visible').first().waitFor();
   const personLegends = await page.locator('main fieldset > legend:visible').allInnerTexts();
   const p = t.persons.formSections;
-  check('person add: its titled sections (identity, registration, contact, notes)', same(personLegends, [p.identity, p.registration, p.contact, p.notes]), personLegends.join(' | '));
+  check('person add: the personal tab titled sections (identity, registration, notes; contact has its own tab)', same(personLegends, [p.identity, p.registration, p.notes]), personLegends.join(' | '));
   await shot('space-form-person-regression');
 
   const floorLoaded = page.waitForResponse((r) => r.url().includes(`/BuildingFloor/GetById/`));

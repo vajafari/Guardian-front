@@ -1,6 +1,5 @@
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HiChevronLeft, HiChevronRight, HiOutlineUsers } from 'react-icons/hi';
 import { addUserGroup, listUserGroups, updateUserGroup } from '../api/userGroupService';
 import { searchBuildings } from '../api/buildingService';
 import { listLocations } from '../api/locationService';
@@ -19,9 +18,9 @@ import type { Contractor } from '../types/contractor';
 import { groupMenuCatalogBySection, isActiveMenuGrant } from '../data/userGroupMenus';
 import type { LocationTreeNode } from '../utils/locationHierarchy';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { CheckTree } from './CheckTree';
 import { LocationTreeSelect } from './LocationTreeSelect';
-import { PersonPickerDialog } from './PersonPickerDialog';
+import { PersonPickerField } from './PersonPickerField';
 import { withObjectName } from '../utils/objectTitle';
 
 interface UserGroupFormDialogProps {
@@ -37,7 +36,6 @@ const SOME_BUILDINGS_AND_PERSONS: AccessType = 4;
 const MENU_ACCESS_TYPES: MenuAccessType[] = [0, 1, 2];
 const MENU_SECTIONS = groupMenuCatalogBySection();
 const EDIT_TABS = ['overview', 'access', 'menus'] as const;
-const ACCESS_OPTIONS_PER_PAGE = 6;
 const DIALOG_SCROLLBAR = '[scrollbar-width:thin] [scrollbar-color:var(--gray-400)_transparent] dark:[scrollbar-color:var(--gray-500)_transparent]';
 type EditTab = (typeof EDIT_TABS)[number];
 
@@ -50,78 +48,17 @@ function mergeOptions<T extends { id: string; title: string }>(
   return [...options.values()];
 }
 
-function AccessOptions({ id, label, options, selectedValues, onChange, inline }: {
+/** A flat list of records to tick (accessible groups, buildings, contractors), in the app's one checkbox tree. */
+function AccessOptions({ id, label, options, selectedValues, onChange }: {
   id: string;
   label: string;
   options: { value: string; label: string }[];
   selectedValues: string[];
   onChange: (selected: string[]) => void;
-  inline: boolean;
 }) {
-  const { t, i18n } = useTranslation();
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
-  if (!inline) {
-    return (
-      <FormItem label={label} htmlFor={id}>
-        <MultiSelectDropdown id={id} options={options} selectedValues={selectedValues} onChange={onChange} />
-      </FormItem>
-    );
-  }
-
-  const selected = new Set(selectedValues);
-  const filter = query.trim().toLocaleLowerCase();
-  const visibleOptions = filter ? options.filter((option) => option.label.toLocaleLowerCase().includes(filter)) : options;
-  const totalPages = Math.max(1, Math.ceil(visibleOptions.length / ACCESS_OPTIONS_PER_PAGE));
-  const currentPage = Math.min(page, totalPages);
-  const start = (currentPage - 1) * ACCESS_OPTIONS_PER_PAGE;
-  const pageOptions = visibleOptions.slice(start, start + ACCESS_OPTIONS_PER_PAGE);
-  const isRtl = i18n.dir() === 'rtl';
-  const format = new Intl.NumberFormat(i18n.resolvedLanguage);
-  return (
-    <fieldset id={id} className="flex min-w-0 flex-col rounded-lg border border-gray-200 px-3 pb-3 dark:border-gray-700">
-      <legend className="px-1 text-sm font-semibold">{label}</legend>
-      {options.length > ACCESS_OPTIONS_PER_PAGE && (
-        <Input type="search" value={query} onChange={(event) => {
-          setQuery(event.target.value);
-          setPage(1);
-        }}
-          aria-label={t('gridView.filterColumn', { column: label })} placeholder={t('gridView.filterPlaceholder')}
-          className="mb-2" />
-      )}
-      <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-        {pageOptions.map((option) => {
-          const checked = selected.has(option.value);
-          return (
-            <li key={option.value}>
-              <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
-                <input type="checkbox" className="mt-0.5 shrink-0 accent-primary" checked={checked}
-                  onChange={() => onChange(checked
-                    ? selectedValues.filter((value) => value !== option.value)
-                    : [...selectedValues, option.value])} />
-                <span className="min-w-0 break-words">{option.label}</span>
-              </label>
-            </li>
-          );
-        })}
-        {visibleOptions.length === 0 && <li className="px-2 py-2 text-sm text-gray-500">{t('userGroups.noAccessOptions')}</li>}
-      </ul>
-      {(selected.size > 0 || totalPages > 1) && (
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-gray-600 dark:text-gray-300">
-          {selected.size > 0 && <span>{t('common.selectedCount', { count: selected.size })}</span>}
-          {totalPages > 1 && (
-            <div className="ms-auto flex items-center gap-1">
-              <Button type="button" size="xs" variant="plain" icon={isRtl ? <HiChevronRight /> : <HiChevronLeft />}
-                aria-label={t('gridView.previous')} disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} />
-              <span aria-live="polite">{t('gridView.pageOf', { page: format.format(currentPage), totalPages: format.format(totalPages) })}</span>
-              <Button type="button" size="xs" variant="plain" icon={isRtl ? <HiChevronLeft /> : <HiChevronRight />}
-                aria-label={t('gridView.next')} disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} />
-            </div>
-          )}
-        </div>
-      )}
-    </fieldset>
-  );
+  const { t } = useTranslation();
+  const nodes = useMemo(() => options.map((option) => ({ id: option.value, label: option.label, children: [] })), [options]);
+  return <CheckTree id={id} label={label} nodes={nodes} selectedIds={selectedValues} onChange={onChange} emptyText={t('userGroups.noAccessOptions')} />;
 }
 
 export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: UserGroupFormDialogProps) {
@@ -135,7 +72,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
   const [cidrPrefixLength, setCidrPrefixLength] = useState('');
   const [buildingIds, setBuildingIds] = useState<string[]>([]);
   const [personIds, setPersonIds] = useState<string[]>([]);
-  const [peopleOpen, setPeopleOpen] = useState(false);
   const [locationIds, setLocationIds] = useState<string[]>([]);
   const [contractorIds, setContractorIds] = useState<string[]>([]);
   const [accessGroupIds, setAccessGroupIds] = useState<string[]>([]);
@@ -174,7 +110,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
       Object.fromEntries((userGroup?.userGroupMenus ?? []).filter(isActiveMenuGrant).map((row) => [row.menuCode, row.accessType])),
     );
     setError(null);
-    setPeopleOpen(false);
     setActiveTab('overview');
   };
 
@@ -420,38 +355,29 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
             {isEdit && isAdmin && adminNote}
             {!isAdmin && (
               <div className="mb-4 grid gap-4 sm:grid-cols-2">
-                {isEdit ? (
+                <div className="sm:col-span-2">
                   <LocationTreeSelect locations={locationOptions} selectedIds={locationIds} onChange={setLocationIds} />
-                ) : (
-                  <AccessOptions id="userGroupLocations" label={t('userGroups.fields.locations')} inline={false}
-                    options={locationOptions.map((location) => ({ value: location.id, label: location.title }))}
-                    selectedValues={locationIds} onChange={setLocationIds} />
-                )}
+                </div>
 
-                <AccessOptions id="userGroupAccesses" label={t('userGroups.fields.accessibleUserGroups')} inline={isEdit}
+                <AccessOptions id="userGroupAccesses" label={t('userGroups.fields.accessibleUserGroups')}
                   options={groupOptions.filter((group) => group.id !== userGroup?.id).map((group) => ({ value: group.id, label: group.title }))}
                   selectedValues={accessGroupIds} onChange={setAccessGroupIds} />
 
                 {showBuildingsAndPersons && (
                   <>
-                    <AccessOptions id="userGroupBuildings" label={t('userGroups.fields.buildings')} inline={isEdit}
+                    <AccessOptions id="userGroupBuildings" label={t('userGroups.fields.buildings')}
                       options={buildings.map((building) => ({ value: building.id, label: building.title }))}
                       selectedValues={buildingIds} onChange={setBuildingIds} />
 
                     {/* Add and edit alike: the people grid opens with the people chosen so far ticked. */}
-                    <div className="flex flex-wrap items-center gap-3 self-start rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-                      <Button id="userGroupPersons" type="button" size="sm" icon={<HiOutlineUsers />} disabled={isSubmitting}
-                        onClick={() => setPeopleOpen(true)}>
-                        {t('userGroups.fields.persons')}
-                      </Button>
-                      <span className="text-sm text-gray-600 dark:text-gray-300">
-                        {t('common.selectedCount', { count: personIds.length })}
-                      </span>
-                    </div>
+                    <FormItem label={t('userGroups.fields.persons')} htmlFor="userGroupPersons" className="mb-0">
+                      <PersonPickerField id="userGroupPersons" mode="multiple" value={personIds} onChange={setPersonIds}
+                        title={t('userGroups.fields.persons')} activeOnly={false} profileKey="user-group-people" disabled={isSubmitting} />
+                    </FormItem>
                   </>
                 )}
 
-                <AccessOptions id="userGroupContractors" label={t('userGroups.fields.contractors')} inline={isEdit}
+                <AccessOptions id="userGroupContractors" label={t('userGroups.fields.contractors')}
                   options={contractors.map((contractor) => ({ value: contractor.id, label: contractor.title }))}
                   selectedValues={contractorIds} onChange={setContractorIds} />
               </div>
@@ -505,13 +431,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
         </div>
       </form>
     </Dialog>
-    {isOpen && peopleOpen && (
-      <PersonPickerDialog title={t('userGroups.fields.persons')} mode="multiple" selectedIds={personIds} activeOnly={false}
-        profileKey="user-group-people" onClose={() => setPeopleOpen(false)} onConfirm={(ids) => {
-        setPersonIds(ids);
-        setPeopleOpen(false);
-      }} />
-    )}
     </>
   );
 }

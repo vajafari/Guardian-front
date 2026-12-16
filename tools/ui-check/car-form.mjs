@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { optionTexts, waitForOptions } from './searchable-select.mjs';
 import { choosePeople } from './person-picker-helpers.mjs';
 
 const L = Object.fromEntries(['fa', 'en'].map((language) => [language,
@@ -83,7 +84,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   await filterTestCars(page);
   let dialog = await openAdd(page);
 
-  const legends = await dialog.locator('legend').allTextContents();
+  const legends = await dialog.locator('[role=tabpanel]:not([hidden]) legend').allTextContents();
   const tabs = await dialog.getByRole('tab').allTextContents();
   check('form: details and traffic tabs, details in two titled sections', JSON.stringify(tabs) === JSON.stringify(
     [fa.cars.formSections.details, fa.cars.formSections.traffic]) && JSON.stringify(legends) === JSON.stringify(
@@ -212,10 +213,10 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   await page.goto(`${BASE_URL}/easy-access-cars`, { waitUntil: 'commit' });
   await page.getByRole('button', { name: fa.easyAccessCars.addButton }).click();
   const easyDialog = page.getByRole('dialog');
-  const option = easyDialog.locator('#easyAccessCarCar option', { hasText: 'PW Plate National' });
-  await option.waitFor({ state: 'attached' });
+  await waitForOptions(easyDialog, '#easyAccessCarCar', 1);
+  const optionText = (await optionTexts(easyDialog, '#easyAccessCarCar')).find((text) => text.includes('PW Plate National')) ?? '';
   check('easy access car: plate in the car list, isolated left to right',
-    (await option.textContent()).includes('\u206612 ب\u200E 345 67\u2069'), JSON.stringify(await option.textContent()));
+    optionText.includes('\u206612 ب\u200E 345 67\u2069'), JSON.stringify(optionText));
   await easyDialog.getByRole('button', { name: fa.common.cancel }).click().catch(() => page.keyboard.press('Escape'));
   check('no page errors (fa)', pageErrors.length === 0, pageErrors.join(' | '));
   await close();
@@ -230,7 +231,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   await page.getByRole('button', { name: L.en.cars.addButton }).click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('#carTitle').waitFor();
-  check('en: sections in English', (await dialog.locator('legend').allTextContents())[1] === L.en.cars.formSections.plate);
+  check('en: sections in English', (await dialog.locator('[role=tabpanel]:not([hidden]) legend').allTextContents())[1] === L.en.cars.formSections.plate);
   await typeNational(dialog, ['12', 'ب', '345', '67']);
   check('en: plate box is left to right', await dialog.locator('#carPlateString').evaluate((series) => {
     const province = document.getElementById('carPlateString-3');

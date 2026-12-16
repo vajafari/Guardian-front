@@ -39,6 +39,7 @@ import { useProducerLabel } from '../hooks/useProducerLabel';
 import { todayIsoDate } from '../utils/dateTime';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 const PERSON_FORM_ID = 'personForm';
@@ -49,7 +50,7 @@ const ELEVATOR_MENU = [2105];
 const LOCATION_REPORT_MENU = [10002];
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/gif'];
 
-type PersonTab = 'personal' | 'device' | 'locations' | 'cars' | 'tags' | 'contracts' | 'elevatorFloors';
+type PersonTab = 'personal' | 'contact' | 'device' | 'locations' | 'cars' | 'tags' | 'contracts' | 'elevatorFloors';
 
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
 const sameValues = (a: Record<string, string>, b: Record<string, string>) =>
@@ -80,7 +81,7 @@ export function EditPersonPage() {
   const back = () => navigate('/persons', { replace: true, state: listState });
 
   const visibleTabs: PersonTab[] = [
-    'personal', 'device', 'locations',
+    'personal', 'contact', 'device', 'locations',
     ...(canAccess(CAR_MENU) ? ['cars' as const] : []),
     'tags',
     ...(canAccess(CONTRACT_MENU) ? ['contracts' as const] : []),
@@ -558,60 +559,85 @@ export function EditPersonPage() {
                 </FormItem>
               </FormSection>
 
-              <FormSection title={t('persons.formSections.registration')} disabled={readOnly}>
-                <FormItem label={t('persons.fields.personNumberOnDevice')} htmlFor="editPersonNumberOnDevice" asterisk>
-                  <Input
-                    id="editPersonNumberOnDevice"
-                    type="number"
-                    value={personNumberOnDevice}
-                    onChange={(e) => setPersonNumberOnDevice(e.target.value)}
-                    required
-                  />
-                </FormItem>
-                <FormItem label={t('persons.fields.startDate')} htmlFor="editPersonStartDate" asterisk>
-                  <DateInput id="editPersonStartDate" value={startDate} onChange={setStartDate} required />
-                </FormItem>
-                <FormItem label={t('persons.fields.personType')} htmlFor="editPersonType">
-                  <select
-                    id="editPersonType"
-                    className="input"
-                    value={personType}
-                    onChange={(e) => setPersonType(Number(e.target.value) as PersonType)}
-                  >
-                    {PERSON_TYPE_OPTIONS.map((value) => (
-                      <option key={value} value={value}>
-                        {t(`persons.personTypes.${value}`)}
-                      </option>
-                    ))}
-                  </select>
-                </FormItem>
-                <FormItem label={t('persons.detail.position')} htmlFor="editPersonPosition">
-                  <select id="editPersonPosition" className="input" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
-                    <option value="">—</option>
-                    {positions.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.title}
-                      </option>
-                    ))}
-                  </select>
-                </FormItem>
-                <FormItem label={t('persons.detail.fieldOfStudy')} htmlFor="editPersonFieldOfStudy">
-                  <select
-                    id="editPersonFieldOfStudy"
-                    className="input"
-                    value={fieldOfStudyId}
-                    onChange={(e) => setFieldOfStudyId(e.target.value)}
-                  >
-                    <option value="">—</option>
-                    {fieldOfStudies.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.title}
-                      </option>
-                    ))}
-                  </select>
-                </FormItem>
-              </FormSection>
+              {/* Registration and notes share the second column, the notes under the registration. */}
+              <div className="grid gap-4">
+                <FormSection title={t('persons.formSections.registration')} disabled={readOnly}>
+                  <FormItem label={t('persons.fields.personNumberOnDevice')} htmlFor="editPersonNumberOnDevice" asterisk>
+                    <Input
+                      id="editPersonNumberOnDevice"
+                      type="number"
+                      value={personNumberOnDevice}
+                      onChange={(e) => setPersonNumberOnDevice(e.target.value)}
+                      required
+                    />
+                  </FormItem>
+                  <FormItem label={t('persons.fields.startDate')} htmlFor="editPersonStartDate" asterisk>
+                    <DateInput id="editPersonStartDate" value={startDate} onChange={setStartDate} required />
+                  </FormItem>
+                  <FormItem label={t('persons.fields.personType')} htmlFor="editPersonType">
+                    <select
+                      id="editPersonType"
+                      className="input"
+                      value={personType}
+                      onChange={(e) => setPersonType(Number(e.target.value) as PersonType)}
+                    >
+                      {PERSON_TYPE_OPTIONS.map((value) => (
+                        <option key={value} value={value}>
+                          {t(`persons.personTypes.${value}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </FormItem>
+                  <FormItem label={t('persons.detail.position')} htmlFor="editPersonPosition">
+                    <SearchableSelect
+                      id="editPersonPosition"
+                      value={positionId}
+                      onChange={(value) => setPositionId(value)}
+                    >
+                      <option value="">—</option>
+                      {positions.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.title}
+                        </option>
+                      ))}
+                    </SearchableSelect>
+                  </FormItem>
+                  <FormItem label={t('persons.detail.fieldOfStudy')} htmlFor="editPersonFieldOfStudy">
+                    <SearchableSelect
+                      id="editPersonFieldOfStudy"
+                      value={fieldOfStudyId}
+                      onChange={(value) => setFieldOfStudyId(value)}
+                    >
+                      <option value="">—</option>
+                      {fieldOfStudies.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.title}
+                        </option>
+                      ))}
+                    </SearchableSelect>
+                  </FormItem>
+                </FormSection>
 
+                <FormSection title={t('persons.formSections.notes')} disabled={readOnly}>
+                  <FormItem label={t('persons.detail.description')} htmlFor="editPersonDescription">
+                    <Input id="editPersonDescription" textArea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+                  </FormItem>
+                  <FormItem label={t('persons.detail.additionalDescription')} htmlFor="editPersonAdditionalDescription">
+                    <Input
+                      id="editPersonAdditionalDescription"
+                      textArea
+                      rows={2}
+                      value={additionalDescription}
+                      onChange={(e) => setAdditionalDescription(e.target.value)}
+                    />
+                  </FormItem>
+                </FormSection>
+              </div>
+            </FormContainer>
+          </FormTabPanel>
+
+          <FormTabPanel state={tabs} tab="contact">
+            <FormContainer>
               <FormSection title={t('persons.formSections.contact')} disabled={readOnly}>
                 <FormItem label={t('persons.fields.cellPhoneNumber')} htmlFor="editPersonCellPhone">
                   <Input id="editPersonCellPhone" value={cellPhoneNumber} onChange={(e) => setCellPhoneNumber(e.target.value)} />
@@ -633,21 +659,6 @@ export function EditPersonPage() {
                 </FormItem>
                 <FormItem label={t('persons.detail.address')} htmlFor="editPersonAddress" className="@sm:col-span-2">
                   <Input id="editPersonAddress" textArea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} />
-                </FormItem>
-              </FormSection>
-
-              <FormSection title={t('persons.formSections.notes')} disabled={readOnly}>
-                <FormItem label={t('persons.detail.description')} htmlFor="editPersonDescription">
-                  <Input id="editPersonDescription" textArea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-                </FormItem>
-                <FormItem label={t('persons.detail.additionalDescription')} htmlFor="editPersonAdditionalDescription">
-                  <Input
-                    id="editPersonAdditionalDescription"
-                    textArea
-                    rows={2}
-                    value={additionalDescription}
-                    onChange={(e) => setAdditionalDescription(e.target.value)}
-                  />
                 </FormItem>
               </FormSection>
             </FormContainer>

@@ -13,6 +13,7 @@ import { DateTimeInput } from './DateInput';
 import { apiValueToLocalDateTime, isolateLtr, localDateTimeToApi } from '../utils/dateTime';
 import { plateDisplayText } from '../utils/carPlate';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface EasyAccessCarFormDialogProps {
   isOpen: boolean;
@@ -105,34 +106,49 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('easyAccessCars.fields.car')} htmlFor="easyAccessCarCar">
-              <select id="easyAccessCarCar" className="input" value={carId} onChange={(event) => setCarId(event.target.value)} disabled={isEdit} required>
+              <SearchableSelect
+                id="easyAccessCarCar"
+                value={carId}
+                onChange={(value) => setCarId(value)}
+                disabled={isEdit}
+                required
+              >
                 <option value="">—</option>
                 {cars.map((car) => (
                   <option key={car.id} value={car.id}>
                     {car.title} — {isolateLtr(plateDisplayText(car.plateString))}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.accessLevel')} htmlFor="easyAccessCarAccessLevel">
-              <select id="easyAccessCarAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)} required>
+              <SearchableSelect
+                id="easyAccessCarAccessLevel"
+                value={accessLevelId}
+                onChange={(value) => setAccessLevelId(value)}
+                required
+              >
                 <option value="">—</option>
                 {accessLevels.map((level) => (
                   <option key={level.id} value={level.id}>
                     {level.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.calendar')} htmlFor="easyAccessCarCalendar">
-              <select id="easyAccessCarCalendar" className="input" value={calendarId} onChange={(event) => setCalendarId(event.target.value)}>
+              <SearchableSelect
+                id="easyAccessCarCalendar"
+                value={calendarId}
+                onChange={(value) => setCalendarId(value)}
+              >
                 <option value="">{t('easyAccessCars.allHours')}</option>
                 {calendars.map((calendar) => (
                   <option key={calendar.id} value={calendar.id}>
                     {calendar.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.attendanceCount')} htmlFor="easyAccessCarAttendanceCount">
               <Input

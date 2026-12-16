@@ -7,6 +7,7 @@ import { CabinetRoomError, type CabinetRoom, type CabinetRoomErrorCode } from '.
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -141,11 +142,10 @@ export function CabinetRoomFormDialog({ isOpen, cabinetRoom, onClose, onSaved }:
               <Input id="cabinetRoomTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('cabinetRooms.fields.location')} htmlFor="cabinetRoomLocation">
-              <select
+              <SearchableSelect
                 id="cabinetRoomLocation"
-                className="input"
                 value={locationId}
-                onChange={(event) => setLocationId(event.target.value)}
+                onChange={(value) => setLocationId(value)}
                 required
               >
                 <option value="">—</option>
@@ -154,7 +154,7 @@ export function CabinetRoomFormDialog({ isOpen, cabinetRoom, onClose, onSaved }:
                     {location.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('cabinetRooms.fields.capacity')} htmlFor="cabinetRoomCapacity">
               <Input

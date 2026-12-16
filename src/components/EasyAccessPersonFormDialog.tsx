@@ -11,6 +11,7 @@ import { DateTimeInput } from './DateInput';
 import { PersonPickerField } from './PersonPickerField';
 import { apiValueToLocalDateTime, localDateTimeToApi } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface EasyAccessPersonFormDialogProps {
   isOpen: boolean;
@@ -107,24 +108,33 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
                 profileKey="easy-access-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.accessLevel')} htmlFor="easyAccessPersonAccessLevel">
-              <select id="easyAccessPersonAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)} required>
+              <SearchableSelect
+                id="easyAccessPersonAccessLevel"
+                value={accessLevelId}
+                onChange={(value) => setAccessLevelId(value)}
+                required
+              >
                 <option value="">—</option>
                 {accessLevels.map((level) => (
                   <option key={level.id} value={level.id}>
                     {level.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.calendar')} htmlFor="easyAccessPersonCalendar">
-              <select id="easyAccessPersonCalendar" className="input" value={calendarId} onChange={(event) => setCalendarId(event.target.value)}>
+              <SearchableSelect
+                id="easyAccessPersonCalendar"
+                value={calendarId}
+                onChange={(value) => setCalendarId(value)}
+              >
                 <option value="">{t('easyAccessPersons.allHours')}</option>
                 {calendars.map((calendar) => (
                   <option key={calendar.id} value={calendar.id}>
                     {calendar.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.attendanceCount')} htmlFor="easyAccessPersonAttendanceCount">
               <Input

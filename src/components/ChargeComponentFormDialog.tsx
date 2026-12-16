@@ -19,6 +19,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 const TARGET_KIND_OPTIONS: ChargeTargetKind[] = [1, 2];
 const MODEL_KIND_OPTIONS: ChargeModelKind[] = [1, 2];
@@ -184,14 +185,18 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('chargePlans.components.fields.building')} htmlFor="chargeComponentBuilding">
-              <select id="chargeComponentBuilding" className="input" value={buildingId} onChange={(event) => setBuildingId(event.target.value)}>
+              <SearchableSelect
+                id="chargeComponentBuilding"
+                value={buildingId}
+                onChange={(value) => setBuildingId(value)}
+              >
                 <option value="">{t('chargePlans.components.allBuildings')}</option>
                 {buildings.map((building) => (
                   <option key={building.id} value={building.id}>
                     {building.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.components.fields.modelKind')} htmlFor="chargeComponentModelKind">
               <select
@@ -247,11 +252,10 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('chargePlans.components.fields.costCategory')} htmlFor="chargeComponentCostCategory">
-              <select
+              <SearchableSelect
                 id="chargeComponentCostCategory"
-                className="input"
                 value={costCategoryId}
-                onChange={(event) => setCostCategoryId(event.target.value)}
+                onChange={(value) => setCostCategoryId(value)}
                 required
               >
                 <option value="">—</option>
@@ -260,17 +264,22 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
                     {category.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.components.fields.fund')} htmlFor="chargeComponentFund">
-              <select id="chargeComponentFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)} required>
+              <SearchableSelect
+                id="chargeComponentFund"
+                value={fundId}
+                onChange={(value) => setFundId(value)}
+                required
+              >
                 <option value="">—</option>
                 {funds.map((fund) => (
                   <option key={fund.id} value={fund.id}>
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

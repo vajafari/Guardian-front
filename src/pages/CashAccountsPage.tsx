@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { PartyPickerField } from '../components/PartyPickerField';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const CASH_ACCOUNT_TYPES: CashAccountType[] = [1, 2, 3];
 
@@ -256,11 +257,10 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('cashAccounts.fields.accountingEntity')} htmlFor="cashAccountAccountingEntity">
-              <select
+              <SearchableSelect
                 id="cashAccountAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
+                onChange={(value) => setAccountingEntityId(value)}
                 disabled={isEdit}
                 required
               >
@@ -270,7 +270,7 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('cashAccounts.fields.cashAccountType')} htmlFor="cashAccountType">
               <select

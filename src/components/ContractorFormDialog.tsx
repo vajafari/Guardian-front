@@ -15,6 +15,7 @@ import { ContractorPersonsTab } from './ContractorPersonsTab';
 import { DateInput } from './DateInput';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormSection } from './FormSection';
 
 interface ContractorFormDialogProps {
   isOpen: boolean;
@@ -29,7 +30,7 @@ interface ContractorFormDialogProps {
 type ContractorTab = 'details' | 'contracts' | 'persons';
 const TABS_WITH_PEOPLE: readonly ContractorTab[] = ['details', 'contracts', 'persons'];
 const TABS_WITHOUT_PEOPLE: readonly ContractorTab[] = ['details', 'contracts'];
-const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
+const CHECK_TILE_CLASS = 'flex h-10 w-full cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200';
 
 /**
  * Add / edit form of a contractor with three tabs: its details, its contracts (a grid with add / edit / delete) and its people
@@ -138,9 +139,9 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved, onR
   const isOnDetails = tabs.activeTab === 'details';
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={960}
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={1120}
       aria={{ labelledby: titleId }}
-      contentClassName="my-3 flex h-[min(46rem,calc(100dvh-1.5rem))] flex-col p-4 sm:px-6">
+      contentClassName="my-3 flex h-[min(50rem,calc(100dvh-1.5rem))] flex-col p-4 sm:px-6">
       <h4 id={titleId} className="mb-3 shrink-0 pe-9">
         {isEdit ? withObjectName(t('contractors.editTitle'), current?.title) : t('contractors.addTitle')}
       </h4>
@@ -150,44 +151,59 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved, onR
 
         <div className="@container flex min-h-0 flex-1 flex-col">
           <FormTabPanel state={tabs} tab="details">
-            <FormContainer size="sm">
-              <form id={formId} onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className={FIELD_GRID_CLASS}>
-                <FormItem label={t('contractors.fields.title')} htmlFor="contractorTitle" asterisk>
-                  <Input id="contractorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
-                </FormItem>
-                <FormItem label={t('contractors.fields.contactorType')} htmlFor="contractorType" asterisk>
-                  <select id="contractorType" className="input" value={contactorType} required
-                    onChange={(event) => setContactorType(Number(event.target.value) as ContactorType)}>
-                    {CONTACTOR_TYPE_OPTIONS.map((value) => (
-                      <option key={value} value={value}>{t(`contractors.contactorTypes.${value}`)}</option>
-                    ))}
-                  </select>
-                </FormItem>
-                <FormItem label={t('contractors.fields.phoneNumber')} htmlFor="contractorPhone">
-                  <Input id="contractorPhone" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} />
-                </FormItem>
-                <FormItem label={t('contractors.fields.economicCode')} htmlFor="contractorEconomicCode">
-                  <Input id="contractorEconomicCode" value={economicCode} onChange={(event) => setEconomicCode(event.target.value)} />
-                </FormItem>
-                <FormItem label={t('contractors.fields.subjectOfActivity')} htmlFor="contractorSubject" className="@sm:col-span-2">
-                  <Input id="contractorSubject" value={subjectOfActivity} onChange={(event) => setSubjectOfActivity(event.target.value)} />
-                </FormItem>
-                <FormItem label={t('contractors.fields.startDate')} htmlFor="contractorStartDate">
-                  <DateInput id="contractorStartDate" value={startDate} onChange={setStartDate} />
-                </FormItem>
-                <FormItem label={t('contractors.fields.endDate')} htmlFor="contractorEndDate">
-                  <DateInput id="contractorEndDate" value={endDate} onChange={setEndDate} />
-                </FormItem>
-                <FormItem label={t('contractors.fields.address')} htmlFor="contractorAddress">
-                  <Input id="contractorAddress" textArea rows={3} value={address} onChange={(event) => setAddress(event.target.value)} />
-                </FormItem>
-                <FormItem label={t('contractors.fields.description')} htmlFor="contractorDescription">
-                  <Input id="contractorDescription" textArea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
-                </FormItem>
-                <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none @sm:col-span-2">
-                  <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
-                  {t('contractors.fields.isActive')}
-                </label>
+            <FormContainer size="sm" className="[&_.form-label]:mb-1 [&_fieldset>div]:gap-y-3">
+              {/* Two columns that fit a laptop screen without scrolling: who the contractor is and its period; how to reach it and the notes. */}
+              <form id={formId} onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="grid gap-3 @3xl:grid-cols-2">
+                <div className="grid content-start gap-3">
+                  <FormSection title={t('contractors.formSections.identity')}>
+                    <FormItem label={t('contractors.fields.title')} htmlFor="contractorTitle" className="@sm:col-span-2" asterisk>
+                      <Input id="contractorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
+                    </FormItem>
+                    <FormItem label={t('contractors.fields.contactorType')} htmlFor="contractorType" asterisk>
+                      <select id="contractorType" className="input" value={contactorType} required
+                        onChange={(event) => setContactorType(Number(event.target.value) as ContactorType)}>
+                        {CONTACTOR_TYPE_OPTIONS.map((value) => (
+                          <option key={value} value={value}>{t(`contractors.contactorTypes.${value}`)}</option>
+                        ))}
+                      </select>
+                    </FormItem>
+                    <FormItem label={t('contractors.fields.economicCode')} htmlFor="contractorEconomicCode">
+                      <Input id="contractorEconomicCode" value={economicCode} onChange={(event) => setEconomicCode(event.target.value)} />
+                    </FormItem>
+                    <FormItem label={t('contractors.fields.subjectOfActivity')} htmlFor="contractorSubject">
+                      <Input id="contractorSubject" value={subjectOfActivity} onChange={(event) => setSubjectOfActivity(event.target.value)} />
+                    </FormItem>
+                    <div className="flex items-end">
+                      <label className={CHECK_TILE_CLASS}>
+                        <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
+                        {t('contractors.fields.isActive')}
+                      </label>
+                    </div>
+                  </FormSection>
+                  <FormSection title={t('contractors.formSections.term')}>
+                    <FormItem label={t('contractors.fields.startDate')} htmlFor="contractorStartDate">
+                      <DateInput id="contractorStartDate" value={startDate} onChange={setStartDate} />
+                    </FormItem>
+                    <FormItem label={t('contractors.fields.endDate')} htmlFor="contractorEndDate">
+                      <DateInput id="contractorEndDate" value={endDate} onChange={setEndDate} />
+                    </FormItem>
+                  </FormSection>
+                </div>
+                <div className="grid content-start gap-3">
+                  <FormSection title={t('contractors.formSections.contact')}>
+                    <FormItem label={t('contractors.fields.phoneNumber')} htmlFor="contractorPhone" className="@sm:col-span-2">
+                      <Input id="contractorPhone" dir="ltr" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} />
+                    </FormItem>
+                    <FormItem label={t('contractors.fields.address')} htmlFor="contractorAddress" className="@sm:col-span-2">
+                      <Input id="contractorAddress" textArea rows={2} className="min-h-16!" value={address} onChange={(event) => setAddress(event.target.value)} />
+                    </FormItem>
+                  </FormSection>
+                  <FormSection title={t('contractors.formSections.notes')}>
+                    <FormItem label={t('contractors.fields.description')} htmlFor="contractorDescription" className="@sm:col-span-2">
+                      <Input id="contractorDescription" textArea rows={2} className="min-h-16!" value={description} onChange={(event) => setDescription(event.target.value)} />
+                    </FormItem>
+                  </FormSection>
+                </div>
               </form>
             </FormContainer>
           </FormTabPanel>

@@ -21,6 +21,7 @@ import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface GuardianControllerDeviceDoorFormDialogProps {
   isOpen: boolean;
@@ -210,14 +211,19 @@ export function GuardianControllerDeviceDoorFormDialog({
               <Input id="guardianDoorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('guardianDoors.fields.readerDevice')} htmlFor="guardianDoorReader">
-              <select id="guardianDoorReader" className="input" value={readerDeviceId} onChange={(event) => setReaderDeviceId(event.target.value)} required>
+              <SearchableSelect
+                id="guardianDoorReader"
+                value={readerDeviceId}
+                onChange={(value) => setReaderDeviceId(value)}
+                required
+              >
                 <option value="">—</option>
                 {readerDeviceOptions.map((device) => (
                   <option key={device.id} value={device.id}>
                     {device.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('guardianDoors.fields.openDoorDelay')} htmlFor="guardianDoorOpenDelay">
               <Input id="guardianDoorOpenDelay" type="number" value={openDoorDelay} onChange={(event) => setOpenDoorDelay(event.target.value)} required />
@@ -283,10 +289,9 @@ export function GuardianControllerDeviceDoorFormDialog({
                       {closeRows.map((row) => (
                         <tr key={row.rowId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                           <td className="py-1 px-2">
-                            <select
-                              className="input"
+                            <SearchableSelect
                               value={row.calendarId}
-                              onChange={(event) => updateCloseRow(row.rowId, { calendarId: event.target.value })}
+                              onChange={(value) => updateCloseRow(row.rowId, { calendarId: value })}
                             >
                               <option value="">—</option>
                               {generalCalendars.map((calendar) => (
@@ -294,13 +299,12 @@ export function GuardianControllerDeviceDoorFormDialog({
                                   {calendar.title}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                           <td className="py-1 px-2">
-                            <select
-                              className="input"
+                            <SearchableSelect
                               value={row.accessGroupId}
-                              onChange={(event) => updateCloseRow(row.rowId, { accessGroupId: event.target.value })}
+                              onChange={(value) => updateCloseRow(row.rowId, { accessGroupId: value })}
                             >
                               <option value="">—</option>
                               {accessGroups.map((group) => (
@@ -308,7 +312,7 @@ export function GuardianControllerDeviceDoorFormDialog({
                                   {group.title}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                           <td className="py-1 px-2">
                             <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removeCloseRow(row.rowId)} />

@@ -33,6 +33,7 @@ import { useFormTabs } from '../hooks/useFormTabs';
 import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
 import { spaceDefaultAccess, withIds } from '../utils/spaceDefaultAccess';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface BuildingSpaceFormDialogProps {
   isOpen: boolean;
@@ -386,7 +387,11 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
                   </label>
                 </div>
                 <FormItem label={t('buildingSpaces.fields.accessLevel')} htmlFor="spaceAccessLevel" className="@sm:col-span-2">
-                  <select id="spaceAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)}>
+                  <SearchableSelect
+                    id="spaceAccessLevel"
+                    value={accessLevelId}
+                    onChange={(value) => setAccessLevelId(value)}
+                  >
                     <option value="">{t('buildingSpaces.noAccessLevel')}</option>
                     {/* The saved level, while the list loads or when it is not in the list the user may read. */}
                     {accessLevelId && !accessLevels.some((level) => level.id === accessLevelId) && (
@@ -397,7 +402,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
                         {level.title}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </FormItem>
               </FormSection>
             )}
@@ -408,11 +413,10 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
           <FormContainer className="space-y-4">
             <FormSection title={t('buildingSpaces.formSections.placement')} disabled={isSpaceLoading}>
               <FormItem label={t('buildingSpaces.fields.building')} htmlFor="spaceBuilding" asterisk>
-                <select
+                <SearchableSelect
                   id="spaceBuilding"
-                  className="input"
                   value={buildingId}
-                  onChange={(event) => handleBuildingChange(event.target.value)}
+                  onChange={(value) => handleBuildingChange(value)}
                   required
                 >
                   <option value="">—</option>
@@ -421,14 +425,13 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
                       {building.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('buildingSpaces.fields.buildingFloor')} htmlFor="spaceFloor">
-                <select
+                <SearchableSelect
                   id="spaceFloor"
-                  className="input"
                   value={buildingFloorId}
-                  onChange={(event) => setBuildingFloorId(event.target.value)}
+                  onChange={(value) => setBuildingFloorId(value)}
                 >
                   <option value="">—</option>
                   {floors.map((floor) => (
@@ -436,17 +439,16 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
                       {floor.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               {/* Only an exclusive space has an owner and can be charged. */}
               {spaceNature === EXCLUSIVE && (
                 <>
                   <FormItem label={t('buildingSpaces.fields.ownerBuildingUnit')} htmlFor="spaceOwnerUnit">
-                    <select
+                    <SearchableSelect
                       id="spaceOwnerUnit"
-                      className="input"
                       value={ownerBuildingUnitId}
-                      onChange={(event) => setOwnerBuildingUnitId(event.target.value)}
+                      onChange={(value) => setOwnerBuildingUnitId(value)}
                     >
                       <option value="">{t('buildingSpaces.ownedByBuilding')}</option>
                       {units.map((unit) => (
@@ -454,7 +456,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
                           {unit.title}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </FormItem>
                   <label className={`${checkboxClass} @sm:col-span-2`}>
                     <input type="checkbox" checked={isChargeable} onChange={(event) => setIsChargeable(event.target.checked)} className="accent-primary" />

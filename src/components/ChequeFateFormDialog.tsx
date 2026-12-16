@@ -12,6 +12,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 const ALL_FATE_KINDS: ChequeFateKind[] = [1, 2, 3, 4];
@@ -157,11 +158,10 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
           )}
 
           <FormItem label={t('chequeFates.fields.accountingEntity')} htmlFor="chequeFateAccountingEntity">
-            <select
+            <SearchableSelect
               id="chequeFateAccountingEntity"
-              className="input"
               value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
+              onChange={(value) => setAccountingEntityId(value)}
               required
             >
               <option value="">—</option>
@@ -170,7 +170,7 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
                   {entity.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <div className="grid grid-cols-2 gap-3">
@@ -208,11 +208,10 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
 
           {needsBankAccount && (
             <FormItem label={t('chequeFates.fields.cashAccount')} htmlFor="chequeFateCashAccount">
-              <select
+              <SearchableSelect
                 id="chequeFateCashAccount"
-                className="input"
                 value={cashAccountId}
-                onChange={(event) => setCashAccountId(event.target.value)}
+                onChange={(value) => setCashAccountId(value)}
                 disabled={!accountingEntityId}
                 required
               >
@@ -222,7 +221,7 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
                     {account.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 

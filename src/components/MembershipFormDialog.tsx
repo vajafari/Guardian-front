@@ -12,6 +12,7 @@ import type { BuildingUnit } from '../types/buildingUnit';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { PersonPickerField } from './PersonPickerField';
+import { SearchableSelect } from './SearchableSelect';
 
 interface MembershipFormDialogProps {
   isOpen: boolean;
@@ -85,38 +86,53 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
         )}
         <div className="grid grid-cols-2 gap-3">
           <FormItem label={t('memberships.fields.space')} htmlFor="membershipSpace">
-            <select id="membershipSpace" className="input" value={buildingSpaceId} onChange={(event) => handleSpaceChange(event.target.value)} required>
+            <SearchableSelect
+              id="membershipSpace"
+              value={buildingSpaceId}
+              onChange={(value) => handleSpaceChange(value)}
+              required
+            >
               <option value="">—</option>
               {spaces.map((space) => (
                 <option key={space.id} value={space.id}>
                   {space.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('memberships.fields.plan')} htmlFor="membershipPlan">
-            <select id="membershipPlan" className="input" value={membershipPlanId} onChange={(event) => setMembershipPlanId(event.target.value)} required>
+            <SearchableSelect
+              id="membershipPlan"
+              value={membershipPlanId}
+              onChange={(value) => setMembershipPlanId(value)}
+              required
+            >
               <option value="">—</option>
               {plans.map((plan) => (
                 <option key={plan.id} value={plan.id}>
                   {plan.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('memberships.fields.person')} htmlFor="membershipPerson">
             <PersonPickerField id="membershipPerson" mode="single" required title={t('memberships.fields.person')}
               profileKey="membership-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
           </FormItem>
           <FormItem label={t('memberships.fields.unit')} htmlFor="membershipUnit">
-            <select id="membershipUnit" className="input" value={buildingUnitId} onChange={(event) => setBuildingUnitId(event.target.value)} required>
+            <SearchableSelect
+              id="membershipUnit"
+              value={buildingUnitId}
+              onChange={(value) => setBuildingUnitId(value)}
+              required
+            >
               <option value="">—</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
                   {unit.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('memberships.fields.startDate')} htmlFor="membershipStartDate">
             <DateInput id="membershipStartDate" value={startDate} onChange={setStartDate} required />

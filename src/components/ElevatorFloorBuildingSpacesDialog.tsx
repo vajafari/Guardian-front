@@ -5,7 +5,7 @@ import { searchBuildingSpaces } from '../api/buildingSpaceService';
 import { ElevatorError, type ElevatorErrorCode } from '../types/elevator';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Dialog, FormContainer, FormItem } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
 
 interface ElevatorFloorBuildingSpacesDialogProps {
   isOpen: boolean;
@@ -27,8 +27,7 @@ export function ElevatorFloorBuildingSpacesDialog({
   onSaved,
 }: ElevatorFloorBuildingSpacesDialogProps) {
   const { t } = useTranslation();
-  const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [buildingSpaceIds, setBuildingSpaceIds] = useState<string[]>([]);
+  const [places, setPlaces] = useState<BuildingPlace[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ElevatorErrorCode | null>(null);
@@ -36,10 +35,18 @@ export function ElevatorFloorBuildingSpacesDialog({
   useEffect(() => {
     if (isOpen && elevatorFloorId) {
       setError(null);
-      setBuildingSpaceIds(currentBuildingSpaceIds);
+      // The current spaces by id until their titles are read.
+      setPlaces(currentBuildingSpaceIds.map((id) => ({ id, label: '…' })));
       setIsLoading(true);
       searchBuildingSpaces({ buildingIds: [buildingId] })
-        .then(setSpaces)
+        .then((spaces) => {
+          const byId = new Map(spaces.map((space: BuildingSpace) => [space.id, space]));
+          setPlaces(currentBuildingSpaceIds.map((id) => {
+            const space = byId.get(id);
+            return { id, label: space?.title ?? '…', detail: space ? t(`buildingSpaces.spaceTypes.${space.spaceType}`) : undefined };
+          }));
+        })
+        .catch(() => {})
         .finally(() => setIsLoading(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,7 +59,7 @@ export function ElevatorFloorBuildingSpacesDialog({
     setIsSubmitting(true);
 
     try {
-      await saveElevatorFloorBuildingSpaces(elevatorFloorId, buildingSpaceIds);
+      await saveElevatorFloorBuildingSpaces(elevatorFloorId, places.map(({ id }) => id));
       onSaved();
       onClose();
     } catch (err) {
@@ -75,12 +82,9 @@ export function ElevatorFloorBuildingSpacesDialog({
           )}
 
           <FormItem label={t('elevators.floorBuildingSpaces.spaces')} htmlFor="elevatorFloorBuildingSpaces">
-            <MultiSelectDropdown
-              id="elevatorFloorBuildingSpaces"
-              options={spaces.map((space) => ({ value: space.id, label: space.title }))}
-              selectedValues={buildingSpaceIds}
-              onChange={setBuildingSpaceIds}
-            />
+            <BuildingPlacePickerField id="elevatorFloorBuildingSpaces" kind="space" mode="multiple" buildingId={buildingId}
+              value={places} onChange={setPlaces} title={t('elevators.floorBuildingSpaces.spaces')} profileKey="elevator-floor-space-picker"
+              disabled={isLoading} />
           </FormItem>
 
           <Button variant="solid" block type="submit" loading={isSubmitting || isLoading} disabled={isLoading}>

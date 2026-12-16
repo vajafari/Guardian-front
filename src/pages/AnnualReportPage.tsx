@@ -7,6 +7,7 @@ import type { AnnualFundRow, AnnualReportData } from '../types/finReport';
 import { Alert, Button, Card, FormItem } from '../components/ui';
 import { HiOutlinePrinter, HiOutlineDownload } from 'react-icons/hi';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?: Record<string, unknown>) => string }) {
   const hasTransfers = fund.transfersIn !== 0 || fund.transfersOut !== 0;
@@ -156,11 +157,10 @@ export function AnnualReportPage() {
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="annualAccountingEntity">
-          <select
+          <SearchableSelect
             id="annualAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => handleAccountingEntityChange(event.target.value)}
+            onChange={(value) => handleAccountingEntityChange(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -168,14 +168,13 @@ export function AnnualReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.annual.fields.fiscalYear')} htmlFor="annualFiscalYear">
-          <select
+          <SearchableSelect
             id="annualFiscalYear"
-            className="input"
             value={fiscalYearId}
-            onChange={(event) => handleFiscalYearChange(event.target.value)}
+            onChange={(value) => handleFiscalYearChange(value)}
             disabled={!accountingEntityId}
           >
             <option value="">—</option>
@@ -184,7 +183,7 @@ export function AnnualReportPage() {
                 {year.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
       </div>
 

@@ -13,6 +13,7 @@ import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ItemRow extends ExpenseInvoiceItemPayload {
   id: string;
@@ -163,11 +164,10 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('expenseInvoices.fields.accountingEntity')} htmlFor="expenseInvoiceAccountingEntity">
-              <select
+              <SearchableSelect
                 id="expenseInvoiceAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
+                onChange={(value) => setAccountingEntityId(value)}
                 required
               >
                 <option value="">—</option>
@@ -176,7 +176,7 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('expenseInvoices.fields.partyInvoiceNumber')} htmlFor="expenseInvoicePartyInvoiceNumber">
               <Input
@@ -190,11 +190,10 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
           <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
 
           <FormItem label={t('expenseInvoices.fields.building')} htmlFor="expenseInvoiceBuilding">
-            <select
+            <SearchableSelect
               id="expenseInvoiceBuilding"
-              className="input"
               value={buildingId}
-              onChange={(event) => handleBuildingChange(event.target.value)}
+              onChange={(value) => handleBuildingChange(value)}
               disabled={!accountingEntityId}
             >
               <option value="">—</option>
@@ -203,7 +202,7 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                   {building.buildingTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
@@ -239,10 +238,9 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                       />
                     </td>
                     <td className="py-1 px-2">
-                      <select
-                        className="input"
+                      <SearchableSelect
                         value={row.costCategoryId}
-                        onChange={(event) => updateItemRow(row.id, { costCategoryId: event.target.value })}
+                        onChange={(value) => updateItemRow(row.id, { costCategoryId: value })}
                       >
                         <option value="">—</option>
                         {leafCostCategories.map((category) => (
@@ -250,23 +248,25 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                             {category.title}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
-                      <select className="input" value={row.fundId} onChange={(event) => updateItemRow(row.id, { fundId: event.target.value })}>
+                      <SearchableSelect
+                        value={row.fundId}
+                        onChange={(value) => updateItemRow(row.id, { fundId: value })}
+                      >
                         <option value="">—</option>
                         {funds.map((fund) => (
                           <option key={fund.id} value={fund.id}>
                             {fund.title}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
-                      <select
-                        className="input"
+                      <SearchableSelect
                         value={row.buildingSpaceId ?? ''}
-                        onChange={(event) => updateItemRow(row.id, { buildingSpaceId: event.target.value || null })}
+                        onChange={(value) => updateItemRow(row.id, { buildingSpaceId: value || null })}
                         disabled={!buildingId}
                       >
                         <option value="">—</option>
@@ -275,7 +275,7 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                             {space.spaceNumber}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
                       <Input
@@ -317,11 +317,10 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
             </FormItem>
             {Number(paidAmount) > 0 && (
               <FormItem label={t('expenseInvoices.fields.paymentCashAccount')} htmlFor="expenseInvoicePaymentCashAccount">
-                <select
+                <SearchableSelect
                   id="expenseInvoicePaymentCashAccount"
-                  className="input"
                   value={paymentCashAccountId}
-                  onChange={(event) => setPaymentCashAccountId(event.target.value)}
+                  onChange={(value) => setPaymentCashAccountId(value)}
                   required
                 >
                   <option value="">—</option>
@@ -330,7 +329,7 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                       {account.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
             )}
           </div>

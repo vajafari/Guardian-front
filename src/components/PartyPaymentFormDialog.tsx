@@ -21,6 +21,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 const PAYMENT_METHODS: PartyPaymentMethod[] = [1, 2, 3];
 
@@ -205,11 +206,10 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
           )}
 
           <FormItem label={t('partyPayments.fields.accountingEntity')} htmlFor="partyPaymentAccountingEntity">
-            <select
+            <SearchableSelect
               id="partyPaymentAccountingEntity"
-              className="input"
               value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
+              onChange={(value) => setAccountingEntityId(value)}
               required
             >
               <option value="">—</option>
@@ -218,7 +218,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                   {entity.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
@@ -241,11 +241,10 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
 
           {paymentMethod === 1 && (
             <FormItem label={t('partyPayments.fields.cashAccount')} htmlFor="partyPaymentCashAccount">
-              <select
+              <SearchableSelect
                 id="partyPaymentCashAccount"
-                className="input"
                 value={cashAccountId}
-                onChange={(event) => setCashAccountId(event.target.value)}
+                onChange={(value) => setCashAccountId(value)}
                 disabled={!accountingEntityId}
                 required
               >
@@ -255,7 +254,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                     {account.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 
@@ -290,10 +289,9 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <select
-                          className="input"
+                        <SearchableSelect
                           value={line.cashAccountId}
-                          onChange={(event) => updateIssuedChequeLine(line.id, { cashAccountId: event.target.value })}
+                          onChange={(value) => updateIssuedChequeLine(line.id, { cashAccountId: value })}
                         >
                           <option value="">—</option>
                           {cashAccounts.map((account) => (
@@ -301,7 +299,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                               {account.title}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       </td>
                       <td className="py-1 px-2">
                         <DateInput

@@ -270,10 +270,6 @@ export const ELEVATOR_ENDPOINTS = {
   savePersonElevatorFloors: '/api/core/Elevator/SavePersonElevatorFloors',
 } as const;
 
-export const ELEVATOR_FLOOR_ENDPOINTS = {
-  searchFullInfo: '/api/core/ElevatorFloor/SearchFullInfo',
-} as const;
-
 export const ELEVATOR_FLOOR_PERSON_ENDPOINTS = {
   searchFullInfo: '/api/core/ElevatorFloorPerson/SearchFullInfo',
 } as const;

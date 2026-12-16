@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import {
   HiChevronDown,
   HiChevronRight,
   HiOutlineChevronDoubleDown,
   HiOutlineChevronDoubleUp,
-  HiOutlineEye,
   HiOutlineHome,
   HiOutlineOfficeBuilding,
   HiOutlinePencil,
@@ -16,10 +14,12 @@ import {
 import { HiOutlineSquare3Stack3D } from 'react-icons/hi2';
 import { getBuildingById } from '../api/buildingService';
 import { deleteBuildingFloor } from '../api/buildingFloorService';
+import { deleteBuildingSpace } from '../api/buildingSpaceService';
 import { deleteBuildingUnit } from '../api/buildingUnitService';
 import { useTreeExpansion } from '../hooks/useTreeExpansion';
 import type { Building } from '../types/building';
 import { BuildingFloorError, type BuildingFloor, type BuildingFullInfo } from '../types/buildingFloor';
+import { BuildingSpaceError, type BuildingSpaceFullInfo } from '../types/buildingSpace';
 import { BuildingUnitError, type BuildingUnit, type BuildingUnitSpace } from '../types/buildingUnit';
 import { buildBuildingView, type BuildingTreeLabels, type BuildingView } from '../utils/buildingTreeView';
 import { toSearchTokens } from '../utils/searchText';
@@ -27,7 +27,6 @@ import { OTHER_SPACE_ICON, SPACE_TYPE_ICONS } from '../utils/spaceTypeIcon';
 import { BuildingFloorFormDialog } from './BuildingFloorFormDialog';
 import { BuildingSpaceFormDialog } from './BuildingSpaceFormDialog';
 import { BuildingUnitFormDialog } from './BuildingUnitFormDialog';
-import { BuildingUnitViewDialog } from './BuildingUnitViewDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { TreeSearchBox } from './TreeSearchBox';
 import { Alert, Button, Spinner } from './ui';
@@ -40,7 +39,6 @@ interface BuildingTreeProps {
 
 const nestedListClass = 'ms-4 space-y-1 border-s border-gray-200 ps-3 dark:border-gray-700 sm:ms-5';
 const rowClass = 'flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-700/40';
-const detailLinkClass = 'grid size-8 shrink-0 place-items-center rounded-lg hover:text-primary focus-visible:outline-2 focus-visible:outline-primary';
 
 /** The add/edit/delete dialog a building branch has open. */
 type BranchDialog =
@@ -50,7 +48,24 @@ type BranchDialog =
   | { type: 'add-unit'; floorId: string }
   | { type: 'add-space'; floorId: string }
   | { type: 'edit-unit'; floorId: string; unit: BuildingUnit }
-  | { type: 'delete-unit'; unit: BuildingUnit };
+  | { type: 'delete-unit'; unit: BuildingUnit }
+  | { type: 'edit-space'; space: BuildingSpaceFullInfo }
+  | { type: 'delete-space'; space: BuildingUnitSpace };
+
+interface SpaceActions {
+  onEdit: (space: BuildingUnitSpace) => void;
+  onDelete: (space: BuildingUnitSpace) => void;
+}
+
+/**
+ * The space form takes the record of the spaces grid. The tree's space has every field of it but the location map, which the form
+ * reads itself with `BuildingSpace/GetById` (and blocks Save until it has), so it starts empty here.
+ */
+const toSpaceFullInfo = (space: BuildingUnitSpace): BuildingSpaceFullInfo => ({
+  ...space,
+  buildingSpaceLocations: [],
+  buildingSpaceLocationsFullInfo: [],
+});
 
 // Each level gets its own icon and a step down in weight, so buildings, floors and units read apart at a glance.
 const LEVEL_STYLES = {
@@ -93,8 +108,11 @@ function BranchToggle({ level, title, summary, expanded, controls, onToggle }: {
   );
 }
 
-/** A space as the tree lists it: its type's icon and «title (type)»; a space that is switched off is dimmed and marked. */
-function SpaceRow({ space }: { space: BuildingUnitSpace }) {
+/**
+ * A space as the tree lists it: its type's icon and «title (type)»; a space that is switched off is dimmed and marked.
+ * Like a unit row it ends with edit and delete.
+ */
+function SpaceRow({ space, onEdit, onDelete }: { space: BuildingUnitSpace } & SpaceActions) {
   const { t } = useTranslation();
   const Icon = SPACE_TYPE_ICONS[space.spaceType] ?? OTHER_SPACE_ICON;
   const label = t('buildings.tree.spaceLabel', { title: space.title, type: t(`buildingSpaces.spaceTypes.${space.spaceType}`) });
@@ -110,21 +128,29 @@ function SpaceRow({ space }: { space: BuildingUnitSpace }) {
             </span>
           )}
         </span>
+        <div className="ms-auto flex shrink-0 items-center gap-1">
+          <Button type="button" variant="plain" size="xs" icon={<HiOutlinePencil />}
+            aria-label={t('buildings.tree.editSpace', { title: label })} title={t('buildings.tree.editSpace', { title: label })}
+            onClick={() => onEdit(space)} />
+          <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />}
+            aria-label={t('buildings.tree.deleteSpace', { title: label })} title={t('buildings.tree.deleteSpace', { title: label })}
+            onClick={() => onDelete(space)} />
+        </div>
       </div>
     </li>
   );
 }
 
-function SpaceList({ spaces }: { spaces: readonly BuildingUnitSpace[] }) {
+function SpaceList({ spaces, ...actions }: { spaces: readonly BuildingUnitSpace[] } & SpaceActions) {
   return (
     <ul className={nestedListClass}>
-      {spaces.map((space) => <SpaceRow key={space.id} space={space} />)}
+      {spaces.map((space) => <SpaceRow key={space.id} space={space} {...actions} />)}
     </ul>
   );
 }
 
 function BuildingBranch({ building, details, view, expanded, onExpandedChange, isFloorExpanded, onFloorExpandedChange,
-  isUnitExpanded, onUnitExpandedChange, onReload, onEdit, onDelete, onViewUnit }: {
+  isUnitExpanded, onUnitExpandedChange, onReload, onReloadAll, onEdit, onDelete }: {
   building: Building;
   /** `undefined` while it loads (or has not been asked for), `null` when it could not be loaded. */
   details: BuildingFullInfo | null | undefined;
@@ -136,9 +162,10 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
   isUnitExpanded: (unitId: string, hasMatch: boolean) => boolean;
   onUnitExpandedChange: (unitId: string, expanded: boolean) => void;
   onReload: () => void;
+  /** Reads again every building the tree has read: an edited space may have moved to another building. */
+  onReloadAll: () => void;
   onEdit: BuildingTreeProps['onEdit'];
   onDelete: BuildingTreeProps['onDelete'];
-  onViewUnit: (unit: BuildingUnit) => void;
 }) {
   const { t, i18n } = useTranslation();
   const [dialog, setDialog] = useState<BranchDialog>();
@@ -162,19 +189,31 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
     setDeleteError(null);
   };
 
+  const spaceActions: SpaceActions = {
+    onEdit: (space) => openDialog({ type: 'edit-space', space: toSpaceFullInfo(space) }),
+    onDelete: (space) => openDialog({ type: 'delete-space', space }),
+  };
+
+  const deleteErrorText = (err: unknown) => {
+    switch (dialog?.type) {
+      case 'delete-floor': return t(`buildingFloors.errors.${err instanceof BuildingFloorError ? err.code : 'unknown'}`);
+      case 'delete-unit': return t(`buildingUnits.errors.${err instanceof BuildingUnitError ? err.code : 'unknown'}`);
+      default: return t(`buildingSpaces.errors.${err instanceof BuildingSpaceError ? err.code : 'unknown'}`);
+    }
+  };
+
   const confirmDelete = async () => {
-    if (dialog?.type !== 'delete-floor' && dialog?.type !== 'delete-unit') return;
+    if (dialog?.type !== 'delete-floor' && dialog?.type !== 'delete-unit' && dialog?.type !== 'delete-space') return;
     setIsDeleting(true);
     setDeleteError(null);
     try {
       if (dialog.type === 'delete-floor') await deleteBuildingFloor(dialog.floor.id);
-      else await deleteBuildingUnit(dialog.unit.id);
+      else if (dialog.type === 'delete-unit') await deleteBuildingUnit(dialog.unit.id);
+      else await deleteBuildingSpace(dialog.space.id);
       setDialog(undefined);
       refreshBranch();
     } catch (err) {
-      setDeleteError(dialog.type === 'delete-floor'
-        ? t(`buildingFloors.errors.${err instanceof BuildingFloorError ? err.code : 'unknown'}`)
-        : t(`buildingUnits.errors.${err instanceof BuildingUnitError ? err.code : 'unknown'}`));
+      setDeleteError(deleteErrorText(err));
     } finally {
       setIsDeleting(false);
     }
@@ -192,10 +231,6 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
             title={t('buildings.tree.addFloorTo', { title: building.title })} onClick={() => openDialog({ type: 'add-floor' })}>
             {t('buildingFloors.addButton')}
           </Button>
-          <Link to={`/buildings/${building.id}`} className={detailLinkClass}
-            aria-label={t('buildings.tree.openDetails', { title: building.title })} title={t('buildings.tree.openDetails', { title: building.title })}>
-            <HiOutlineEye aria-hidden="true" />
-          </Link>
           <Button type="button" variant="plain" size="xs" icon={<HiOutlinePencil />}
             aria-label={t('buildings.editTitle')} title={t('buildings.editTitle')} onClick={() => onEdit(building)} />
           <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />}
@@ -244,10 +279,6 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
                               onClick={() => openDialog({ type: 'add-space', floorId: floor.id })}>
                               {t('buildingSpaces.addButton')}
                             </Button>
-                            <Link to={`/floors/${floor.id}`} className={detailLinkClass}
-                              aria-label={t('buildings.tree.openDetails', { title: floor.title })} title={t('buildings.tree.openDetails', { title: floor.title })}>
-                              <HiOutlineEye aria-hidden="true" />
-                            </Link>
                             <Button type="button" variant="plain" size="xs" icon={<HiOutlinePencil />}
                               aria-label={t('buildings.tree.editFloor', { title: floor.title })}
                               title={t('buildings.tree.editFloor', { title: floor.title })}
@@ -274,28 +305,37 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
                                       <div className={rowClass}>
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                           {/* A unit with spaces opens to list them; one without keeps the same indent. */}
-                                          {unitSpaces.length > 0 ? (
-                                            <button type="button" aria-expanded={unitExpanded} aria-controls={unitSpacesId}
-                                              aria-label={t(unitExpanded ? 'buildings.tree.collapse' : 'buildings.tree.expand', { title: unitName })}
-                                              className="grid size-7 shrink-0 place-items-center rounded text-gray-500 focus-visible:outline-2 focus-visible:outline-primary dark:text-gray-400"
-                                              onClick={() => onUnitExpandedChange(unit.id, !unitExpanded)}>
-                                              {unitExpanded ? <HiChevronDown aria-hidden="true" /> : <HiChevronRight className="rtl:rotate-180" aria-hidden="true" />}
-                                            </button>
-                                          ) : (
-                                            <span className="size-7 shrink-0" aria-hidden="true" />
-                                          )}
-                                          <button type="button"
-                                            className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded text-start focus-visible:outline-2 focus-visible:outline-primary"
-                                            title={t('buildings.tree.viewUnit', { number })} onClick={() => onViewUnit(unit)}>
-                                            <HiOutlineHome className="size-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
-                                            <span className="text-sm font-normal text-gray-700 dark:text-gray-300">{unitName}</span>
-                                            <span className="text-xs text-gray-500 dark:text-gray-400">{t(`buildingUnits.unitTypes.${unit.unitType}`)}</span>
-                                            {unitSpaces.length > 0 && (
-                                              <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
-                                                {t('buildings.tree.spaceCount', { count: unit.spacesFullInfo?.length ?? unitSpaces.length })}
+                                          {(() => {
+                                            const content = (
+                                              <>
+                                                <HiOutlineHome className="size-4 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
+                                                <span className="text-sm font-normal text-gray-700 dark:text-gray-300">{unitName}</span>
+                                                <span className="text-xs text-gray-500 dark:text-gray-400">{t(`buildingUnits.unitTypes.${unit.unitType}`)}</span>
+                                                {unitSpaces.length > 0 && (
+                                                  <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                                                    {t('buildings.tree.spaceCount', { count: unit.spacesFullInfo?.length ?? unitSpaces.length })}
+                                                  </span>
+                                                )}
+                                              </>
+                                            );
+                                            // Like a building or a floor, a unit with spaces opens and closes with a click anywhere on its name.
+                                            return unitSpaces.length > 0 ? (
+                                              <button type="button" aria-expanded={unitExpanded} aria-controls={unitSpacesId}
+                                                aria-label={t(unitExpanded ? 'buildings.tree.collapse' : 'buildings.tree.expand', { title: unitName })}
+                                                className="flex min-h-8 min-w-0 flex-1 items-center gap-x-2 rounded text-start focus-visible:outline-2 focus-visible:outline-primary"
+                                                onClick={() => onUnitExpandedChange(unit.id, !unitExpanded)}>
+                                                <span className="grid size-7 shrink-0 place-items-center text-gray-500 dark:text-gray-400">
+                                                  {unitExpanded ? <HiChevronDown aria-hidden="true" /> : <HiChevronRight className="rtl:rotate-180" aria-hidden="true" />}
+                                                </span>
+                                                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">{content}</span>
+                                              </button>
+                                            ) : (
+                                              <span className="flex min-h-8 min-w-0 flex-1 items-center gap-x-2">
+                                                <span className="size-7 shrink-0" aria-hidden="true" />
+                                                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">{content}</span>
                                               </span>
-                                            )}
-                                          </button>
+                                            );
+                                          })()}
                                         </div>
                                         <div className="ms-auto flex shrink-0 items-center gap-1">
                                           <Button type="button" variant="plain" size="xs" icon={<HiOutlinePencil />}
@@ -307,12 +347,12 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
                                         </div>
                                       </div>
                                       <div id={unitSpacesId} hidden={!unitExpanded}>
-                                        {unitExpanded && unitSpaces.length > 0 && <SpaceList spaces={unitSpaces} />}
+                                        {unitExpanded && unitSpaces.length > 0 && <SpaceList spaces={unitSpaces} {...spaceActions} />}
                                       </div>
                                     </li>
                                   );
                                 })}
-                                {spaces.map((space) => <SpaceRow key={space.id} space={space} />)}
+                                {spaces.map((space) => <SpaceRow key={space.id} space={space} {...spaceActions} />)}
                               </ul>
                             )
                           )}
@@ -325,7 +365,7 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
               {view.looseSpaces.length > 0 && (
                 <div className="ms-5 mt-2">
                   <p className="px-2 text-xs font-medium text-gray-500 dark:text-gray-400">{t('buildings.tree.spacesWithoutFloor')}</p>
-                  <SpaceList spaces={view.looseSpaces} />
+                  <SpaceList spaces={view.looseSpaces} {...spaceActions} />
                 </div>
               )}
             </>
@@ -350,11 +390,19 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
             refreshBranch();
           }} />
       )}
-      {(dialog?.type === 'delete-floor' || dialog?.type === 'delete-unit') && (
+      {dialog?.type === 'edit-space' && (
+        <BuildingSpaceFormDialog isOpen space={dialog.space} onClose={closeDialog} onSaved={() => {
+          onExpandedChange(true);
+          onReloadAll();
+        }} />
+      )}
+      {(dialog?.type === 'delete-floor' || dialog?.type === 'delete-unit' || dialog?.type === 'delete-space') && (
         <ConfirmDialog isOpen
           message={dialog.type === 'delete-floor'
             ? t('buildingFloors.deleteConfirm', { title: dialog.floor.title })
-            : t('buildingUnits.deleteConfirm', { title: format.format(dialog.unit.title) })}
+            : dialog.type === 'delete-unit'
+              ? t('buildingUnits.deleteConfirm', { title: format.format(dialog.unit.title) })
+              : t('buildingSpaces.deleteConfirm', { title: dialog.space.title })}
           error={deleteError} isConfirming={isDeleting} onConfirm={confirmDelete} onClose={closeDialog} />
       )}
     </li>
@@ -363,7 +411,6 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
 
 export function BuildingTree({ buildings, onEdit, onDelete }: BuildingTreeProps) {
   const { t, i18n } = useTranslation();
-  const [viewingUnit, setViewingUnit] = useState<BuildingUnit | null>(null);
   const [query, setQuery] = useState('');
   // The details of each building (floors, units, spaces): absent = not asked for, null = could not be loaded.
   const [details, setDetails] = useState<ReadonlyMap<string, BuildingFullInfo | null>>(() => new Map());
@@ -452,11 +499,11 @@ export function BuildingTree({ buildings, onEdit, onDelete }: BuildingTreeProps)
               isFloorExpanded={isExpanded} onFloorExpandedChange={setExpanded}
               isUnitExpanded={isExpanded} onUnitExpandedChange={setExpanded}
               onReload={() => reloadBuilding(building.id)}
-              onEdit={onEdit} onDelete={onDelete} onViewUnit={setViewingUnit} />
+              onReloadAll={() => details.forEach((_, id) => reloadBuilding(id))}
+              onEdit={onEdit} onDelete={onDelete} />
           ))}
         </ul>
       )}
-      <BuildingUnitViewDialog isOpen={viewingUnit !== null} unit={viewingUnit} onClose={() => setViewingUnit(null)} />
     </>
   );
 }

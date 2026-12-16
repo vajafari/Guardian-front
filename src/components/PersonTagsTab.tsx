@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Input, Spinner } from './ui';
 import type { Tag } from '../types/tag';
+import { SearchableSelect } from './SearchableSelect';
 
 /** Value of a check-box tag. */
 const TAG_CHECKED = 'true';
@@ -110,10 +111,17 @@ function TagValueControl({ tag, id, value, readOnly, onChange }: {
   switch (type) {
     case 1:
       return (
-        <select id={id} className="input" aria-label={label} value={value} disabled={readOnly} required onChange={(event) => onChange(event.target.value)}>
+        <SearchableSelect
+          id={id}
+          aria-label={label}
+          value={value}
+          disabled={readOnly}
+          required
+          onChange={(value) => onChange(value)}
+        >
           <option value="">—</option>
           {options.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
-        </select>
+        </SearchableSelect>
       );
     case 2:
       return (

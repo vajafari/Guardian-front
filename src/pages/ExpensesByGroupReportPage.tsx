@@ -7,6 +7,7 @@ import type { ExpenseGroupByMode, ExpenseGroupRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const GROUP_BY_MODES: ExpenseGroupByMode[] = [1, 2, 3, 4];
 
@@ -39,11 +40,10 @@ export function ExpensesByGroupReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="expenseGroupAccountingEntity">
-          <select
+          <SearchableSelect
             id="expenseGroupAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -51,7 +51,7 @@ export function ExpensesByGroupReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.expenseGroup.fields.groupBy')} htmlFor="expenseGroupGroupBy">
           <select id="expenseGroupGroupBy" className="input" value={groupBy} onChange={(event) => setGroupBy(Number(event.target.value) as ExpenseGroupByMode)}>
@@ -63,14 +63,18 @@ export function ExpensesByGroupReportPage() {
           </select>
         </FormItem>
         <FormItem label={t('finReports.expenseGroup.fields.fund')} htmlFor="expenseGroupFund">
-          <select id="expenseGroupFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)}>
+          <SearchableSelect
+            id="expenseGroupFund"
+            value={fundId}
+            onChange={(value) => setFundId(value)}
+          >
             <option value="">—</option>
             {funds.map((fund) => (
               <option key={fund.id} value={fund.id}>
                 {fund.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
       </div>
 

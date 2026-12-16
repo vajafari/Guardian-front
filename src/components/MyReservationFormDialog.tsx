@@ -9,6 +9,7 @@ import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
 import { DateInput } from './DateInput';
 import { ReservationDialog, ReservationFormLayout } from './ReservationFormLayout';
+import { SearchableSelect } from './SearchableSelect';
 
 interface MyReservationFormDialogProps {
   isOpen: boolean;
@@ -95,12 +96,11 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
       schedule={(
         <>
           <FormItem label={t('reservations.fields.space')} htmlFor="myReservationSpace" asterisk>
-            <select
+            <SearchableSelect
               id="myReservationSpace"
-              className="input"
               value={buildingSpaceId}
-              onChange={(event) => {
-                setBuildingSpaceId(event.target.value);
+              onChange={(value) => {
+                setBuildingSpaceId(value);
                 setContractId('');
                 setPersonIds([]);
                 setSlots([]);
@@ -114,7 +114,7 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
                   {space.buildingSpaceTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('reservations.fields.date')} htmlFor="myReservationDate" asterisk>
             <DateInput
@@ -142,12 +142,11 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
       participants={(
         <>
           <FormItem label={t('reservations.fields.unit')} htmlFor="myReservationUnit" asterisk>
-            <select
+            <SearchableSelect
               id="myReservationUnit"
-              className="input"
               value={contractId}
-              onChange={(event) => {
-                setContractId(event.target.value);
+              onChange={(value) => {
+                setContractId(value);
                 setPersonIds([]);
               }}
               required
@@ -158,7 +157,7 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
                   {contract.buildingUnitTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('reservations.fields.companions')} htmlFor="myReservationCompanions" className="@sm:col-span-2">
             <MultiSelectDropdown

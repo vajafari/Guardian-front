@@ -8,6 +8,7 @@ import { withObjectName } from '../utils/objectTitle';
 import { personDisplayName } from '../utils/personGrid';
 import { PersonPickerField } from './PersonPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { SearchableSelect } from './SearchableSelect';
 
 /** A person already under the contractor, whose contract is changed. */
 export interface ContractorPersonTarget {
@@ -108,15 +109,19 @@ export function ContractorPersonAssignDialog({ isOpen, contracts, person, onClos
           )}
 
           <FormItem label={t('contractors.persons.contract')} htmlFor="contractorPersonContract" asterisk>
-            <select id="contractorPersonContract" className="input" value={contractId} required
-              onChange={(event) => setContractId(event.target.value)}>
+            <SearchableSelect
+              id="contractorPersonContract"
+              value={contractId}
+              required
+              onChange={(value) => setContractId(value)}
+            >
               <option value="">{t('contractors.persons.chooseContract')}</option>
               {contracts.map((contract) => (
                 <option key={contract.id} value={contract.id}>
                   {contractorContractLabel(contract)}{contract.isActive ? '' : ` — ${t('contractors.persons.inactiveContract')}`}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <FormItem label={t('contractors.persons.people')} htmlFor="contractorPersonPeople" asterisk>

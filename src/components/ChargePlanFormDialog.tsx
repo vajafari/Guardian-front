@@ -9,6 +9,7 @@ import type { FinAccountingEntity, FinFund } from '../types/finReferenceData';
 import type { UserGroup } from '../types/userGroup';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 
@@ -119,11 +120,10 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
           )}
 
           <FormItem label={t('chargePlans.fields.accountingEntity')} htmlFor="chargePlanAccountingEntity">
-            <select
+            <SearchableSelect
               id="chargePlanAccountingEntity"
-              className="input"
               value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
+              onChange={(value) => setAccountingEntityId(value)}
               disabled={isEdit}
               required
             >
@@ -133,7 +133,7 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
                   {entity.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <div className="grid grid-cols-3 gap-3">
@@ -198,11 +198,10 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('chargePlans.fields.lateFeeFund')} htmlFor="chargePlanLateFeeFund">
-              <select
+              <SearchableSelect
                 id="chargePlanLateFeeFund"
-                className="input"
                 value={lateFeeFundId}
-                onChange={(event) => setLateFeeFundId(event.target.value)}
+                onChange={(value) => setLateFeeFundId(value)}
                 required
               >
                 <option value="">—</option>
@@ -211,14 +210,13 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.fields.rentIncomeFund')} htmlFor="chargePlanRentIncomeFund">
-              <select
+              <SearchableSelect
                 id="chargePlanRentIncomeFund"
-                className="input"
                 value={rentIncomeFundId}
-                onChange={(event) => setRentIncomeFundId(event.target.value)}
+                onChange={(value) => setRentIncomeFundId(value)}
                 required
               >
                 <option value="">—</option>
@@ -227,7 +225,7 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.fields.fundWarningBalance')} htmlFor="chargePlanFundWarningBalance">
               <Input
@@ -252,11 +250,10 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
 
           {autoCreateResidentUser && (
             <FormItem label={t('chargePlans.fields.residentUserGroup')} htmlFor="chargePlanResidentUserGroup">
-              <select
+              <SearchableSelect
                 id="chargePlanResidentUserGroup"
-                className="input"
                 value={residentUserGroupId}
-                onChange={(event) => setResidentUserGroupId(event.target.value)}
+                onChange={(value) => setResidentUserGroupId(value)}
                 required
               >
                 <option value="">—</option>
@@ -265,7 +262,7 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
                     {group.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 

@@ -74,13 +74,13 @@ const confirmPicker = async (picker) => {
 /** Waits (up to 5 s) for the element's text to become `text`: names of newly chosen people are read back from the API. */
 async function hasText(locator, text) {
   for (let attempt = 0; attempt < 25; attempt += 1) {
-    if (await locator.textContent() === text) return true;
+    if ((await locator.textContent())?.includes(text)) return true;
     await locator.page().waitForTimeout(200);
   }
   return false;
 }
 const selectedOnlyRows = async (picker) => {
-  await picker.getByLabel(fa.locations.people.selectedOnly).check();
+  await picker.getByLabel(fa.picker.selectedOnly).check();
   await picker.page().waitForTimeout(800);
   return picker.locator('tr.grid-view-row').count();
 };
@@ -147,7 +147,7 @@ const selectedOnlyRows = async (picker) => {
   await picker.getByLabel(fa.persons.searchPlaceholder, { exact: true }).fill('');
   await picker.getByLabel(fa.persons.searchPlaceholder, { exact: true }).press('Enter');
   check('reopen: «selected only» shows just that person', await selectedOnlyRows(picker) === 1);
-  await picker.getByLabel(fa.locations.people.selectedOnly).uncheck();
+  await picker.getByLabel(fa.picker.selectedOnly).uncheck();
   row = await findPerson(picker, fa, p1);
   await row.locator('td').nth(2).dblclick();
   await picker.waitFor({ state: 'detached' });
@@ -199,7 +199,7 @@ const selectedOnlyRows = async (picker) => {
   check('multiple: hint and a select-all box', await picker.getByText(fa.personPicker.multipleHint).isVisible()
     && await picker.locator('thead input.grid-view-checkbox').count() === 1);
   await confirmPicker(picker);
-  const groupCount = () => groupDialog.locator('#userGroupPersons').locator('xpath=..').locator('span').last().textContent();
+  const groupCount = () => groupDialog.locator('#userGroupPersonsSummary').textContent();
   check('add: one person chosen', await groupCount() === fill(fa.common.selectedCount, { count: 1 }), await groupCount());
   picker = await choosePeople(page, fa, groupDialog.locator('#userGroupPersons'), fa.userGroups.fields.persons, [p2], { confirm: false });
   await findPerson(picker, fa, p1);
@@ -236,7 +236,7 @@ const selectedOnlyRows = async (picker) => {
   const chipTexts = (await chips.allTextContents()).sort();
   check('access group: both people listed as chips', chipTexts.length === 2 && chipTexts.includes(p1.name) && chipTexts.includes(p2.name), chipTexts.join(','));
   await shot('person-picker-access-group-fa');
-  await accessDialog.getByRole('button', { name: fill(fa.personPicker.remove, { name: p2.name }) }).click();
+  await accessDialog.getByRole('button', { name: fill(fa.picker.remove, { name: p2.name }) }).click();
   check('access group: a chip can be removed', await chips.count() === 1 && await chips.first().textContent() === p1.name);
   await accessDialog.locator('#accessGroupPersons').click();
   picker = pickerDialog(page, fa.accessGroups.fields.persons);

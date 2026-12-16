@@ -10,6 +10,7 @@ import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface RelayFormDialogProps {
   isOpen: boolean;
@@ -126,24 +127,36 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('relays.fields.board')} htmlFor="relayDevice">
-              <select id="relayDevice" className="input" value={deviceId} onChange={(event) => handleDeviceChange(event.target.value)} disabled={isEdit} required>
+              <SearchableSelect
+                id="relayDevice"
+                value={deviceId}
+                onChange={(value) => handleDeviceChange(value)}
+                disabled={isEdit}
+                required
+              >
                 <option value="">—</option>
                 {boards.map((board) => (
                   <option key={board.id} value={board.id}>
                     {board.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('relays.fields.door')} htmlFor="relayDoor">
-              <select id="relayDoor" className="input" value={doorId} onChange={(event) => setDoorId(event.target.value)} disabled={!deviceId} required>
+              <SearchableSelect
+                id="relayDoor"
+                value={doorId}
+                onChange={(value) => setDoorId(value)}
+                disabled={!deviceId}
+                required
+              >
                 <option value="">—</option>
                 {doors.map((door) => (
                   <option key={door.id} value={door.id}>
                     {door.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('relays.fields.relayNumber')} htmlFor="relayNumber">
               <Input id="relayNumber" type="number" value={relayNumber} onChange={(event) => setRelayNumber(event.target.value)} disabled={isEdit} required />

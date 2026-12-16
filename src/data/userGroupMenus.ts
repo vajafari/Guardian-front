@@ -2,7 +2,7 @@
  * Menu codes and keys follow Guardian.Api.Assets.Auth.UserMenuCodeConstants.
  *
  * The user group form lists the menus by section, in the order of this array. The first two sections are the side menu's
- * «افراد و پیمانکاران» and «ساختمان و ملک» groups (keep their names equal to `menu.personnelGroup` / `menu.propertyGroup` in
+ * «اطلاعات پایه» and «ساختمان و ملک» groups (keep their names equal to `menu.baseInfoGroup` / `menu.propertyGroup` in
  * fa.json) and hold the menus the side menu shows there, whatever their backend code range; the other sections keep the
  * backend's numbered ones. A side-menu page without a code of its own is listed with the pages that share its code: the units
  * page uses BuildingManagement (4) like the buildings, floors, spaces and contracts pages, so that row names them all.
@@ -15,14 +15,14 @@ export interface MenuCatalogEntry {
   title: string;
 }
 
-const PERSONNEL_SECTION = 'افراد و پیمانکاران';
+const BASE_INFO_SECTION = 'اطلاعات پایه';
 const PROPERTY_SECTION = 'ساختمان و ملک';
 
 export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
-  { code: 6, backendKeyName: 'PersonManagement', section: PERSONNEL_SECTION, title: 'مدیریت افراد' },
-  { code: 12, backendKeyName: 'ContractorManagement', section: PERSONNEL_SECTION, title: 'مدیریت پیمانکاران' },
-  { code: 14, backendKeyName: 'FieldOfStudyManagement', section: PERSONNEL_SECTION, title: 'رشته‌های تحصیلی' },
-  { code: 3, backendKeyName: 'PositionManagement', section: PERSONNEL_SECTION, title: 'سمت‌ها' },
+  { code: 6, backendKeyName: 'PersonManagement', section: BASE_INFO_SECTION, title: 'مدیریت افراد' },
+  { code: 12, backendKeyName: 'ContractorManagement', section: BASE_INFO_SECTION, title: 'مدیریت پیمانکاران' },
+  { code: 14, backendKeyName: 'FieldOfStudyManagement', section: BASE_INFO_SECTION, title: 'رشته‌های تحصیلی' },
+  { code: 3, backendKeyName: 'PositionManagement', section: BASE_INFO_SECTION, title: 'سمت‌ها' },
   { code: 4, backendKeyName: 'BuildingManagement', section: PROPERTY_SECTION, title: 'ساختمان‌ها، واحدها، فضاها و قراردادها' },
   { code: 5, backendKeyName: 'LocationManagement', section: PROPERTY_SECTION, title: 'نواحی' },
   { code: 2105, backendKeyName: 'AccessControlElevatorManagement', section: PROPERTY_SECTION, title: 'آسانسور' },

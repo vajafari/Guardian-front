@@ -395,7 +395,7 @@ async function stickyLayout(page) {
   await shot('persons-grid-location-people');
   // A local grid (the dialog with "selected only") clears its column filters with the same button, without a request.
   const peopleDialog = page.getByRole('dialog');
-  await peopleDialog.getByLabel(t.locations.people.selectedOnly).check();
+  await peopleDialog.getByLabel(t.picker.selectedOnly).check();
   await page.waitForTimeout(500);
   const localRowCount = await peopleDialog.locator('tr.grid-view-row').count();
   const lastNameFilter = peopleDialog.getByLabel(fill(t.gridView.filterColumn, { column: t.persons.fields.lastName }), { exact: true });

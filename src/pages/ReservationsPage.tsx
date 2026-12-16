@@ -9,6 +9,7 @@ import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { ReservationFormDialog } from '../components/ReservationFormDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const STATUSES: ReservationStatus[] = [1, 2, 3, 4, 5, 6];
 
@@ -109,14 +110,17 @@ export function ReservationsPage() {
       </div>
 
       <div className="flex gap-3 mb-4">
-        <select className="input" value={spaceFilter} onChange={(event) => setSpaceFilter(event.target.value)}>
+        <SearchableSelect
+          value={spaceFilter}
+          onChange={(value) => setSpaceFilter(value)}
+        >
           <option value="">{t('reservations.allSpaces')}</option>
           {spaces.map((space) => (
             <option key={space.id} value={space.id}>
               {space.title}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
         <select className="input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
           <option value="">{t('reservations.allStatuses')}</option>
           {STATUSES.map((status) => (

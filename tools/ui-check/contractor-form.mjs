@@ -17,6 +17,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, optionTexts, selectedLabel, selectedValue, validationMessage } from './searchable-select.mjs';
 import { choosePeople } from './person-picker-helpers.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
@@ -160,6 +161,7 @@ const openContractorEdit = async (page, title) => {
 };
 const alertText = (scope, text) => scope.getByText(text, { exact: true });
 const validityMessage = (locator) => locator.evaluate((element) => element.validationMessage);
+const selectContractMessage = (scope) => validationMessage(scope, '#contractorPersonContract');
 
 async function addPerson(token, person, number, code) {
   await call('/api/core/Person/Add', token, {
@@ -399,22 +401,22 @@ await section('admin, fa', async () => {
   let assign = assignDialog(page);
   await assign.waitFor();
   check('people: the add dialog is titled «افزودن فرد به قرارداد»', await assign.getByRole('heading', { name: fa.contractors.persons.addTitle, exact: true }).isVisible());
-  const contractOptions = await assign.locator('#contractorPersonContract option').allTextContents();
+  const contractOptions = [await selectedLabel(assign, '#contractorPersonContract'), ...await optionTexts(assign, '#contractorPersonContract')];
   check('people: the contract choice lists the contractor\'s contracts as «title (number)»; with two contracts none is preselected',
     contractOptions.join('|') === [fa.contractors.persons.chooseContract, label(C1_EDITED, C1.number), label(C2.title, C2.number)].join('|')
-    && await assign.locator('#contractorPersonContract').inputValue() === '', contractOptions.join('|'));
+    && await selectedValue(assign, '#contractorPersonContract') === '', contractOptions.join('|'));
   check('people: the hint says the type becomes «پرسنل پیمانکار»', await assign.getByText(fa.contractors.persons.assignHint, { exact: true }).isVisible());
 
   // Nothing chosen: blocked (the contract first, then the people).
   const updatesBefore = personUpdates.length;
   await assign.getByRole('button', { name: fa.contractors.persons.save, exact: true }).click();
   await sleep(600);
-  check('people: saving without a contract is blocked in the browser', (await validityMessage(assign.locator('#contractorPersonContract'))) !== '' && personUpdates.length === updatesBefore);
-  await assign.locator('#contractorPersonContract').selectOption({ label: label(C1_EDITED, C1.number) });
+  check('people: saving without a contract is blocked in the browser', (await selectContractMessage(assign)) !== '' && personUpdates.length === updatesBefore);
+  await chooseOption(assign, '#contractorPersonContract', { label: label(C1_EDITED, C1.number) });
   await assign.getByRole('button', { name: fa.contractors.persons.save, exact: true }).click();
   await sleep(600);
   check('people: saving without people is blocked with «choose a person»', personUpdates.length === updatesBefore
-    && (await assign.locator('input[required][aria-hidden="true"]').evaluate((input) => input.validationMessage)) === fa.personPicker.required);
+    && (await assign.locator('#contractorPersonPeople').locator('xpath=ancestor::div[contains(@class, "relative")][1]/input[@aria-hidden="true"]').evaluate((input) => input.validationMessage)) === fa.personPicker.required);
 
   // Choose two people on the person grid and save.
   await choosePeople(page, fa, assign.locator('#contractorPersonPeople'), fa.contractors.persons.people, [PEOPLE.alpha, PEOPLE.beta]);
@@ -440,7 +442,7 @@ await section('admin, fa', async () => {
   await peoplePanel.getByRole('button', { name: fa.contractors.persons.addButton, exact: true }).click();
   assign = assignDialog(page);
   await assign.waitFor();
-  await assign.locator('#contractorPersonContract').selectOption({ label: label(C2.title, C2.number) });
+  await chooseOption(assign, '#contractorPersonContract', { label: label(C2.title, C2.number) });
   await choosePeople(page, fa, assign.locator('#contractorPersonPeople'), fa.contractors.persons.people, [PEOPLE.noGender, PEOPLE.gamma]);
   await assign.getByRole('button', { name: fa.contractors.persons.save, exact: true }).click();
   const failedShown = await until(() => assign.getByText(fa.contractors.persons.failed, { exact: true }).isVisible());
@@ -461,9 +463,9 @@ await section('admin, fa', async () => {
   await assign.waitFor();
   check('people: the change dialog is titled with the person and opens on the current contract, the person field is fixed',
     await assign.getByRole('heading', { name: `${fa.contractors.persons.changeTitle} - ${nameOf(PEOPLE.alpha)}`, exact: true }).isVisible()
-    && await assign.locator('#contractorPersonContract').inputValue() === contractId(C1.number)
+    && await selectedValue(assign, '#contractorPersonContract') === contractId(C1.number)
     && await assign.locator('#contractorPersonPeople').isDisabled());
-  await assign.locator('#contractorPersonContract').selectOption({ label: label(C2.title, C2.number) });
+  await chooseOption(assign, '#contractorPersonContract', { label: label(C2.title, C2.number) });
   await assign.getByRole('button', { name: fa.contractors.persons.save, exact: true }).click();
   await assign.waitFor({ state: 'detached', timeout: 20000 });
   check('people: the person moved to the second contract', personRow(PEOPLE.alpha) === `${contractId(C2.number)}|2`
@@ -840,7 +842,7 @@ if (!TEST_PASSWORD) {
     await panel.getByRole('button', { name: fa.contractors.persons.addButton, exact: true }).click();
     const assign = assignDialog(page);
     await assign.waitFor();
-    await assign.locator('#contractorPersonContract').selectOption({ label: label(C1_EDITED, C1.number) });
+    await chooseOption(assign, '#contractorPersonContract', { label: label(C1_EDITED, C1.number) });
     await choosePeople(page, fa, assign.locator('#contractorPersonPeople'), fa.contractors.persons.people, [PEOPLE.beta]);
     await assign.getByRole('button', { name: fa.contractors.persons.save, exact: true }).click();
     await assign.waitFor({ state: 'detached', timeout: 20000 });

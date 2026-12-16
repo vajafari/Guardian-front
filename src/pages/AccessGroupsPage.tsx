@@ -11,6 +11,7 @@ import { Alert, Button, Card, Dialog } from '../components/ui';
 import { AccessGroupFormDialog } from '../components/AccessGroupFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function AccessGroupsPage() {
   const { t } = useTranslation();
@@ -148,14 +149,18 @@ export function AccessGroupsPage() {
           <p className="text-gray-500 dark:text-gray-400">{t('accessGroups.sendToDevice.noBoards')}</p>
         ) : (
           <>
-            <select className="input mb-4 w-full" value={sendDeviceId} onChange={(event) => setSendDeviceId(event.target.value)}>
+            <SearchableSelect
+              className="mb-4 w-full"
+              value={sendDeviceId}
+              onChange={(value) => setSendDeviceId(value)}
+            >
               <option value="">—</option>
               {boards.map((board) => (
                 <option key={board.id} value={board.id}>
                   {board.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
             <Button variant="solid" block loading={isSending} disabled={!sendDeviceId} onClick={confirmSend}>
               {t('accessGroups.sendToDevice.confirm')}
             </Button>

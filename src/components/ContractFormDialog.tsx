@@ -3,8 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { aggregateSaveContract, aggregateUpdateContract } from '../api/contractService';
 import { searchBuildings } from '../api/buildingService';
-import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
-import { searchBuildingSpaces } from '../api/buildingSpaceService';
 import { getPersonSummaries } from '../api/personService';
 import {
   ContractError,
@@ -18,8 +16,6 @@ import {
   type ContractType,
 } from '../types/contract';
 import type { Building } from '../types/building';
-import type { BuildingUnit } from '../types/buildingUnit';
-import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate } from '../utils/dateTime';
@@ -29,6 +25,8 @@ import { FormTabList, FormTabPanel } from './FormTabs';
 import { PersonPickerField } from './PersonPickerField';
 import { personDisplayName } from '../utils/personGrid';
 import { withObjectName } from '../utils/objectTitle';
+import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ContractFormDialogProps {
   isOpen: boolean;
@@ -106,8 +104,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
   const tabs = useFormTabs(titleId, TABS);
   const [buildingId, setBuildingId] = useState('');
   const [targetType, setTargetType] = useState<TargetType>('unit');
-  const [buildingUnitId, setBuildingUnitId] = useState('');
-  const [buildingSpaceId, setBuildingSpaceId] = useState('');
+  const [target, setTarget] = useState<BuildingPlace | null>(null);
   const [contractType, setContractType] = useState<ContractType>(1);
   const [shareUnit, setShareUnit] = useState<ContractShareUnit | ''>('');
   const [title, setTitle] = useState('');
@@ -119,8 +116,6 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([]);
 
   const [buildings, setBuildings] = useState<Building[]>([]);
-  const [units, setUnits] = useState<BuildingUnit[]>([]);
-  const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
 
   const [newPersonId, setNewPersonId] = useState('');
   const [newPersonRole, setNewPersonRole] = useState<ContractPersonRole>(PRINCIPAL_ROLE);
@@ -138,26 +133,14 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
   const isOwnershipType = OWNERSHIP_TYPES.includes(contractType);
   const personRoleOptions = isOwnershipType ? OWNERSHIP_PERSON_ROLES : ALL_PERSON_ROLES;
 
-  const loadBuildingScopedData = async (id: string) => {
-    if (!id) {
-      setUnits([]);
-      setSpaces([]);
-      return;
-    }
-    const [buildingUnits, exclusiveSpaces] = await Promise.all([
-      searchBuildingUnitsByBuilding(id),
-      searchBuildingSpaces({ buildingIds: [id], spaceNatures: [1] }),
-    ]);
-    setUnits(buildingUnits);
-    setSpaces(exclusiveSpaces);
-  };
-
   const reset = () => {
     tabs.setActiveTab('details');
     setBuildingId(contract?.buildingId ?? '');
     setTargetType(contract?.buildingSpaceId ? 'space' : 'unit');
-    setBuildingUnitId(contract?.buildingUnitId ?? '');
-    setBuildingSpaceId(contract?.buildingSpaceId ?? '');
+    const targetId = contract?.buildingSpaceId || contract?.buildingUnitId;
+    setTarget(targetId
+      ? { id: targetId, label: (contract?.buildingSpaceId ? contract.buildingSpaceTitle : contract?.buildingUnitTitle) ?? '' }
+      : null);
     setContractType(contract?.contractType ?? 1);
     setShareUnit(contract?.shareUnit ?? '');
     setTitle(contract?.title ?? '');
@@ -199,22 +182,18 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
     if (isOpen) {
       reset();
       searchBuildings().then(setBuildings);
-      loadBuildingScopedData(contract?.buildingId ?? '');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, contract]);
 
   const handleBuildingChange = (newBuildingId: string) => {
+    if (newBuildingId !== buildingId) setTarget(null);
     setBuildingId(newBuildingId);
-    setBuildingUnitId('');
-    setBuildingSpaceId('');
-    loadBuildingScopedData(newBuildingId);
   };
 
   const handleTargetTypeChange = (newTargetType: TargetType) => {
     setTargetType(newTargetType);
-    setBuildingUnitId('');
-    setBuildingSpaceId('');
+    setTarget(null);
   };
 
   const handleContractTypeChange = (newContractType: ContractType) => {
@@ -272,7 +251,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
     event.preventDefault();
     setError(null);
 
-    const targetId = targetType === 'unit' ? buildingUnitId : buildingSpaceId;
+    const targetId = target?.id ?? '';
     if (!targetId) {
       setError('target-invalid');
       tabs.setActiveTab('details');
@@ -292,8 +271,8 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
       title,
       contractNumber,
       contractType,
-      buildingUnitId: targetType === 'unit' ? buildingUnitId : null,
-      buildingSpaceId: targetType === 'space' ? buildingSpaceId : null,
+      buildingUnitId: targetType === 'unit' ? targetId : null,
+      buildingSpaceId: targetType === 'space' ? targetId : null,
       startDate,
       endDate: endDate || null,
       description: description || null,
@@ -323,8 +302,8 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
           buildingId,
           buildingTitle: building?.title ?? '',
           buildingNumber: building?.buildingNumber ?? 0,
-          buildingUnitTitle: payload.buildingUnitId ? String(units.find((unit) => unit.id === payload.buildingUnitId)?.title ?? '') : null,
-          buildingSpaceTitle: payload.buildingSpaceId ? spaces.find((space) => space.id === payload.buildingSpaceId)?.title ?? null : null,
+          buildingUnitTitle: payload.buildingUnitId ? target?.label ?? null : null,
+          buildingSpaceTitle: payload.buildingSpaceId ? target?.label ?? null : null,
           contractPersonCount: personRows.length,
           // The label goes in firstName: the form shows first + last name of each person.
           contractPersonsFullInfo: personRows.map((row) => ({
@@ -417,20 +396,14 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
 
             <FormSection title={t('contracts.fields.targetType')}>
               <FormItem label={t('contracts.fields.building')} htmlFor="contractBuilding" asterisk>
-                <select
+<SearchableSelect
                   id="contractBuilding"
-                  className="input"
                   value={buildingId}
-                  onChange={(event) => handleBuildingChange(event.target.value)}
+                  options={buildings.map((building) => ({ value: building.id, label: building.title }))}
+                  onChange={handleBuildingChange}
+                  searchLabel={t('contracts.searchBuilding')}
                   required
-                >
-                  <option value="">—</option>
-                  {buildings.map((building) => (
-                    <option key={building.id} value={building.id}>
-                      {building.title}
-                    </option>
-                  ))}
-                </select>
+                />
               </FormItem>
               <FormItem label={t('contracts.formSections.targetKind')}>
                 <div role="group" aria-label={t('contracts.formSections.targetKind')} className="flex flex-wrap items-center gap-4">
@@ -454,41 +427,21 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                   </label>
                 </div>
               </FormItem>
-              {targetType === 'unit' ? (
-                <FormItem label={t('contracts.fields.buildingUnit')} htmlFor="contractUnit" asterisk>
-                  <select
-                    id="contractUnit"
-                    className="input"
-                    value={buildingUnitId}
-                    onChange={(event) => setBuildingUnitId(event.target.value)}
-                    required
-                  >
-                    <option value="">—</option>
-                    {units.map((unit) => (
-                      <option key={unit.id} value={unit.id}>
-                        {unit.title}
-                      </option>
-                    ))}
-                  </select>
-                </FormItem>
-              ) : (
-                <FormItem label={t('contracts.fields.buildingSpace')} htmlFor="contractSpace" asterisk>
-                  <select
-                    id="contractSpace"
-                    className="input"
-                    value={buildingSpaceId}
-                    onChange={(event) => setBuildingSpaceId(event.target.value)}
-                    required
-                  >
-                    <option value="">—</option>
-                    {spaces.map((space) => (
-                      <option key={space.id} value={space.id}>
-                        {space.title}
-                      </option>
-                    ))}
-                  </select>
-                </FormItem>
-              )}
+              <FormItem label={t(targetType === 'unit' ? 'contracts.fields.buildingUnit' : 'contracts.fields.buildingSpace')}
+                htmlFor="contractTarget" className="@sm:col-span-2" asterisk>
+                <BuildingPlacePickerField
+                  key={targetType}
+                  id="contractTarget"
+                  kind={targetType}
+                  buildingId={buildingId}
+                  exclusiveOnly
+                  value={target ? [target] : []}
+                  onChange={([place]) => setTarget(place ?? null)}
+                  title={t(targetType === 'unit' ? 'buildingPlacePicker.unitTitle' : 'buildingPlacePicker.spaceTitle')}
+                  profileKey={targetType === 'unit' ? 'contract-unit-picker' : 'contract-space-picker'}
+                  required
+                />
+              </FormItem>
             </FormSection>
 
             <FormSection title={t('contracts.formSections.term')}>

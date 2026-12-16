@@ -7,10 +7,10 @@ import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 import type { PersonFullInfoWithDeviceGridRow } from '../types/person';
 import { personDeviceGridColumns } from '../utils/personDeviceGrid';
-import { personGridColumns, personGridSort, toPersonGridRow } from '../utils/personGrid';
+import { personDisplayName, personGridColumns, personGridSort, toPersonGridRow } from '../utils/personGrid';
 import { GridView } from './GridView';
 import { GridViewSearchBox } from './GridViewSearchBox';
-import { Alert, Button, Dialog, Spinner } from './ui';
+import { PickerDialog, PickerSelectedOnly } from './PickerDialog';
 
 export interface PersonPickerDialogProps {
   title: string;
@@ -24,6 +24,8 @@ export interface PersonPickerDialogProps {
   disabledIds?: readonly string[];
   /** Saved column layout of this picker (`<key>-full-info` / `<key>-summary` in the user's profile). */
   profileKey?: string;
+  /** Names of the people already chosen (for the footer of single mode), as the field shows them. */
+  selectedNames?: ReadonlyMap<string, string>;
   onClose: () => void;
   onConfirm: (personIds: string[]) => void;
 }
@@ -34,6 +36,9 @@ interface PeopleResult {
   fullInfo: boolean;
   rows: PersonFullInfoWithDeviceGridRow[] | null;
 }
+
+const rowName = (row: PersonFullInfoWithDeviceGridRow) =>
+  personDisplayName({ firstName: row.FirstName, lastName: row.LastName, personNumberOnDevice: row.PersonNumberOnDevice });
 
 /** Everyone the user may see (summary only), plus the chosen people even when they are inactive. */
 async function loadPeopleDirectory(personIds: readonly string[], activeOnly: boolean, signal: AbortSignal): Promise<PersonFullInfoWithDeviceGridRow[]> {
@@ -52,7 +57,7 @@ async function loadPeopleDirectory(personIds: readonly string[], activeOnly: boo
  * people. The parent keeps the chosen ids: they open ticked each time, in add and edit mode alike.
  */
 export function PersonPickerDialog({
-  title, mode, selectedIds, activeOnly = true, disabledIds = [], profileKey = 'person-picker', onClose, onConfirm,
+  title, mode, selectedIds, activeOnly = true, disabledIds = [], profileKey = 'person-picker', selectedNames, onClose, onConfirm,
 }: PersonPickerDialogProps) {
   const { t } = useTranslation();
   const { canAccess } = useMenuAccess();
@@ -60,6 +65,7 @@ export function PersonPickerDialog({
   // The chosen ids as the dialog opened (the parent builds a new array on each render).
   const [openedWithIds] = useState(selectedIds);
   const [selection, setSelection] = useState<ReadonlySet<string>>(() => new Set(selectedIds));
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(() => new Map(selectedNames));
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [scopedIds, setScopedIds] = useState<ReadonlySet<string> | null>(null);
   // The name search box is searched when Enter is pressed: `appliedQuery` is what was searched.
@@ -96,22 +102,15 @@ export function PersonPickerDialog({
   const reload = () => setRevision((value) => value + 1);
   const confirm = (ids: Iterable<string>) => onConfirm([...ids]);
 
+  const chosenId = mode === 'single' ? [...selection][0] : undefined;
+  const summary = mode === 'single'
+    ? chosenId && names.has(chosenId) ? t('picker.chosen', { name: names.get(chosenId) }) : null
+    : t('common.selectedCount', { count: selection.size });
+
   return (
-    <Dialog isOpen onClose={onClose} onRequestClose={onClose} width={1440} overlayClassName="overflow-y-auto"
-      className="max-w-[calc(100vw-1rem)]" contentLabel={title}>
-      <h4 className="mb-1 pe-10">{title}</h4>
-      <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-        {t(mode === 'single' ? 'personPicker.singleHint' : 'personPicker.multipleHint')}
-      </p>
-      {loading && <div className="flex justify-center py-4" aria-busy="true"><Spinner size={24} /></div>}
-      {failed && (
-        <Alert type="danger" className="mb-3">
-          <div className="flex items-center justify-between gap-3" role="alert">
-            {t('persons.loadError')}
-            <Button type="button" size="xs" onClick={reload}>{t('persons.retry')}</Button>
-          </div>
-        </Alert>
-      )}
+    <PickerDialog title={title} hint={t(mode === 'single' ? 'personPicker.singleHint' : 'personPicker.multipleHint')} summary={summary}
+      loading={loading} loadError={failed ? t('persons.loadError') : null} onRetry={reload}
+      onClose={onClose} onConfirm={() => confirm(selection)}>
       <GridView<PersonFullInfoWithDeviceGridRow>
         dataUrl={fullInfo ? PERSON_ENDPOINTS.gridFullInfoWithDevice : profileKey}
         localRows={remote ? undefined : selectedOnly ? rows.filter(({ Id }) => selection.has(Id)) : rows}
@@ -122,30 +121,30 @@ export function PersonPickerDialog({
         defaultSort={personGridSort}
         externalFilters={filters}
         emptyText={t(loading ? 'persons.loading' : 'persons.empty')}
-        selection={{ selectedKeys: selection, onChange: setSelection, mode, isSelectable: (row) => !disabled.has(row.Id) }}
+        selection={{
+          selectedKeys: selection,
+          mode,
+          isSelectable: (row) => !disabled.has(row.Id),
+          onChange: (keys, added) => {
+            setSelection(keys);
+            if (added.length) {
+              setNames((current) => new Map([...current, ...added.map((row) => [row.Id, rowName(row)] as const)]));
+            }
+          },
+        }}
         onRowDoubleClick={mode === 'single' ? (row) => { if (!disabled.has(row.Id)) confirm([row.Id]); } : undefined}
         cellMenu
         toolbar={(
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <GridViewSearchBox value={query} label={t('persons.searchPlaceholder')} invalid={!isGridViewFilterValueValid(query)}
               onChange={setQuery} onSearch={() => setAppliedQuery(query.trim())} />
-            <label className="grid-view-control">
-              <input type="checkbox" className="grid-view-checkbox" checked={selectedOnly} onChange={(event) => {
-                const checked = event.target.checked;
-                setSelectedOnly(checked);
-                setScopedIds(checked && fullInfo ? selection : null);
-              }} />
-              {t('locations.people.selectedOnly')}
-            </label>
+            <PickerSelectedOnly checked={selectedOnly} onChange={(checked) => {
+              setSelectedOnly(checked);
+              setScopedIds(checked && fullInfo ? selection : null);
+            }} />
           </div>
         )}
       />
-      <div className="mt-4 flex justify-end gap-2">
-        <Button type="button" onClick={onClose}>{t('common.cancel')}</Button>
-        <Button type="button" variant="solid" disabled={loading || failed} onClick={() => confirm(selection)}>
-          {t('common.confirmTitle')}
-        </Button>
-      </div>
-    </Dialog>
+    </PickerDialog>
   );
 }

@@ -9,6 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption, selectedValue } from './searchable-select.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -147,6 +148,8 @@ async function openEdit(page, { waitForPhoto = false } = {}) {
 async function tabNames(page) {
   return (await page.getByRole('tab').allTextContents()).map((text) => text.replace(/\s*•$/, '').trim());
 }
+/** The first floor's box in the elevator-floors tab (CheckTree: each elevator heads its floors). */
+const firstFloorBox = (panel) => panel.locator('li[role=group] > ul input[type=checkbox]').first();
 async function openTab(page, t, tab) {
   await page.getByRole('tab', { name: tabName(t, tab) }).click();
   return page.locator(`#personForm-panel-${tab}`);
@@ -171,7 +174,7 @@ const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await openEdit(page);
   check('fa: seven tabs in order', JSON.stringify(await tabNames(page)) === JSON.stringify(
-    ['personal', 'device', 'locations', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
+    ['personal', 'contact', 'device', 'locations', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
   check('fa: person name in the title', (await page.locator('#personFormTitle').textContent()).includes(personName));
 
   // Photo: a wrong file type is refused in the browser; a PNG shows as a preview and marks the tab.
@@ -211,13 +214,13 @@ const pageErrors = [];
     && !apiLog.slice(before).some((row) => row.url.includes('Person/Update')));
   await tagsPanel.locator(`#personTag-${TAGS.text.id}`).fill('PW مقدار');
   await enable(TAGS.combo).check();
-  await tagsPanel.locator(`#personTag-${TAGS.combo.id}`).selectOption('ب');
+  await chooseOption(tagsPanel, `#personTag-${TAGS.combo.id}`, { value: 'ب' });
   await enable(TAGS.check).check();
   check('tags: unsaved note', await tagsPanel.getByText(fa.persons.tags.unsaved).isVisible());
 
-  // Elevator floors: tick the first floor.
+  // Elevator floors: tick the first floor (the first box of each elevator is its heading, which ticks all its floors).
   const floorsPanel = await openTab(page, fa, 'elevatorFloors');
-  await floorsPanel.getByRole('checkbox').first().check();
+  await firstFloorBox(floorsPanel).check();
   check('floors: unsaved note', await floorsPanel.getByText(fa.persons.elevatorFloors.unsaved).isVisible());
   await shot('person-tabs-floors-fa');
 
@@ -243,9 +246,9 @@ const pageErrors = [];
   check('reopen: location ticked', await page.locator('#personForm-panel-locations').getByRole('checkbox', { name: locationTitle, exact: true }).isChecked());
   await openTab(page, fa, 'tags');
   check('reopen: tag values', await page.locator(`#personTag-${TAGS.text.id}`).inputValue() === 'PW مقدار'
-    && await page.locator(`#personTag-${TAGS.combo.id}`).inputValue() === 'ب');
+    && await selectedValue(page, `#personTag-${TAGS.combo.id}`) === 'ب');
   await openTab(page, fa, 'elevatorFloors');
-  check('reopen: floor ticked', await page.locator('#personForm-panel-elevatorFloors').getByRole('checkbox').first().isChecked());
+  check('reopen: floor ticked', await firstFloorBox(page.locator('#personForm-panel-elevatorFloors')).isChecked());
   check('reopen: no tab marked as changed', (await page.getByRole('tab').allTextContents()).every((text) => !text.endsWith('•')));
 
   // ---------- device profile ----------
@@ -291,7 +294,7 @@ const pageErrors = [];
   // Device row: pick the test device, leave the choices to the general row, own card.
   await device.getByRole('button', { name: fa.persons.device.addSpecific }).click();
   dialog = page.getByRole('dialog');
-  await dialog.locator('#enrollDevice').selectOption(DEVICE);
+  await chooseOption(dialog, '#enrollDevice', { value: DEVICE });
   const producerLine = dialog.locator('p').filter({ hasText: `${fa.persons.device.fields.producer}:` });
   check('device row: producer of the chosen device shown', (await producerLine.textContent()).includes(fa.applicationInfo.producers['1']),
     await producerLine.textContent());
@@ -452,7 +455,7 @@ const pageErrors = [];
   await openTab(page, fa, 'tags');
   for (const tag of Object.values(TAGS)) await page.locator('#personForm-panel-tags').getByRole('checkbox', { name: fa.persons.tags.enable.replace('{{title}}', tag.title) }).uncheck();
   await openTab(page, fa, 'elevatorFloors');
-  await page.locator('#personForm-panel-elevatorFloors').getByRole('checkbox').first().uncheck();
+  await firstFloorBox(page.locator('#personForm-panel-elevatorFloors')).uncheck();
   await page.getByRole('button', { name: fa.persons.save }).click();
   await page.waitForURL('**/persons', { timeout: 30000 });
   await closeDeviceResults(page);
@@ -498,7 +501,7 @@ const pageErrors = [];
   await page.route('**/api/core/Device/GetActiveProducer', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '1' }));
   await openEdit(page);
   check('en: html dir ltr and English tabs', (await page.evaluate(() => document.documentElement.dir)) === 'ltr'
-    && (await tabNames(page))[1] === L.en.persons.tabs.device);
+    && (await tabNames(page))[1] === L.en.persons.tabs.contact && (await tabNames(page))[2] === L.en.persons.tabs.device);
   const device = await openTab(page, L.en, 'device');
   await device.getByText(L.en.persons.device.generalTitle).waitFor();
   const licensedCards = device.locator('section[aria-labelledby="personDeviceGeneralTitle"] li p.font-semibold');
@@ -520,7 +523,7 @@ if (TEST_PASSWORD) {
     const { page, apiLog, shot, close } = await openSession({ user: 'pw_view_6', password: TEST_PASSWORD });
     await openEdit(page);
     check('view-only: four tabs (no cars, contracts, floors)', JSON.stringify(await tabNames(page)) === JSON.stringify(
-      ['personal', 'device', 'locations', 'tags'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
+      ['personal', 'contact', 'device', 'locations', 'tags'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
     check('view-only: no save button, no photo buttons', await page.getByRole('button', { name: fa.persons.save }).count() === 0
       && await page.getByRole('button', { name: fa.persons.photo.choose }).count() === 0);
     const device = await openTab(page, fa, 'device');
@@ -560,8 +563,8 @@ if (TEST_PASSWORD) {
     await contracts.locator('p').first().waitFor();
     check('mixed: contracts view-only (no add)', await contracts.getByRole('button', { name: fa.contracts.addButton }).count() === 0);
     const floors = await openTab(page, fa, 'elevatorFloors');
-    await floors.getByRole('checkbox').first().waitFor();
-    check('mixed: floors editable (elevator edit)', !(await floors.getByRole('checkbox').first().isDisabled()));
+    await firstFloorBox(floors).waitFor();
+    check('mixed: floors editable (elevator edit)', !(await firstFloorBox(floors).isDisabled()));
     await shot('person-tabs-mixed');
     await close();
   }

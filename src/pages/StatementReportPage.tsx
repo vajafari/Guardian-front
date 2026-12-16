@@ -14,6 +14,7 @@ import type { StatementGridRow, StatementSummary } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 type TargetType = 'party' | 'unit' | 'space';
 
@@ -115,11 +116,10 @@ export function StatementReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="statementReportAccountingEntity">
-          <select
+          <SearchableSelect
             id="statementReportAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -127,7 +127,7 @@ export function StatementReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="statementReportDateFrom">
           <DateInput
@@ -167,24 +167,27 @@ export function StatementReportPage() {
           <div className="grid grid-cols-2 gap-3 mb-4">
             {targetType === 'party' && (
               <FormItem label={t('finReports.statement.fields.party')} htmlFor="statementReportParty">
-                <select id="statementReportParty" className="input" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
+                <SearchableSelect
+                  id="statementReportParty"
+                  value={partyId}
+                  onChange={(value) => setPartyId(value)}
+                >
                   <option value="">—</option>
                   {parties.map((party) => (
                     <option key={party.id} value={party.id}>
                       {party.displayName}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
             )}
             {(targetType === 'unit' || targetType === 'space') && (
               <>
                 <FormItem label={t('finReports.statement.fields.building')} htmlFor="statementReportBuilding">
-                  <select
+                  <SearchableSelect
                     id="statementReportBuilding"
-                    className="input"
                     value={buildingId}
-                    onChange={(event) => handleBuildingChange(event.target.value)}
+                    onChange={(value) => handleBuildingChange(value)}
                   >
                     <option value="">—</option>
                     {buildings.map((building) => (
@@ -192,15 +195,14 @@ export function StatementReportPage() {
                         {building.buildingTitle}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </FormItem>
                 {targetType === 'unit' ? (
                   <FormItem label={t('finReports.statement.fields.buildingUnit')} htmlFor="statementReportUnit">
-                    <select
+                    <SearchableSelect
                       id="statementReportUnit"
-                      className="input"
                       value={buildingUnitId}
-                      onChange={(event) => setBuildingUnitId(event.target.value)}
+                      onChange={(value) => setBuildingUnitId(value)}
                       disabled={!buildingId}
                     >
                       <option value="">—</option>
@@ -209,15 +211,14 @@ export function StatementReportPage() {
                           {unit.title}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </FormItem>
                 ) : (
                   <FormItem label={t('finReports.statement.fields.buildingSpace')} htmlFor="statementReportSpace">
-                    <select
+                    <SearchableSelect
                       id="statementReportSpace"
-                      className="input"
                       value={buildingSpaceId}
-                      onChange={(event) => setBuildingSpaceId(event.target.value)}
+                      onChange={(value) => setBuildingSpaceId(value)}
                       disabled={!buildingId}
                     >
                       <option value="">—</option>
@@ -226,7 +227,7 @@ export function StatementReportPage() {
                           {space.spaceNumber}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </FormItem>
                 )}
               </>

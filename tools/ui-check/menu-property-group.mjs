@@ -1,5 +1,5 @@
 // Locations, elevators and cabinet rooms sit under the "Property" side-menu group (not "Hardware & access"), next to
-// the units page; contractors sit under the renamed "Personnel and contractors" group (not under "Property").
+// the units page; contractors sit under the "Base information" group (not under "Property").
 // node tools/ui-check/menu-property-group.mjs   (env GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD)
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -33,15 +33,15 @@ for (const [language, scheme] of [['fa', 'light'], ['en', 'dark'], ['ar', 'light
     check(`${tag}: contractors left the property group`, !propertyItems.includes(t.contractors));
 
     // The personnel group is named after both of its main pages and now also holds the contractors page.
-    const personnel = groupOf(t.personnelGroup);
+    const personnel = groupOf(t.baseInfoGroup);
     await personnel.waitFor();
-    await personnel.getByText(t.personnelGroup, { exact: true }).first().click();
+    await personnel.getByText(t.baseInfoGroup, { exact: true }).first().click();
     await page.waitForTimeout(500);
     const expectedPersonnel = ['persons', 'contractors', 'fieldOfStudies', 'positions'].map((key) => t[key]);
     const personnelItems = await itemTexts(personnel);
-    check(`${tag}: personnel group "${t.personnelGroup}" lists persons, contractors, fields of study, positions`,
+    check(`${tag}: personnel group "${t.baseInfoGroup}" lists persons, contractors, fields of study, positions`,
       JSON.stringify(personnelItems) === JSON.stringify(expectedPersonnel), personnelItems.join(' | '));
-    check(`${tag}: the group title is no longer just the persons item's name`, t.personnelGroup !== t.persons, t.personnelGroup);
+    check(`${tag}: the group title is no longer just the persons item's name`, t.baseInfoGroup !== t.persons, t.baseInfoGroup);
 
     const hardware = groupOf(t.hardwareGroup);
     await hardware.getByText(t.hardwareGroup, { exact: true }).first().click();
@@ -76,8 +76,8 @@ for (const [language, scheme] of [['fa', 'light'], ['en', 'dark'], ['ar', 'light
 
     // The contractors item (moved) opens its page and the personnel group opens on its own after a reload.
     // On /building-units only the property group is open, so the personnel group is opened first.
-    const personnelAgain = page.locator('.menu-collapse').filter({ has: page.getByText(t.personnelGroup, { exact: true }) });
-    await personnelAgain.getByText(t.personnelGroup, { exact: true }).first().click();
+    const personnelAgain = page.locator('.menu-collapse').filter({ has: page.getByText(t.baseInfoGroup, { exact: true }) });
+    await personnelAgain.getByText(t.baseInfoGroup, { exact: true }).first().click();
     await page.waitForTimeout(500);
     await personnelAgain.locator('.menu-item', { hasText: t.contractors }).first().click();
     await page.waitForURL('**/contractors');
@@ -86,7 +86,7 @@ for (const [language, scheme] of [['fa', 'light'], ['en', 'dark'], ['ar', 'light
     await page.reload({ waitUntil: 'commit' });
     await page.locator('.menu-collapse').first().waitFor();
     await page.waitForTimeout(800);
-    const openContractors = page.locator('.menu-collapse').filter({ has: page.getByText(t.personnelGroup, { exact: true }) }).locator('.menu-item:visible', { hasText: t.contractors });
+    const openContractors = page.locator('.menu-collapse').filter({ has: page.getByText(t.baseInfoGroup, { exact: true }) }).locator('.menu-item:visible', { hasText: t.contractors });
     check(`${tag}: after a reload on /contractors the personnel group is open on its own`, await openContractors.count() === 1);
     await shot(`menu-personnel-group-${language}-${scheme}`);
   } finally {

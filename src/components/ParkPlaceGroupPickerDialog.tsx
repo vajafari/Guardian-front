@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { listParkPlaceGroups, type ParkPlaceGroupGridRow } from '../api/parkPlaceGroupService';
 import { listParkings } from '../api/parkingService';
 import { GridView } from './GridView';
-import { Alert, Button, Dialog, Spinner } from './ui';
+import { PickerDialog, PickerSelectedOnly } from './PickerDialog';
 
 interface ParkPlaceGroupPickerDialogProps {
   /** The groups already chosen: shown ticked when the dialog opens. */
@@ -64,18 +64,9 @@ export function ParkPlaceGroupPickerDialog({ selectedIds, onClose, onConfirm }: 
   const reload = () => setRevision((value) => value + 1);
 
   return (
-    <Dialog isOpen onClose={onClose} onRequestClose={onClose} width={960} overlayClassName="overflow-y-auto"
-      className="max-w-[calc(100vw-1rem)]" contentLabel={title}>
-      <h4 className="mb-4 pe-10">{title}</h4>
-      {loading && <div className="flex justify-center py-4" aria-busy="true"><Spinner size={24} /></div>}
-      {failed && (
-        <Alert type="danger" className="mb-3">
-          <div className="flex items-center justify-between gap-3" role="alert">
-            {t('parkPlaceGroups.loadError')}
-            <Button type="button" size="xs" onClick={reload}>{t('persons.retry')}</Button>
-          </div>
-        </Alert>
-      )}
+    <PickerDialog title={title} hint={t('cars.parkPlaceGroupPicker.hint')} summary={t('common.selectedCount', { count: selection.size })}
+      loading={loading} loadError={failed ? t('parkPlaceGroups.loadError') : null} onRetry={reload}
+      onClose={onClose} onConfirm={() => onConfirm([...selection])}>
       <GridView<ParkPlaceGroupPickerRow>
         dataUrl="car-park-place-group-picker"
         localRows={selectedOnly ? rows.filter(({ Id }) => selection.has(Id)) : rows}
@@ -101,20 +92,8 @@ export function ParkPlaceGroupPickerDialog({ selectedIds, onClose, onConfirm }: 
           },
           { propertyName: 'Priority', header: t('parkPlaceGroups.fields.priority'), sortable: true, filter: { type: 'numberRange' } },
         ]}
-        toolbar={(
-          <label className="grid-view-control">
-            <input type="checkbox" className="grid-view-checkbox" checked={selectedOnly}
-              onChange={(event) => setSelectedOnly(event.target.checked)} />
-            {t('cars.parkPlaceGroupPicker.selectedOnly')}
-          </label>
-        )}
+        toolbar={<PickerSelectedOnly checked={selectedOnly} onChange={setSelectedOnly} />}
       />
-      <div className="mt-4 flex justify-end gap-2">
-        <Button type="button" onClick={onClose}>{t('common.cancel')}</Button>
-        <Button type="button" variant="solid" disabled={loading || failed} onClick={() => onConfirm([...selection])}>
-          {t('common.confirmTitle')}
-        </Button>
-      </div>
-    </Dialog>
+    </PickerDialog>
   );
 }
