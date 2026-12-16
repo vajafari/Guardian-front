@@ -74,6 +74,7 @@ import { EasyAccessPersonsPage } from './pages/EasyAccessPersonsPage';
 import { EasyAccessCarsPage } from './pages/EasyAccessCarsPage';
 import { ReservationsPage } from './pages/ReservationsPage';
 import { MembershipsPage } from './pages/MembershipsPage';
+import { SpaceRsvSettingsPage } from './pages/SpaceRsvSettingsPage';
 import { MyReservationsPage } from './pages/MyReservationsPage';
 import { MyMembershipsPage } from './pages/MyMembershipsPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
@@ -195,6 +196,8 @@ function App() {
                 <Route path="/easy-access-cars" element={<EasyAccessCarsPage />} />
                 <Route path="/reservations" element={<ReservationsPage />} />
                 <Route path="/memberships" element={<MembershipsPage />} />
+                <Route path="/reservation-settings" element={<SpaceRsvSettingsPage key="reservation" kind="reservation" />} />
+                <Route path="/membership-settings" element={<SpaceRsvSettingsPage key="membership" kind="membership" />} />
                 <Route path="/my-reservations" element={<MyReservationsPage />} />
                 <Route path="/my-memberships" element={<MyMembershipsPage />} />
                 <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />

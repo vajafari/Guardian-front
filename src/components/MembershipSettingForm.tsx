@@ -11,6 +11,7 @@ import { SearchableSelect } from './SearchableSelect';
 interface MembershipSettingFormProps {
   buildingSpaceId: string;
   billingTypes: ServiceBillingType[];
+  readOnly: boolean;
 }
 
 interface PlanRow {
@@ -43,10 +44,11 @@ function planToRow(plan: MembershipPlan): PlanRow {
   };
 }
 
-export function MembershipSettingForm({ buildingSpaceId, billingTypes }: MembershipSettingFormProps) {
+export function MembershipSettingForm({ buildingSpaceId, billingTypes, readOnly }: MembershipSettingFormProps) {
   const { t } = useTranslation();
   const [existing, setExisting] = useState<MembershipSetting | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [serviceBillingTypeId, setServiceBillingTypeId] = useState('');
   const [isApprovalRequired, setIsApprovalRequired] = useState(false);
   const [maxActiveMemberCount, setMaxActiveMemberCount] = useState('');
@@ -60,6 +62,7 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes }: Members
 
   const load = async () => {
     setIsLoading(true);
+    setLoadFailed(false);
     try {
       const setting = await getMembershipSetting(buildingSpaceId);
       setExisting(setting);
@@ -70,7 +73,7 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes }: Members
         setPlans(setting.membershipPlans.map(planToRow));
       }
     } catch {
-      setError(t('rsvSettings.loadError'));
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -87,6 +90,7 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes }: Members
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (readOnly || loadFailed || isSubmitting) return;
     setError(null);
     setSaved(false);
     setIsSubmitting(true);
@@ -116,7 +120,7 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes }: Members
   };
 
   const handleDelete = async () => {
-    if (!existing) return;
+    if (readOnly || !existing) return;
     setIsDeleting(true);
     setError(null);
     try {
@@ -133,113 +137,116 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes }: Members
   };
 
   if (isLoading) return <p className="text-gray-500 dark:text-gray-400 py-4">{t('rsvSettings.loading')}</p>;
+  if (loadFailed) return <Alert type="danger">{t('rsvSettings.loadError')}</Alert>;
 
   return (
     <form onSubmit={handleSubmit}>
-      {error && (
-        <Alert type="danger" className="mb-3">
-          {error}
-        </Alert>
-      )}
-      {saved && (
-        <Alert type="success" className="mb-3">
-          {t('rsvSettings.saved')}
-        </Alert>
-      )}
-      <div className="grid grid-cols-3 gap-3">
-        <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="msBillingType">
-          <SearchableSelect
-            id="msBillingType"
-            value={serviceBillingTypeId}
-            onChange={(value) => setServiceBillingTypeId(value)}
-          >
-            <option value="">—</option>
-            {billingTypes.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.title}
-              </option>
-            ))}
-          </SearchableSelect>
-        </FormItem>
-        <FormItem label={t('rsvSettings.membership.maxActiveMemberCount')} htmlFor="msMaxMembers">
-          <Input id="msMaxMembers" type="number" min={1} value={maxActiveMemberCount} onChange={(event) => setMaxActiveMemberCount(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
-        </FormItem>
-        <div className="flex items-end pb-2">
-          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
-            <input type="checkbox" checked={isApprovalRequired} onChange={(event) => setIsApprovalRequired(event.target.checked)} className="accent-primary" />
-            {t('rsvSettings.isApprovalRequired')}
-          </label>
-        </div>
-      </div>
-
-      <div className="text-sm font-semibold mt-4 mb-2">{t('rsvSettings.membership.plans')}</div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 dark:border-gray-700">
-              {['title', 'duration', 'durationUnit', 'trafficCount', 'price', 'isActive'].map((key) => (
-                <th key={key} className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                  {t(`rsvSettings.membership.planFields.${key}`)}
-                </th>
-              ))}
-              <th className="py-2 px-2 w-10" />
-            </tr>
-          </thead>
-          <tbody>
-            {plans.map((row) => (
-              <tr key={row.rowId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                <td className="py-1 px-2">
-                  <Input value={row.title} onChange={(event) => updatePlan(row.rowId, { title: event.target.value })} required />
-                </td>
-                <td className="py-1 px-2">
-                  <Input type="number" min={1} value={row.durationValue} onChange={(event) => updatePlan(row.rowId, { durationValue: event.target.value })} />
-                </td>
-                <td className="py-1 px-2">
-                  <SearchableSelect value={row.durationUnit} onChange={(nextValue) => updatePlan(row.rowId, { durationUnit: Number(nextValue) as MembershipPlanDurationUnit })} allowEmpty={false}>
-                    <option value={1}>{t('rsvSettings.membership.durationUnits.1')}</option>
-                    <option value={2}>{t('rsvSettings.membership.durationUnits.2')}</option>
-                  </SearchableSelect>
-                </td>
-                <td className="py-1 px-2">
-                  <Input type="number" min={1} value={row.trafficCount} onChange={(event) => updatePlan(row.rowId, { trafficCount: event.target.value })} />
-                </td>
-                <td className="py-1 px-2">
-                  <Input type="number" min={0} value={row.price} onChange={(event) => updatePlan(row.rowId, { price: event.target.value })} required />
-                </td>
-                <td className="py-1 px-2">
-                  <input type="checkbox" checked={row.isActive} onChange={(event) => updatePlan(row.rowId, { isActive: event.target.checked })} className="accent-primary" />
-                </td>
-                <td className="py-1 px-2">
-                  <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => setPlans((rows) => rows.filter((r) => r.rowId !== row.rowId))} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Button type="button" size="sm" className="mt-2" onClick={() => setPlans((rows) => [...rows, createEmptyPlan()])}>
-        {t('rsvSettings.membership.addPlan')}
-      </Button>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{t('rsvSettings.membership.hint')}</p>
-
-      <div className="flex gap-2 mt-4">
-        <Button variant="solid" type="submit" loading={isSubmitting}>
-          {t('rsvSettings.save')}
-        </Button>
-        {existing && (
-          <Button type="button" onClick={() => setIsConfirmingDelete(true)}>
-            {t('rsvSettings.delete')}
-          </Button>
+      <fieldset disabled={readOnly} className="min-w-0">
+        {error && (
+          <Alert type="danger" className="mb-3">
+            {error}
+          </Alert>
         )}
-      </div>
+        {saved && (
+          <Alert type="success" className="mb-3">
+            {t('rsvSettings.saved')}
+          </Alert>
+        )}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="msBillingType">
+            <SearchableSelect
+              id="msBillingType"
+              value={serviceBillingTypeId}
+              onChange={(value) => setServiceBillingTypeId(value)}
+            >
+              <option value="">—</option>
+              {billingTypes.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.title}
+                </option>
+              ))}
+            </SearchableSelect>
+          </FormItem>
+          <FormItem label={t('rsvSettings.membership.maxActiveMemberCount')} htmlFor="msMaxMembers">
+            <Input id="msMaxMembers" type="number" min={1} value={maxActiveMemberCount} onChange={(event) => setMaxActiveMemberCount(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
+          </FormItem>
+          <div className="flex items-end pb-2">
+            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
+              <input type="checkbox" checked={isApprovalRequired} onChange={(event) => setIsApprovalRequired(event.target.checked)} className="accent-primary" />
+              {t('rsvSettings.isApprovalRequired')}
+            </label>
+          </div>
+        </div>
 
-      <ConfirmDialog
-        isOpen={isConfirmingDelete}
-        message={t('rsvSettings.deleteConfirm')}
-        isConfirming={isDeleting}
-        onConfirm={handleDelete}
-        onClose={() => setIsConfirmingDelete(false)}
-      />
+        <div className="text-sm font-semibold mt-4 mb-2">{t('rsvSettings.membership.plans')}</div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 dark:border-gray-700">
+                {['title', 'duration', 'durationUnit', 'trafficCount', 'price', 'isActive'].map((key) => (
+                  <th key={key} className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    {t(`rsvSettings.membership.planFields.${key}`)}
+                  </th>
+                ))}
+                <th className="py-2 px-2 w-10" />
+              </tr>
+            </thead>
+            <tbody>
+              {plans.map((row) => (
+                <tr key={row.rowId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                  <td className="py-1 px-2">
+                    <Input value={row.title} onChange={(event) => updatePlan(row.rowId, { title: event.target.value })} required />
+                  </td>
+                  <td className="py-1 px-2">
+                    <Input type="number" min={1} value={row.durationValue} onChange={(event) => updatePlan(row.rowId, { durationValue: event.target.value })} />
+                  </td>
+                  <td className="py-1 px-2">
+                    <SearchableSelect value={row.durationUnit} onChange={(nextValue) => updatePlan(row.rowId, { durationUnit: Number(nextValue) as MembershipPlanDurationUnit })} allowEmpty={false}>
+                      <option value={1}>{t('rsvSettings.membership.durationUnits.1')}</option>
+                      <option value={2}>{t('rsvSettings.membership.durationUnits.2')}</option>
+                    </SearchableSelect>
+                  </td>
+                  <td className="py-1 px-2">
+                    <Input type="number" min={1} value={row.trafficCount} onChange={(event) => updatePlan(row.rowId, { trafficCount: event.target.value })} />
+                  </td>
+                  <td className="py-1 px-2">
+                    <Input type="number" min={0} value={row.price} onChange={(event) => updatePlan(row.rowId, { price: event.target.value })} required />
+                  </td>
+                  <td className="py-1 px-2">
+                    <input type="checkbox" checked={row.isActive} onChange={(event) => updatePlan(row.rowId, { isActive: event.target.checked })} className="accent-primary" />
+                  </td>
+                  <td className="py-1 px-2">
+                    <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => setPlans((rows) => rows.filter((r) => r.rowId !== row.rowId))} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Button type="button" size="sm" className="mt-2" onClick={() => setPlans((rows) => [...rows, createEmptyPlan()])}>
+          {t('rsvSettings.membership.addPlan')}
+        </Button>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{t('rsvSettings.membership.hint')}</p>
+
+        <div className="flex gap-2 mt-4">
+          <Button variant="solid" type="submit" loading={isSubmitting}>
+            {t('rsvSettings.save')}
+          </Button>
+          {existing && (
+            <Button type="button" onClick={() => setIsConfirmingDelete(true)}>
+              {t('rsvSettings.delete')}
+            </Button>
+          )}
+        </div>
+
+        <ConfirmDialog
+          isOpen={isConfirmingDelete}
+          message={t('rsvSettings.deleteConfirm')}
+          isConfirming={isDeleting}
+          onConfirm={handleDelete}
+          onClose={() => setIsConfirmingDelete(false)}
+        />
+      </fieldset>
     </form>
   );
 }

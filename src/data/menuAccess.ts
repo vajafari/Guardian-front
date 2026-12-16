@@ -43,6 +43,8 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   // space reservation & membership
   ['/reservations', [9000, 9001]],
   ['/memberships', [9003, 9004]],
+  ['/reservation-settings', [4]],
+  ['/membership-settings', [4]],
   ['/my-reservations', [9002]],
   ['/my-memberships', [9005]],
   // fin

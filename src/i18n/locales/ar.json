@@ -237,6 +237,8 @@
     "reservationGroup": "حجوزات وعضويات الفضاءات",
     "reservations": "الحجوزات",
     "memberships": "العضويات",
+    "reservationSettings": "إعدادات الحجز",
+    "membershipSettings": "إعدادات العضوية",
     "myReservations": "حجوزاتي",
     "myMemberships": "عضوياتي"
   },
@@ -4063,6 +4065,8 @@
     "notLicensed": "غير مرخّص"
   },
   "rsvSettings": {
+    "space": "المساحة",
+    "chooseSpace": "اختر مساحة",
     "title": "إعدادات الحجز والعضوية",
     "loading": "جارٍ التحميل...",
     "loadError": "تعذر تحميل الإعدادات",
@@ -4077,6 +4081,7 @@
     "noAccountingEntity": "مبنى هذا الفضاء بلا كيان محاسبي؛ لا يمكن حفظ الأسعار والودائع بدونه.",
     "reservation": {
       "tab": "الحجز",
+      "noSpaces": "لا توجد مساحات قابلة للحجز.",
       "slotType": "نوع الحصة",
       "slotTypes": {
         "1": "بالدقائق",
@@ -4095,6 +4100,7 @@
     },
     "membership": {
       "tab": "العضوية",
+      "noSpaces": "لا توجد مساحات مفعّلة للعضوية.",
       "maxActiveMemberCount": "أقصى عدد أعضاء نشطين",
       "plans": "الخطط",
       "addPlan": "إضافة خطة",

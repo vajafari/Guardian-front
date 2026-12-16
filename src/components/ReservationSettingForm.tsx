@@ -10,6 +10,7 @@ import { SearchableSelect } from './SearchableSelect';
 interface ReservationSettingFormProps {
   buildingSpaceId: string;
   billingTypes: ServiceBillingType[];
+  readOnly: boolean;
 }
 
 function toText(value: number | null): string {
@@ -20,10 +21,11 @@ function toNumberOrNull(value: string): number | null {
   return value === '' ? null : Number(value);
 }
 
-export function ReservationSettingForm({ buildingSpaceId, billingTypes }: ReservationSettingFormProps) {
+export function ReservationSettingForm({ buildingSpaceId, billingTypes, readOnly }: ReservationSettingFormProps) {
   const { t } = useTranslation();
   const [existing, setExisting] = useState<ReservationSetting | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [slotType, setSlotType] = useState<ReservationSlotType>(1);
   const [slotLengthInMinutes, setSlotLengthInMinutes] = useState('60');
   const [minSlotCount, setMinSlotCount] = useState('1');
@@ -45,6 +47,7 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes }: Reserv
 
   const load = async () => {
     setIsLoading(true);
+    setLoadFailed(false);
     try {
       const setting = await getReservationSetting(buildingSpaceId);
       setExisting(setting);
@@ -63,7 +66,7 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes }: Reserv
         setIsApprovalRequired(setting.isApprovalRequired);
       }
     } catch {
-      setError(t('rsvSettings.loadError'));
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -78,6 +81,7 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes }: Reserv
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (readOnly || loadFailed || isSubmitting) return;
     setError(null);
     setSaved(false);
     setIsSubmitting(true);
@@ -107,7 +111,7 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes }: Reserv
   };
 
   const handleDelete = async () => {
-    if (!existing) return;
+    if (readOnly || !existing) return;
     setIsDeleting(true);
     setError(null);
     try {
@@ -123,94 +127,97 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes }: Reserv
   };
 
   if (isLoading) return <p className="text-gray-500 dark:text-gray-400 py-4">{t('rsvSettings.loading')}</p>;
+  if (loadFailed) return <Alert type="danger">{t('rsvSettings.loadError')}</Alert>;
 
   return (
     <form onSubmit={handleSubmit}>
-      {error && (
-        <Alert type="danger" className="mb-3">
-          {error}
-        </Alert>
-      )}
-      {saved && (
-        <Alert type="success" className="mb-3">
-          {t('rsvSettings.saved')}
-        </Alert>
-      )}
-      <div className="grid grid-cols-3 gap-3">
-        <FormItem label={t('rsvSettings.reservation.slotType')} htmlFor="rsvSlotType">
-          <SearchableSelect id="rsvSlotType" value={slotType} onChange={(nextValue) => setSlotType(Number(nextValue) as ReservationSlotType)} allowEmpty={false}>
-            <option value={1}>{t('rsvSettings.reservation.slotTypes.1')}</option>
-            <option value={2}>{t('rsvSettings.reservation.slotTypes.2')}</option>
-          </SearchableSelect>
-        </FormItem>
-        {slotType === 1 && (
-          <FormItem label={t('rsvSettings.reservation.slotLengthInMinutes')} htmlFor="rsvSlotLength">
-            <Input id="rsvSlotLength" type="number" min={1} max={1440} value={slotLengthInMinutes} onChange={(event) => setSlotLengthInMinutes(event.target.value)} required />
+      <fieldset disabled={readOnly} className="min-w-0">
+        {error && (
+          <Alert type="danger" className="mb-3">
+            {error}
+          </Alert>
+        )}
+        {saved && (
+          <Alert type="success" className="mb-3">
+            {t('rsvSettings.saved')}
+          </Alert>
+        )}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <FormItem label={t('rsvSettings.reservation.slotType')} htmlFor="rsvSlotType">
+            <SearchableSelect id="rsvSlotType" value={slotType} onChange={(nextValue) => setSlotType(Number(nextValue) as ReservationSlotType)} allowEmpty={false}>
+              <option value={1}>{t('rsvSettings.reservation.slotTypes.1')}</option>
+              <option value={2}>{t('rsvSettings.reservation.slotTypes.2')}</option>
+            </SearchableSelect>
           </FormItem>
-        )}
-        <FormItem label={t('rsvSettings.reservation.minSlotCount')} htmlFor="rsvMinSlots">
-          <Input id="rsvMinSlots" type="number" min={1} value={minSlotCount} onChange={(event) => setMinSlotCount(event.target.value)} required />
-        </FormItem>
-        <FormItem label={t('rsvSettings.reservation.maxSlotCount')} htmlFor="rsvMaxSlots">
-          <Input id="rsvMaxSlots" type="number" min={1} value={maxSlotCount} onChange={(event) => setMaxSlotCount(event.target.value)} required />
-        </FormItem>
-        <FormItem label={t('rsvSettings.reservation.slotPrice')} htmlFor="rsvSlotPrice">
-          <Input id="rsvSlotPrice" type="number" min={0} value={slotPrice} onChange={(event) => setSlotPrice(event.target.value)} required />
-        </FormItem>
-        <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="rsvBillingType">
-          <SearchableSelect
-            id="rsvBillingType"
-            value={serviceBillingTypeId}
-            onChange={(value) => setServiceBillingTypeId(value)}
-          >
-            <option value="">—</option>
-            {billingTypes.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.title}
-              </option>
-            ))}
-          </SearchableSelect>
-        </FormItem>
-        <FormItem label={t('rsvSettings.reservation.depositAmount')} htmlFor="rsvDeposit">
-          <Input id="rsvDeposit" type="number" min={1} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} placeholder={t('rsvSettings.none')} />
-        </FormItem>
-        <FormItem label={t('rsvSettings.reservation.cancelDeadlineInHours')} htmlFor="rsvCancelDeadline">
-          <Input id="rsvCancelDeadline" type="number" min={0} value={cancelDeadlineInHours} onChange={(event) => setCancelDeadlineInHours(event.target.value)} required />
-        </FormItem>
-        <FormItem label={t('rsvSettings.reservation.earlyEntryInMinutes')} htmlFor="rsvEarlyEntry">
-          <Input id="rsvEarlyEntry" type="number" min={0} max={1440} value={earlyEntryInMinutes} onChange={(event) => setEarlyEntryInMinutes(event.target.value)} required />
-        </FormItem>
-        <FormItem label={t('rsvSettings.reservation.maxDaysAhead')} htmlFor="rsvMaxDaysAhead">
-          <Input id="rsvMaxDaysAhead" type="number" min={1} value={maxDaysAhead} onChange={(event) => setMaxDaysAhead(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
-        </FormItem>
-        <FormItem label={t('rsvSettings.reservation.maxReservationsPerUnitPerMonth')} htmlFor="rsvMonthlyCap">
-          <Input id="rsvMonthlyCap" type="number" min={1} value={maxReservationsPerUnitPerMonth} onChange={(event) => setMaxReservationsPerUnitPerMonth(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
-        </FormItem>
-      </div>
-      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mt-3">
-        <input type="checkbox" checked={isApprovalRequired} onChange={(event) => setIsApprovalRequired(event.target.checked)} className="accent-primary" />
-        {t('rsvSettings.isApprovalRequired')}
-      </label>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{t('rsvSettings.reservation.hint')}</p>
+          {slotType === 1 && (
+            <FormItem label={t('rsvSettings.reservation.slotLengthInMinutes')} htmlFor="rsvSlotLength">
+              <Input id="rsvSlotLength" type="number" min={1} max={1440} value={slotLengthInMinutes} onChange={(event) => setSlotLengthInMinutes(event.target.value)} required />
+            </FormItem>
+          )}
+          <FormItem label={t('rsvSettings.reservation.minSlotCount')} htmlFor="rsvMinSlots">
+            <Input id="rsvMinSlots" type="number" min={1} value={minSlotCount} onChange={(event) => setMinSlotCount(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.maxSlotCount')} htmlFor="rsvMaxSlots">
+            <Input id="rsvMaxSlots" type="number" min={1} value={maxSlotCount} onChange={(event) => setMaxSlotCount(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.slotPrice')} htmlFor="rsvSlotPrice">
+            <Input id="rsvSlotPrice" type="number" min={0} value={slotPrice} onChange={(event) => setSlotPrice(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="rsvBillingType">
+            <SearchableSelect
+              id="rsvBillingType"
+              value={serviceBillingTypeId}
+              onChange={(value) => setServiceBillingTypeId(value)}
+            >
+              <option value="">—</option>
+              {billingTypes.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.title}
+                </option>
+              ))}
+            </SearchableSelect>
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.depositAmount')} htmlFor="rsvDeposit">
+            <Input id="rsvDeposit" type="number" min={1} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} placeholder={t('rsvSettings.none')} />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.cancelDeadlineInHours')} htmlFor="rsvCancelDeadline">
+            <Input id="rsvCancelDeadline" type="number" min={0} value={cancelDeadlineInHours} onChange={(event) => setCancelDeadlineInHours(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.earlyEntryInMinutes')} htmlFor="rsvEarlyEntry">
+            <Input id="rsvEarlyEntry" type="number" min={0} max={1440} value={earlyEntryInMinutes} onChange={(event) => setEarlyEntryInMinutes(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.maxDaysAhead')} htmlFor="rsvMaxDaysAhead">
+            <Input id="rsvMaxDaysAhead" type="number" min={1} value={maxDaysAhead} onChange={(event) => setMaxDaysAhead(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.maxReservationsPerUnitPerMonth')} htmlFor="rsvMonthlyCap">
+            <Input id="rsvMonthlyCap" type="number" min={1} value={maxReservationsPerUnitPerMonth} onChange={(event) => setMaxReservationsPerUnitPerMonth(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
+          </FormItem>
+        </div>
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mt-3">
+          <input type="checkbox" checked={isApprovalRequired} onChange={(event) => setIsApprovalRequired(event.target.checked)} className="accent-primary" />
+          {t('rsvSettings.isApprovalRequired')}
+        </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{t('rsvSettings.reservation.hint')}</p>
 
-      <div className="flex gap-2 mt-4">
-        <Button variant="solid" type="submit" loading={isSubmitting}>
-          {t('rsvSettings.save')}
-        </Button>
-        {existing && (
-          <Button type="button" onClick={() => setIsConfirmingDelete(true)}>
-            {t('rsvSettings.delete')}
+        <div className="flex gap-2 mt-4">
+          <Button variant="solid" type="submit" loading={isSubmitting}>
+            {t('rsvSettings.save')}
           </Button>
-        )}
-      </div>
+          {existing && (
+            <Button type="button" onClick={() => setIsConfirmingDelete(true)}>
+              {t('rsvSettings.delete')}
+            </Button>
+          )}
+        </div>
 
-      <ConfirmDialog
-        isOpen={isConfirmingDelete}
-        message={t('rsvSettings.deleteConfirm')}
-        isConfirming={isDeleting}
-        onConfirm={handleDelete}
-        onClose={() => setIsConfirmingDelete(false)}
-      />
+        <ConfirmDialog
+          isOpen={isConfirmingDelete}
+          message={t('rsvSettings.deleteConfirm')}
+          isConfirming={isDeleting}
+          onConfirm={handleDelete}
+          onClose={() => setIsConfirmingDelete(false)}
+        />
+      </fieldset>
     </form>
   );
 }

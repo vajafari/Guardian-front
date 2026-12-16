@@ -237,6 +237,8 @@
     "reservationGroup": "رزرو و عضویت فضاها",
     "reservations": "رزروها",
     "memberships": "عضویت‌ها",
+    "reservationSettings": "تنظیمات رزرو",
+    "membershipSettings": "تنظیمات عضویت",
     "myReservations": "رزروهای من",
     "myMemberships": "عضویت‌های من"
   },
@@ -4059,6 +4061,8 @@
     "notLicensed": "بدون مجوز"
   },
   "rsvSettings": {
+    "space": "فضا",
+    "chooseSpace": "فضا را انتخاب کنید",
     "title": "تنظیمات رزرو و عضویت",
     "loading": "در حال بارگذاری...",
     "loadError": "بارگذاری تنظیمات ناموفق بود",
@@ -4073,6 +4077,7 @@
     "noAccountingEntity": "ساختمان این فضا مجموعه‌ی حسابداری ندارد؛ تعرفه، قیمت و ودیعه بدون آن ثبت نمی‌شود.",
     "reservation": {
       "tab": "رزرو",
+      "noSpaces": "فضای قابل رزرو پیدا نشد.",
       "slotType": "نوع سانس",
       "slotTypes": {
         "1": "دقیقه‌ای",
@@ -4091,6 +4096,7 @@
     },
     "membership": {
       "tab": "عضویت",
+      "noSpaces": "فضای دارای عضویت پیدا نشد.",
       "maxActiveMemberCount": "سقف اعضای فعال",
       "plans": "طرح‌ها",
       "addPlan": "افزودن طرح",

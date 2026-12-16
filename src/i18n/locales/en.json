@@ -237,6 +237,8 @@
     "reservationGroup": "Space reservations & memberships",
     "reservations": "Reservations",
     "memberships": "Memberships",
+    "reservationSettings": "Reservation settings",
+    "membershipSettings": "Membership settings",
     "myReservations": "My reservations",
     "myMemberships": "My memberships"
   },
@@ -4059,6 +4061,8 @@
     "notLicensed": "not licensed"
   },
   "rsvSettings": {
+    "space": "Space",
+    "chooseSpace": "Select a space",
     "title": "Reservation & membership settings",
     "loading": "Loading...",
     "loadError": "Could not load the settings",
@@ -4073,6 +4077,7 @@
     "noAccountingEntity": "The building of this space has no accounting entity; prices and deposits cannot be saved without one.",
     "reservation": {
       "tab": "Reservation",
+      "noSpaces": "No reservable spaces found.",
       "slotType": "Slot type",
       "slotTypes": {
         "1": "Minutes",
@@ -4091,6 +4096,7 @@
     },
     "membership": {
       "tab": "Membership",
+      "noSpaces": "No spaces with membership enabled found.",
       "maxActiveMemberCount": "Max active members",
       "plans": "Plans",
       "addPlan": "Add plan",
