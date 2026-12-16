@@ -1,9 +1,10 @@
-import type { DeviceFullInfo, DeviceType, Producer } from './device';
+import { PRODUCER_SUPREMA, type DeviceFullInfo, type DeviceType, type Producer } from './device';
+
+export { PRODUCER_SUPREMA };
 
 /** ProducerEnumeration (flags): the device makers the backend knows. */
 export type EnrollProducer = Producer;
 export const PRODUCER_ZK = 1;
-export const PRODUCER_SUPREMA = 2;
 export const PRODUCER_VIRDI = 4;
 export const PRODUCER_TIMY = 8;
 /** A template of producer "All" is used by every producer that has none of its own (backend resync fallback). */

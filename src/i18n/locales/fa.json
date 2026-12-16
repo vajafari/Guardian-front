@@ -1305,6 +1305,10 @@
     "searchBuilding": "جست‌وجوی ساختمان…"
   },
   "devices": {
+    "deviceLicenceUnavailable": "اطلاعات سازنده‌های مجاز دریافت نشد.",
+    "noLicensedDeviceTypes": "هیچ نوع دستگاهی در مجوز این نصب فعال نیست.",
+    "moduleLicenceUnavailable": "اطلاعات ماژول‌های مجاز دریافت نشد.",
+    "noLicensedDeviceModules": "هیچ ماژولی برای انتخاب در مجوز این نصب فعال نیست.",
     "sections": {
       "identity": "مشخصات دستگاه",
       "connection": "اتصال و شبکه",
@@ -1406,6 +1410,7 @@
       "ip-invalid": "آدرس IP دستگاه معتبر نمی‌باشد",
       "tcp-port-invalid": "شماره پورت معتبر نمی‌باشد",
       "device-type-not-found": "نوع دستگاه در دیتابیس یافت نشد",
+      "device-type-not-licensed": "نوع انتخاب‌شده در مجوز این نصب فعال نیست.",
       "not-found": "دستگاه یافت نشد و یا شما مجاز به دسترسی به آن نیستید",
       "connection-mode-invalid": "نوع اتصال معتبر نمی‌باشد",
       "serial-number-must-be-unique": "این شماره سریال قبلاً برای دستگاه فعال دیگری استفاده شده است",
@@ -4040,8 +4045,7 @@
       "2": "Suprema",
       "4": "Virdi",
       "8": "Timy",
-      "16": "پویا فناوران",
-      "32": "Guardian"
+      "16": "Guardian"
     },
     "producersUnknown": "سرور فهرست سازنده‌های دارای مجوز را نفرستاده است.",
     "supremaVersion": "نسخهٔ {{version}}",

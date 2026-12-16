@@ -8,12 +8,14 @@ import {
   DEVICE_MODULE_FLAGS,
   PRODUCER_VIRDI,
   type ConnectionMode,
-  type Device,
   type DeviceErrorCode,
+  type DeviceFullInfo,
   type DeviceType,
   type IoType,
 } from '../types/device';
 import type { Location } from '../types/location';
+import { hasFlag, matchesDeviceLicence } from '../types/applicationInfo';
+import { useApplicationInfo } from '../context/useApplicationInfo';
 import { DEFAULT_TIME_ZONE, TIME_ZONE_VALUES } from '../data/timeZones';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
@@ -24,7 +26,7 @@ import { SearchableSelect } from './SearchableSelect';
 
 interface DeviceFormDialogProps {
   isOpen: boolean;
-  device: Device | null;
+  device: DeviceFullInfo | null;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -36,6 +38,7 @@ const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-
 
 export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFormDialogProps) {
   const { t } = useTranslation();
+  const { info, status: licenceStatus, reload: reloadLicence } = useApplicationInfo();
   const titleId = useId();
   const tabs = useFormTabs(titleId, DEVICE_TABS);
   const [deviceNumber, setDeviceNumber] = useState('');
@@ -56,12 +59,22 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
 
   const [deviceTypes, setDeviceTypes] = useState<DeviceType[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<DeviceErrorCode | null>(null);
 
   const isEdit = device !== null;
   const isVirdiDeviceType = deviceTypes.find((deviceType) => deviceType.id === deviceTypeId)?.producerNumber === PRODUCER_VIRDI;
+  const activeProducers = info?.activeProducers;
+  const licensedDeviceTypes = typeof activeProducers === 'number' && catalogStatus === 'ready'
+    ? deviceTypes.filter((type) => matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions ?? [])) : [];
+  const showCurrentType = device && !licensedDeviceTypes.some((type) => type.id === device.deviceTypeId);
+  const loadingTypes = licenceStatus === 'loading' || catalogStatus === 'loading';
+  const availableModules = DEVICE_MODULE_FLAGS.filter((flag) => hasFlag(info?.modules ?? 0, flag));
+  const editableModuleMask = availableModules.reduce<number>((mask, flag) => mask | flag, 0);
+  const selectedModuleFlags = moduleFlags.filter((flag) => hasFlag(editableModuleMask, Number(flag)));
 
   const reset = () => {
     tabs.setActiveTab('identity');
@@ -86,32 +99,52 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
   };
 
   useEffect(() => {
-    if (isOpen) {
-      reset();
-      Promise.all([listDeviceTypes(), listLocations()]).then(([deviceTypesResult, locationsResult]) => {
+    if (!isOpen) return;
+    reset();
+    let active = true;
+    if (!device) {
+      getFirstUnusedDeviceNumber().then((n) => {
+        if (active) setDeviceNumber(String(n));
+      }).catch(() => {
+        // The field stays empty and editable if the number could not be fetched.
+      });
+    }
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, device]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setCatalogStatus('loading');
+    Promise.all([listDeviceTypes(), listLocations()])
+      .then(([deviceTypesResult, locationsResult]) => {
+        if (!active) return;
         setDeviceTypes(
           [...deviceTypesResult].sort(
             (a, b) => a.producerNumber - b.producerNumber || a.sdkVersion - b.sdkVersion || a.title.localeCompare(b.title),
           ),
         );
         setLocations(locationsResult);
+        setCatalogStatus('ready');
+      }).catch(() => {
+        if (active) setCatalogStatus('failed');
       });
-      if (!device) {
-        getFirstUnusedDeviceNumber()
-          .then((n) => setDeviceNumber(String(n)))
-          .catch(() => {
-            // Non-critical — the field stays empty and editable if this fails.
-          });
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, device]);
+    return () => { active = false; };
+  }, [isOpen, catalogAttempt]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    if (deviceTypeId !== device?.deviceTypeId && !licensedDeviceTypes.some((type) => type.id === deviceTypeId)) {
+      setError('device-type-not-licensed');
+      tabs.setActiveTab('identity');
+      return;
+    }
     setIsSubmitting(true);
 
+    const savedModuleMask = device?.moduleId ?? 0;
+    const selectedModuleMask = selectedModuleFlags.reduce((mask, flag) => mask | Number(flag), 0);
     const payload = {
       id: device?.id ?? crypto.randomUUID(),
       deviceNumber: Number(deviceNumber),
@@ -127,7 +160,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
       deviceSettingInJson: '{}',
       tcpPort: Number(tcpPort),
       connectTimeout: Number(connectTimeout),
-      moduleId: moduleFlags.reduce((mask, flag) => mask | Number(flag), 0),
+      moduleId: (savedModuleMask & ~editableModuleMask) | selectedModuleMask,
       ioType,
       timeZone,
       deviceDescription: deviceDescription || null,
@@ -177,16 +210,40 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
                 <SearchableSelect
                   id="deviceType"
                   value={deviceTypeId}
-                  onChange={(value) => setDeviceTypeId(value)}
+                  onChange={setDeviceTypeId}
+                  loading={loadingTypes}
+                  disabled={!licensedDeviceTypes.length}
                   required
                 >
                   <option value="">—</option>
-                  {deviceTypes.map((deviceType) => (
+                  {showCurrentType && (
+                    <option value={device.deviceTypeId} disabled>
+                      {deviceTypes.find((type) => type.id === device.deviceTypeId)?.title || device.deviceTypeTitle}
+                    </option>
+                  )}
+                  {licensedDeviceTypes.map((deviceType) => (
                     <option key={deviceType.id} value={deviceType.id}>
                       {deviceType.title}
                     </option>
                   ))}
                 </SearchableSelect>
+                {!loadingTypes && catalogStatus === 'failed' && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                    <span>{t('devices.loadError')}</span>
+                    <button className="text-primary underline" type="button" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>
+                      {t('devices.retry')}
+                    </button>
+                  </div>
+                )}
+                {!loadingTypes && catalogStatus === 'ready' && typeof activeProducers !== 'number' && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                    <span>{t('devices.deviceLicenceUnavailable')}</span>
+                    <button className="text-primary underline" type="button" onClick={reloadLicence}>{t('devices.retry')}</button>
+                  </div>
+                )}
+                {!loadingTypes && catalogStatus === 'ready' && typeof activeProducers === 'number' && !licensedDeviceTypes.length && (
+                  <p className="mt-1 text-xs">{t('devices.noLicensedDeviceTypes')}</p>
+                )}
               </FormItem>
               <FormItem label={t('devices.fields.location')} htmlFor="deviceLocation" asterisk>
                 <SearchableSelect
@@ -288,10 +345,19 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
                 <MultiSelectDropdown
                   id="moduleId"
                   inline
-                  options={DEVICE_MODULE_FLAGS.map((value) => ({ value: String(value), label: t(`devices.moduleFlags.${value}`) }))}
-                  selectedValues={moduleFlags}
+                  disabled={!availableModules.length}
+                  options={availableModules.map((value) => ({ value: String(value), label: t(`devices.moduleFlags.${value}`) }))}
+                  selectedValues={selectedModuleFlags}
                   onChange={setModuleFlags}
                 />
+                {licenceStatus !== 'loading' && !availableModules.length && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                    <span>{t(typeof info?.modules === 'number' ? 'devices.noLicensedDeviceModules' : 'devices.moduleLicenceUnavailable')}</span>
+                    {typeof info?.modules !== 'number' && (
+                      <button className="text-primary underline" type="button" onClick={reloadLicence}>{t('devices.retry')}</button>
+                    )}
+                  </div>
+                )}
               </FormItem>
             </div>
           </FormContainer>

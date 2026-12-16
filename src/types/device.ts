@@ -15,10 +15,12 @@ export const DEVICE_MODULE_FLAGS: readonly ModuleFlag[] = [1, 2, 4, 8, 16, 32, 6
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;
 
-/** ProducerEnumeration: 1 ZK, 2 Suprema, 4 Virdi, 8 Timy, 16 PouyaFanavaran, 32 Guardian. */
-export type Producer = 1 | 2 | 4 | 8 | 16 | 32;
+/** ProducerEnumeration: 1 ZK, 2 Suprema, 4 Virdi, 8 Timy, 16 Guardian. */
+export const DEVICE_PRODUCERS = [1, 2, 4, 8, 16] as const;
+export type Producer = typeof DEVICE_PRODUCERS[number];
+export const PRODUCER_SUPREMA: Producer = 2;
 export const PRODUCER_VIRDI: Producer = 4;
-export const PRODUCER_GUARDIAN: Producer = 32;
+export const PRODUCER_GUARDIAN: Producer = 16;
 
 /** Read-only catalog row from GET /api/core/DeviceType/GetAllDeviceTypes. */
 export interface DeviceType {
@@ -86,6 +88,7 @@ export type DeviceErrorCode =
   | 'ip-invalid'
   | 'tcp-port-invalid'
   | 'device-type-not-found'
+  | 'device-type-not-licensed'
   | 'not-found'
   | 'connection-mode-invalid'
   | 'serial-number-must-be-unique'

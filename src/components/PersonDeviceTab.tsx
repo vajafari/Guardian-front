@@ -12,12 +12,11 @@ import {
 import { useApplicationInfo } from '../context/useApplicationInfo';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
-import { hasFlag } from '../types/applicationInfo';
+import { matchesDeviceLicence } from '../types/applicationInfo';
 import type { DeviceFullInfo, DeviceType } from '../types/device';
 import type { GridViewColumn } from '../types/gridView';
 import {
   PRODUCER_ALL,
-  PRODUCER_SUPREMA,
   PersonDeviceEnrollError,
   enrollScheme,
   type EnrollProducer,
@@ -154,9 +153,7 @@ export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendin
     };
     const activeProducers = info?.activeProducers ?? licensedProducers;
     for (const type of deviceTypes) {
-      if (activeProducers != null && !hasFlag(activeProducers, type.producerNumber)) continue;
-      if (type.producerNumber === PRODUCER_SUPREMA && info?.supremaProducerVersions?.length
-        && !info.supremaProducerVersions.includes(type.sdkVersion)) continue;
+      if (!matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions)) continue;
       add(type.producerNumber, type.sdkVersion);
     }
     generalRows.forEach((row) => add(row.producerNumber, row.sdkVersion));

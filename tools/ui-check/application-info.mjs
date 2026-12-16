@@ -99,7 +99,7 @@ async function flags(page, sectionTitle, t) {
 
   // stubbed answer: an end date and the active producers
   await page.route(ENDPOINT, (route) => route.fulfill({
-    json: { ...info, expireDate: '2027-03-20', activeProducers: 1 | 2 | 32, accountingMode: 1, customerName: 'مجتمع مسکونی بسیار طولانی برای آزمودن شکستن متن در کارت اطلاعات سیستم', supremaProducerVersions: [2] },
+    json: { ...info, expireDate: '2027-03-20', activeProducers: 1 | 2 | 16, accountingMode: 1, customerName: 'مجتمع مسکونی بسیار طولانی برای آزمودن شکستن متن در کارت اطلاعات سیستم', supremaProducerVersions: [2] },
   }));
   await page.reload({ waitUntil: 'commit' });
   await page.getByRole('heading', { name: t.applicationInfo.title, level: 1 }).waitFor();
@@ -108,8 +108,8 @@ async function flags(page, sectionTitle, t) {
     await field(page, t.applicationInfo.fields.expireDate));
   check('simple accounting mode', await field(page, t.applicationInfo.fields.accountingMode) === t.applicationInfo.accountingModes[1]);
   const producers = await flags(page, t.applicationInfo.sections.producers, t);
-  check('active producers marked', JSON.stringify(producers.on) === JSON.stringify([1, 2, 32].map((f) => t.applicationInfo.producers[f])), producers.on.join('، '));
-  check('other producers listed as unlicensed', producers.off.length === 3, producers.off.join('، '));
+  check('active producers marked', JSON.stringify(producers.on) === JSON.stringify([1, 2, 16].map((f) => t.applicationInfo.producers[f])), producers.on.join('، '));
+  check('other producers listed as unlicensed', producers.off.length === 2, producers.off.join('، '));
   check('one Suprema version', await field(page, t.applicationInfo.fields.supremaVersions) === t.applicationInfo.supremaVersion.replace('{{version}}', number.format(2)));
   await shot('application-info-fa-stub');
 

@@ -1305,6 +1305,10 @@
     "searchBuilding": "ابحث عن مبنى…"
   },
   "devices": {
+    "deviceLicenceUnavailable": "تعذر تحميل قائمة الشركات المصنّعة المرخّصة.",
+    "noLicensedDeviceTypes": "لا توجد أنواع أجهزة مفعّلة في الترخيص الحالي.",
+    "moduleLicenceUnavailable": "تعذر تحميل قائمة الوحدات المرخّصة.",
+    "noLicensedDeviceModules": "لا توجد وحدات متاحة للاختيار في الترخيص الحالي.",
     "sections": {
       "identity": "بيانات الجهاز",
       "connection": "الاتصال والشبكة",
@@ -1406,6 +1410,7 @@
       "ip-invalid": "عنوان IP للجهاز غير صالح",
       "tcp-port-invalid": "منفذ TCP غير صالح",
       "device-type-not-found": "نوع الجهاز غير موجود في قاعدة البيانات",
+      "device-type-not-licensed": "نوع الجهاز المحدد غير مفعّل في الترخيص الحالي.",
       "not-found": "لم يتم العثور على الجهاز أو لا تملك صلاحية الوصول إليه",
       "connection-mode-invalid": "نمط الاتصال غير صالح",
       "serial-number-must-be-unique": "هذا الرقم التسلسلي مستخدم بالفعل لجهاز نشط آخر",
@@ -4044,8 +4049,7 @@
       "2": "Suprema",
       "4": "Virdi",
       "8": "Timy",
-      "16": "بويا فناوران",
-      "32": "Guardian"
+      "16": "Guardian"
     },
     "producersUnknown": "لم يرسل الخادم قائمة الشركات المصنّعة المرخّصة.",
     "supremaVersion": "الإصدار {{version}}",

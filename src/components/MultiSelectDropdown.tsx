@@ -12,6 +12,7 @@ interface MultiSelectDropdownProps {
   id?: string;
   /** The list opens in the page flow instead of floating over it. */
   inline?: boolean;
+  disabled?: boolean;
   options: MultiSelectOption[];
   selectedValues: string[];
   onChange: (values: string[]) => void;
@@ -22,9 +23,10 @@ interface MultiSelectDropdownProps {
  * single-choice `SearchableSelect`: a field button that names the chosen ones, and a list with a search box (always there,
  * Persian/Arabic-tolerant via `utils/searchText`), a checkbox per row and the match count. Escape closes the list only.
  */
-export function MultiSelectDropdown({ id, inline = false, options, selectedValues, onChange }: MultiSelectDropdownProps) {
+export function MultiSelectDropdown({ id, inline = false, disabled = false, options, selectedValues, onChange }: MultiSelectDropdownProps) {
   const { t, i18n } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setIsOpen] = useState(false);
+  const isOpen = open && !disabled;
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -62,8 +64,8 @@ export function MultiSelectDropdown({ id, inline = false, options, selectedValue
         event.stopPropagation();
         setIsOpen(false);
       }}>
-      <button id={id} type="button" aria-expanded={isOpen} aria-haspopup="listbox" data-selected-count={selectedValues.length}
-        className={`input flex w-full items-center justify-between gap-2 text-start ${isOpen ? 'ring-1 ring-primary' : ''}`}
+      <button id={id} type="button" disabled={disabled} aria-expanded={isOpen} aria-haspopup="listbox" data-selected-count={selectedValues.length}
+        className={`input flex w-full items-center justify-between gap-2 text-start ${disabled ? 'input-disabled' : ''} ${isOpen ? 'ring-1 ring-primary' : ''}`}
         title={chosenLabels.join(separator) || undefined}
         onClick={() => setIsOpen((open) => !open)}>
         <span className={`min-w-0 truncate ${selectedValues.length ? '' : 'font-normal text-gray-400'}`}>

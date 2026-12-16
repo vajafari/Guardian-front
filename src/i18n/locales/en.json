@@ -1305,6 +1305,10 @@
     "searchBuilding": "Search buildings…"
   },
   "devices": {
+    "deviceLicenceUnavailable": "The list of licensed producers could not be loaded.",
+    "noLicensedDeviceTypes": "No device types are enabled by this licence.",
+    "moduleLicenceUnavailable": "The list of licensed modules could not be loaded.",
+    "noLicensedDeviceModules": "No modules are available to select under this licence.",
     "sections": {
       "identity": "Device details",
       "connection": "Connection and network",
@@ -1406,6 +1410,7 @@
       "ip-invalid": "IP address is not valid",
       "tcp-port-invalid": "TCP port is not valid",
       "device-type-not-found": "Device type not found in the database",
+      "device-type-not-licensed": "The selected device type is not enabled by this licence.",
       "not-found": "Device not found or you're not authorized to access it",
       "connection-mode-invalid": "Connection mode is not valid",
       "serial-number-must-be-unique": "This serial number is already used by another active device",
@@ -4040,8 +4045,7 @@
       "2": "Suprema",
       "4": "Virdi",
       "8": "Timy",
-      "16": "Pouya Fanavaran",
-      "32": "Guardian"
+      "16": "Guardian"
     },
     "producersUnknown": "The server did not send the licensed producers.",
     "supremaVersion": "Version {{version}}",
