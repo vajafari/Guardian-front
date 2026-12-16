@@ -212,18 +212,16 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
                 <Input id="unitTitle" type="number" value={title} onChange={(event) => setTitle(event.target.value)} required />
               </FormItem>
               <FormItem label={t('buildingUnits.fields.unitType')} htmlFor="unitType">
-                <select
+                <SearchableSelect
                   id="unitType"
-                  className="input"
                   value={unitType}
-                  onChange={(event) => setUnitType(Number(event.target.value) as UnitType)}
-                >
+                  onChange={(nextValue) => setUnitType(Number(nextValue) as UnitType)} allowEmpty={false}>
                   {UNIT_TYPE_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`buildingUnits.unitTypes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('buildingUnits.fields.buildingArea')} htmlFor="unitBuildingArea" asterisk>
                 <Input

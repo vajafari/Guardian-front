@@ -1,6 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HiOutlineChevronDown } from 'react-icons/hi';
 import { HiOutlineSquares2X2 } from 'react-icons/hi2';
 import { addPersonCar, updatePersonCar } from '../api/carService';
 import { listParkPlaceGroups } from '../api/parkPlaceGroupService';
@@ -16,6 +15,7 @@ import { PersonPickerField } from './PersonPickerField';
 import { PickerField } from './PickerField';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CarFormDialogProps {
   isOpen: boolean;
@@ -169,14 +169,14 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
                 {!lockPerson && (
                   <FormItem label={t('cars.fields.carType')} htmlFor="carType">
                     {/* The type of a saved car cannot change (backend 19033). */}
-                    <select id="carType" className="input h-10" value={carType} disabled={isEdit}
-                      onChange={(event) => setCarType(Number(event.target.value) as CarType)}>
+                    <SearchableSelect id="carType" buttonClassName="h-10" value={carType} disabled={isEdit}
+                      onChange={(nextValue) => setCarType(Number(nextValue) as CarType)} allowEmpty={false}>
                       {(isEdit ? [carType] : NEW_CAR_TYPES).map((value) => (
                         <option key={value} value={value}>
                           {t(`cars.carTypes.${value}`)}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </FormItem>
                 )}
                 {/* A personal car belongs to a person, chosen on the person grid (one person). */}
@@ -208,18 +208,14 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
 
             <FormSection title={t('cars.formSections.plate')}>
               <FormItem label={t('cars.fields.plateType')} htmlFor="carPlateType" className="@sm:col-span-2">
-                <div className="relative">
-                  <select id="carPlateType" className="input h-11 truncate pe-9 [color-scheme:light] dark:[color-scheme:dark]"
-                    value={plateType} onChange={(event) => changePlateType(Number(event.target.value) as CarPlateType)}>
-                    {PLATE_TYPE_OPTIONS.map((value) => (
-                      <option key={value} value={value}>
-                        {t(`cars.plateTypes.${value}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <HiOutlineChevronDown aria-hidden="true"
-                    className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
-                </div>
+                <SearchableSelect id="carPlateType" buttonClassName="h-11" value={plateType}
+                  allowEmpty={false} onChange={(nextValue) => changePlateType(Number(nextValue) as CarPlateType)}>
+                  {PLATE_TYPE_OPTIONS.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`cars.plateTypes.${value}`)}
+                    </option>
+                  ))}
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('cars.fields.plateString')} htmlFor="carPlateString" asterisk className="@sm:col-span-2">
                 {unreadablePlate && (

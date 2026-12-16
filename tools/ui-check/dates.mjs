@@ -1,3 +1,4 @@
+import { chooseOption } from './searchable-select.mjs';
 // Live check of calendar dates in grids: cell formatting per language (fa → Solar Hijri, ar → Umm al-Qura,
 // en → Gregorian), time-zone conversion, the date range filter popover and the filter values sent to the backend.
 // Needs: dev server, backend, GUARDIAN_UI_USER/PASSWORD (admin), and the four PW attendance rows
@@ -198,7 +199,7 @@ function rangeFilter(page, t, header) {
   await range.fromCalendar.click();
   const picker = page.getByRole('dialog', { name: t.datePicker.chooseDate });
   await picker.waitFor();
-  const month = await picker.getByLabel(t.datePicker.month, { exact: true }).evaluate((select) => select.selectedOptions[0].text);
+  const month = await picker.getByLabel(t.datePicker.month, { exact: true }).locator('span').first().textContent();
   const weekdays = await picker.locator('thead th').allInnerTexts();
   check('fa: calendar opens on Esfand 1403 with a Saturday-first week', month === 'اسفند' && weekdays[0] === 'ش', `${month} ${weekdays[0]}`);
   const dayCount = await picker.locator('tbody button').evaluateAll((buttons) => buttons.filter((b) => b.getAttribute('aria-label').includes('اسفند')).length);
@@ -285,8 +286,8 @@ function rangeFilter(page, t, header) {
   await range.fromCalendar.click();
   const picker = page.getByRole('dialog', { name: t.datePicker.chooseDate });
   await picker.waitFor();
-  await picker.getByLabel(t.datePicker.year, { exact: true }).selectOption('2025');
-  await picker.getByLabel(t.datePicker.month, { exact: true }).selectOption('3');
+  await chooseOption(picker, picker.getByLabel(t.datePicker.year, { exact: true }), { value: '2025' });
+  await chooseOption(picker, picker.getByLabel(t.datePicker.month, { exact: true }), { value: '3' });
   const weekdays = await picker.locator('thead th').evaluateAll((ths) => ths.map((th) => th.getAttribute('abbr')));
   check('en: Gregorian calendar, week starts on Sunday, March 2025 starts on Saturday',
     weekdays[0] === 'Sunday' && (await picker.locator('tbody tr').first().locator('button').nth(6).getAttribute('data-day')) === '2025-03-01',
@@ -326,7 +327,7 @@ function rangeFilter(page, t, header) {
   await range.toCalendar.click();
   const picker = page.getByRole('dialog', { name: t.datePicker.chooseDate });
   await picker.waitFor();
-  const month = await picker.getByLabel(t.datePicker.month, { exact: true }).evaluate((select) => select.selectedOptions[0].text);
+  const month = await picker.getByLabel(t.datePicker.month, { exact: true }).locator('span').first().textContent();
   check('ar: calendar opens on the Hijri month (Ramadan 1446)', month === dates.monthNames('ar')[8], month);
   await shot('dates-ar-range-calendar');
   await close();

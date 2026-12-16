@@ -190,11 +190,10 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
               </div>
             </FormItem>
             <FormItem label={t('chequeFates.fields.fateKind')} htmlFor="chequeFateKind">
-              <select
+              <SearchableSelect
                 id="chequeFateKind"
-                className="input"
                 value={fateKind}
-                onChange={(event) => setFateKind(Number(event.target.value) as ChequeFateKind)}
+                onChange={(nextValue) => setFateKind(Number(nextValue) as ChequeFateKind)}
                 required
               >
                 {allowedFateKinds(chequeDirection).map((kind) => (
@@ -202,7 +201,7 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
                     {t(`chequeFates.fateKinds.${kind}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

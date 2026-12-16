@@ -36,9 +36,9 @@ function EnumField({ label, labels, values, value, onChange }: {
   onChange: (value: number) => void;
 }) {
   return <Field label={label}>
-    <select className="input" value={value} onChange={(event) => onChange(Number(event.target.value))}>
+    <SearchableSelect value={value} onChange={(nextValue) => onChange(Number(nextValue))} allowEmpty={false}>
       {values.map((option) => <option key={option} value={option}>{labels(option)}</option>)}
-    </select>
+    </SearchableSelect>
   </Field>;
 }
 
@@ -81,7 +81,7 @@ export function GuardianBoardInspector({ node, nodes, readers, isSaved, onUpdate
       ) : (
         <>
           <Field label={t('boardDesigner.terminal')}>
-            <select className="input" value={number} disabled={isSaved} onChange={(event) => onTerminal(Number(event.target.value))}>
+            <SearchableSelect value={number} disabled={isSaved} onChange={(nextValue) => onTerminal(Number(nextValue))} allowEmpty={false}>
               <option value={0}>{t('boardDesigner.unconnected')}</option>
               {Array.from({ length: TERMINAL_COUNTS[kind] }, (_, index) => {
                 const channel = index + 1;
@@ -90,7 +90,7 @@ export function GuardianBoardInspector({ node, nodes, readers, isSaved, onUpdate
                   {t(`boardDesigner.kinds.${kind}`)} {channel}
                 </option>;
               })}
-            </select>
+            </SearchableSelect>
           </Field>
           <Field label={t('boardDesigner.kinds.door') + (requiresDoor(node) ? ' *' : '')}>
             <SearchableSelect

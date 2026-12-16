@@ -280,11 +280,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
               </FormItem>
             )}
             <FormItem label={t('receipts.fields.paymentMethod')} htmlFor="receiptPaymentMethod">
-              <select
+              <SearchableSelect
                 id="receiptPaymentMethod"
-                className="input"
                 value={paymentMethod}
-                onChange={(event) => setPaymentMethod(Number(event.target.value) as ReceiptPaymentMethod)}
+                onChange={(nextValue) => setPaymentMethod(Number(nextValue) as ReceiptPaymentMethod)}
                 required
               >
                 {PAYMENT_METHODS.map((method) => (
@@ -292,7 +291,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                     {t(`receipts.paymentMethods.${method}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

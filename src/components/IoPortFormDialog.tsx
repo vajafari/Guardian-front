@@ -151,22 +151,22 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
               <Input id="ioPortTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('ioPorts.fields.gpioType')} htmlFor="ioPortGpioType">
-              <select id="ioPortGpioType" className="input" value={gpioType} onChange={(event) => setGpioType(Number(event.target.value) as GpioType)}>
+              <SearchableSelect id="ioPortGpioType" value={gpioType} onChange={(nextValue) => setGpioType(Number(nextValue) as GpioType)} allowEmpty={false}>
                 {GPIO_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`ioPorts.gpioTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('ioPorts.fields.contactType')} htmlFor="ioPortContactType">
-              <select id="ioPortContactType" className="input" value={contactType} onChange={(event) => setContactType(Number(event.target.value) as ContactType)}>
+              <SearchableSelect id="ioPortContactType" value={contactType} onChange={(nextValue) => setContactType(Number(nextValue) as ContactType)} allowEmpty={false}>
                 {CONTACT_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`ioPorts.contactTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('ioPorts.fields.door')} htmlFor="ioPortDoor">
               <SearchableSelect

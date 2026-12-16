@@ -165,22 +165,22 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
               <Input id="relayTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('relays.fields.relayType')} htmlFor="relayType">
-              <select id="relayType" className="input" value={relayType} onChange={(event) => setRelayType(Number(event.target.value) as RelayType)}>
+              <SearchableSelect id="relayType" value={relayType} onChange={(nextValue) => setRelayType(Number(nextValue) as RelayType)} allowEmpty={false}>
                 {RELAY_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`relays.relayTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('relays.fields.contactType')} htmlFor="relayContactType">
-              <select id="relayContactType" className="input" value={contactType} onChange={(event) => setContactType(Number(event.target.value) as ContactType)}>
+              <SearchableSelect id="relayContactType" value={contactType} onChange={(nextValue) => setContactType(Number(nextValue) as ContactType)} allowEmpty={false}>
                 {CONTACT_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`relays.contactTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

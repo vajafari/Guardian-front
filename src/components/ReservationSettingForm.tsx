@@ -138,10 +138,10 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes }: Reserv
       )}
       <div className="grid grid-cols-3 gap-3">
         <FormItem label={t('rsvSettings.reservation.slotType')} htmlFor="rsvSlotType">
-          <select id="rsvSlotType" className="input" value={slotType} onChange={(event) => setSlotType(Number(event.target.value) as ReservationSlotType)}>
+          <SearchableSelect id="rsvSlotType" value={slotType} onChange={(nextValue) => setSlotType(Number(nextValue) as ReservationSlotType)} allowEmpty={false}>
             <option value={1}>{t('rsvSettings.reservation.slotTypes.1')}</option>
             <option value={2}>{t('rsvSettings.reservation.slotTypes.2')}</option>
-          </select>
+          </SearchableSelect>
         </FormItem>
         {slotType === 1 && (
           <FormItem label={t('rsvSettings.reservation.slotLengthInMinutes')} htmlFor="rsvSlotLength">

@@ -267,7 +267,7 @@ await section('admin, fa', async () => {
   const typeOptions = await dialog.locator('#contractorType option').allTextContents();
   const expectedTypes = Array.from({ length: 15 }, (_, index) => fa.contractors.contactorTypes[String(index + 1)]);
   check('add: the type drop-down offers the 15 contractor types, in enum order', typeOptions.join('|') === expectedTypes.join('|'), `${typeOptions.length} options`);
-  check('add: the type starts at «عمومی» (General = 1)', await dialog.locator('#contractorType').inputValue() === '1');
+  check('add: the type starts at «عمومی» (General = 1)', await dialog.locator('#contractorType').getAttribute('data-value') === '1');
   const box = await dialog.boundingBox();
   check('add: the dialog fits the screen', box.height <= 900 && box.y >= 0, `${Math.round(box.width)}×${Math.round(box.height)} at y=${Math.round(box.y)}`);
   const panel = panelOf(dialog, fa, 'details');
@@ -294,7 +294,7 @@ await section('admin, fa', async () => {
 
   // A date order the server refuses (3603): the translated message, the form stays an add form.
   await dialog.locator('#contractorTitle').fill(TITLE);
-  await dialog.locator('#contractorType').selectOption('3');
+  await chooseOption(dialog, '#contractorType', { value: '3' });
   await dialog.locator('#contractorPhone').fill('021-5550142');
   await dialog.locator('#contractorEconomicCode').fill('411-PW-001');
   await dialog.locator('#contractorSubject').fill('PW subject of activity');
@@ -538,7 +538,7 @@ await section('admin, fa', async () => {
 
   // ---------- edit round trip of the type ----------
   dialog = await openContractorEdit(page, TITLE);
-  check('edit: the form opens with the saved type, phone, economic code and dates', await dialog.locator('#contractorType').inputValue() === '3'
+  check('edit: the form opens with the saved type, phone, economic code and dates', await dialog.locator('#contractorType').getAttribute('data-value') === '3'
     && await dialog.locator('#contractorPhone').inputValue() === '021-5550142' && await dialog.locator('#contractorEconomicCode').inputValue() === '411-PW-001'
     && await dialog.locator('#contractorStartDate').inputValue() === faDate('2026-09-01') && await dialog.locator('#contractorEndDate').inputValue() === faDate('2027-03-01')
     && await dialog.getByRole('heading', { name: `${fa.contractors.editTitle} - ${TITLE}`, exact: true }).isVisible());
@@ -550,7 +550,7 @@ await section('admin, fa', async () => {
     return contracts === 2 && people === 2;
   }));
   await tabOf(dialog, fa, 'details').click();
-  await dialog.locator('#contractorType').selectOption('13');
+  await chooseOption(dialog, '#contractorType', { value: '13' });
   await dialog.locator('#contractorPhone').fill('021-5550199');
   const updated = page.waitForResponse((response) => /\/Contractor\/Update/.test(response.url()), { timeout: 20000 });
   await dialog.getByRole('button', { name: fa.contractors.save, exact: true }).click();

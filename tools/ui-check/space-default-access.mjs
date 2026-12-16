@@ -119,7 +119,7 @@ async function fillAndSave(page, dialog, t, number, spaceType) {
   await tabOf(dialog, t, 'details').click();
   await dialog.locator('#spaceTitle').fill(`PW default access ${number}`);
   await dialog.locator('#spaceNumber').fill(`${PREFIX}${number}`);
-  if (spaceType) await dialog.locator('#spaceType').selectOption(String(spaceType));
+  if (spaceType) await chooseOption(dialog, '#spaceType', { value: String(spaceType) });
   const request = page.waitForRequest((r) => r.url().includes('/BuildingSpace/Add'));
   await dialog.getByRole('button', { name: t.buildingSpaces.save, exact: true }).click();
   const body = (await request).postDataJSON();
@@ -163,7 +163,7 @@ try {
     const dialog = await openAdd(page, fa);
     await chooseBuilding(dialog, fa, blockA, floor3A);
     await tabOf(dialog, fa, 'details').click();
-    await dialog.locator('#spaceType').selectOption('1');
+    await chooseOption(dialog, '#spaceType', { value: '1' });
     await tabOf(dialog, fa, 'access').click();
     await page.waitForFunction(() => document.querySelector('[data-space-default-access="applied"]'), null, { timeout: 15000 });
     const parkingZones = await checkedZones(dialog);
@@ -173,7 +173,7 @@ try {
       && (await note(dialog, fa, 'access').innerText()).includes('پیدا نشد'), (await note(dialog, fa, 'access').innerText()).replace(/\s+/g, ' ').slice(-160));
     // the type changes → the access follows
     await tabOf(dialog, fa, 'details').click();
-    await dialog.locator('#spaceType').selectOption('2');
+    await chooseOption(dialog, '#spaceType', { value: '2' });
     await tabOf(dialog, fa, 'access').click();
     const storageZones = await checkedZones(dialog);
     check('storage room: no parking zone any more, the rest stays', sameSet(storageZones, storageA.locationIds.map(locationTitle)) && storageZones.length < parkingZones.length + 1, storageZones.join(' / '));
@@ -188,12 +188,12 @@ try {
   await section('a type without a rule, no floor', async () => {
     const dialog = await openAdd(page, fa);
     await tabOf(dialog, fa, 'details').click();
-    await dialog.locator('#spaceType').selectOption('3');
+    await chooseOption(dialog, '#spaceType', { value: '3' });
     await chooseBuilding(dialog, fa, blockB, null);
     await tabOf(dialog, fa, 'access').click();
     check('commercial space: no note, nothing ticked', await note(dialog, fa, 'access').count() === 0 && (await checkedZones(dialog)).length === 0);
     await tabOf(dialog, fa, 'details').click();
-    await dialog.locator('#spaceType').selectOption('1');
+    await chooseOption(dialog, '#spaceType', { value: '1' });
     await tabOf(dialog, fa, 'access').click();
     check('parking without a floor: the zones are given, the note says no elevator floor is added', sameSet(await checkedZones(dialog), expected(blockB, parkingFloorB, { parking: true }).locationIds.map(locationTitle))
       && (await note(dialog, fa, 'access').innerText()).includes(fa.buildingSpaces.defaultAccess.noFloor));

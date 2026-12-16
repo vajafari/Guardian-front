@@ -173,11 +173,10 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
               )}
             </FormItem>
             <FormItem label={t('buildingDeposits.fields.depositKind')} htmlFor="buildingDepositKind">
-              <select
+              <SearchableSelect
                 id="buildingDepositKind"
-                className="input"
                 value={depositKind}
-                onChange={(event) => setDepositKind(Number(event.target.value) as BuildingDepositKind)}
+                onChange={(nextValue) => setDepositKind(Number(nextValue) as BuildingDepositKind)}
                 required
               >
                 {DEPOSIT_KINDS.map((kind) => (
@@ -185,7 +184,7 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
                     {t(`buildingDeposits.depositKinds.${kind}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

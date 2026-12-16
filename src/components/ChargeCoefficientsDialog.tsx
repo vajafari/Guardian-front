@@ -10,6 +10,7 @@ import {
 } from '../types/chargeCoefficient';
 import type { UnitType } from '../types/buildingUnit';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { SearchableSelect } from './SearchableSelect';
 
 const COEFFICIENT_KIND_OPTIONS: ChargeCoefficientKind[] = [1, 2];
 const UNIT_TYPE_OPTIONS: UnitType[] = [1, 2, 3, 4, 5];
@@ -157,28 +158,26 @@ export function ChargeCoefficientsDialog({ isOpen, chargeComponentId, chargeComp
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-3 gap-2 items-end mb-3">
           <FormItem label={t('chargePlans.coefficients.fields.kind')} htmlFor="coefficientKind">
-            <select
+            <SearchableSelect
               id="coefficientKind"
-              className="input"
               value={coefficientKind}
-              onChange={(event) => setCoefficientKind(Number(event.target.value) as ChargeCoefficientKind)}
-            >
+              onChange={(nextValue) => setCoefficientKind(Number(nextValue) as ChargeCoefficientKind)} allowEmpty={false}>
               {COEFFICIENT_KIND_OPTIONS.map((value) => (
                 <option key={value} value={value}>
                   {t(`chargePlans.coefficients.kinds.${value}`)}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           {coefficientKind === 1 ? (
             <FormItem label={t('chargePlans.coefficients.fields.unitType')} htmlFor="coefficientUnitType">
-              <select id="coefficientUnitType" className="input" value={unitType} onChange={(event) => setUnitType(Number(event.target.value) as UnitType)}>
+              <SearchableSelect id="coefficientUnitType" value={unitType} onChange={(nextValue) => setUnitType(Number(nextValue) as UnitType)} allowEmpty={false}>
                 {UNIT_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`buildingUnits.unitTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           ) : (
             <FormItem label={t('chargePlans.coefficients.fields.floorActualNumber')} htmlFor="coefficientFloor">

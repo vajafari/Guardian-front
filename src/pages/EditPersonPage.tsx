@@ -529,17 +529,15 @@ export function EditPersonPage() {
                   <Input id="editPersonLastName" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
                 </FormItem>
                 <FormItem label={t('persons.fields.gender')} htmlFor="editPersonGender" asterisk>
-                  <select
+                  <SearchableSelect
                     id="editPersonGender"
-                    className="input"
                     value={gender}
-                    onChange={(e) => setGender(e.target.value ? (Number(e.target.value) as PersonGender) : '')}
-                    required
-                  >
+                    onChange={(nextValue) => setGender(nextValue ? (Number(nextValue) as PersonGender) : '')}
+                    required allowEmpty>
                     <option value="">—</option>
                     <option value={1}>{t('persons.genders.1')}</option>
                     <option value={2}>{t('persons.genders.2')}</option>
-                  </select>
+                  </SearchableSelect>
                 </FormItem>
                 <FormItem label={t('persons.fields.nationalId')} htmlFor="editPersonNationalId">
                   <Input id="editPersonNationalId" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
@@ -575,18 +573,16 @@ export function EditPersonPage() {
                     <DateInput id="editPersonStartDate" value={startDate} onChange={setStartDate} required />
                   </FormItem>
                   <FormItem label={t('persons.fields.personType')} htmlFor="editPersonType">
-                    <select
+                    <SearchableSelect
                       id="editPersonType"
-                      className="input"
                       value={personType}
-                      onChange={(e) => setPersonType(Number(e.target.value) as PersonType)}
-                    >
+                      onChange={(nextValue) => setPersonType(Number(nextValue) as PersonType)} allowEmpty={false}>
                       {PERSON_TYPE_OPTIONS.map((value) => (
                         <option key={value} value={value}>
                           {t(`persons.personTypes.${value}`)}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </FormItem>
                   <FormItem label={t('persons.detail.position')} htmlFor="editPersonPosition">
                     <SearchableSelect

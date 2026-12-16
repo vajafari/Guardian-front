@@ -224,11 +224,10 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
           <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
 
           <FormItem label={t('partyPayments.fields.paymentMethod')} htmlFor="partyPaymentMethod">
-            <select
+            <SearchableSelect
               id="partyPaymentMethod"
-              className="input"
               value={paymentMethod}
-              onChange={(event) => setPaymentMethod(Number(event.target.value) as PartyPaymentMethod)}
+              onChange={(nextValue) => setPaymentMethod(Number(nextValue) as PartyPaymentMethod)}
               required
             >
               {PAYMENT_METHODS.map((method) => (
@@ -236,7 +235,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                   {t(`partyPayments.paymentMethods.${method}`)}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           {paymentMethod === 1 && (

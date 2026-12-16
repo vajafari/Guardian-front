@@ -1,3 +1,4 @@
+import { chooseOption } from './searchable-select.mjs';
 // Live check of the calendar date fields in forms and of dates on detail pages.
 // Adds a person "PW Date Check" (left in the dev DB: persons cannot be deleted), edits its birthday, checks the DB
 // and the detail page, then the date fields of a report page, in fa (Solar Hijri), ar and en.
@@ -45,7 +46,7 @@ const validity = (locator) => locator.evaluate((input) => ({
 
   await dialog.locator('#editPersonFirstName').fill('PW');
   await dialog.locator('#editPersonLastName').fill(LAST_NAME);
-  await dialog.locator('#editPersonGender').selectOption('1');
+  await chooseOption(dialog, '#editPersonGender', { value: '1' });
   await page.waitForFunction(() => document.getElementById('editPersonNumberOnDevice')?.value !== '', null, { timeout: 5000 }).catch(() => {});
   if (!(await dialog.locator('#editPersonNumberOnDevice').inputValue())) {
     await dialog.locator('#editPersonNumberOnDevice').fill(String(900000 + Math.floor(Math.random() * 99999)));
@@ -83,8 +84,8 @@ const validity = (locator) => locator.evaluate((input) => ({
   // Pick 1404/01/01 = 2025-03-21 with the month/year selects.
   await field.getByRole('button', { name: t.datePicker.openCalendar }).click();
   await picker.waitFor();
-  await picker.getByLabel(t.datePicker.year, { exact: true }).selectOption('1404');
-  await picker.getByLabel(t.datePicker.month, { exact: true }).selectOption('1');
+  await chooseOption(picker, picker.getByLabel(t.datePicker.year, { exact: true }), { value: '1404' });
+  await chooseOption(picker, picker.getByLabel(t.datePicker.month, { exact: true }), { value: '1' });
   await picker.locator('button[data-day="2025-03-21"]').click();
   check('fa: picking Farvardin 1 1404 fills the field and closes the picker',
     (await start.inputValue()) === '۱۴۰۴/۰۱/۰۱' && !(await picker.isVisible()) && (await start.getAttribute('aria-invalid')) === null,

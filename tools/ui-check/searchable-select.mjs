@@ -7,10 +7,10 @@ export function openList(page) {
   return page.locator('[role=listbox]:has([role=option][data-value])').last();
 }
 
-/** Opens the list of the field `selector` (inside `scope`, a page or locator) and waits for it. */
+/** Opens a field identified by a selector inside the scope or by its locator. */
 export async function openSelect(scope, selector) {
   const page = scope.page ? scope.page() : scope;
-  const button = scope.locator(selector);
+  const button = typeof selector === 'string' ? scope.locator(selector) : selector;
   if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
   const list = page.locator('[role=listbox]').last();
   await list.waitFor();

@@ -1,3 +1,4 @@
+import { chooseOption } from './searchable-select.mjs';
 // Live check of choosing people on a grid (PersonPickerField / PersonPickerDialog) instead of drop-downs:
 // - car form on /cars: type shows «شخصی» only, the person is chosen in single mode (radios, a row click chooses, a double
 //   click chooses and confirms, required → translated message, reopen shows the chosen person ticked), saved, and fixed on
@@ -105,7 +106,7 @@ const selectedOnlyRows = async (picker) => {
   await dialog.locator('#carTitle').fill('PW Picker Car');
   const plate = String(10 + Math.floor(Math.random() * 89));
   await dialog.locator('#carPlateString').fill(plate);
-  await dialog.locator('#carPlateString-1').selectOption('ب');
+  await chooseOption(dialog, '#carPlateString-1', { value: 'ب' });
   await dialog.locator('#carPlateString-2').fill('357');
   await dialog.locator('#carPlateString-3').fill('91');
   let sent = false;
@@ -176,7 +177,7 @@ const selectedOnlyRows = async (picker) => {
   await dialog.locator('#carTitle').waitFor();
   check('edit: person shown and fixed, type «شخصی» locked', await dialog.locator('input#carPerson').isDisabled()
     && await dialog.locator('input#carPerson').inputValue() === p1.name && await dialog.locator('#carType').isDisabled()
-    && await dialog.locator('#carType').inputValue() === '1', await dialog.locator('input#carPerson').inputValue());
+    && await dialog.locator('#carType').getAttribute('data-value') === '1', await dialog.locator('input#carPerson').inputValue());
   await dialog.getByRole('button', { name: fa.common.cancel }).click();
 
   // The person's own cars tab: no type field, the person fixed.

@@ -273,11 +273,10 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
               </SearchableSelect>
             </FormItem>
             <FormItem label={t('cashAccounts.fields.cashAccountType')} htmlFor="cashAccountType">
-              <select
+              <SearchableSelect
                 id="cashAccountType"
-                className="input"
                 value={cashAccountType}
-                onChange={(event) => handleTypeChange(Number(event.target.value) as CashAccountType)}
+                onChange={(nextValue) => handleTypeChange(Number(nextValue) as CashAccountType)}
                 disabled={isEdit && isUsedInJournal}
                 required
               >
@@ -286,7 +285,7 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
                     {t(`cashAccounts.types.${type}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

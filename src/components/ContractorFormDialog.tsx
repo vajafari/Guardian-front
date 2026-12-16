@@ -16,6 +16,7 @@ import { DateInput } from './DateInput';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { FormSection } from './FormSection';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ContractorFormDialogProps {
   isOpen: boolean;
@@ -160,12 +161,12 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved, onR
                       <Input id="contractorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
                     </FormItem>
                     <FormItem label={t('contractors.fields.contactorType')} htmlFor="contractorType" asterisk>
-                      <select id="contractorType" className="input" value={contactorType} required
-                        onChange={(event) => setContactorType(Number(event.target.value) as ContactorType)}>
+                      <SearchableSelect id="contractorType" value={contactorType} required
+                        onChange={(nextValue) => setContactorType(Number(nextValue) as ContactorType)}>
                         {CONTACTOR_TYPE_OPTIONS.map((value) => (
                           <option key={value} value={value}>{t(`contractors.contactorTypes.${value}`)}</option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </FormItem>
                     <FormItem label={t('contractors.fields.economicCode')} htmlFor="contractorEconomicCode">
                       <Input id="contractorEconomicCode" value={economicCode} onChange={(event) => setEconomicCode(event.target.value)} />

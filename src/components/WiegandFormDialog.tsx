@@ -161,18 +161,16 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
               <Input id="wiegandTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('wiegands.fields.wiegandDataType')} htmlFor="wiegandDataType">
-              <select
+              <SearchableSelect
                 id="wiegandDataType"
-                className="input"
                 value={wiegandDataType}
-                onChange={(event) => setWiegandDataType(Number(event.target.value) as WiegandDataType)}
-              >
+                onChange={(nextValue) => setWiegandDataType(Number(nextValue) as WiegandDataType)} allowEmpty={false}>
                 {WIEGAND_DATA_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`wiegands.dataTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

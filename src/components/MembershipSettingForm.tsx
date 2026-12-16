@@ -195,10 +195,10 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes }: Members
                   <Input type="number" min={1} value={row.durationValue} onChange={(event) => updatePlan(row.rowId, { durationValue: event.target.value })} />
                 </td>
                 <td className="py-1 px-2">
-                  <select className="input" value={row.durationUnit} onChange={(event) => updatePlan(row.rowId, { durationUnit: Number(event.target.value) as MembershipPlanDurationUnit })}>
+                  <SearchableSelect value={row.durationUnit} onChange={(nextValue) => updatePlan(row.rowId, { durationUnit: Number(nextValue) as MembershipPlanDurationUnit })} allowEmpty={false}>
                     <option value={1}>{t('rsvSettings.membership.durationUnits.1')}</option>
                     <option value={2}>{t('rsvSettings.membership.durationUnits.2')}</option>
-                  </select>
+                  </SearchableSelect>
                 </td>
                 <td className="py-1 px-2">
                   <Input type="number" min={1} value={row.trafficCount} onChange={(event) => updatePlan(row.rowId, { trafficCount: event.target.value })} />

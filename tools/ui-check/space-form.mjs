@@ -165,7 +165,7 @@ async function noHorizontalOverflow(dialog) {
   await openTab(dialog, t, 'details');
 
   // Shared: the reservation section appears (on the details tab), the ownership fields of the placement tab go.
-  await dialog.locator('#spaceNature').selectOption('2');
+  await chooseOption(dialog, '#spaceNature', { value: '2' });
   check('shared: details tab gets the reservation section', same(await legends(dialog), [s.details, s.reservation]), (await legends(dialog)).join(' | '));
   const reservation = dialog.locator('fieldset', { has: page.locator('legend', { hasText: s.reservation }) });
   check('shared: reservable, membership and access level in that section', await reservation.getByLabel(f.isReservable).isVisible()
@@ -212,7 +212,7 @@ async function noHorizontalOverflow(dialog) {
   await chooseOption(dialog, '#spaceFloor', { label: floorTitle });
   await openTab(dialog, t, 'details');
   // A sports hall: a parking or storage space would start with the default access of its building (space-default-access.mjs).
-  await dialog.locator('#spaceType').selectOption('7');
+  await chooseOption(dialog, '#spaceType', { value: '7' });
   await dialog.locator('#spaceArea').fill('25');
   await reservation.getByLabel(f.isReservable).check();
   await openTab(dialog, t, 'access');
@@ -260,7 +260,7 @@ async function noHorizontalOverflow(dialog) {
   dialog = await openAdd(page, t);
   await dialog.locator('#spaceTitle').fill(`${SPACE_TITLE} 2`);
   await dialog.locator('#spaceNumber').fill(SPACE_NUMBER);
-  await dialog.locator('#spaceType').selectOption('7'); // the number is unique per type: the same type as the first space
+  await chooseOption(dialog, '#spaceType', { value: '7' }); // the number is unique per type: the same type as the first space
   await openTab(dialog, t, 'placement');
   await chooseOption(dialog, '#spaceBuilding', { value: buildingId });
   await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
@@ -279,7 +279,7 @@ async function noHorizontalOverflow(dialog) {
   dialog = await openEdit(page, t);
   await waitForOptions(dialog, '#spaceFloor', 1);
   check('edit: saved details filled in', await dialog.locator('#spaceTitle').inputValue() === SPACE_TITLE
-    && await dialog.locator('#spaceNature').inputValue() === '2' && await dialog.getByLabel(f.isReservable).isChecked());
+    && await dialog.locator('#spaceNature').getAttribute('data-value') === '2' && await dialog.getByLabel(f.isReservable).isChecked());
   await openTab(dialog, t, 'placement');
   check('edit: placement tab shows the saved building and floor', await selectedValue(dialog, '#spaceBuilding') === buildingId
     && await selectedValue(dialog, '#spaceFloor') === floorId);
@@ -292,7 +292,7 @@ async function noHorizontalOverflow(dialog) {
   await floorBox(dialog, 0).uncheck();
   await floorBox(dialog, 2).check();
   await openTab(dialog, t, 'details');
-  await dialog.locator('#spaceNature').selectOption('1');
+  await chooseOption(dialog, '#spaceNature', { value: '1' });
   await openTab(dialog, t, 'placement');
   await waitForOptions(dialog, '#spaceOwnerUnit', 1);
   await chooseOption(dialog, '#spaceOwnerUnit', { value: unitId });
@@ -446,7 +446,7 @@ for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', '
   const { page, shot, close } = await openSession({ locale, colorScheme });
   await openSpaces(page, t);
   let dialog = await openAdd(page, t);
-  await dialog.locator('#spaceNature').selectOption('2');
+  await chooseOption(dialog, '#spaceNature', { value: '2' });
   check(`${language}: tab and section titles`, same(await tabNames(dialog), [s.details, s.placement, s.access, s.elevatorFloors])
     && same(await legends(dialog), [s.details, s.reservation]), `${(await tabNames(dialog)).join(' | ')} / ${(await legends(dialog)).join(' | ')}`);
   check(`${language}: no horizontal overflow`, await noHorizontalOverflow(dialog));

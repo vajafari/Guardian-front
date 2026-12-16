@@ -1,6 +1,8 @@
 // Text matching for client-side search boxes. Persian and Arabic letters that people type interchangeably
 // (ي/ی, ك/ک, أ/ا, ة/ه, harakat) compare equal, Persian and Arabic-Indic digits equal Latin ones, and spaces and half-spaces (ZWNJ) are ignored, so
 // "گروههای کاربری", "گروه‌های" and "گروه های" all find «گروه‌های کاربری».
+export const DROPDOWN_SEARCH_MIN_OPTIONS = 6;
+
 const LETTER_VARIANTS: ReadonlyArray<readonly [RegExp, string | ((match: string) => string)]> = [
   [/[يى]/g, 'ی'],
   [/ك/g, 'ک'],

@@ -1,3 +1,4 @@
+import { chooseOption } from './searchable-select.mjs';
 // One model for every chooser (user request): grid pickers share PickerField (card) + PickerDialog (frame); trees and flat
 // record lists share CheckTree; short multi-choice lists share the restyled MultiSelectDropdown.
 // - elevator floor units / spaces: the card field, the unit / space grid picker (multiple), selected only, chips, save, DB;
@@ -184,7 +185,7 @@ try {
       await page.getByRole('button', { name: fa.userGroups.addButton }).click();
       const dialog = dialogs(page);
       await dialog.waitFor();
-      await dialog.locator('#userGroupAccessType').selectOption('4');
+      await chooseOption(dialog, '#userGroupAccessType', { value: '4' });
       await settle(page, 1500);
       for (const id of ['userGroupLocations', 'userGroupAccesses', 'userGroupBuildings', 'userGroupContractors']) {
         const tree = dialog.locator(`fieldset#${id}`);

@@ -1,9 +1,9 @@
-import { Children, isValidElement, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type OptionHTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { Children, isValidElement, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type OptionHTMLAttributes, type ReactElement, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { autoUpdate, flip, FloatingPortal, offset, shift, size,
-  useDismiss, useFloating, useInteractions } from '@floating-ui/react';
+  useDismiss, useFloating, useInteractions, useMergeRefs } from '@floating-ui/react';
 import { HiCheck, HiOutlineChevronDown, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
-import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
+import { DROPDOWN_SEARCH_MIN_OPTIONS, matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import { Spinner } from './ui';
 
 export interface SearchableSelectOption {
@@ -17,7 +17,8 @@ export interface SearchableSelectOption {
 export interface SearchableSelectProps {
   /** Id of the button, for the form label's htmlFor. */
   id?: string;
-  value: string;
+  ref?: Ref<HTMLButtonElement>;
+  value: string | number;
   /** The choices; or give them as `<option>` children, as in a native `<select>` (an `<option value="">` there is the empty choice). */
   options?: readonly SearchableSelectOption[];
   children?: ReactNode;
@@ -27,6 +28,8 @@ export interface SearchableSelectProps {
   /** Lists the empty choice (the placeholder) first, so the field can be cleared. Default: when not required. */
   allowEmpty?: boolean;
   required?: boolean;
+  /** A field-specific validation message displayed by the form's native validation. */
+  validationMessage?: string;
   disabled?: boolean;
   /** Shows the field as invalid (red), e.g. after the form reported it missing. */
   invalid?: boolean;
@@ -37,6 +40,8 @@ export interface SearchableSelectProps {
   /** Text when the search finds nothing. */
   emptyText?: string;
   className?: string;
+  buttonClassName?: string;
+  title?: string;
   'aria-describedby'?: string;
   /** Name of a field without a form label (a cell of a row editor). */
   'aria-label'?: string;
@@ -66,17 +71,17 @@ function readOptionChildren(children: ReactNode) {
 const RENDER_LIMIT = 200;
 
 /**
- * A drop-down for a list read from the database (buildings, floors, accounts, devices, ...): a button that looks like the
- * form's other fields and opens a list, always with a search box (Persian/Arabic-tolerant, `utils/searchText`), keyboard navigation
+ * A form drop-down with search for longer lists (Persian/Arabic-tolerant, `utils/searchText`), keyboard navigation
  * (arrows, Home/End, Page Up/Down, Enter, Escape, typing starts a search) and a tick on the chosen item. When required, a
  * hidden input carries the native validity, so the form's submit stops on it and `useFormTabs` opens its tab.
- * Fixed short lists (enums) stay native `<select>`s.
  */
 export function SearchableSelect({
-  id, value, options: givenOptions, children, onChange, placeholder, allowEmpty, required = false, disabled = false, invalid = false, loading = false,
-  searchLabel, emptyText, className = '', 'aria-describedby': describedBy, 'aria-label': ariaLabel,
+  id, ref, value: selectedValue, options: givenOptions, children, onChange, placeholder, allowEmpty, required = false, validationMessage,
+  disabled = false, invalid = false, loading = false, searchLabel, emptyText, className = '', buttonClassName = '', title,
+  'aria-describedby': describedBy, 'aria-label': ariaLabel,
 }: SearchableSelectProps) {
   const { t } = useTranslation();
+  const value = String(selectedValue);
   const listId = useId();
   const ownId = useId();
   const buttonId = id ?? ownId;
@@ -98,30 +103,29 @@ export function SearchableSelect({
   const emptyLabel = placeholder ?? childEmptyLabel ?? t('searchableSelect.placeholder');
   const emptyItemLabel = placeholder ?? childEmptyLabel ?? t('searchableSelect.none');
   const withEmpty = allowEmpty ?? !required;
-  // Every list read from the database opens the same way, with its search box, however short it is today.
-  const searchable = options.length > 0;
+  const searchable = options.length >= DROPDOWN_SEARCH_MIN_OPTIONS;
   const selected = options.find((option) => option.value === value);
 
   const items = useMemo((): SearchableSelectOption[] => {
-    const tokens = toSearchTokens(query);
+    const tokens = searchable ? toSearchTokens(query) : [];
     const found = tokens.length
       ? options.filter((option) => matchesSearchTokens(`${option.label} ${option.description ?? ''}`, tokens))
       : options;
     return withEmpty && !tokens.length ? [{ value: '', label: emptyItemLabel }, ...found] : [...found];
-  }, [emptyItemLabel, options, query, withEmpty]);
+  }, [emptyItemLabel, options, query, searchable, withEmpty]);
   const shown = items.slice(0, RENDER_LIMIT);
   const optionId = (index: number) => `${listId}-${index}`;
 
   useEffect(() => {
-    requiredRef.current?.setCustomValidity(required && !value ? t('searchableSelect.required') : '');
-  }, [required, t, value]);
+    requiredRef.current?.setCustomValidity(validationMessage || (required && !value ? t('searchableSelect.required') : ''));
+  }, [required, t, validationMessage, value]);
 
   const changeOpen = (next: boolean, initialQuery = '') => {
     setOpen(next);
     setQuery(initialQuery);
     if (next) {
       // Inside a dialog the list must be in the dialog: react-modal takes back a focus that leaves it.
-      setPortalRoot(domReference.current?.closest<HTMLElement>('[role="dialog"][aria-modal="true"]') ?? null);
+      setPortalRoot(domReference.current?.closest<HTMLElement>('[data-select-portal], [role="dialog"][aria-modal="true"]') ?? null);
       const current = (withEmpty && !initialQuery ? [{ value: '' }, ...options] : options).findIndex((option) => option.value === value);
       setActiveIndex(initialQuery ? 0 : Math.max(0, current));
     }
@@ -148,6 +152,7 @@ export function SearchableSelect({
   });
   const dismiss = useDismiss(context, { escapeKey: false });
   const { getReferenceProps, getFloatingProps } = useInteractions([dismiss]);
+  const referenceRef = useMergeRefs([setReference, ref]);
 
   // The chosen (or first) item is in view when the list opens, and the active one while moving with the keys.
   useEffect(() => {
@@ -164,9 +169,9 @@ export function SearchableSelect({
   const choose = (index: number) => {
     const option = shown[index];
     if (!option || option.disabled) return;
-    onChange(option.value);
     if (option.value) setReportedInvalid(false);
     close();
+    onChange(option.value);
   };
 
   const move = (event: KeyboardEvent) => {
@@ -225,7 +230,7 @@ export function SearchableSelect({
 
   return (
     <div className={`relative ${className}`}>
-      <button ref={setReference} data-value={value} data-option-count={options.length} {...getReferenceProps({
+      <button ref={referenceRef} title={title} data-value={value} data-option-count={options.length} {...getReferenceProps({
         id: buttonId,
         'aria-label': ariaLabel,
         type: 'button',
@@ -236,7 +241,7 @@ export function SearchableSelect({
         'aria-invalid': invalid || reportedInvalid || undefined,
         'aria-describedby': describedBy,
         'aria-busy': loading || undefined,
-        className: `input flex w-full items-center justify-between gap-2 text-start ${invalid || reportedInvalid ? 'input-invalid' : ''} ${disabled ? 'input-disabled' : ''} ${open ? 'ring-1 ring-primary' : ''}`,
+        className: `input flex w-full items-center justify-between gap-2 text-start ${invalid || reportedInvalid ? 'input-invalid' : ''} ${disabled ? 'input-disabled' : ''} ${open ? 'ring-1 ring-primary' : ''} ${buttonClassName}`,
         onClick: () => !disabled && (open ? close() : changeOpen(true)),
         onKeyDown: buttonKeyDown,
       })}>
@@ -246,10 +251,10 @@ export function SearchableSelect({
           <HiOutlineChevronDown aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         </span>
       </button>
-      {required && (
+      {(required || validationMessage) && (
         <input ref={requiredRef} tabIndex={-1} aria-hidden="true"
           className="pointer-events-none absolute bottom-0 start-0 h-px w-px opacity-0"
-          value={value} required onChange={() => {}}
+          value={value} required={required} disabled={disabled} onChange={() => {}}
           onInvalid={() => setReportedInvalid(true)}
           onFocus={() => domReference.current?.focus()} />
       )}
@@ -298,7 +303,8 @@ export function SearchableSelect({
             )}
             {content ?? (
               <ul ref={searchable ? undefined : focusList} id={listId} role="listbox" tabIndex={searchable ? -1 : 0}
-                aria-label={searchLabel ?? t('searchableSelect.search')}
+                aria-label={ariaLabel || undefined}
+                aria-labelledby={ariaLabel ? undefined : buttonId}
                 aria-activedescendant={!searchable && shown[activeIndex] ? optionId(activeIndex) : undefined}
                 onKeyDown={searchable ? undefined : move}
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 outline-none">

@@ -200,18 +200,16 @@ export function FinSetupPage() {
               <Input id="finSetupGraceDays" type="number" min={0} value={graceDays} onChange={(event) => setGraceDays(event.target.value)} />
             </FormItem>
             <FormItem label={t('finSetup.fields.lateFeeMode')} htmlFor="finSetupLateFeeMode">
-              <select
+              <SearchableSelect
                 id="finSetupLateFeeMode"
-                className="input"
                 value={lateFeeMode}
-                onChange={(event) => setLateFeeMode(Number(event.target.value) as LateFeeMode)}
-              >
+                onChange={(nextValue) => setLateFeeMode(Number(nextValue) as LateFeeMode)} allowEmpty={false}>
                 {LATE_FEE_MODE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`finSetup.lateFeeModes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             {lateFeeMode !== 0 && (
               <FormItem label={t('finSetup.fields.lateFeeRate')} htmlFor="finSetupLateFeeRate">
@@ -431,18 +429,16 @@ function MenuBundleCard() {
               </SearchableSelect>
             </FormItem>
             <FormItem label={t('finSetup.menuBundle.bundle')} htmlFor="finSetupBundle">
-              <select
+              <SearchableSelect
                 id="finSetupBundle"
-                className="input"
                 value={bundle}
-                onChange={(event) => setBundle(Number(event.target.value) as FinMenuBundle)}
-              >
+                onChange={(nextValue) => setBundle(Number(nextValue) as FinMenuBundle)} allowEmpty={false}>
                 {MENU_BUNDLE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`finSetup.menuBundle.bundles.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">

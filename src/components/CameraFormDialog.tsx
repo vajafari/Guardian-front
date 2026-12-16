@@ -158,32 +158,28 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
                 </SearchableSelect>
               </FormItem>
               <FormItem label={t('cameras.fields.cameraProducer')} htmlFor="cameraProducer">
-                <select
+                <SearchableSelect
                   id="cameraProducer"
-                  className="input"
                   value={cameraProducer}
-                  onChange={(event) => setCameraProducer(Number(event.target.value) as CameraProducer)}
-                >
+                  onChange={(nextValue) => setCameraProducer(Number(nextValue) as CameraProducer)} allowEmpty={false}>
                   {CAMERA_PRODUCER_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`cameras.cameraProducers.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('cameras.fields.cameraTask')} htmlFor="cameraTask">
-                <select
+                <SearchableSelect
                   id="cameraTask"
-                  className="input"
                   value={cameraTask}
-                  onChange={(event) => setCameraTask(Number(event.target.value) as CameraTask)}
-                >
+                  onChange={(nextValue) => setCameraTask(Number(nextValue) as CameraTask)} allowEmpty={false}>
                   {CAMERA_TASK_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`cameras.cameraTasks.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 @sm:col-span-2">
                 <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
@@ -240,13 +236,13 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
           <FormTabPanel state={tabs} tab="configuration">
             <div className={FIELD_GRID_CLASS}>
               <FormItem label={t('cameras.fields.ioType')} htmlFor="cameraIoType">
-                <select id="cameraIoType" className="input" value={ioType} onChange={(event) => setIoType(Number(event.target.value) as IoType)}>
+                <SearchableSelect id="cameraIoType" value={ioType} onChange={(nextValue) => setIoType(Number(nextValue) as IoType)} allowEmpty={false}>
                   {IO_TYPE_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`cameras.ioTypes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('cameras.fields.moduleId')} htmlFor="cameraModuleId">
                 <MultiSelectDropdown

@@ -15,6 +15,7 @@ import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { reservationConflictsText } from '../utils/reservationConflicts';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CalendarTemplateFormDialogProps {
   isOpen: boolean;
@@ -155,16 +156,14 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
               />
             </FormItem>
             <FormItem label={t('calendarTemplates.fields.calendarUsage')} htmlFor="calendarTemplateUsage">
-              <select
+              <SearchableSelect
                 id="calendarTemplateUsage"
-                className="input"
                 value={calendarUsage}
-                onChange={(event) => handleUsageChange(Number(event.target.value) as CalendarUsage)}
-                disabled={isEdit}
-              >
+                onChange={(nextValue) => handleUsageChange(Number(nextValue) as CalendarUsage)}
+                disabled={isEdit} allowEmpty={false}>
                 <option value={GENERAL}>{t('calendarTemplates.usages.1')}</option>
                 <option value={SPACE}>{t('calendarTemplates.usages.2')}</option>
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 
@@ -227,38 +226,32 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                       {isSpace && (
                         <>
                           <td className="py-1 px-2">
-                            <select
-                              className="input"
+                            <SearchableSelect
                               value={row.audience ?? ''}
-                              onChange={(event) =>
-                                updateDetailRow(row.rowKey, { audience: event.target.value ? (Number(event.target.value) as CalendarAudience) : null })
+                              onChange={(nextValue) => updateDetailRow(row.rowKey, { audience: nextValue ? (Number(nextValue) as CalendarAudience) : null })
                               }
-                              required
-                            >
+                              required allowEmpty>
                               <option value="">—</option>
                               {AUDIENCE_OPTIONS.map((value) => (
                                 <option key={value} value={value}>
                                   {t(`calendarTemplates.audiences.${value}`)}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                           <td className="py-1 px-2">
-                            <select
-                              className="input"
+                            <SearchableSelect
                               value={row.purpose ?? ''}
-                              onChange={(event) =>
-                                updateDetailRow(row.rowKey, { purpose: event.target.value ? (Number(event.target.value) as CalendarPurpose) : null })
+                              onChange={(nextValue) => updateDetailRow(row.rowKey, { purpose: nextValue ? (Number(nextValue) as CalendarPurpose) : null })
                               }
-                              required
-                            >
+                              required allowEmpty>
                               <option value="">—</option>
                               {PURPOSE_OPTIONS.map((value) => (
                                 <option key={value} value={value}>
                                   {t(`calendarTemplates.purposes.${value}`)}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                         </>
                       )}

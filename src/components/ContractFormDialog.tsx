@@ -351,18 +351,16 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                 />
               </FormItem>
               <FormItem label={t('contracts.fields.contractType')} htmlFor="contractType">
-                <select
+                <SearchableSelect
                   id="contractType"
-                  className="input"
                   value={contractType}
-                  onChange={(event) => handleContractTypeChange(Number(event.target.value) as ContractType)}
-                >
+                  onChange={(nextValue) => handleContractTypeChange(Number(nextValue) as ContractType)} allowEmpty={false}>
                   {CONTRACT_TYPE_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`contracts.contractTypes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               {isOwnershipType && (
                 <FormItem label={t('contracts.fields.shareUnit')} htmlFor="contractShareUnit">
@@ -373,11 +371,10 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                       value={shareUnit === '' ? '—' : t(`contracts.shareUnits.${shareUnit}`)}
                     />
                   ) : (
-                    <select
+                    <SearchableSelect
                       id="contractShareUnit"
-                      className="input"
                       value={shareUnit}
-                      onChange={(event) => setShareUnit(event.target.value === '' ? '' : (Number(event.target.value) as ContractShareUnit))}
+                      onChange={(nextValue) => setShareUnit(nextValue === '' ? '' : (Number(nextValue) as ContractShareUnit))}
                     >
                       <option value="">—</option>
                       {SHARE_UNIT_OPTIONS.map((value) => (
@@ -385,7 +382,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                           {t(`contracts.shareUnits.${value}`)}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   )}
                 </FormItem>
               )}
@@ -463,18 +460,16 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                 emptyText={t('contracts.contractPersons.selectPerson')} profileKey="contract-person"
                 disabledIds={personRows.map((row) => row.personId)}
                 value={newPersonId ? [newPersonId] : []} onChange={(ids) => setNewPersonId(ids[0] ?? '')} />
-              <select
-                className="input"
+              <SearchableSelect
                 aria-label={t('contracts.contractPersons.role')}
                 value={newPersonRole}
-                onChange={(event) => setNewPersonRole(Number(event.target.value) as ContractPersonRole)}
-              >
+                onChange={(nextValue) => setNewPersonRole(Number(nextValue) as ContractPersonRole)} allowEmpty={false}>
                 {personRoleOptions.map((value) => (
                   <option key={value} value={value}>
                     {t(`contracts.contractPersonRoles.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
               <Input
                 type="number"
                 step="0.001"
@@ -508,30 +503,26 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
         <FormTabPanel state={tabs} tab="installments" scroll={false}>
           <FormContainer size="sm" className="flex h-full min-h-0 flex-col gap-3">
             <div className={`${ROW_EDITOR_CLASS} sm:grid-cols-5`}>
-              <select
-                className="input"
+              <SearchableSelect
                 aria-label={t('contracts.contractPaymentDetails.paymentType')}
                 value={newPaymentType}
-                onChange={(event) => setNewPaymentType(Number(event.target.value) as ContractPaymentType)}
-              >
+                onChange={(nextValue) => setNewPaymentType(Number(nextValue) as ContractPaymentType)} allowEmpty={false}>
                 {PAYMENT_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`contracts.contractPaymentTypes.${value}`)}
                   </option>
                 ))}
-              </select>
-              <select
-                className="input"
+              </SearchableSelect>
+              <SearchableSelect
                 aria-label={t('contracts.contractPaymentDetails.paymentPeriod')}
                 value={newPaymentPeriod}
-                onChange={(event) => setNewPaymentPeriod(Number(event.target.value) as ContractPaymentPeriod)}
-              >
+                onChange={(nextValue) => setNewPaymentPeriod(Number(nextValue) as ContractPaymentPeriod)} allowEmpty={false}>
                 {PAYMENT_PERIOD_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`contracts.contractPaymentPeriods.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
               <Input
                 type="number"
                 min={1}

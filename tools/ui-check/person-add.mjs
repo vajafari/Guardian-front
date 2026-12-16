@@ -54,14 +54,14 @@ async function openNew(page) {
 async function fillPersonal(page, lastName) {
   await page.locator('#editPersonFirstName').fill('PW');
   await page.locator('#editPersonLastName').fill(lastName);
-  await page.locator('#editPersonGender').selectOption('1');
+  await chooseOption(page, '#editPersonGender', { value: '1' });
 }
 async function addCar(page, title, plate) {
   const cars = await openTab(page, 'cars');
   await cars.getByRole('button', { name: fa.persons.cars.add }).click();
   const dialog = page.getByRole('dialog').filter({ has: page.locator('#carTitle') });
   await dialog.locator('#carTitle').fill(title);
-  await dialog.locator('#carPlateType').selectOption('1');
+  await chooseOption(dialog, '#carPlateType', { value: '1' });
   await dialog.locator('#carPlateString').fill(plate);
   await dialog.locator('button[type=submit]').click();
   await dialog.waitFor({ state: 'detached' });

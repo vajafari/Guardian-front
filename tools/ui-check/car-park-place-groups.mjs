@@ -1,3 +1,4 @@
+import { chooseOption } from './searchable-select.mjs';
 // Live check of the park place group picker of the car form: a multi-select grid opened from the «تردد و پارکینگ» tab.
 // Add: the ticked groups are saved with the new car. Edit: the saved groups open ticked, others can be ticked, saved ones
 // unticked, all removed. Cancel and Escape drop the picker's changes and leave the car form open. Also from the person's
@@ -89,7 +90,7 @@ async function save(dialog, page) {
   await dialog.locator('#carTitle').fill('PW Park Car');
   await choosePeople(page, fa, dialog.locator('#carPerson'), fa.cars.fields.person, [{ first: person[2], last: person[3] }]);
   await dialog.locator('#carPlateString').fill('13');
-  await dialog.locator('#carPlateString-1').selectOption('ب');
+  await chooseOption(dialog, '#carPlateString-1', { value: 'ب' });
   await dialog.locator('#carPlateString-2').fill('246');
   await dialog.locator('#carPlateString-3').fill('58');
   let picker = await openPicker(page, dialog);

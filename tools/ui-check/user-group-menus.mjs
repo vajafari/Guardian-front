@@ -1,3 +1,4 @@
+import { chooseOption } from './searchable-select.mjs';
 // Live check of the menu permission list of the user group form: the people and property menus sit in the sections of the side
 // menu («اطلاعات پایه», «ساختمان و ملک»), the BuildingManagement row names the units page too, no menu is lost or listed
 // twice, and saved grants come back at their new places (add, then edit).
@@ -62,10 +63,10 @@ const ACCESS_CONTROL_ROWS = ['شماتیک نقشه‌ها برای مانیتو
 const readSections = (page) => page.locator('#userGroupMenus').evaluate((list) => [...list.children].map((section) => ({
   title: section.children[0].textContent.trim(),
   rows: [...section.children].slice(1).map((row) => row.querySelector('label').textContent.trim()),
-  codes: [...section.children].slice(1).map((row) => Number(row.querySelector('select').id.replace('userGroupMenu-', ''))),
+  codes: [...section.children].slice(1).map((row) => Number(row.querySelector('button[id^="userGroupMenu-"]').id.replace('userGroupMenu-', ''))),
 })));
 const sectionOf = (page, code) => page.locator(`#userGroupMenu-${code}`).evaluate((select) => select.closest('.mb-3').children[0].textContent.trim());
-const valueOf = (page, code) => page.locator(`#userGroupMenu-${code}`).inputValue();
+const valueOf = (page, code) => page.locator(`#userGroupMenu-${code}`).getAttribute('data-value');
 
 async function openUserGroups(page) {
   const loaded = page.waitForResponse((r) => r.url().includes('/UserGroup/GetAll'));
@@ -107,14 +108,14 @@ async function adminFa() {
     const listed = sections.flatMap((section) => section.codes).sort((a, b) => a - b);
     const inCatalog = [...catalogSource.matchAll(/code: (\d+),/gu)].map((match) => Number(match[1])).sort((a, b) => a - b);
     check('every menu code of the catalog is listed exactly once (60 menus, as before)', same(listed, inCatalog) && new Set(listed).size === listed.length && listed.length === 60, `${listed.length} listed, ${inCatalog.length} in the catalog`);
-    check('every row has its own select with "no access" chosen on a new group', await dialog.locator('select[id^="userGroupMenu-"]').evaluateAll(
-      (selects) => selects.every((select) => select.value === '0')));
+    check('every row has its own select with "no access" chosen on a new group', await dialog.locator('button[id^="userGroupMenu-"]').evaluateAll(
+      (selects) => selects.every((select) => select.dataset.value === '0')));
     await shot('user-group-menus-add-fa');
 
     // --- add a group with grants in the moved sections
     await dialog.locator('#userGroupTitle').fill(GROUP_TITLE);
-    await dialog.locator('#userGroupAccessType').selectOption('3');
-    for (const [code, access] of [[4, '2'], [5, '1'], [12, '1'], [2105, '2']]) await dialog.locator(`#userGroupMenu-${code}`).selectOption(access);
+    await chooseOption(dialog, '#userGroupAccessType', { value: '3' });
+    for (const [code, access] of [[4, '2'], [5, '1'], [12, '1'], [2105, '2']]) await chooseOption(dialog, `#userGroupMenu-${code}`, { value: access });
     const addRequest = page.waitForRequest((r) => r.url().includes('/UserGroup/Add'));
     await dialog.getByRole('button', { name: g.save, exact: true }).click();
     const addBody = (await addRequest).postDataJSON();
@@ -135,9 +136,9 @@ async function adminFa() {
     check('edit: saved grants selected at their new places', await valueOf(page, 4) === '2' && await valueOf(page, 5) === '1' && await valueOf(page, 12) === '1'
       && await valueOf(page, 2105) === '2' && await valueOf(page, 2106) === '0' && await valueOf(page, 3) === '0' && await valueOf(page, 6) === '0');
     await shot('user-group-menus-edit-fa');
-    await edit.locator('#userGroupMenu-12').selectOption('0');
-    await edit.locator('#userGroupMenu-2106').selectOption('1');
-    await edit.locator('#userGroupMenu-6').selectOption('2');
+    await chooseOption(edit, '#userGroupMenu-12', { value: '0' });
+    await chooseOption(edit, '#userGroupMenu-2106', { value: '1' });
+    await chooseOption(edit, '#userGroupMenu-6', { value: '2' });
     const saveRequest = page.waitForRequest((r) => r.url().includes('/UserGroup/Save'));
     await edit.getByRole('button', { name: g.save, exact: true }).click();
     await saveRequest;
@@ -173,7 +174,7 @@ async function layout(language, colorScheme, locale) {
     await dialog.locator('#userGroupMenus').waitFor();
     const fits = async () => dialog.locator('#userGroupMenus').evaluate((list) => {
       const box = list.getBoundingClientRect();
-      const outside = [...list.querySelectorAll('select, label')].filter((element) => {
+      const outside = [...list.querySelectorAll('button[id^="userGroupMenu-"], label')].filter((element) => {
         const rect = element.getBoundingClientRect();
         return rect.left < box.left - 1 || rect.right > box.right + 1;
       }).length;

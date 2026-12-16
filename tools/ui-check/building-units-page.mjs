@@ -334,7 +334,7 @@ async function adminFa() {
 
     // Details, a location and two elevator floors.
     await openTab(dialog, t, 'details');
-    await dialog.locator('#unitType').selectOption('2');
+    await chooseOption(dialog, '#unitType', { value: '2' });
     await dialog.locator('#unitResidancePersons').fill('3');
     await dialog.locator('#unitTelephoneNumbers').fill('021-5550101');
     await dialog.locator('#unitPostalCode').fill('1234567890');
@@ -366,7 +366,7 @@ async function adminFa() {
     dialog = dialogOf(page, u.addTitle);
     await waitForOptions(dialog, '#unitBuilding', sortedBuildings.length);
     await dialog.locator('#unitTitle').fill(UNIT_TITLE);
-    await dialog.locator('#unitType').selectOption('2');
+    await chooseOption(dialog, '#unitType', { value: '2' });
     await dialog.locator('#unitBuildingArea').fill('55.5');
     await dialog.locator('#unitResidancePersons').fill('3');
     await dialog.locator('#unitTelephoneNumbers').fill('021-5550101');
@@ -430,7 +430,7 @@ async function adminFa() {
     check('edit: heading carries the unit number', await dialog.getByRole('heading').first().innerText() === `${u.editTitle} - ${UNIT_TITLE}`);
     check('edit: four tabs too', same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors]));
     await page.waitForTimeout(600);
-    check('edit: saved details filled in', await dialog.locator('#unitTitle').inputValue() === UNIT_TITLE && await dialog.locator('#unitType').inputValue() === '2'
+    check('edit: saved details filled in', await dialog.locator('#unitTitle').inputValue() === UNIT_TITLE && await dialog.locator('#unitType').getAttribute('data-value') === '2'
       && await dialog.locator('#unitBuildingArea').inputValue() === '55.5' && await dialog.locator('#unitResidancePersons').inputValue() === '3'
       && await dialog.locator('#unitTelephoneNumbers').inputValue() === '021-5550101');
     await openTab(dialog, t, 'placement');

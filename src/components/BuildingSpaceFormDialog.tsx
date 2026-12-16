@@ -331,32 +331,28 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
                 <Input id="spaceNumber" value={spaceNumber} onChange={(event) => setSpaceNumber(event.target.value)} required />
               </FormItem>
               <FormItem label={t('buildingSpaces.fields.spaceType')} htmlFor="spaceType">
-                <select
+                <SearchableSelect
                   id="spaceType"
-                  className="input"
                   value={spaceType}
-                  onChange={(event) => setSpaceType(Number(event.target.value) as SpaceType)}
-                >
+                  onChange={(nextValue) => setSpaceType(Number(nextValue) as SpaceType)} allowEmpty={false}>
                   {SPACE_TYPE_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`buildingSpaces.spaceTypes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('buildingSpaces.fields.spaceNature')} htmlFor="spaceNature">
-                <select
+                <SearchableSelect
                   id="spaceNature"
-                  className="input"
                   value={spaceNature}
-                  onChange={(event) => handleSpaceNatureChange(Number(event.target.value) as SpaceNature)}
-                >
+                  onChange={(nextValue) => handleSpaceNatureChange(Number(nextValue) as SpaceNature)} allowEmpty={false}>
                   {SPACE_NATURE_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`buildingSpaces.spaceNatures.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('buildingSpaces.fields.area')} htmlFor="spaceArea">
                 <Input id="spaceArea" type="number" step="0.01" value={area} onChange={(event) => setArea(event.target.value)} />

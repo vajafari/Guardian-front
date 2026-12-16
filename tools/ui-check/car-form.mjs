@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
-import { optionTexts, waitForOptions } from './searchable-select.mjs';
+import { optionTexts, waitForOptions, chooseOption, optionValues } from './searchable-select.mjs';
 import { choosePeople } from './person-picker-helpers.mjs';
 
 const L = Object.fromEntries(['fa', 'en'].map((language) => [language,
@@ -54,7 +54,7 @@ async function save(dialog, page) {
 /** The message the browser would show for the first invalid field of the form, and that field's id. */
 const firstInvalid = (dialog) => dialog.locator('form').evaluate((form) => {
   const field = [...form.elements].find((element) => element.willValidate && !element.checkValidity());
-  return field ? { id: field.id, message: field.validationMessage } : null;
+  return field ? { id: field.id || field.previousElementSibling?.id, message: field.validationMessage } : null;
 });
 /** True when the parts of "12 ب 345 67" inside the element appear left to right on screen, in printed order. */
 const inPrintedOrder = (locator) => locator.evaluate((element) => {
@@ -71,7 +71,7 @@ const inPrintedOrder = (locator) => locator.evaluate((element) => {
 const PLATE_TEXT = /12 ب\u200E? 345 67/;
 async function typeNational(dialog, [series, letter, serial, province]) {
   await dialog.locator('#carPlateString').fill(series);
-  await dialog.locator('#carPlateString-1').selectOption(letter);
+  await chooseOption(dialog, '#carPlateString-1', { value: letter });
   await dialog.locator('#carPlateString-2').fill(serial);
   await dialog.locator('#carPlateString-3').fill(province);
 }
@@ -89,7 +89,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   check('form: details and traffic tabs, details in two titled sections', JSON.stringify(tabs) === JSON.stringify(
     [fa.cars.formSections.details, fa.cars.formSections.traffic]) && JSON.stringify(legends) === JSON.stringify(
     [fa.cars.formSections.car, fa.cars.formSections.plate]), `${tabs.join(' | ')} / ${legends.join(' | ')}`);
-  check('plate: national by default with four parts', await dialog.locator('#carPlateType').inputValue() === '0'
+  check('plate: national by default with four parts', await dialog.locator('#carPlateType').getAttribute('data-value') === '0'
     && await dialog.locator('#carPlateString').count() === 1 && await dialog.locator('#carPlateString-3').count() === 1);
   check('plate: label points at the first part', await dialog.locator('label[for="carPlateString"]').count() === 1);
   check('plate: «ایران» shown next to the province code', await dialog.getByText(fa.cars.plate.iran, { exact: true }).isVisible());
@@ -109,7 +109,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   await choosePeople(page, fa, dialog.locator('#carPerson'), fa.cars.fields.person, [personRow]);
   let invalid = await firstInvalid(dialog);
   check('validation: missing letter → «choose from the list»', invalid?.id === 'carPlateString-1' && invalid.message === errorText('choice', 'letter'), JSON.stringify(invalid));
-  await dialog.locator('#carPlateString-1').selectOption('ب');
+  await chooseOption(dialog, '#carPlateString-1', { value: 'ب' });
   invalid = await firstInvalid(dialog);
   check('validation: two of three digits → «must be 3 digits»', invalid?.id === 'carPlateString-2' && invalid.message === errorText('length', 'serial', 3), JSON.stringify(invalid));
   await dialog.locator('#carPlateString-2').fill('045');
@@ -143,17 +143,17 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   };
   dialog = await editRow();
   check('reopen: parts filled from the saved plate', await dialog.locator('#carPlateString').inputValue() === '12'
-    && await dialog.locator('#carPlateString-1').inputValue() === 'ب' && await dialog.locator('#carPlateString-2').inputValue() === '345'
+    && await dialog.locator('#carPlateString-1').getAttribute('data-value') === 'ب' && await dialog.locator('#carPlateString-2').inputValue() === '345'
     && await dialog.locator('#carPlateString-3').inputValue() === '67');
-  await dialog.locator('#carPlateType').selectOption('3');
+  await chooseOption(dialog, '#carPlateType', { value: '3' });
   check('temporary passage: digits kept, letter fixed to گ', await dialog.locator('#carPlateString').inputValue() === '12'
     && await dialog.locator('#carPlateString-2').inputValue() === '345' && await dialog.locator('#carPlateString-1').count() === 0
     && /12 گ\u200E? 345 67/.test(await dialog.locator('p', { hasText: fa.cars.plate.savedAs }).locator('bdi').textContent()));
-  await dialog.locator('#carPlateType').selectOption('6');
-  const diplomaticLetters = await dialog.locator('#carPlateString-1 option').allTextContents();
+  await chooseOption(dialog, '#carPlateType', { value: '6' });
+  const diplomaticLetters = await optionValues(dialog, '#carPlateString-1');
   check('diplomatic: D / S letters, digits kept', JSON.stringify(diplomaticLetters) === JSON.stringify(['—', 'D', 'S'])
     && await dialog.locator('#carPlateString-3').inputValue() === '67');
-  await dialog.locator('#carPlateString-1').selectOption('D');
+  await chooseOption(dialog, '#carPlateString-1', { value: 'D' });
   let saved = await save(dialog, page);
   await dialog.waitFor({ state: 'detached' });
   check('diplomatic: saved as "12 D 345 67"', saved?.status() === 200 && savedPlate('PW Plate National') === '6|12 D 345 67', savedPlate('PW Plate National'));
@@ -167,8 +167,8 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   ];
   for (const testCase of cases) {
     dialog = await editRow();
-    await dialog.locator('#carPlateType').selectOption(testCase.type);
-    for (const [selector, value] of testCase.select ?? []) await dialog.locator(selector).selectOption(value);
+    await chooseOption(dialog, '#carPlateType', { value: testCase.type });
+    for (const [selector, value] of testCase.select ?? []) await chooseOption(dialog, selector, { value });
     for (const [selector, value] of testCase.fill) await dialog.locator(selector).fill(value);
     if (testCase.type === '2') {
       invalid = await firstInvalid(dialog);

@@ -157,18 +157,16 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
 
           <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('chargePlans.fields.lateFeeMode')} htmlFor="chargePlanLateFeeMode">
-              <select
+              <SearchableSelect
                 id="chargePlanLateFeeMode"
-                className="input"
                 value={lateFeeMode}
-                onChange={(event) => setLateFeeMode(Number(event.target.value) as LateFeeMode)}
-              >
+                onChange={(nextValue) => setLateFeeMode(Number(nextValue) as LateFeeMode)} allowEmpty={false}>
                 {LATE_FEE_MODE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`chargePlans.lateFeeModes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             {lateFeeMode !== 0 && (
               <>

@@ -176,15 +176,13 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
               <Input id="calendarTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('calendars.fields.calendarType')} htmlFor="calendarType">
-              <select
+              <SearchableSelect
                 id="calendarType"
-                className="input"
                 value={calendarType}
-                onChange={(event) => setCalendarType(Number(event.target.value) as CalendarType)}
-              >
+                onChange={(nextValue) => setCalendarType(Number(nextValue) as CalendarType)} allowEmpty={false}>
                 <option value={SPECIFIC}>{t('calendars.types.1')}</option>
                 <option value={TEMPLATE}>{t('calendars.types.2')}</option>
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('calendars.fields.buildingSpace')} htmlFor="calendarBuildingSpace">
               <SearchableSelect
@@ -279,42 +277,36 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                         {isSpaceCalendar && (
                           <>
                             <td className="py-1 px-2">
-                              <select
-                                className="input"
+                              <SearchableSelect
                                 value={row.audience ?? ''}
-                                onChange={(event) =>
-                                  updateDetailRow(row.rowKey, {
-                                    audience: event.target.value ? (Number(event.target.value) as CalendarAudience) : null,
+                                onChange={(nextValue) => updateDetailRow(row.rowKey, {
+                                    audience: nextValue ? (Number(nextValue) as CalendarAudience) : null,
                                   })
                                 }
-                                required
-                              >
+                                required allowEmpty>
                                 <option value="">—</option>
                                 {AUDIENCE_OPTIONS.map((value) => (
                                   <option key={value} value={value}>
                                     {t(`calendars.audiences.${value}`)}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                             <td className="py-1 px-2">
-                              <select
-                                className="input"
+                              <SearchableSelect
                                 value={row.purpose ?? ''}
-                                onChange={(event) =>
-                                  updateDetailRow(row.rowKey, {
-                                    purpose: event.target.value ? (Number(event.target.value) as CalendarPurpose) : null,
+                                onChange={(nextValue) => updateDetailRow(row.rowKey, {
+                                    purpose: nextValue ? (Number(nextValue) as CalendarPurpose) : null,
                                   })
                                 }
-                                required
-                              >
+                                required allowEmpty>
                                 <option value="">—</option>
                                 {PURPOSE_OPTIONS.map((value) => (
                                   <option key={value} value={value}>
                                     {t(`calendars.purposes.${value}`)}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                           </>
                         )}

@@ -284,19 +284,17 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
           <FormContainer size="sm" className="@container">
             <div className={FIELD_GRID_CLASS}>
               <FormItem label={t('devices.fields.connectionMode')} htmlFor="connectionMode">
-                <select
+                <SearchableSelect
                   id="connectionMode"
-                  className="input"
                   value={connectionMode}
-                  onChange={(event) => setConnectionMode(Number(event.target.value) as ConnectionMode)}
-                  disabled={isEdit && isVirdiDeviceType}
-                >
+                  onChange={(nextValue) => setConnectionMode(Number(nextValue) as ConnectionMode)}
+                  disabled={isEdit && isVirdiDeviceType} allowEmpty={false}>
                   {CONNECTION_MODE_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`devices.connectionModes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('devices.fields.deviceIp')} htmlFor="deviceIp" asterisk>
                 <Input id="deviceIp" value={deviceIp} onChange={(event) => setDeviceIp(event.target.value)} placeholder="192.168.1.201" required />
@@ -324,22 +322,22 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
           <FormContainer size="sm" className="@container">
             <div className={FIELD_GRID_CLASS}>
               <FormItem label={t('devices.fields.ioType')} htmlFor="ioType">
-                <select id="ioType" className="input" value={ioType} onChange={(event) => setIoType(Number(event.target.value) as IoType)}>
+                <SearchableSelect id="ioType" value={ioType} onChange={(nextValue) => setIoType(Number(nextValue) as IoType)} allowEmpty={false}>
                   {IO_TYPE_OPTIONS.map((value) => (
                     <option key={value} value={value}>
                       {t(`devices.ioTypes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('devices.fields.timeZone')} htmlFor="timeZone">
-                <select id="timeZone" className="input" value={timeZone} onChange={(event) => setTimeZone(Number(event.target.value))}>
+                <SearchableSelect id="timeZone" value={timeZone} onChange={(nextValue) => setTimeZone(Number(nextValue))} allowEmpty={false}>
                   {TIME_ZONE_VALUES.map((value) => (
                     <option key={value} value={value}>
                       {t(`devices.timeZones.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('devices.fields.moduleId')} htmlFor="moduleId" className="@sm:col-span-2">
                 <MultiSelectDropdown

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { CarPlateType } from '../types/car';
 import {
   DISABLED_PLATE_LETTER,
@@ -14,6 +15,7 @@ import {
   type PlateSegment,
 } from '../utils/carPlate';
 import { Input } from './ui';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CarPlateInputProps {
   /** Id of the first part (the label's `htmlFor`); the other parts get `${id}-${index}`. */
@@ -26,6 +28,14 @@ interface CarPlateInputProps {
 const partClass = 'h-11 rounded-md border border-gray-300 bg-transparent text-center text-lg font-semibold tracking-widest '
   + 'outline-none focus:border-primary focus:ring-1 focus:ring-primary dark:border-gray-600';
 
+function partValidation(t: TFunction, segment: PlateSegment, value: string) {
+  const error = platePartError(segment, value);
+  return error ? t(`cars.plate.errors.${error}`, {
+    part: t(`cars.plate.parts.${segment.part}`),
+    length: segment.kind === 'digits' ? segment.length : 0,
+  }) : '';
+}
+
 /**
  * A plate typed in parts, drawn like the plate itself (left to right in every language): national-like plates as
  * «12 ب 345 | ایران 67», a motorcycle plate in two rows, free zone / historic / protocol plates with their printed word.
@@ -35,18 +45,13 @@ const partClass = 'h-11 rounded-md border border-gray-300 bg-transparent text-ce
 export function CarPlateInput({ id, plateType, parts, onChange }: CarPlateInputProps) {
   const { t } = useTranslation();
   const layout = plateLayout(plateType);
-  const fields = useRef<(HTMLInputElement | HTMLSelectElement | null)[]>([]);
+  const fields = useRef<(HTMLInputElement | HTMLButtonElement | null)[]>([]);
   const fieldId = (index: number) => (index === 0 ? id : `${id}-${index}`);
 
   useEffect(() => {
     layout.forEach((segment, index) => {
-      const error = platePartError(segment, parts[index] ?? '');
-      fields.current[index]?.setCustomValidity(error
-        ? t(`cars.plate.errors.${error}`, {
-          part: t(`cars.plate.parts.${segment.part}`),
-          length: segment.kind === 'digits' ? segment.length : 0,
-        })
-        : '');
+      const field = fields.current[index];
+      if (field instanceof HTMLInputElement) field.setCustomValidity(partValidation(t, segment, parts[index] ?? ''));
     });
   }, [layout, parts, t]);
 
@@ -68,7 +73,7 @@ export function CarPlateInput({ id, plateType, parts, onChange }: CarPlateInputP
 
   const renderPart = (segment: PlateSegment, index: number): ReactNode => {
     const label = t(`cars.plate.parts.${segment.part}`);
-    const ref = (element: HTMLInputElement | HTMLSelectElement | null) => { fields.current[index] = element; };
+    const ref = (element: HTMLInputElement | HTMLButtonElement | null) => { fields.current[index] = element; };
     const value = parts[index] ?? '';
     switch (segment.kind) {
       case 'digits': {
@@ -94,12 +99,14 @@ export function CarPlateInput({ id, plateType, parts, onChange }: CarPlateInputP
       }
       case 'choice':
         return (
-          <select key={index} ref={ref} id={fieldId(index)} aria-label={label} title={label} required
-            className={`${partClass} px-1 tracking-normal`} style={{ width: segment.part === 'zone' ? '8rem' : '5.5rem' }} value={value}
-            onChange={(event) => {
-              setPart(index, event.target.value);
+          <SearchableSelect key={index} ref={ref} id={fieldId(index)} aria-label={label} title={label} required allowEmpty
+            className={segment.part === 'zone' ? 'w-32' : 'w-[5.5rem]'}
+            buttonClassName={`${partClass} px-2 tracking-normal`}
+            value={value} validationMessage={partValidation(t, segment, value)}
+            onChange={(nextValue) => {
+              setPart(index, nextValue);
               const next = nextIndex(index, 1);
-              if (event.target.value && next !== null) focusPart(next);
+              if (nextValue && next !== null) focusPart(next);
             }}>
             <option value="">—</option>
             {segment.options.map((option) => (
@@ -109,7 +116,7 @@ export function CarPlateInput({ id, plateType, parts, onChange }: CarPlateInputP
                   : option === DISABLED_PLATE_LETTER ? `${option} ♿ ${t('cars.plate.disabledLetter')}` : option}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         );
       case 'fixed':
         return (

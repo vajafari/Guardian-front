@@ -126,11 +126,10 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
               </SearchableSelect>
             </FormItem>
             <FormItem label={t('forgivenesses.fields.forgivenessKind')} htmlFor="forgivenessKind">
-              <select
+              <SearchableSelect
                 id="forgivenessKind"
-                className="input"
                 value={forgivenessKind}
-                onChange={(event) => setForgivenessKind(Number(event.target.value) as ForgivenessKind)}
+                onChange={(nextValue) => setForgivenessKind(Number(nextValue) as ForgivenessKind)}
                 required
               >
                 {FORGIVENESS_KINDS.map((kind) => (
@@ -138,7 +137,7 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
                     {t(`forgivenesses.forgivenessKinds.${kind}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

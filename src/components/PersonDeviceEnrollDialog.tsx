@@ -171,13 +171,13 @@ export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices
 
           {scheme && scheme !== 'virdi' && (
             <FormItem label={t('persons.device.fields.verificationStyle')} htmlFor="enrollVerificationStyle">
-              <select id="enrollVerificationStyle" className="input" value={verificationStyle}
-                onChange={(event) => setVerificationStyle(event.target.value)}>
+              <SearchableSelect id="enrollVerificationStyle" value={verificationStyle}
+                onChange={(nextValue) => setVerificationStyle(nextValue)}>
                 <option value="">{emptyChoice}</option>
                 {VERIFICATION_STYLES[scheme].map((value) => (
                   <option key={value} value={value}>{t(`persons.device.verificationStyles.${scheme}.${value}`)}</option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 
@@ -204,12 +204,12 @@ export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices
 
           {scheme && (
             <FormItem label={t('persons.device.fields.privilege')} htmlFor="enrollPrivilege">
-              <select id="enrollPrivilege" className="input" value={privilege} onChange={(event) => setPrivilege(event.target.value)}>
+              <SearchableSelect id="enrollPrivilege" value={privilege} onChange={(nextValue) => setPrivilege(nextValue)}>
                 <option value="">{emptyChoice}</option>
                 {PRIVILEGES[scheme].map((value) => (
                   <option key={value} value={value}>{t(`persons.device.privileges.${scheme}.${value}`)}</option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           )}
 

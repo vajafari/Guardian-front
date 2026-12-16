@@ -1,3 +1,4 @@
+import { chooseOption } from './searchable-select.mjs';
 // Live check of the car form's «تردد و پارکینگ» tab: three titled sections (parking, entry, notes) like the details tab, and
 // «فعال» on the details tab beside the colour; the park place groups in the shared picker card (count, chips, the picker button on the summary line); the tag number beside the auto-open
 // checkbox, both the height of a field; a car saved with these values and shown again on edit; en (dark), ar, 390 px.
@@ -111,7 +112,7 @@ try {
     await shot('car-details-active-fa');
     await dialog.locator('#carTitle').fill('PW Traffic Car');
     await choosePeople(page, fa, dialog.locator('#carPerson'), fa.cars.fields.person, [{ first: personFirst, last: personLast }]);
-    await dialog.locator('#carPlateType').selectOption('1');
+    await chooseOption(dialog, '#carPlateType', { value: '1' });
     await dialog.locator('#carPlateString').fill('PW-TRF 1');
     const saved = page.waitForResponse((r) => /Car\/AddPersonCar/.test(r.url()), { timeout: 10000 });
     await dialog.locator('button[type=submit]').click();

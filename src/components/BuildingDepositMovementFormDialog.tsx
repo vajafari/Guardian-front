@@ -122,11 +122,10 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
           )}
 
           <FormItem label={t('buildingDeposits.movements.fields.movementKind')} htmlFor="buildingDepositMovementKind">
-            <select
+            <SearchableSelect
               id="buildingDepositMovementKind"
-              className="input"
               value={movementKind}
-              onChange={(event) => setMovementKind(Number(event.target.value) as BuildingDepositMovementKind)}
+              onChange={(nextValue) => setMovementKind(Number(nextValue) as BuildingDepositMovementKind)}
               required
             >
               {MOVEMENT_KINDS.map((kind) => (
@@ -134,7 +133,7 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
                   {t(`buildingDeposits.movements.movementKinds.${kind}`)}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           {(movementKind === 1 || movementKind === 2) && (

@@ -151,26 +151,23 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
               <Input id="chargeComponentTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('chargePlans.components.fields.targetKind')} htmlFor="chargeComponentTargetKind">
-              <select
+              <SearchableSelect
                 id="chargeComponentTargetKind"
-                className="input"
                 value={targetKind}
-                onChange={(event) => setTargetKind(Number(event.target.value) as ChargeTargetKind)}
-              >
+                onChange={(nextValue) => setTargetKind(Number(nextValue) as ChargeTargetKind)} allowEmpty={false}>
                 {TARGET_KIND_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`chargePlans.components.targetKinds.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             {targetKind === 2 && (
               <FormItem label={t('chargePlans.components.fields.spaceType')} htmlFor="chargeComponentSpaceType">
-                <select
+                <SearchableSelect
                   id="chargeComponentSpaceType"
-                  className="input"
                   value={spaceType}
-                  onChange={(event) => setSpaceType(event.target.value ? (Number(event.target.value) as SpaceType) : '')}
+                  onChange={(nextValue) => setSpaceType(nextValue ? (Number(nextValue) as SpaceType) : '')}
                 >
                   <option value="">—</option>
                   {SPACE_TYPE_OPTIONS.map((value) => (
@@ -178,7 +175,7 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
                       {t(`buildingSpaces.spaceTypes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
             )}
           </div>
@@ -199,18 +196,16 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
               </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.components.fields.modelKind')} htmlFor="chargeComponentModelKind">
-              <select
+              <SearchableSelect
                 id="chargeComponentModelKind"
-                className="input"
                 value={modelKind}
-                onChange={(event) => setModelKind(Number(event.target.value) as ChargeModelKind)}
-              >
+                onChange={(nextValue) => setModelKind(Number(nextValue) as ChargeModelKind)} allowEmpty={false}>
                 {MODEL_KIND_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`chargePlans.components.modelKinds.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             {modelKind === 1 && (
               <FormItem label={t('chargePlans.components.fields.amount')} htmlFor="chargeComponentAmount">
@@ -221,32 +216,28 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('chargePlans.components.fields.splitMethod')} htmlFor="chargeComponentSplitMethod">
-              <select
+              <SearchableSelect
                 id="chargeComponentSplitMethod"
-                className="input"
                 value={splitMethod}
-                onChange={(event) => setSplitMethod(Number(event.target.value) as ChargeSplitMethod)}
-              >
+                onChange={(nextValue) => setSplitMethod(Number(nextValue) as ChargeSplitMethod)} allowEmpty={false}>
                 {SPLIT_METHOD_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`chargePlans.components.splitMethods.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.components.fields.payerKind')} htmlFor="chargeComponentPayerKind">
-              <select
+              <SearchableSelect
                 id="chargeComponentPayerKind"
-                className="input"
                 value={payerKind}
-                onChange={(event) => setPayerKind(Number(event.target.value) as ChargePayerKind)}
-              >
+                onChange={(nextValue) => setPayerKind(Number(nextValue) as ChargePayerKind)} allowEmpty={false}>
                 {PAYER_KIND_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`chargePlans.components.payerKinds.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

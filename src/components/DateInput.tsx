@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlineCalendarDays, HiOutlineChevronDoubleLeft, HiOutlineChevronLeft } from 'react-icons/hi2';
 import classNames from 'classnames';
 import { Input } from './ui';
+import { SearchableSelect } from './SearchableSelect';
 import {
   apiValueToIsoDate, apiValueToLocalDateTime, calendarOf, calendarToDayNumber, dateToLocalDateTime, dayNumberToIso, daysInCalendarMonth, formatDigits,
   formatIsoDate, formatLocalDateTime, isoToCalendar, isoToDayNumber, monthNames, parseTypedDate, parseTypedDateTime,
@@ -287,11 +288,11 @@ function CalendarPopover({
 
   const yearOptions = Array.from({ length: 151 }, (_, index) => view.year - 100 + index);
   const navButton = 'flex size-8 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary dark:text-gray-300 dark:hover:bg-gray-700';
-  const selectClass = 'rounded-lg border border-gray-200 bg-white px-1.5 py-1 text-sm focus:outline-2 focus:outline-primary dark:border-gray-600 dark:bg-gray-800';
+  const selectClass = 'h-8 rounded-lg px-1.5 text-xs';
 
   return (
     <FloatingFocusManager context={context} initialFocus={focusedButton as RefObject<HTMLElement | null>} modal={false}>
-      <div ref={floatingRef} style={floatingStyles} {...floatingProps({
+      <div ref={floatingRef} style={floatingStyles} data-select-portal {...floatingProps({
         'aria-label': t(withTime ? 'datePicker.chooseDateTime' : 'datePicker.chooseDate'),
         className: 'date-picker z-50 w-72 rounded-xl border border-gray-200 bg-white p-3 text-gray-900 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100',
         onKeyDown: (event) => {
@@ -311,15 +312,15 @@ function CalendarPopover({
               <HiOutlineChevronLeft aria-hidden="true" className="rtl:rotate-180" />
             </button>
           </div>
-          <div className="flex gap-1">
-            <select className={selectClass} aria-label={t('datePicker.month')} value={view.month}
-              onChange={(event) => showMonth(view.year, Number(event.target.value))}>
+          <div className="flex min-w-0 flex-1 gap-1">
+            <SearchableSelect className="min-w-0 flex-1" buttonClassName={selectClass} aria-label={t('datePicker.month')}
+              value={view.month} allowEmpty={false} onChange={(month) => showMonth(view.year, Number(month))}>
               {names.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
-            </select>
-            <select className={selectClass} aria-label={t('datePicker.year')} value={view.year}
-              onChange={(event) => showMonth(Number(event.target.value), view.month)}>
+            </SearchableSelect>
+            <SearchableSelect className="w-16 shrink-0" buttonClassName={selectClass} aria-label={t('datePicker.year')}
+              value={view.year} allowEmpty={false} onChange={(year) => showMonth(Number(year), view.month)}>
               {yearOptions.map((year) => <option key={year} value={year}>{digits(year)}</option>)}
-            </select>
+            </SearchableSelect>
           </div>
           <div className="flex">
             <button type="button" className={navButton} aria-label={t('datePicker.nextMonth')} title={t('datePicker.nextMonth')}

@@ -22,6 +22,7 @@ import { CheckTree } from './CheckTree';
 import { LocationTreeSelect } from './LocationTreeSelect';
 import { PersonPickerField } from './PersonPickerField';
 import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface UserGroupFormDialogProps {
   isOpen: boolean;
@@ -291,12 +292,12 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
               </FormItem>
               {!isEdit && (
                 <FormItem label={t('userGroups.fields.accessType')} htmlFor="userGroupAccessType">
-                  <select id="userGroupAccessType" className="input" value={accessType}
-                    onChange={(event) => setAccessType(Number(event.target.value) as AccessType)}>
+                  <SearchableSelect id="userGroupAccessType" value={accessType}
+                    onChange={(nextValue) => setAccessType(Number(nextValue) as AccessType)} allowEmpty={false}>
                     {ACCESS_TYPES.map((value) => (
                       <option key={value} value={value}>{t(`userGroups.accessTypes.${value}`)}</option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </FormItem>
               )}
               <FormItem label={t('userGroups.fields.maxConcurrentSessions')} htmlFor="userGroupMaxSessions">
@@ -397,23 +398,21 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
                       {entries.map((entry) => (
                         <div key={entry.code} className="flex items-center justify-between gap-3 py-1 text-sm">
                           <label htmlFor={`userGroupMenu-${entry.code}`}>{entry.title}</label>
-                          <select
+                          <SearchableSelect
                             id={`userGroupMenu-${entry.code}`}
-                            className="input w-36 shrink-0"
+                            className="w-36 shrink-0"
                             value={menuAccessByCode[entry.code] ?? 0}
-                            onChange={(event) =>
-                              setMenuAccessByCode((current) => ({
+                            onChange={(nextValue) => setMenuAccessByCode((current) => ({
                                 ...current,
-                                [entry.code]: Number(event.target.value) as MenuAccessType,
+                                [entry.code]: Number(nextValue) as MenuAccessType,
                               }))
-                            }
-                          >
+                            } allowEmpty={false}>
                             {MENU_ACCESS_TYPES.map((value) => (
                               <option key={value} value={value}>
                                 {t(`userGroups.menuAccessTypes.${value}`)}
                               </option>
                             ))}
-                          </select>
+                          </SearchableSelect>
                         </div>
                       ))}
                     </div>

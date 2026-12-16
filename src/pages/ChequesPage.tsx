@@ -287,11 +287,10 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
               </SearchableSelect>
             </FormItem>
             <FormItem label={t('cheques.fields.chequeDirection')} htmlFor="chequeDirection">
-              <select
+              <SearchableSelect
                 id="chequeDirection"
-                className="input"
                 value={chequeDirection}
-                onChange={(event) => setChequeDirection(Number(event.target.value) as ChequeDirection)}
+                onChange={(nextValue) => setChequeDirection(Number(nextValue) as ChequeDirection)}
                 disabled={isEdit}
                 required
               >
@@ -300,7 +299,7 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
                     {t(`cheques.directions.${direction}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 
