@@ -4077,6 +4077,11 @@
     "noAccountingEntity": "The building of this space has no accounting entity; prices and deposits cannot be saved without one.",
     "reservation": {
       "tab": "Reservation",
+      "sections": {
+        "slots": "Time slots",
+        "rules": "Deadlines and limits",
+        "billing": "Pricing and deposit"
+      },
       "noSpaces": "No reservable spaces found.",
       "slotType": "Slot type",
       "slotTypes": {
@@ -4096,6 +4101,10 @@
     },
     "membership": {
       "tab": "Membership",
+      "sections": {
+        "rules": "Membership rules",
+        "billing": "Billing"
+      },
       "noSpaces": "No spaces with membership enabled found.",
       "maxActiveMemberCount": "Max active members",
       "plans": "Plans",

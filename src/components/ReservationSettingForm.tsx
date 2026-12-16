@@ -5,6 +5,7 @@ import { RsvSettingError, type ReservationSetting, type ReservationSlotType } fr
 import type { ServiceBillingType } from '../types/serviceBillingType';
 import { Alert, Button, FormItem, Input } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
+import { FormSection } from './FormSection';
 import { SearchableSelect } from './SearchableSelect';
 
 interface ReservationSettingFormProps {
@@ -131,18 +132,18 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes, readOnly
 
   return (
     <form onSubmit={handleSubmit}>
-      <fieldset disabled={readOnly} className="min-w-0">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-4">
         {error && (
-          <Alert type="danger" className="mb-3">
+          <Alert type="danger">
             {error}
           </Alert>
         )}
         {saved && (
-          <Alert type="success" className="mb-3">
+          <Alert type="success">
             {t('rsvSettings.saved')}
           </Alert>
         )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <FormSection title={t('rsvSettings.reservation.sections.slots')} disabled={readOnly}>
           <FormItem label={t('rsvSettings.reservation.slotType')} htmlFor="rsvSlotType">
             <SearchableSelect id="rsvSlotType" value={slotType} onChange={(nextValue) => setSlotType(Number(nextValue) as ReservationSlotType)} allowEmpty={false}>
               <option value={1}>{t('rsvSettings.reservation.slotTypes.1')}</option>
@@ -160,8 +161,33 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes, readOnly
           <FormItem label={t('rsvSettings.reservation.maxSlotCount')} htmlFor="rsvMaxSlots">
             <Input id="rsvMaxSlots" type="number" min={1} value={maxSlotCount} onChange={(event) => setMaxSlotCount(event.target.value)} required />
           </FormItem>
+        </FormSection>
+
+        <FormSection title={t('rsvSettings.reservation.sections.rules')} disabled={readOnly}>
+          <FormItem label={t('rsvSettings.reservation.cancelDeadlineInHours')} htmlFor="rsvCancelDeadline">
+            <Input id="rsvCancelDeadline" type="number" min={0} value={cancelDeadlineInHours} onChange={(event) => setCancelDeadlineInHours(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.earlyEntryInMinutes')} htmlFor="rsvEarlyEntry">
+            <Input id="rsvEarlyEntry" type="number" min={0} max={1440} value={earlyEntryInMinutes} onChange={(event) => setEarlyEntryInMinutes(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.maxDaysAhead')} htmlFor="rsvMaxDaysAhead">
+            <Input id="rsvMaxDaysAhead" type="number" min={1} value={maxDaysAhead} onChange={(event) => setMaxDaysAhead(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.maxReservationsPerUnitPerMonth')} htmlFor="rsvMonthlyCap">
+            <Input id="rsvMonthlyCap" type="number" min={1} value={maxReservationsPerUnitPerMonth} onChange={(event) => setMaxReservationsPerUnitPerMonth(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
+          </FormItem>
+          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none @sm:col-span-2">
+            <input type="checkbox" checked={isApprovalRequired} onChange={(event) => setIsApprovalRequired(event.target.checked)} className="accent-primary" />
+            {t('rsvSettings.isApprovalRequired')}
+          </label>
+        </FormSection>
+
+        <FormSection title={t('rsvSettings.reservation.sections.billing')} disabled={readOnly}>
           <FormItem label={t('rsvSettings.reservation.slotPrice')} htmlFor="rsvSlotPrice">
             <Input id="rsvSlotPrice" type="number" min={0} value={slotPrice} onChange={(event) => setSlotPrice(event.target.value)} required />
+          </FormItem>
+          <FormItem label={t('rsvSettings.reservation.depositAmount')} htmlFor="rsvDeposit">
+            <Input id="rsvDeposit" type="number" min={1} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} placeholder={t('rsvSettings.none')} />
           </FormItem>
           <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="rsvBillingType">
             <SearchableSelect
@@ -177,29 +203,10 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes, readOnly
               ))}
             </SearchableSelect>
           </FormItem>
-          <FormItem label={t('rsvSettings.reservation.depositAmount')} htmlFor="rsvDeposit">
-            <Input id="rsvDeposit" type="number" min={1} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} placeholder={t('rsvSettings.none')} />
-          </FormItem>
-          <FormItem label={t('rsvSettings.reservation.cancelDeadlineInHours')} htmlFor="rsvCancelDeadline">
-            <Input id="rsvCancelDeadline" type="number" min={0} value={cancelDeadlineInHours} onChange={(event) => setCancelDeadlineInHours(event.target.value)} required />
-          </FormItem>
-          <FormItem label={t('rsvSettings.reservation.earlyEntryInMinutes')} htmlFor="rsvEarlyEntry">
-            <Input id="rsvEarlyEntry" type="number" min={0} max={1440} value={earlyEntryInMinutes} onChange={(event) => setEarlyEntryInMinutes(event.target.value)} required />
-          </FormItem>
-          <FormItem label={t('rsvSettings.reservation.maxDaysAhead')} htmlFor="rsvMaxDaysAhead">
-            <Input id="rsvMaxDaysAhead" type="number" min={1} value={maxDaysAhead} onChange={(event) => setMaxDaysAhead(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
-          </FormItem>
-          <FormItem label={t('rsvSettings.reservation.maxReservationsPerUnitPerMonth')} htmlFor="rsvMonthlyCap">
-            <Input id="rsvMonthlyCap" type="number" min={1} value={maxReservationsPerUnitPerMonth} onChange={(event) => setMaxReservationsPerUnitPerMonth(event.target.value)} placeholder={t('rsvSettings.unlimited')} />
-          </FormItem>
-        </div>
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mt-3">
-          <input type="checkbox" checked={isApprovalRequired} onChange={(event) => setIsApprovalRequired(event.target.checked)} className="accent-primary" />
-          {t('rsvSettings.isApprovalRequired')}
-        </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{t('rsvSettings.reservation.hint')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2">{t('rsvSettings.reservation.hint')}</p>
+        </FormSection>
 
-        <div className="flex gap-2 mt-4">
+        <div className="flex gap-2">
           <Button variant="solid" type="submit" loading={isSubmitting}>
             {t('rsvSettings.save')}
           </Button>
