@@ -1,7 +1,7 @@
 // Live check of a unit's elevator floors (and access locations) on add / view / edit.
 // Test data (left in the dev DB): floor "PW EF Floor" in the building that has an elevator, and unit 9101 on it
 // (units of that floor from earlier runs are deleted first).
-// Needs: dev server, backend, GUARDIAN_UI_USER/PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_edit_4 / pw_view_4:
+// Needs: dev server, backend, GUARDIAN_UI_USER/PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_check_edit_4 / pw_check_view_4:
 // buildings menu without the elevator menu).
 // node tools/ui-check/unit-elevator-floors.mjs
 import { execFileSync } from 'node:child_process';
@@ -72,7 +72,8 @@ const unitMaps = () => {
       .split(/\r?\n/).filter(Boolean) : [],
   };
 };
-const idsOf = (...numbers) => numbers.map((number) => elevatorFloors.find((floor) => floor.number === number).id).sort();
+// by position in the floor order of the elevator (the first, second, third floor of its list), whatever their numbers are
+const idsOf = (...positions) => positions.map((position) => elevatorFloors[position - 1].id).sort();
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function openFloor(page, floorId) {
@@ -89,6 +90,13 @@ const floorBox = (dialog, floor) => elevatorGroup(dialog).locator('label', { has
 async function openTab(dialog, t, tab) {
   await dialog.getByRole('tab', { name: t.buildingUnits.formSections[tab] }).click();
 }
+/** The location's checkbox in the access tab: the tree starts closed, so the search box of the tree finds it. */
+async function locationBox(dialog) {
+  const search = dialog.locator('#unitLocations input[type=search]');
+  if (await search.count()) await search.fill(locationTitle);
+  return dialog.locator('#unitLocations label', { hasText: locationTitle }).first().locator('input');
+}
+
 async function checkedFloors(dialog) {
   const checked = [];
   for (const floor of elevatorFloors) {
@@ -133,7 +141,7 @@ async function checkedFloors(dialog) {
   await floorBox(dialog, elevatorFloors[2]).check();
   await shot('unit-ef-add-fa');
   await openTab(dialog, t, 'access');
-  await dialog.locator('#unitLocations label', { hasText: locationTitle }).first().locator('input').check();
+  await (await locationBox(dialog)).check();
 
   // Arrow keys move between the three tabs (RTL: ArrowLeft = next).
   await dialog.getByRole('tab', { name: t.buildingUnits.formSections.details }).focus();
@@ -180,7 +188,7 @@ async function checkedFloors(dialog) {
   await floorBox(edit, elevatorFloors[0]).waitFor();
   check('edit: saved elevator floors come checked', same(await checkedFloors(edit), idsOf(1, 3)));
   await openTab(edit, t, 'access');
-  check('edit: saved location comes checked', await edit.locator('#unitLocations label', { hasText: locationTitle }).first().locator('input').isChecked());
+  check('edit: saved location comes checked', await (await locationBox(edit)).isChecked());
   await openTab(edit, t, 'elevatorFloors');
   await floorBox(edit, elevatorFloors[0]).uncheck();
   await floorBox(edit, elevatorFloors[1]).check();
@@ -285,33 +293,34 @@ async function checkedFloors(dialog) {
   await close();
 }
 
-// ---------- pw_edit_4: buildings menu without the elevator menu ----------
+// ---------- pw_check_edit_4: buildings menu without the elevator menu ----------
 if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
   const t = locales.fa;
   {
-    const { page, shot, close } = await openSession({ user: 'pw_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
+    const { page, shot, close } = await openSession({ user: 'pw_check_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
     await openFloor(page, floorA);
+    const unitLoaded = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
     await unitRow(page).getByRole('button').nth(1).click();
     const edit = page.getByRole('dialog');
-    await page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
+    await unitLoaded;
     await openTab(edit, t, 'elevatorFloors');
     await edit.getByText(t.buildingUnits.elevatorsLoadError).waitFor({ timeout: 10000 }).catch(() => {});
-    check('pw_edit_4: notice that the elevators could not be loaded', await edit.getByText(t.buildingUnits.elevatorsLoadError).isVisible());
-    check('pw_edit_4: the unit\'s own floors still listed and checked', same(await checkedFloors(edit), idsOf(2, 3)));
+    check('pw_check_edit_4: notice that the elevators could not be loaded', await edit.getByText(t.buildingUnits.elevatorsLoadError).isVisible());
+    check('pw_check_edit_4: the unit\'s own floors still listed and checked', same(await checkedFloors(edit), idsOf(2, 3)));
     await shot('unit-ef-no-elevator-menu');
     await edit.getByRole('button', { name: t.buildingUnits.save }).click();
     await edit.waitFor({ state: 'hidden' });
-    check('pw_edit_4: saving keeps the floors', same(unitMaps().floors, idsOf(2, 3)));
+    check('pw_check_edit_4: saving keeps the floors', same(unitMaps().floors, idsOf(2, 3)));
     await close();
   }
   {
-    const { page, close } = await openSession({ user: 'pw_view_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
+    const { page, close } = await openSession({ user: 'pw_check_view_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
     await openFloor(page, floorA);
-    check('pw_view_4: only the view button on the unit row', await unitRow(page).getByRole('button').count() === 1);
+    check('pw_check_view_4: only the view button on the unit row', await unitRow(page).getByRole('button').count() === 1);
     await unitRow(page).getByRole('button').first().click();
     const view = page.getByRole('dialog');
     await view.getByText(elevatorFloors[2].title, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
-    check('pw_view_4: view lists the elevator floors', await view.getByText(elevatorFloors[1].title, { exact: true }).isVisible());
+    check('pw_check_view_4: view lists the elevator floors', await view.getByText(elevatorFloors[1].title, { exact: true }).isVisible());
     await close();
   }
 } else {

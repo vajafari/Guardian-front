@@ -6,6 +6,7 @@ import { listLocations } from '../api/locationService';
 import { CabinetRoomError, type CabinetRoom, type CabinetRoomErrorCode } from '../types/cabinetRoom';
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -125,7 +126,7 @@ export function CabinetRoomFormDialog({ isOpen, cabinetRoom, onClose, onSaved }:
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}>
-      <h4 className="mb-4">{isEdit ? t('cabinetRooms.editTitle') : t('cabinetRooms.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('cabinetRooms.editTitle'), cabinetRoom?.title) : t('cabinetRooms.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

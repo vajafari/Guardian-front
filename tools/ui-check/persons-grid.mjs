@@ -49,6 +49,7 @@ async function search(page, t, text) {
   if (await page.getByLabel(t.persons.searchPlaceholder).inputValue() === text) return;
   const loaded = page.waitForResponse((r) => r.url().includes('/Person/GridViewPersonFullInfoWithDevice'));
   await page.getByLabel(t.persons.searchPlaceholder).fill(text);
+  await page.getByLabel(t.persons.searchPlaceholder).press('Enter'); // the search box is searched on Enter
   await loaded;
   await page.waitForTimeout(300);
 }
@@ -403,6 +404,7 @@ async function stickyLayout(page) {
   const countRequests = (r) => { if (r.url().includes('/Person/GridView')) personRequests += 1; };
   page.on('request', countRequests);
   await lastNameFilter.fill('zz-no-such-person');
+  await lastNameFilter.press('Enter'); // a text filter is searched on Enter
   await page.waitForTimeout(1000);
   const filteredCount = await peopleDialog.locator('tr.grid-view-row').count();
   const enabledWithFilter = await localClear.isEnabled();
@@ -430,6 +432,7 @@ async function stickyLayout(page) {
   await shot('persons-grid-sticky-en-dark');
   const enT = locales.en;
   await page.getByLabel(enT.persons.searchPlaceholder).fill(LAST_NAME);
+  await page.getByLabel(enT.persons.searchPlaceholder).press('Enter');
   const enRow = await personRow(page);
   const enName = (await enRow.locator('.grid-view-row-actions button').first().getAttribute('aria-label')).replace(/^Edit /, '');
   await enRow.getByRole('button', { name: fill(enT.persons.actions.sync, { name: enName }) }).click();
@@ -444,17 +447,20 @@ async function stickyLayout(page) {
   }, enT.persons.fields.personType);
   check('en: person type cell shows the type name', enTypeCell === enT.persons.personTypes['1'], enTypeCell);
   const enEmptyRequest = page.waitForResponse((r) => r.url().includes('/Person/GridViewPersonFullInfoWithDevice'));
-  await page.getByLabel(fill(enT.gridView.filterColumn, { column: enT.persons.fields.lastName }), { exact: true }).fill('zz-no-such-person');
+  const enLastNameFilter = page.getByLabel(fill(enT.gridView.filterColumn, { column: enT.persons.fields.lastName }), { exact: true });
+  await enLastNameFilter.fill('zz-no-such-person');
+  await enLastNameFilter.press('Enter');
   await enEmptyRequest;
   await page.waitForTimeout(500);
   const enEmpty = await emptyStateInView(page);
   check('en: an empty wide grid keeps its "no data" message in view at both scroll ends',
     enEmpty.found && enEmpty.atStart && enEmpty.atEnd && enEmpty.scrolled > 0, JSON.stringify(enEmpty));
   await shot('persons-grid-empty-en-dark');
-  // A grid that fits: the actions column stays at the end, nothing scrolls.
-  const spaces = page.waitForResponse((r) => r.url().includes('/BuildingSpace/GridView'));
-  await page.goto(`${BASE_URL}/building-spaces`, { waitUntil: 'commit' });
-  await spaces;
+  // A grid that fits: the actions column stays at the end, nothing scrolls (a grid with few columns — the spaces grid has a filter on all
+  // eight columns, each at least 6rem wide, and scrolls a little at 1440 px).
+  const positions = page.waitForResponse((r) => r.url().includes('/Position/GridViewData'));
+  await page.goto(`${BASE_URL}/positions`, { waitUntil: 'commit' });
+  await positions;
   await page.locator('tr.grid-view-row').first().waitFor().catch(() => {});
   const fit = await page.evaluate(() => {
     const box = document.querySelector('.grid-view-scroll');

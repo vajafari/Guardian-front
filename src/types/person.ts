@@ -62,6 +62,8 @@ export interface PersonPayload {
    * so an edit that does not manage locations must send false or it deletes them all.
    */
   updateLocations?: boolean;
+  /** false: the person is not synced with the devices after the save (the answer then has no device results). Left out, it is synced. */
+  syncWithDevices?: boolean;
   hasImage: boolean;
   imagePath: string | null;
   isImageChanged: boolean;

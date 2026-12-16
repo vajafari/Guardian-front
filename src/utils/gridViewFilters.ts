@@ -16,6 +16,21 @@ export function getGridViewColumnFilter<TRow extends object>(column: GridViewCol
     : undefined);
 }
 
+/** A column filtered by typing text: its search runs when Enter is pressed, not on every typed character. */
+export function isTextFilterColumn<TRow extends object>(column: GridViewColumn<TRow>): boolean {
+  return getGridViewColumnFilter(column)?.type === 'text';
+}
+
+/** Whether two drafts of one column filter the same way (no value and no operator is the same as no draft). */
+export function isSameFilterDraft(first?: GridViewFilterDraft, second?: GridViewFilterDraft): boolean {
+  const key = (draft?: GridViewFilterDraft) => {
+    const values = [...(draft?.values ?? [])];
+    while (values.length && !values.at(-1)) values.pop();
+    return JSON.stringify([values, draft?.operator ?? null]);
+  };
+  return key(first) === key(second);
+}
+
 export function isRange(type: string): boolean {
   return type === 'numberRange' || type === 'dateRange' || type === 'dateTimeRange';
 }

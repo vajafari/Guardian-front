@@ -1,36 +1,58 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getBuildingById, searchBuildings } from '../api/buildingService';
 import { addBuildingUnit, getBuildingUnitById, updateBuildingUnit } from '../api/buildingUnitService';
 import { searchAllElevatorsWithFloors } from '../api/elevatorService';
 import { listLocations } from '../api/locationService';
+import type { Building } from '../types/building';
+import type { BuildingFloor } from '../types/buildingFloor';
 import {
-  BuildingUnitError, type BuildingUnit, type BuildingUnitElevatorFloorFullInfo, type BuildingUnitErrorCode, type UnitType,
+  BuildingUnitError, type BuildingUnit, type BuildingUnitElevatorFloorFullInfo, type BuildingUnitErrorCode,
+  type BuildingUnitFullInfo, type BuildingUnitSpace, type UnitType,
 } from '../types/buildingUnit';
 import type { ElevatorFullInfo } from '../types/elevator';
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input, Spinner } from './ui';
 import { LocationTreeSelect } from './LocationTreeSelect';
+import { BuildingUnitSpaces } from './BuildingUnitSpaces';
 import { ElevatorFloorChecklist } from './ElevatorFloorChecklist';
 import { FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
+import { withObjectName } from '../utils/objectTitle';
 
 interface BuildingUnitFormDialogProps {
   isOpen: boolean;
-  buildingFloorId: string;
-  unit: BuildingUnit | null;
+  /**
+   * The floor the tree or the floor page adds the unit to. Without it (the units page) the form has a placement tab to
+   * choose the building and floor of a new unit, and shows them read-only for an existing one: the backend never moves a
+   * unit to another floor.
+   */
+  buildingFloorId?: string;
+  /** A row of the units grid (`BuildingUnitFullInfo`) also names the unit's building and floor for the placement tab. */
+  unit: BuildingUnit | BuildingUnitFullInfo | null;
   onClose: () => void;
   onSaved: () => void;
 }
 
 const UNIT_TYPE_OPTIONS: UnitType[] = [1, 2, 3, 4, 5];
 const UNIT_TABS = ['details', 'access', 'elevatorFloors'] as const;
+const UNIT_TABS_WITH_PLACEMENT = ['details', 'placement', 'access', 'elevatorFloors'] as const;
+type UnitTab = (typeof UNIT_TABS_WITH_PLACEMENT)[number] | 'spaces';
 
 export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose, onSaved }: BuildingUnitFormDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
-  const tabs = useFormTabs(titleId, UNIT_TABS);
+  const hasPlacementTab = buildingFloorId === undefined;
+  // The spaces the unit owns come with GetById; a unit without any has no such tab.
+  const [spaces, setSpaces] = useState<BuildingUnitSpace[]>([]);
+  const hasSpacesTab = spaces.length > 0;
+  const tabs = useFormTabs<UnitTab>(titleId, [...(hasPlacementTab ? UNIT_TABS_WITH_PLACEMENT : UNIT_TABS), ...(hasSpacesTab ? ['spaces' as const] : [])]);
+  const [buildingId, setBuildingId] = useState('');
+  const [placementFloorId, setPlacementFloorId] = useState('');
+  const [buildings, setBuildings] = useState<Building[]>([]);
+  const [floors, setFloors] = useState<BuildingFloor[]>([]);
   const [title, setTitle] = useState('');
   const [unitType, setUnitType] = useState<UnitType>(1);
   const [description, setDescription] = useState('');
@@ -53,6 +75,23 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   const [error, setError] = useState<BuildingUnitErrorCode | null>(null);
 
   const isEdit = unit !== null;
+  // Only a grid row knows where the unit is; the tree's and the floor page's units are placed by `buildingFloorId`.
+  const unitPlacement = unit && 'floorTitle' in unit ? unit : null;
+
+  const loadFloors = async (id: string) => {
+    if (!id) {
+      setFloors([]);
+      return;
+    }
+    const building = await getBuildingById(id);
+    setFloors(building?.floorsFullInfo ?? []);
+  };
+
+  const handleBuildingChange = (newBuildingId: string) => {
+    setBuildingId(newBuildingId);
+    setPlacementFloorId('');
+    loadFloors(newBuildingId).catch(() => setFloors([]));
+  };
 
   const fill = (source: BuildingUnit | null) => {
     setTitle(source ? String(source.title) : '');
@@ -66,6 +105,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setLocationIds(source?.buildingUnitLocations.map((location) => location.locationId) ?? []);
     setElevatorFloorIds(source?.buildingUnitElevatorFloors.map((row) => row.elevatorFloorId) ?? []);
     setMappedElevatorFloors(source?.buildingUnitElevatorFloorsFullInfo ?? []);
+    setSpaces(source?.spacesFullInfo ?? []);
   };
 
   useEffect(() => {
@@ -76,6 +116,16 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setError(null);
     setLoadError(null);
     listLocations().then((result) => isCurrent && setLocations(result));
+
+    setBuildingId('');
+    setPlacementFloorId('');
+    setFloors([]);
+    // Only a new unit on the units page chooses its building and floor.
+    if (hasPlacementTab && !unit) {
+      searchBuildings()
+        .then((result) => isCurrent && setBuildings(result))
+        .catch(() => isCurrent && setBuildings([]));
+    }
 
     setElevators([]);
     setElevatorsFailed(false);
@@ -109,7 +159,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     const id = unit?.id ?? crypto.randomUUID();
     const payload = {
       id,
-      buildingFloorId,
+      buildingFloorId: buildingFloorId ?? unit?.buildingFloorId ?? placementFloorId,
       title: Number(title),
       description: description || null,
       telephoneNumbers: telephoneNumbers || null,
@@ -142,12 +192,12 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
       isOpen={isOpen}
       onClose={onClose}
       onRequestClose={onClose}
-      width={640}
+      width={800}
       aria={{ labelledby: titleId }}
-      contentClassName="my-4 flex h-[min(44rem,calc(100dvh-2rem))] flex-col sm:my-6 sm:h-[min(44rem,calc(100dvh-3rem))]"
+      contentClassName="my-4 flex h-[min(50rem,calc(100dvh-2rem))] flex-col sm:my-6 sm:h-[min(50rem,calc(100dvh-3rem))]"
     >
       <h4 id={titleId} className="mb-4 shrink-0 pe-9">
-        {isEdit ? t('buildingUnits.editTitle') : t('buildingUnits.addTitle')}
+        {isEdit ? withObjectName(t('buildingUnits.editTitle'), unit?.title) : t('buildingUnits.addTitle')}
       </h4>
 
       <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
@@ -227,6 +277,61 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
           </FormContainer>
         </FormTabPanel>
 
+        {hasPlacementTab && (
+          <FormTabPanel state={tabs} tab="placement" busy={isUnitLoading}>
+            <FormContainer className="space-y-4">
+              <FormSection title={t('buildingUnits.formSections.placement')} disabled={isUnitLoading}>
+                {isEdit ? (
+                  <>
+                    <FormItem label={t('buildingUnits.fields.building')} htmlFor="unitBuilding">
+                      <Input id="unitBuilding" value={unitPlacement?.buildingTitle ?? ''} disabled readOnly />
+                    </FormItem>
+                    <FormItem label={t('buildingUnits.fields.buildingFloor')} htmlFor="unitFloor">
+                      <Input id="unitFloor" value={unitPlacement?.floorTitle ?? ''} disabled readOnly />
+                    </FormItem>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 @sm:col-span-2">{t('buildingUnits.placementLocked')}</p>
+                  </>
+                ) : (
+                  <>
+                    <FormItem label={t('buildingUnits.fields.building')} htmlFor="unitBuilding" asterisk>
+                      <select
+                        id="unitBuilding"
+                        className="input"
+                        value={buildingId}
+                        onChange={(event) => handleBuildingChange(event.target.value)}
+                        required
+                      >
+                        <option value="">—</option>
+                        {buildings.map((building) => (
+                          <option key={building.id} value={building.id}>
+                            {building.title}
+                          </option>
+                        ))}
+                      </select>
+                    </FormItem>
+                    <FormItem label={t('buildingUnits.fields.buildingFloor')} htmlFor="unitFloor" asterisk>
+                      <select
+                        id="unitFloor"
+                        className="input"
+                        value={placementFloorId}
+                        onChange={(event) => setPlacementFloorId(event.target.value)}
+                        required
+                      >
+                        <option value="">—</option>
+                        {floors.map((floor) => (
+                          <option key={floor.id} value={floor.id}>
+                            {floor.title}
+                          </option>
+                        ))}
+                      </select>
+                    </FormItem>
+                  </>
+                )}
+              </FormSection>
+            </FormContainer>
+          </FormTabPanel>
+        )}
+
         <FormTabPanel state={tabs} tab="access" busy={isUnitLoading}>
           {isUnitLoading ? (
             <div className="flex justify-center py-10"><Spinner size={28} /></div>
@@ -253,6 +358,12 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
             notice={elevatorsFailed ? t('buildingUnits.elevatorsLoadError') : null}
           />
         </FormTabPanel>
+
+        {hasSpacesTab && (
+          <FormTabPanel state={tabs} tab="spaces">
+            <BuildingUnitSpaces spaces={spaces} />
+          </FormTabPanel>
+        )}
 
         <div className="mt-4 shrink-0 border-t border-gray-200 pt-4 dark:border-gray-700">
           {(loadError || error) && (

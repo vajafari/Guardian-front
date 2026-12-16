@@ -4,6 +4,7 @@ import { saveDeviceDoorBase } from '../api/deviceDoorBaseService';
 import { DeviceDoorBaseError, type DeviceDoorBase, type DeviceDoorBaseErrorCode } from '../types/deviceDoorBase';
 import type { Device } from '../types/device';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 interface DeviceDoorBaseFormDialogProps {
   isOpen: boolean;
@@ -80,7 +81,7 @@ export function DeviceDoorBaseFormDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={520}>
-      <h4 className="mb-4">{isEdit ? t('deviceDoors.editTitle') : t('deviceDoors.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('deviceDoors.editTitle'), door?.title) : t('deviceDoors.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

@@ -28,6 +28,7 @@ import { FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { PersonPickerField } from './PersonPickerField';
 import { personDisplayName } from '../utils/personGrid';
+import { withObjectName } from '../utils/objectTitle';
 
 interface ContractFormDialogProps {
   isOpen: boolean;
@@ -351,7 +352,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={880}
       aria={{ labelledby: titleId }}
       contentClassName="my-4 flex h-[min(46rem,calc(100dvh-2rem))] flex-col p-4 sm:my-6 sm:h-[min(46rem,calc(100dvh-3rem))] sm:p-6">
-      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{t(isEdit ? 'contracts.editTitle' : 'contracts.addTitle')}</h4>
+      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{(isEdit ? withObjectName(t('contracts.editTitle'), contract?.title) : t('contracts.addTitle'))}</h4>
 
       <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
         <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`contracts.formTabs.${tab}`)} />

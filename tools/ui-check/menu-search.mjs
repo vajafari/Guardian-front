@@ -1,6 +1,6 @@
 // Live check of the side-menu search: matching (own title, group title, Arabic/Persian letter variants, half-space),
 // keyboard (Enter, arrows, Escape), clear button, permission filtering, fa/en/ar and dark mode.
-// Needs: dev server, backend, GUARDIAN_UI_USER/PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_none user,
+// Needs: dev server, backend, GUARDIAN_UI_USER/PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_check_none user,
 // see setup-permission-users.mjs).
 // node tools/ui-check/menu-search.mjs
 import { readFileSync } from 'node:fs';
@@ -72,6 +72,7 @@ const resultTexts = async (page) => (await resultItems(page).allInnerTexts()).ma
   await search.fill(t.menu.receipts);
   await search.press('Enter');
   await page.waitForURL('**/fin/receipts');
+  await page.waitForTimeout(500); // the active class follows the route a render later
   check('fa: Enter opens the first result', page.url().endsWith('/fin/receipts'));
   check('fa: query kept after navigation, current page marked active',
     await search.inputValue() === t.menu.receipts
@@ -154,18 +155,18 @@ const resultTexts = async (page) => (await resultItems(page).allInnerTexts()).ma
   await close();
 }
 
-// ---------- fa, pw_none (persons menu only) ----------
+// ---------- fa, pw_check_none (persons menu only) ----------
 if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
   const t = locales.fa;
-  const { page, search, close } = await open(t, { user: 'pw_none', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
+  const { page, search, close } = await open(t, { user: 'pw_check_none', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
   await search.fill(t.menu.finGroup);
-  check('pw_none: pages without access are not found', await page.locator('#side-menu-search-results').innerText() === t.menu.noResults);
+  check('pw_check_none: pages without access are not found', await page.locator('#side-menu-search-results').innerText() === t.menu.noResults);
   await search.fill(t.menu.persons);
   const texts = await resultTexts(page);
-  check('pw_none: accessible page is found', texts.length === 1 && texts[0].startsWith(t.menu.persons), texts.join(' | '));
+  check('pw_check_none: accessible page is found', texts.length === 1 && texts[0].startsWith(t.menu.persons), texts.join(' | '));
   await close();
 } else {
-  console.log('SKIP  pw_none checks (GUARDIAN_UI_TEST_PASSWORD not set)');
+  console.log('SKIP  pw_check_none checks (GUARDIAN_UI_TEST_PASSWORD not set)');
 }
 
 const failed = results.filter((result) => !result.ok);

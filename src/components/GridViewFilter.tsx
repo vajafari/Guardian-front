@@ -7,11 +7,13 @@ import { DateInput, DateTimeInput } from './DateInput';
 import { GridViewDateRangeFilter } from './GridViewDateRangeFilter';
 
 export function GridViewFilter<TRow extends object>({
-  column, value = EMPTY_DRAFT, onChange,
+  column, value = EMPTY_DRAFT, onChange, onSubmit,
 }: {
   column: GridViewColumn<TRow>;
   value?: GridViewFilterDraft;
   onChange: (value: GridViewFilterDraft) => void;
+  /** A text filter searches only when it is submitted: Enter in its field (no argument) or a new operator (given). */
+  onSubmit: (value?: GridViewFilterDraft) => void;
 }) {
   const { t } = useTranslation();
   const filter = getGridViewColumnFilter(column);
@@ -46,6 +48,12 @@ export function GridViewFilter<TRow extends object>({
       placeholder={placeholder}
       value={value.values[index] ?? ''}
       onChange={(event) => setValue(index, event.target.value)}
+      enterKeyHint={type === 'text' ? 'search' : undefined}
+      onKeyDown={type === 'text' ? (event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        onSubmit();
+      } : undefined}
     />
   );
 
@@ -94,7 +102,11 @@ export function GridViewFilter<TRow extends object>({
               <select
                 aria-label={t('gridView.filterOperator', { column: column.header })}
                 value={operator}
-                onChange={(event) => onChange({ ...value, operator: event.target.value as GridViewOperator })}
+                onChange={(event) => {
+                  const next = { ...value, operator: event.target.value as GridViewOperator };
+                  if (filter.type === 'text') onSubmit(next);
+                  else onChange(next);
+                }}
               >
                 {operatorChoices.map((item) => <option key={item} value={item}>{t(`gridView.operators.${item}`)}</option>)}
               </select>

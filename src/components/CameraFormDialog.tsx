@@ -16,6 +16,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
+import { withObjectName } from '../utils/objectTitle';
 
 interface CameraFormDialogProps {
   isOpen: boolean;
@@ -129,7 +130,7 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}
       aria={{ labelledby: titleId }}
       contentClassName="my-3 flex h-[min(34rem,calc(100dvh-1.5rem))] flex-col p-4 sm:px-6">
-      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{t(isEdit ? 'cameras.editTitle' : 'cameras.addTitle')}</h4>
+      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{(isEdit ? withObjectName(t('cameras.editTitle'), camera?.title) : t('cameras.addTitle'))}</h4>
 
       <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField}
         className="flex min-h-0 flex-1 flex-col [&>[role=tablist]]:flex-wrap">

@@ -10,7 +10,9 @@ export const personRowIn = (picker, person) => picker.locator('tr.grid-view-row'
 
 /** Searches the picker for a person by last name and waits for the row. */
 export async function findPerson(picker, t, person) {
-  await picker.getByLabel(t.persons.searchPlaceholder, { exact: true }).fill(person.last);
+  const search = picker.getByLabel(t.persons.searchPlaceholder, { exact: true });
+  await search.fill(person.last);
+  await search.press('Enter'); // the search box is searched on Enter
   const row = personRowIn(picker, person);
   await row.first().waitFor({ timeout: 15000 });
   return row.first();

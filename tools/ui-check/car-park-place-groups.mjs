@@ -51,10 +51,20 @@ const ticked = async (picker) => {
   return titles.join(',');
 };
 
+/** The grid holds hundreds of cars: keep only the test car on its first page (a text filter searches on Enter). */
+async function filterTestCars(page, language = fa) {
+  const filtered = page.waitForResponse((response) => response.url().includes('Car/GridView'));
+  await page.locator('thead').getByRole('textbox', { name: language.cars.fields.title }).fill('PW Park');
+  await page.keyboard.press('Enter');
+  await filtered;
+}
 async function openPicker(page, dialog, language = fa) {
   await dialog.getByRole('tab', { name: language.cars.formSections.traffic }).click();
   await dialog.getByRole('button', { name: language.cars.parkPlaceGroupPicker.open }).click();
   const picker = pickerOf(page, language);
+  // Hundreds of groups sit in the grid: a title filter (searched on Enter) keeps the test groups on its first page.
+  await picker.locator('thead').getByRole('textbox', { name: language.parkPlaceGroups.fields.title }).fill('PW Group');
+  await page.keyboard.press('Enter');
   await picker.locator('tbody tr', { hasText: 'PW Group C' }).waitFor();
   return picker;
 }
@@ -71,6 +81,7 @@ async function save(dialog, page) {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.goto(`${BASE_URL}/cars`, { waitUntil: 'commit' });
   await page.waitForResponse((response) => response.url().includes('Car/GridView'));
+  await filterTestCars(page);
 
   // Add: nothing chosen yet; cancel drops the ticks; confirm keeps them; save stores them.
   await page.getByRole('button', { name: fa.cars.addButton }).click();
@@ -178,6 +189,7 @@ async function save(dialog, page) {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.goto(`${BASE_URL}/cars`, { waitUntil: 'commit' });
   await page.waitForResponse((response) => response.url().includes('Car/GridView'));
+  await filterTestCars(page, L.en);
   await page.getByRole('button', { name: L.en.cars.addButton }).click();
   const dialog = carDialog(page);
   await dialog.locator('#carTitle').waitFor();

@@ -12,6 +12,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateTimeInput } from './DateInput';
 import { apiValueToLocalDateTime, isolateLtr, localDateTimeToApi } from '../utils/dateTime';
 import { plateDisplayText } from '../utils/carPlate';
+import { withObjectName } from '../utils/objectTitle';
 
 interface EasyAccessCarFormDialogProps {
   isOpen: boolean;
@@ -92,7 +93,7 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('easyAccessCars.editTitle') : t('easyAccessCars.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('easyAccessCars.editTitle'), easyAccess?.carTitle) : t('easyAccessCars.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

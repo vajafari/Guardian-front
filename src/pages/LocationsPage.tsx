@@ -4,15 +4,20 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { HiChevronDown, HiChevronRight, HiOutlineEye, HiOutlinePencil, HiOutlinePlus } from 'react-icons/hi';
 import { listLocations } from '../api/locationService';
 import { useMenuAccess } from '../context/useMenuAccess';
+import { isTreeExpansionState, useTreeExpansion } from '../hooks/useTreeExpansion';
 import { menuCodesForPath } from '../data/menuAccess';
 import type { Location } from '../types/location';
-import { buildLocationTree, type LocationBranch } from '../utils/locationHierarchy';
+import { buildLocationTree, filterLocationBranches, type MatchedBranch } from '../utils/locationHierarchy';
+import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import { Alert, Button, Card, Dialog, Spinner } from '../components/ui';
 import { LocationForm } from '../components/LocationForm';
+import { LocationTreeExpandButtons } from '../components/LocationTreeExpandButtons';
+import { TreeSearchBox } from '../components/TreeSearchBox';
 
 interface LocationTreeProps {
-  branches: LocationBranch[];
-  expanded: ReadonlyMap<string, boolean>;
+  branches: MatchedBranch[];
+  /** Whether a branch is open: `matchBelow` = a location below it matched the search, `defaultOpen` = open before anything was pressed. */
+  isOpen: (id: string, matchBelow: boolean, defaultOpen: boolean) => boolean;
   nested?: boolean;
   onExpand: (id: string, value: boolean) => void;
   onAdd: (location: Location) => void;
@@ -20,14 +25,14 @@ interface LocationTreeProps {
   canEdit: boolean;
 }
 
-function LocationTree({ branches, expanded, nested = false, onExpand, onAdd, onEdit, canEdit }: LocationTreeProps) {
+function LocationTree({ branches, isOpen, nested = false, onExpand, onAdd, onEdit, canEdit }: LocationTreeProps) {
   const { t } = useTranslation();
 
   return (
     <ul className={nested ? 'ms-4 space-y-1 border-s border-gray-200 ps-3 dark:border-gray-700 sm:ms-5' : 'space-y-1'}>
-      {branches.map(({ location, children }) => {
+      {branches.map(({ location, children, open }) => {
         const hasChildren = children.length > 0;
-        const isExpanded = hasChildren && (expanded.get(location.id) ?? !nested);
+        const isExpanded = hasChildren && isOpen(location.id, Boolean(open), !nested);
         const title = location.title;
         const actionLabel = t(canEdit ? 'locations.editLocation' : 'locations.viewLocation', { title });
 
@@ -70,7 +75,7 @@ function LocationTree({ branches, expanded, nested = false, onExpand, onAdd, onE
               </div>
             </div>
             {isExpanded && (
-              <LocationTree branches={children} expanded={expanded} nested onExpand={onExpand}
+              <LocationTree branches={children} isOpen={isOpen} nested onExpand={onExpand}
                 onAdd={onAdd} onEdit={onEdit} canEdit={canEdit} />
             )}
           </li>
@@ -87,12 +92,21 @@ export function LocationsPage() {
   const { canEdit } = useMenuAccess();
   const canEditLocations = canEdit(menuCodesForPath('/locations'));
   const [locations, setLocations] = useState<Location[]>([]);
-  const [expanded, setExpanded] = useState<Map<string, boolean>>(() => state instanceof Map ? new Map(state) : new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [form, setForm] = useState<{ parent?: Location }>();
+  const [query, setQuery] = useState('');
   const branches = useMemo(() => buildLocationTree(locations), [locations]);
+  const tokens = useMemo(() => toSearchTokens(query), [query]);
+  const searching = tokens.length > 0;
+  // Open branches: as the user left them (the edit page hands the state back), and a state of its own for each search.
+  const expansion = useTreeExpansion(tokens.join(' '), isTreeExpansionState(state) ? state : undefined);
+  // A location is searched by its title, its number and its description.
+  const shownBranches = useMemo<MatchedBranch[]>(() => searching
+    ? filterLocationBranches(branches, (location) => matchesSearchTokens(`${location.title} ${location.locationNumber} ${location.description ?? ''}`, tokens))
+    : branches,
+  [branches, searching, tokens]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,10 +127,6 @@ export function LocationsPage() {
     setIsLoading(true);
     setHasError(false);
     setReloadVersion((version) => version + 1);
-  };
-
-  const setBranchExpanded = (id: string, value: boolean) => {
-    setExpanded((current) => new Map(current).set(id, value));
   };
 
   return (
@@ -141,11 +151,21 @@ export function LocationsPage() {
       ) : locations.length === 0 ? (
         <p className="py-6 text-center text-gray-500 dark:text-gray-400">{t('locations.empty')}</p>
       ) : (
-        <div className="rounded-xl border border-gray-200 p-2 dark:border-gray-700">
-          <LocationTree branches={branches} expanded={expanded} onExpand={setBranchExpanded} canEdit={canEditLocations}
-            onAdd={(parent) => setForm({ parent })}
-            onEdit={(location) => navigate(`/locations/${location.id}/edit`, { state: expanded })} />
-        </div>
+        <>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <TreeSearchBox value={query} label={t('locations.searchLabel')} clearLabel={t('locations.clearSearch')} onChange={setQuery} />
+            <LocationTreeExpandButtons className="" onExpandAll={() => expansion.setAll(true)} onCollapseAll={() => expansion.setAll(false)} />
+          </div>
+          {searching && shownBranches.length === 0 ? (
+            <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400" role="status">{t('locations.noMatches')}</p>
+          ) : (
+            <div className="rounded-xl border border-gray-200 p-2 dark:border-gray-700">
+              <LocationTree branches={shownBranches} isOpen={expansion.isOpen} onExpand={expansion.set} canEdit={canEditLocations}
+                onAdd={(parent) => setForm({ parent })}
+                onEdit={(location) => navigate(`/locations/${location.id}/edit`, { state: expansion.browse })} />
+            </div>
+          )}
+        </>
       )}
 
       <Dialog isOpen={Boolean(form)} onClose={() => setForm(undefined)} onRequestClose={() => setForm(undefined)} width={480}>
@@ -154,7 +174,7 @@ export function LocationsPage() {
             <h4 className="mb-4">{t(form.parent ? 'locations.addChild' : 'locations.addTitle')}</h4>
             <LocationForm parentLocation={form.parent} locations={locations} onCancel={() => setForm(undefined)}
               onSaved={() => {
-                if (form.parent) setBranchExpanded(form.parent.id, true);
+                if (form.parent) expansion.set(form.parent.id, true);
                 setForm(undefined);
                 refresh();
               }} />

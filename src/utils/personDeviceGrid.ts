@@ -57,6 +57,7 @@ export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
     date('Birthday', t('persons.detail.birthday')),
     text('FieldOfStudyTitle', t('persons.detail.fieldOfStudy')),
     text('PositionTitle', t('persons.detail.position')),
+    text('ContractorTitle', t('persons.detail.contractor')),
     text('EmergencyContacts', t('persons.detail.emergencyContacts')),
     text('Description', t('persons.detail.description')),
     text('AdditionalDescription', t('persons.detail.additionalDescription')),

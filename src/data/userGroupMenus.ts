@@ -1,4 +1,13 @@
-/** Menu codes and keys follow Guardian.Api.Assets.Auth.UserMenuCodeConstants. */
+/**
+ * Menu codes and keys follow Guardian.Api.Assets.Auth.UserMenuCodeConstants.
+ *
+ * The user group form lists the menus by section, in the order of this array. The first two sections are the side menu's
+ * «افراد و پیمانکاران» and «ساختمان و ملک» groups (keep their names equal to `menu.personnelGroup` / `menu.propertyGroup` in
+ * fa.json) and hold the menus the side menu shows there, whatever their backend code range; the other sections keep the
+ * backend's numbered ones. A side-menu page without a code of its own is listed with the pages that share its code: the units
+ * page uses BuildingManagement (4) like the buildings, floors, spaces and contracts pages, so that row names them all.
+ * Titles are Persian only, like the rest of this list.
+ */
 export interface MenuCatalogEntry {
   code: number;
   backendKeyName: string;
@@ -6,15 +15,20 @@ export interface MenuCatalogEntry {
   title: string;
 }
 
+const PERSONNEL_SECTION = 'افراد و پیمانکاران';
+const PROPERTY_SECTION = 'ساختمان و ملک';
+
 export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
-  { code: 3, backendKeyName: 'PositionManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'سمت‌ها' },
-  { code: 4, backendKeyName: 'BuildingManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'بخش‌ها و قسمت‌ها' },
-  { code: 5, backendKeyName: 'LocationManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'نواحی' },
-  { code: 6, backendKeyName: 'PersonManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'مدیریت افراد' },
+  { code: 6, backendKeyName: 'PersonManagement', section: PERSONNEL_SECTION, title: 'مدیریت افراد' },
+  { code: 12, backendKeyName: 'ContractorManagement', section: PERSONNEL_SECTION, title: 'مدیریت پیمانکاران' },
+  { code: 14, backendKeyName: 'FieldOfStudyManagement', section: PERSONNEL_SECTION, title: 'رشته‌های تحصیلی' },
+  { code: 3, backendKeyName: 'PositionManagement', section: PERSONNEL_SECTION, title: 'سمت‌ها' },
+  { code: 4, backendKeyName: 'BuildingManagement', section: PROPERTY_SECTION, title: 'ساختمان‌ها، واحدها، فضاها و قراردادها' },
+  { code: 5, backendKeyName: 'LocationManagement', section: PROPERTY_SECTION, title: 'نواحی' },
+  { code: 2105, backendKeyName: 'AccessControlElevatorManagement', section: PROPERTY_SECTION, title: 'آسانسور' },
+  { code: 2106, backendKeyName: 'AccessControlCabinetRoomManagement', section: PROPERTY_SECTION, title: 'کمدداری' },
   { code: 8, backendKeyName: 'UserManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'کاربران' },
   { code: 9, backendKeyName: 'UserGroupManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'گروه‌های دسترسی' },
-  { code: 12, backendKeyName: 'ContractorManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'مدیریت پیمانکاران' },
-  { code: 14, backendKeyName: 'FieldOfStudyManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'رشته‌های تحصیلی' },
   { code: 99, backendKeyName: 'SoftwareConfig', section: '1 اطلاعات پایه > 1 عمومی', title: 'تنظیمات نرم افزار' },
   { code: 1000, backendKeyName: 'DeviceManagement', section: '1000 ارتباطات', title: 'دستگاه‌ها' },
   { code: 1001, backendKeyName: 'CameraManagement', section: '1000 ارتباطات', title: 'دوربین‌ها' },
@@ -32,8 +46,6 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 2101, backendKeyName: 'AccessControlAttendanceManualSubmit', section: '2000 کنترل دسترسی', title: 'ثبت تردد دستی' },
   { code: 2103, backendKeyName: 'AccessControlPersonCardManagement', section: '2000 کنترل دسترسی', title: 'مدیریت کارت‌های تردد' },
   { code: 2104, backendKeyName: 'AccessControlEmergencyPage', section: '2000 کنترل دسترسی', title: 'حالت اضطرار' },
-  { code: 2105, backendKeyName: 'AccessControlElevatorManagement', section: '2000 کنترل دسترسی', title: 'آسانسور' },
-  { code: 2106, backendKeyName: 'AccessControlCabinetRoomManagement', section: '2000 کنترل دسترسی', title: 'کمدداری' },
   { code: 3004, backendKeyName: 'VisitorFormManagement', section: '3000 مراجعین', title: 'برگه‌های مراجعین' },
   { code: 3100, backendKeyName: 'VisitorSetting', section: '3000 مراجعین', title: 'تنظیمات' },
   { code: 4000, backendKeyName: 'ParkingCarManagement', section: '4000 پارکینگ', title: 'مدیریت خودروها' },

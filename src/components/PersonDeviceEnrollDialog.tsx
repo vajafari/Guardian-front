@@ -18,6 +18,7 @@ import {
 } from '../types/personDeviceEnroll';
 import { useProducerLabel } from '../hooks/useProducerLabel';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 /** Id of a row the backend creates (a general row is matched by person + producer + SDK instead). */
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
@@ -112,14 +113,14 @@ export function PersonDeviceEnrollDialog({ target: openTarget, personId, devices
     }
   };
 
-  const title = !target ? ''
-    : target.kind === 'general'
-      ? t('persons.device.generalDialogTitle', { producer: producerLabel(target.producer, target.sdkVersion) })
-      : t(row ? 'persons.device.deviceEditTitle' : 'persons.device.deviceAddTitle');
   // An empty choice: the device's default on a general row; on a device row, the general row's value (field by field).
   const emptyChoice = t(target?.kind === 'device' ? 'persons.device.inheritChoice' : 'persons.device.defaultChoice');
   const toggleVirdiFlag = (flag: number, checked: boolean) => setVirdiFlags((flags) => (checked ? flags | flag : flags & ~flag));
   const editingDevice = row?.deviceId ? devices.find((device) => device.id === row.deviceId) : undefined;
+  const title = !target ? ''
+    : target.kind === 'general'
+      ? t('persons.device.generalDialogTitle', { producer: producerLabel(target.producer, target.sdkVersion) })
+      : row ? withObjectName(t('persons.device.deviceEditTitle'), editingDevice?.title) : t('persons.device.deviceAddTitle');
 
   return (
     <Dialog isOpen={openTarget !== null} onClose={onClose} onRequestClose={onClose} width={560}>

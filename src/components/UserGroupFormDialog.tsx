@@ -22,6 +22,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { LocationTreeSelect } from './LocationTreeSelect';
 import { PersonPickerDialog } from './PersonPickerDialog';
+import { withObjectName } from '../utils/objectTitle';
 
 interface UserGroupFormDialogProps {
   isOpen: boolean;
@@ -313,8 +314,8 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
     <>
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720} overlayClassName="overflow-y-auto"
       contentClassName={isEdit ? 'my-4 flex h-[min(48rem,calc(100dvh-3rem))] flex-col p-4 sm:my-6 sm:p-6' : undefined}
-      contentLabel={t(isEdit ? 'userGroups.editTitle' : 'userGroups.addTitle')}>
-      <h4 className="mb-4 shrink-0">{isEdit ? t('userGroups.editTitle') : t('userGroups.addTitle')}</h4>
+      contentLabel={(isEdit ? withObjectName(t('userGroups.editTitle'), userGroup?.title) : t('userGroups.addTitle'))}>
+      <h4 className="mb-4 shrink-0">{isEdit ? withObjectName(t('userGroups.editTitle'), userGroup?.title) : t('userGroups.addTitle')}</h4>
 
       <form onSubmit={handleSubmit} onInvalid={revealInvalidField} className={isEdit ? 'flex min-h-0 flex-1 flex-col' : undefined}>
         <FormContainer className={isEdit ? 'flex min-h-0 flex-1 flex-col' : undefined}>

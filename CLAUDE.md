@@ -67,12 +67,20 @@ api/          one *Service.ts per backend controller/area + shared plumbing
   uploadService.ts    uploadImage(file) → temp path (Upload/Image) that a later save sends as `imagePath`
 components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDialog.tsx, <Entity>CancelDialog.tsx, ...)
   ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...)
-  GridView*.tsx       the shared server-side data grid (see below)
+  GridView*.tsx       the shared server-side data grid (see below); GridViewSearchBox = the toolbar search box (searches on Enter)
   DashboardLayout.tsx Header (with side-menu toggle) + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess>
                       + DeviceResultsDialog; full-height layout, only <main> scrolls
   SideMenu.tsx        grouped, collapsible, resizable, hideable sidebar (MENU_GROUPS), filtered by menu access
   Shared widgets: ConfirmDialog, SearchableSelect (single select with search, floating-ui), MultiSelectDropdown,
-                  LocationTreeSelect (multi-select over the location hierarchy), BuildingTree (building → floor → unit tree with add/edit/delete and expand/collapse all),
+                  LocationTreeSelect (multi-select over the location hierarchy; the expand all / collapse all buttons are
+                  LocationTreeExpandButtons, shared with the locations page), BuildingTree (building → floor → unit tree with
+                  edit/delete and expand/collapse all; a floor row adds a unit or a space — the space form opens on that building
+                  and floor through `presetBuildingId` / `presetBuildingFloorId`; the spaces are in the tree too: one a unit owns is
+                  under that unit (its row gets an arrow and «N فضا»), any other under its floor, as «title (type)» with the icon of
+                  its type (`utils/spaceTypeIcon`); the search box above it, `TreeSearchBox`, filters buildings / floors / units / spaces
+                  in the browser — a building is read with `Building/GetById` when it is opened or searched, once — through
+                  `utils/buildingTreeView`; the locations page has the same box), BuildingUnitSpaces (read-only cards of the spaces
+                  a unit owns, grouped; the unit form's «فضاهای واحد» tab and a section of the unit view dialog),
                   DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
                   ElevatorFloorChecklist (elevator floors grouped by elevator, checkboxes),
                   FormSection (titled two-column fieldset of a form), FormTabList / FormTabPanel (form dialog tabs, with
@@ -89,15 +97,22 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
   Person*Tab.tsx      the tabs of EditPersonPage: PersonPhotoField, PersonDeviceTab (+ PersonDeviceEnrollDialog: general
                       settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonLocationsTab, PersonCarsTab,
                       PersonTagsTab, PersonContractsTab, PersonElevatorFloorsTab
+  Contractor*.tsx     the contractor form's parts: ContractorContractsTab, ContractorPersonsTab (+ ContractorPersonAssignDialog: people chosen
+                      on the person grid + a contract, saved one by one with `setPersonContractorContract`), ContractorContractFormDialog
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
               GridProfileProvider (+ gridProfileContext) — the user's saved grid layouts, mounted in ProtectedRoute,
               ApplicationInfoProvider (+ applicationInfoContext, useApplicationInfo) — licence info from the anonymous
               GeneralInfo/GetApplicationInfo (modules, Suprema SDKs, counts), shown on `/about` (footer link)
 data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
-              UserMenuCodeConstants; isActiveMenuGrant), operationResultMessages.ts (device/communication result code → Persian
+              UserMenuCodeConstants; isActiveMenuGrant; the permission list of the user-group form is built from it, and its first
+              two sections «افراد و پیمانکاران» and «ساختمان و ملک» mirror the side menu's groups of the same names — when a menu
+              moves in `SideMenu.tsx`, move its catalog row too; a page that shares an existing code, such as the units page on
+              code 4, is named in that row's title), operationResultMessages.ts (device/communication result code → Persian
               text), timeZones.ts
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
-              useFormTabs, useProducerLabel (device producer + Suprema SDK → label)
+              useFormTabs, useProducerLabel (device producer + Suprema SDK → label),
+              useTreeExpansion (open/closed nodes of a tree with a search box: the browsed tree and, apart, the found tree — a
+              search starts afresh with each change of its text, so "collapse all" before a search never hides its matches)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
@@ -107,7 +122,11 @@ utils/        gridViewFilters, gridProfile (read/write column layout in the prof
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
               calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
-              searchText (Persian/Arabic-tolerant matching for client-side search boxes), elevatorFloorGroups
+              searchText (Persian/Arabic-tolerant matching for client-side search boxes — letter variants and Persian/Arabic digits),
+              elevatorFloorGroups,
+              buildingOrder (buildings alphabetical, floors by floor number, units by number — applied in the building / floor /
+              unit services, so every screen shows the same order), objectTitle (`withObjectName(heading, name)`: the heading
+              of every edit dialog / page is "ویرایش X - <name of the edited object>"; use it in each new edit form)
 ```
 
 Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
@@ -118,10 +137,29 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 - **Personnel**: Person (list with device columns and a sync-to-devices button, activate/inactivate dialogs, gender mandatory;
   `/persons/:id` redirects to the edit page, read-only for view-only users; adding a person uses the same page at `/persons/new`
   (no add dialog), with every tab usable before the first save. Its tabs: personal info + photo, device profile,
-  locations (direct + other access), cars, tags, contracts, elevator floors — the last three only with their own menu), FieldOfStudy, Position.
-- **Property**: Building → Floor → Unit (buildings page shows a `BuildingTree`), BuildingSpace (+ reservation/membership settings
-  dialog), Contract, Contractor (+ contracts), Location (hierarchical list, full edit page `/locations/:id/edit` with staged
-  people assignment).
+  locations (direct + other access), cars, tags, contracts, elevator floors — the last three only with their own menu), FieldOfStudy, Position,
+  Contractor (add/edit form in three tabs: «مشخصات» with the contractor-type drop-down — `ContactorType`, the backend's spelling,
+  15 types —, «قراردادها» (the contractor's contracts on the contract grid: add / edit / delete) and «افراد» (everyone under one of
+  its contracts, with the contract of each: add on the person grid + a contract, change the contract, take out; only for users who
+  also have the persons menu). A new contractor stays open after its first save, as its edit form, so the tabs can be used;
+  `/contractors/:id` shows the same two grids) — the side-menu group «افراد و پیمانکاران» holds persons, contractors, fields of
+  study and positions.
+- **Property**: Building → Floor → Unit (buildings page shows a `BuildingTree`; the tree's floor row adds a unit or a space),
+  BuildingUnit page `/building-units` (server GridView `BuildingUnit/GridView` with building, floor, unit number, type, area,
+  residents, vacancy; add / view / edit / delete; the unit dialog has a «جایگاه» tab (building + floor, required) only when it
+  opens without a floor, i.e. here — the placement is read-only on edit because `BuildingUnit/Update` never changes the floor;
+  units have no menu code of their own, they share code 4 with buildings, floors, spaces and contracts), BuildingSpace
+  (+ reservation/membership settings dialog; the dialog has four tabs: details, placement, access, elevator floors; a parking gets the
+  entrances, the parking and the elevators of its building, a storage room the entrances and the elevators — `utils/spaceDefaultAccess`
+  (`SPACE_DEFAULT_ACCESS` lists the types with a rule) fills a new space's access tabs as soon as its building (and floor, for the elevator
+  floors) is chosen and follows building/floor/type until the user changes the access by hand; for an existing space the note
+  `SpaceDefaultAccessNote` above the access tabs has a button that adds the default to what it has; while the lists it is made from are
+  still loading the access controls are `inert` and the save waits, and a list that could not be read is named in the note instead of being
+  reported as «not found». Locations have no kind or building:
+  the building's zones are the location titled like the building and everything under it (else the locations whose title holds the building's
+  name as whole words), entrances/parking are told by «ورودی» / «پارکینگ» in the title, the elevators by `Elevator.BuildingId` (their zone and the floor stops at the space's floor)), Contract,
+  Location (hierarchical list with a search box over title / number / description, full edit page `/locations/:id/edit` with staged people assignment). The side-menu group
+  «ساختمان و ملک» holds buildings, units, spaces, locations, elevators, cabinet rooms and contracts.
 - **Hardware & access**: Device (+ doors), Camera, CabinetRoom/Cabinet, Elevator (floors → persons/units/spaces), Calendar,
   CalendarTemplate, Guardian controller board: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form,
   Easy Access (person, car), hardware-config/full-sync, permanent door commands.
@@ -191,6 +229,13 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
 - Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
   `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
 - Filter values may not contain `α β ¤ =`.
+- **A text filter searches on Enter** (user rule, every grid): a column with `filterOperator` or `filter: {type: 'text'}` (name,
+  person number, title, ...) keeps what is typed and sends a request only when Enter is pressed in its field (`submitFilters`;
+  choosing another operator of that filter searches at once with the typed text) — fewer queries to the database. While typed
+  text is not searched the Excel/CSV buttons stay disabled. Every other filter (list, date, date range, number) still applies
+  after a 400 ms pause. A toolbar search box of a grid (persons page, person picker, location people) is the shared
+  `GridViewSearchBox` and follows the same rule: keep the typed text and the searched text (`appliedQuery`) apart and set the
+  second one in `onSearch`; never search on `onChange`/a timer.
 - Exports (user rule, every grid): each grid offers **Excel and CSV**, and a file holds every row of the current filter and sort
   (all pages). GridView adds both on its own: without a grid-specific `exports` entry for a format it reads all rows from
   `dataUrl` page by page (local mode: the filtered rows) and builds the file from the visible columns as shown
@@ -210,6 +255,10 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   new menu code must be added to `data/userGroupMenus.ts` as well, or it is ignored (and not offered in the user-group form).
 - **Every new route needs a rule in `data/menuAccess.ts`** (codes from the backend controller's `[AuthorizeRoles]`), plus a sidebar
   entry in `SideMenu.tsx` `MENU_GROUPS`, plus the `menu.*` i18n key. Without a rule the page is open to everyone.
+  **The user-group form's permission list follows the sidebar**: whenever a menu moves to another sidebar group or a new menu
+  appears, edit `data/userGroupMenus.ts` in the same change (a moved menu → its row goes to the section named like the new sidebar
+  group; a new menu code → a new row there; a new page on an existing code → name it in that code's row title) and check the list
+  with `user-group-menus.mjs`.
 - `Button` exported from `components/ui` is actually `GuardedButton`: a button whose `icon` is `HiOutlinePlus / Pencil / Trash / Ban /
   X / Check / Upload` or `MdOutlinePunchClock` (attendance device: send a person to the devices) is hidden for view-only users.
   **Every write button must carry one of those icons**; don't use those icons on read-only buttons. The raw kit button is
@@ -267,7 +316,27 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   Same for cars: the `Car` GridView row has no park place groups and `UpdatePersonCar` replaces them, so the cars page opens the
   edit form with `getCarById` (`Car/GetById` sends the groups in `carParkPlaceGroupsFullInfo`, not `carParkPlaceGroups`).
 - `Person/Add` ignores the id it is sent and answers with the device results only: `addPerson` reads the new id back from the
-  person summary grid by the (unique) person number on device.
+  person summary grid by the (unique) person number on device. `BuildingUnit/Add` and `BuildingSpace/Add` (their repositories'
+  `InsertAsync`) also give the row their own new id, so a check script finds a record it added by its number, not by the id it sent.
+- A person's only link to a contractor is `Person.ContractorContractId` (nullable, FK without cascade): there is no person→contractor
+  column and no contractor person list (`DtoContractor` carries none; its `IncludePersons…` flags are dead), so people are always put
+  under one of the contractor's contracts. `setPersonContractorContract` reads the person, sends it all back with the new contract
+  (type «پرسنل پیمانکار» = 2), `syncWithDevices: false` (nothing goes to the devices, the answer has no device results),
+  `updateLocations: false` and no photo change. Deleting a contract with people fails in the database (error 10 → `in-use`).
+  `Contractor/Add` ignores the id it is sent and the `Contracts` list and answers nothing: `addContractor` reads the new contractor
+  back from the grid by its title. `Contractor/GridViewData` sorts/filters the raw `ContactorType` (the backend's spelling) and
+  `Person/GridViewPersonFullInfo` filters the raw `ContractorContractId` (`contain` + a comma list of ids) — both work only because
+  the MDS helper falls back to the property name when the alias dictionary lacks it.
+- A user's saved grid layout (`readGridColumnLayout`) hides every column it does not list, so a column added to a grid later (the persons
+  grid's «پیمانکار» = `ContractorTitle`, from `Person/GridViewPersonFullInfo[WithDevice]`) is hidden until the column chooser turns it on.
+- `Building/GetById` carries the spaces: on the building (`spacesFullInfo`, all of them), on each floor (every space on that floor, owned or not)
+  and on each unit (the ones it owns, which may be on another floor such as a parking floor), without their location and elevator-floor maps
+  (`BuildingSpace/GetById` has those). `BuildingUnit/GetById` has the unit's `spacesFullInfo` too.
+- `BuildingUnit/GridView` rows carry the building and floor columns (`BuildingTitle`, `FloorTitle`, `FloorActualNumber`, …) only
+  through `SelectFullInfoWithPaging`; the first version of `BuildingUnitRepository.SearchGridAsync` used `SelectWithPaging` and
+  left them empty (fixed in the backend — a Guardian.Api that is older than that fix shows empty building/floor cells).
+- A user group that still has menu grants (or users, persons, buildings, locations, contractors, accesses, charge plans) cannot be
+  deleted: `UserGroup/Delete` answers 1062 (`has-related-data`). A check script that makes a group clears its grants first.
 - Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
   maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
   `TODO.md` §3 / `BACKEND_HANDOFF.md`.
@@ -301,15 +370,32 @@ The user expects Claude to test new or changed code itself, against the real Bac
      the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors and locations), `building-tree.mjs` (buildings tree:
-     expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form tabs,
-     locations and elevator floors, view dialog, permissions; also the unit/person forms that share FormSection/FormTabs),
+     expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form's four tabs
+     — details, placement, access, elevator floors —, locations and elevator floors, view dialog, permissions; also the unit/person
+     forms that share FormSection/FormTabs), `building-units-page.mjs` (the `/building-units` grid: columns, default and clicked
+     sorts, filters, paging, Excel/CSV, view / add with the placement tab / edit / delete incl. the in-use refusal, load
+     failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
+     mirror the side menu, all 60 codes once, add / edit round trip of grants, en/ar layout),
      `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-park-place-groups.mjs` (the car form's
      park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all
      pages, rendered values, local grid, backend exports), `person-add.mjs` (adding a person on `/persons/new`: every tab
      filled before the save, duplicate number, a part failing after the save, view-only), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
      view-only and mixed-permission users), `person-picker.mjs` (choosing people on the grid: single/multiple, reopen ticked,
      car type rules, user/access group, reservation, report, summary grid without the persons menu; helpers in
-     `person-picker-helpers.mjs`), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters).
+     `person-picker-helpers.mjs`), `grid-text-filter-enter.mjs` (text filters and the person search boxes search on Enter, one
+     request each; list filters still apply by themselves; operator change, invalid text, clear, local grid, picker, location
+     people, cars), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters),
+     `building-tree-spaces-search.mjs` (the spaces in the buildings tree under their unit / floor, icons, the search box, add-space refresh, a building
+     that fails while searching, a change made while searching, en/ar/360 px, view-only user), `locations-search.mjs` (the locations search box; the view-only user `pw_view_5` comes from `setup-permission-users.mjs 5`),
+     `space-default-access.mjs` (default access of parking / storage spaces: new, changed by hand, existing, other type, en/ar/360 px, a user without
+     the elevators menu, a failed locations list, a slow elevators list), `unit-spaces-tab.mjs` (the persons grid's contractor column, the unit form's «فضاهای واحد» tab and the view dialog, the spaces grid's filters on every column),
+     `building-tree-add-space.mjs` (add unit / add space on the tree's floor rows, preset building and floor, the bigger unit and
+     space dialogs, narrow screens, permissions with the `pw_check_view_4` / `pw_check_edit_4` / `pw_check_none` users),
+     `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
+     `elevator-floor-order.mjs`, `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
+     `device-type-order.mjs`, `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «افراد و پیمانکاران»: order of the items, renamed group, links),
+     `contractor-form.mjs` (the contractor form: type drop-down, contracts tab, people tab, detail page, delete refusals, en/dark/ar/narrow,
+     permissions — it creates the `pw_ctrf_*` users itself and needs `GUARDIAN_UI_TEST_PASSWORD`).
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
    - sqlcmd prints some Persian `nvarchar` columns as `?`; read titles for assertions from the API instead.
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default

@@ -19,6 +19,7 @@ import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { reservationConflictsText } from '../utils/reservationConflicts';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
+import { withObjectName } from '../utils/objectTitle';
 
 interface CalendarFormDialogProps {
   isOpen: boolean;
@@ -148,7 +149,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={900}>
-      <h4 className="mb-4">{isEdit ? t('calendars.editTitle') : t('calendars.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('calendars.editTitle'), calendar?.title) : t('calendars.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

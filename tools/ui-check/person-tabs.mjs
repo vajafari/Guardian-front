@@ -104,7 +104,8 @@ await api('/api/core/Device/Save/0', token, {
 });
 const DEVICE = sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Device'");
 
-const unitId = sql('SELECT TOP 1 LOWER(CAST(Id AS char(36))) FROM core.BuildingUnit');
+// a unit without a contract: a second usage contract on the same unit overlaps the first one (error 4620)
+const unitId = sql('SELECT TOP 1 LOWER(CAST(u.Id AS char(36))) FROM core.BuildingUnit u WHERE NOT EXISTS (SELECT 1 FROM core.Contract c WHERE c.BuildingUnitId = u.Id) ORDER BY u.Title');
 const contractId = crypto.randomUUID();
 await api('/api/core/Contract/AggregateSave', token, {
   id: contractId, title: 'PW Tabs Contract', contractNumber: 'PW-T1', contractType: 2, buildingUnitId: unitId, buildingSpaceId: null,

@@ -19,6 +19,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
+import { withObjectName } from '../utils/objectTitle';
 
 interface DeviceFormDialogProps {
   isOpen: boolean;
@@ -87,7 +88,11 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
     if (isOpen) {
       reset();
       Promise.all([listDeviceTypes(), listLocations()]).then(([deviceTypesResult, locationsResult]) => {
-        setDeviceTypes(deviceTypesResult);
+        setDeviceTypes(
+          [...deviceTypesResult].sort(
+            (a, b) => a.producerNumber - b.producerNumber || a.sdkVersion - b.sdkVersion || a.title.localeCompare(b.title),
+          ),
+        );
         setLocations(locationsResult);
       });
       if (!device) {
@@ -146,7 +151,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={660}
       aria={{ labelledby: titleId }}
       contentClassName="my-4 flex h-[min(36rem,calc(100dvh-2rem))] flex-col p-4 sm:my-6 sm:h-[min(37rem,calc(100dvh-3rem))] sm:p-6">
-      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{t(isEdit ? 'devices.editTitle' : 'devices.addTitle')}</h4>
+      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{(isEdit ? withObjectName(t('devices.editTitle'), device?.title) : t('devices.addTitle'))}</h4>
 
       <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
         <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`devices.sections.${tab}`)} />

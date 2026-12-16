@@ -9,6 +9,7 @@ import { RelayError, type ContactType, type Relay, type RelayErrorCode, type Rel
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 interface RelayFormDialogProps {
   isOpen: boolean;
@@ -113,7 +114,7 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
-      <h4 className="mb-4">{isEdit ? t('relays.editTitle') : t('relays.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('relays.editTitle'), relay?.title) : t('relays.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

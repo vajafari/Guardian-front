@@ -18,6 +18,7 @@ import type { FinCostCategory, FinFund } from '../types/finReferenceData';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
 
 const TARGET_KIND_OPTIONS: ChargeTargetKind[] = [1, 2];
 const MODEL_KIND_OPTIONS: ChargeModelKind[] = [1, 2];
@@ -134,7 +135,7 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}>
-      <h4 className="mb-4">{isEdit ? t('chargePlans.components.editTitle') : t('chargePlans.components.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('chargePlans.components.editTitle'), chargeComponent?.title) : t('chargePlans.components.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

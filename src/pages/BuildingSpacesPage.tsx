@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlineCog, HiOutlineEye, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteBuildingSpace, mapBuildingSpaceGridRow, type BuildingSpaceGridRow } from '../api/buildingSpaceService';
 import { BUILDING_SPACE_ENDPOINTS } from '../api/config';
-import type { BuildingSpaceFullInfo } from '../types/buildingSpace';
+import { SPACE_NATURE_OPTIONS, SPACE_TYPE_OPTIONS, type BuildingSpaceFullInfo } from '../types/buildingSpace';
 import { Alert, Button, Card } from '../components/ui';
 import { BuildingSpaceFormDialog } from '../components/BuildingSpaceFormDialog';
 import { BuildingSpaceViewDialog } from '../components/BuildingSpaceViewDialog';
@@ -76,11 +76,19 @@ export function BuildingSpacesPage() {
           {
             propertyName: 'SpaceType',
             header: t('buildingSpaces.fields.spaceType'),
+            filter: {
+              type: 'select',
+              options: SPACE_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingSpaces.spaceTypes.${value}`) })),
+            },
             render: (row) => t(`buildingSpaces.spaceTypes.${row.SpaceType}`),
           },
           {
             propertyName: 'SpaceNature',
             header: t('buildingSpaces.fields.spaceNature'),
+            filter: {
+              type: 'select',
+              options: SPACE_NATURE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingSpaces.spaceNatures.${value}`) })),
+            },
             render: (row) => t(`buildingSpaces.spaceNatures.${row.SpaceNature}`),
           },
           {
@@ -92,17 +100,26 @@ export function BuildingSpacesPage() {
           {
             propertyName: 'BuildingFloorTitle',
             header: t('buildingSpaces.fields.buildingFloor'),
+            filterOperator: 'like',
             render: (row) => row.BuildingFloorTitle || '—',
           },
           {
             propertyName: 'OwnerBuildingUnitTitle',
             header: t('buildingSpaces.fields.ownerBuildingUnit'),
+            filterOperator: 'like',
             render: (row) => row.OwnerBuildingUnitTitle || '—',
           },
           {
             propertyName: 'IsActive',
             header: t('buildingSpaces.fields.isActive'),
             sortable: true,
+            filter: {
+              type: 'select',
+              options: [
+                { value: '1', label: t('common.yes') },
+                { value: '0', label: t('common.no') },
+              ],
+            },
             render: (row) => (row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')),
           },
         ]}

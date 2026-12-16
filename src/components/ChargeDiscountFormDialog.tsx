@@ -11,6 +11,7 @@ import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
 
 type TargetType = 'unit' | 'space';
 
@@ -129,7 +130,7 @@ export function ChargeDiscountFormDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={620}>
-      <h4 className="mb-4">{isEdit ? t('chargePlans.discounts.editTitle') : t('chargePlans.discounts.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('chargePlans.discounts.editTitle'), chargeDiscount?.reason) : t('chargePlans.discounts.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

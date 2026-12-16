@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlinePencil } from 'react-icons/hi';
 import { getContractorById } from '../api/contractorService';
-import { deleteContractorContract } from '../api/contractorContractService';
 import type { ContractorFullInfo } from '../types/contractor';
-import type { ContractorContract } from '../types/contractorContract';
 import { Alert, Button, Card, Spinner } from '../components/ui';
+import { ContractorContractsTab } from '../components/ContractorContractsTab';
 import { ContractorFormDialog } from '../components/ContractorFormDialog';
-import { ContractorContractFormDialog } from '../components/ContractorContractFormDialog';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ContractorPersonsTab } from '../components/ContractorPersonsTab';
+import { useMenuAccess } from '../context/useMenuAccess';
+import { menuCodesForPath } from '../data/menuAccess';
 import { useDateFormat } from '../hooks/useDateFormat';
 
 export function ContractorDetailPage() {
@@ -17,14 +17,19 @@ export function ContractorDetailPage() {
   const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { canAccess, canEdit } = useMenuAccess();
+  const canEditContractors = canEdit(menuCodesForPath('/contractors'));
+  const canSeePeople = canAccess(menuCodesForPath('/persons'));
+  const canEditPeople = canEditContractors && canEdit(menuCodesForPath('/persons'));
   const [contractor, setContractor] = useState<ContractorFullInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isContractFormOpen, setIsContractFormOpen] = useState(false);
-  const [editingContract, setEditingContract] = useState<ContractorContract | null>(null);
-  const [deletingContract, setDeletingContract] = useState<ContractorContract | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  // The contract section and the people section read each other's changes (the contract choice, the people counts).
+  const [contractsRevision, setContractsRevision] = useState(0);
+  const [peopleRevision, setPeopleRevision] = useState(0);
+  // Contracts or people were changed in the edit form's tabs: both sections are read again (a new key mounts them afresh).
+  const [relatedRevision, setRelatedRevision] = useState(0);
 
   const load = async () => {
     if (!id) return;
@@ -45,32 +50,9 @@ export function ContractorDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const openAddContract = () => {
-    setEditingContract(null);
-    setIsContractFormOpen(true);
-  };
-
-  const openEditContract = (contract: ContractorContract) => {
-    setEditingContract(contract);
-    setIsContractFormOpen(true);
-  };
-
-  const confirmDeleteContract = async () => {
-    if (!deletingContract) return;
-    setIsDeleting(true);
-    try {
-      await deleteContractorContract(deletingContract.id);
-      setDeletingContract(null);
-      load();
-    } catch {
-      setHasError(true);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   const infoFields: Array<{ label: string; value: string }> = contractor
     ? [
+        { label: t('contractors.fields.contactorType'), value: t(`contractors.contactorTypes.${contractor.contactorType}`, { defaultValue: String(contractor.contactorType) }) },
         { label: t('contractors.fields.subjectOfActivity'), value: contractor.subjectOfActivity ?? '—' },
         { label: t('contractors.fields.phoneNumber'), value: contractor.phoneNumber ?? '—' },
         { label: t('contractors.fields.economicCode'), value: contractor.economicCode ?? '—' },
@@ -124,62 +106,16 @@ export function ContractorDetailPage() {
             ))}
           </div>
 
-          <div className="flex items-center justify-between mb-3 mt-2">
-            <h4>{t('contractorContracts.title')}</h4>
-            <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={openAddContract}>
-              {t('contractorContracts.addButton')}
-            </Button>
-          </div>
+          <h4 className="mb-3 mt-2">{t('contractorContracts.title')}</h4>
+          <ContractorContractsTab key={`contracts-${relatedRevision}`} contractorId={contractor.id} canEdit={canEditContractors} revision={peopleRevision}
+            onChanged={() => setContractsRevision((value) => value + 1)} />
 
-          {contractor.contractsFullInfo.length === 0 ? (
-            <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('contractorContracts.empty')}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                    <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contractorContracts.fields.title')}
-                    </th>
-                    <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contractorContracts.fields.contractNumber')}
-                    </th>
-                    <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contractorContracts.fields.isActive')}
-                    </th>
-                    <th className="py-2 px-3 text-end font-semibold text-gray-500 dark:text-gray-400" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {contractor.contractsFullInfo.map((contract) => (
-                    <tr
-                      key={contract.id}
-                      className="border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/40"
-                    >
-                      <td className="py-2 px-3">{contract.title}</td>
-                      <td className="py-2 px-3">{contract.contractNumber}</td>
-                      <td className="py-2 px-3">{contract.isActive ? t('persons.detail.yes') : t('persons.detail.no')}</td>
-                      <td className="py-2 px-3 text-end">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="plain"
-                            size="xs"
-                            icon={<HiOutlinePencil />}
-                            onClick={() => openEditContract(contract)}
-                          />
-                          <Button
-                            variant="plain"
-                            size="xs"
-                            icon={<HiOutlineTrash />}
-                            onClick={() => setDeletingContract(contract)}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {canSeePeople && (
+            <>
+              <h4 className="mb-3 mt-6">{t('contractors.formTabs.persons')}</h4>
+              <ContractorPersonsTab key={`persons-${relatedRevision}`} contractorId={contractor.id} canEdit={canEditPeople} revision={contractsRevision}
+                onChanged={() => setPeopleRevision((value) => value + 1)} />
+            </>
           )}
 
           <ContractorFormDialog
@@ -187,21 +123,7 @@ export function ContractorDetailPage() {
             contractor={contractor}
             onClose={() => setIsEditOpen(false)}
             onSaved={load}
-          />
-          <ContractorContractFormDialog
-            isOpen={isContractFormOpen}
-            contractorId={contractor.id}
-            contract={editingContract}
-            onClose={() => setIsContractFormOpen(false)}
-            onSaved={load}
-          />
-
-          <ConfirmDialog
-            isOpen={!!deletingContract}
-            message={t('contractorContracts.deleteConfirm', { title: deletingContract?.title })}
-            isConfirming={isDeleting}
-            onConfirm={confirmDeleteContract}
-            onClose={() => setDeletingContract(null)}
+            onRelatedChanged={() => setRelatedRevision((value) => value + 1)}
           />
         </>
       )}

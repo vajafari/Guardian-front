@@ -9,6 +9,7 @@ import { Alert, Button, Card, Spinner } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 import type { Location, LocationPeopleChanges } from '../types/location';
+import { withObjectName } from '../utils/objectTitle';
 
 export function EditLocationPage() {
   const { id } = useParams();
@@ -46,7 +47,7 @@ function EditLocationFormPage({ id }: { id?: string }) {
         <Button type="button" variant="plain" size="sm" icon={<HiOutlineArrowLeft className="rtl:rotate-180" />} onClick={back}>
           {t('locations.back')}
         </Button>
-        <h1>{t(readOnly ? 'locations.viewTitle' : 'locations.editTitle')}</h1>
+        <h1>{withObjectName(t(readOnly ? 'locations.viewTitle' : 'locations.editTitle'), location?.title)}</h1>
       </div>
       {locations === undefined ? (
         <div className="flex justify-center py-10" aria-busy="true"><Spinner size={28} /></div>

@@ -4,6 +4,10 @@ export type SpaceType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 99;
 /** BuildingSpaceNatureEnumeration — the axis the business rules are built on. */
 export type SpaceNature = 1 | 2;
 
+/** Every value of the two enumerations, in the order the forms and filters list them. */
+export const SPACE_TYPE_OPTIONS: readonly SpaceType[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99];
+export const SPACE_NATURE_OPTIONS: readonly SpaceNature[] = [1, 2];
+
 /** Row shape from POST /api/core/BuildingSpace/Search and the GridView rows (mapped). */
 export interface BuildingSpace {
   id: string;

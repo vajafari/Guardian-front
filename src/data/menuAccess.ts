@@ -11,6 +11,7 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   // property
   ['/buildings', [4]],
   ['/floors', [4]],
+  ['/building-units', [4]],
   ['/building-spaces', [4]],
   ['/contracts', [4]],
   ['/contractors', [12]],

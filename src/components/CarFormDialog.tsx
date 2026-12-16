@@ -14,6 +14,7 @@ import { FormTabList, FormTabPanel } from './FormTabs';
 import { ParkPlaceGroupPickerDialog } from './ParkPlaceGroupPickerDialog';
 import { PersonPickerField } from './PersonPickerField';
 import { useFormTabs } from '../hooks/useFormTabs';
+import { withObjectName } from '../utils/objectTitle';
 
 interface CarFormDialogProps {
   isOpen: boolean;
@@ -152,7 +153,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
       aria={{ labelledby: titleId }}
       contentClassName="my-3 flex h-[min(44rem,calc(100dvh-1.5rem))] flex-col p-4 sm:my-2 sm:h-[min(44rem,calc(100dvh-1rem))] sm:px-6"
     >
-      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{isEdit ? t('cars.editTitle') : t('cars.addTitle')}</h4>
+      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{isEdit ? withObjectName(t('cars.editTitle'), car?.title) : t('cars.addTitle')}</h4>
 
       <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
         <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`cars.formSections.${tab}`)} />

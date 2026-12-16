@@ -11,7 +11,10 @@ import { isolateLtr, todayIsoDate } from '../utils/dateTime';
 import { downloadBlob } from '../utils/reportExport';
 import { readGridColumnLayout, type GridColumnLayout } from '../utils/gridProfile';
 import { gridCellValue, localGridCsv, localGridExcel, queryLocalGrid } from '../utils/localGridView';
-import { getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, type GridViewFilterDraft } from '../utils/gridViewFilters';
+import {
+  getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, isSameFilterDraft, isTextFilterColumn,
+  type GridViewFilterDraft,
+} from '../utils/gridViewFilters';
 import { GridViewCellMenu, type GridViewCellMenuItem } from './GridViewCellMenu';
 import { GridViewColumnSettings, type GridViewColumnPreferences } from './GridViewColumnSettings';
 import { GridViewFilter } from './GridViewFilter';
@@ -197,6 +200,9 @@ function GridViewContent<TRow extends object>({
     ?? defaultSort;
   const pageSize = preferences.pageSize ?? itemsPerPage;
   const draftError = columns.some((column) => getGridViewFilterError(column, filterDrafts[column.propertyName]));
+  // Typed in a text field and not searched yet (Enter), or waiting for the short pause of another filter.
+  const hasPendingFilters = Object.keys(filterDrafts).some((name) => !isSameFilterDraft(filterDrafts[name], appliedFilters[name]));
+  const textFilterNames = columns.filter(isTextFilterColumn).map(({ propertyName }) => propertyName).join(',');
   const activeFilters = columns.flatMap((column) => getGridViewFilterConditions(column, appliedFilters[column.propertyName]));
   const hasDrafts = Object.values(filterDrafts).some((draft) => draft.values.some(Boolean) || draft.operator);
   const hasInvalidExternalFilter = externalFilters.some((group) => {
@@ -240,11 +246,19 @@ function GridViewContent<TRow extends object>({
     return () => observer.disconnect();
   }, []);
 
+  // A filter typed in a text field is searched when Enter is pressed (submitFilters), so a search costs one query and not one
+  // per character; the other filters (dates, numbers, lists) apply after a short pause.
   useEffect(() => {
-    if (draftError || filterDrafts === appliedFilters) return;
-    const timer = setTimeout(() => setAppliedFilters(filterDrafts), FILTER_DEBOUNCE_MS);
+    if (draftError) return;
+    const textNames = new Set(textFilterNames.split(','));
+    const names = Object.keys(filterDrafts)
+      .filter((name) => !textNames.has(name) && !isSameFilterDraft(filterDrafts[name], appliedFilters[name]));
+    if (!names.length) return;
+    const timer = setTimeout(() => {
+      setAppliedFilters((applied) => ({ ...applied, ...Object.fromEntries(names.map((name) => [name, filterDrafts[name]])) }));
+    }, FILTER_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [filterDrafts, appliedFilters, draftError]);
+  }, [filterDrafts, appliedFilters, draftError, textFilterNames]);
 
   useEffect(() => {
     if (isLocal || hasInvalidExternalFilter) return;
@@ -310,6 +324,13 @@ function GridViewContent<TRow extends object>({
   const clearFilters = () => {
     setFilterDrafts(EMPTY_FILTERS);
     setAppliedFilters(EMPTY_FILTERS);
+  };
+
+  /** Searches with everything typed in the filter row: Enter in a text filter, or a new operator of one (`changed`). */
+  const submitFilters = (changed?: { propertyName: string; value: GridViewFilterDraft }) => {
+    const next = changed ? { ...filterDrafts, [changed.propertyName]: changed.value } : filterDrafts;
+    setFilterDrafts(next);
+    if (!columns.some((column) => getGridViewFilterError(column, next[column.propertyName]))) setAppliedFilters(next);
   };
 
   const updateColumnLayout = (next: GridColumnLayout) => {
@@ -441,7 +462,7 @@ function GridViewContent<TRow extends object>({
               const label = t(`gridView.export.${option.format}`);
               return [
                 <button key={option.format} type="button" className="grid-view-control"
-                  disabled={Boolean(exporting) || totalRows === 0 || isLoading || draftError || filterDrafts !== appliedFilters}
+                  disabled={Boolean(exporting) || totalRows === 0 || isLoading || draftError || hasPendingFilters}
                   onClick={() => void exportRows(option)}>
                   {exporting === option.format ? <Spinner size={15} /> : <HiOutlineArrowDownTray aria-hidden="true" />}
                   {label}
@@ -532,7 +553,8 @@ function GridViewContent<TRow extends object>({
                 {visibleColumns.map((column) => (
                   <td key={column.propertyName}>
                     <GridViewFilter column={column} value={filterDrafts[column.propertyName]}
-                      onChange={(value) => setFilterDrafts((drafts) => ({ ...drafts, [column.propertyName]: value }))} />
+                      onChange={(value) => setFilterDrafts((drafts) => ({ ...drafts, [column.propertyName]: value }))}
+                      onSubmit={(value) => submitFilters(value && { propertyName: column.propertyName, value })} />
                   </td>
                 ))}
                 <td className="grid-view-row-actions">

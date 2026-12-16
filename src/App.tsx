@@ -8,6 +8,7 @@ import { PersonsPage } from './pages/PersonsPage';
 import { BuildingsPage } from './pages/BuildingsPage';
 import { BuildingDetailPage } from './pages/BuildingDetailPage';
 import { FloorDetailPage } from './pages/FloorDetailPage';
+import { BuildingUnitsPage } from './pages/BuildingUnitsPage';
 import { BuildingSpacesPage } from './pages/BuildingSpacesPage';
 import { ContractsPage } from './pages/ContractsPage';
 import { DevicesPage } from './pages/DevicesPage';
@@ -127,6 +128,7 @@ function App() {
                 <Route path="/buildings" element={<BuildingsPage />} />
                 <Route path="/buildings/:id" element={<BuildingDetailPage />} />
                 <Route path="/floors/:id" element={<FloorDetailPage />} />
+                <Route path="/building-units" element={<BuildingUnitsPage />} />
                 <Route path="/building-spaces" element={<BuildingSpacesPage />} />
                 <Route path="/contracts" element={<ContractsPage />} />
                 <Route path="/devices" element={<DevicesPage />} />

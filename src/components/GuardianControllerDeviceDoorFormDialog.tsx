@@ -20,6 +20,7 @@ import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianCo
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { withObjectName } from '../utils/objectTitle';
 
 interface GuardianControllerDeviceDoorFormDialogProps {
   isOpen: boolean;
@@ -191,7 +192,7 @@ export function GuardianControllerDeviceDoorFormDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('guardianDoors.editTitle') : t('guardianDoors.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('guardianDoors.editTitle'), door?.title) : t('guardianDoors.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

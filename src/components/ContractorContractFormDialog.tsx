@@ -9,6 +9,7 @@ import {
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
 
 interface ContractorContractFormDialogProps {
   isOpen: boolean;
@@ -87,7 +88,7 @@ export function ContractorContractFormDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={480}>
-      <h4 className="mb-4">{isEdit ? t('contractorContracts.editTitle') : t('contractorContracts.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('contractorContracts.editTitle'), contract?.title) : t('contractorContracts.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

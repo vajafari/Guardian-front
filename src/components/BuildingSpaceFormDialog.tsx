@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addBuildingSpace, getBuildingSpaceById, updateBuildingSpace } from '../api/buildingSpaceService';
 import { getBuildingById, searchBuildings } from '../api/buildingService';
@@ -14,6 +14,8 @@ import {
   type BuildingSpaceFullInfo,
   type SpaceNature,
   type SpaceType,
+  SPACE_NATURE_OPTIONS,
+  SPACE_TYPE_OPTIONS,
 } from '../types/buildingSpace';
 import type { Building } from '../types/building';
 import type { BuildingFloor } from '../types/buildingFloor';
@@ -26,23 +28,27 @@ import { FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { LocationTreeSelect } from './LocationTreeSelect';
 import { ElevatorFloorChecklist } from './ElevatorFloorChecklist';
+import { SpaceDefaultAccessNote } from './SpaceDefaultAccessNote';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
+import { spaceDefaultAccess, withIds } from '../utils/spaceDefaultAccess';
+import { withObjectName } from '../utils/objectTitle';
 
 interface BuildingSpaceFormDialogProps {
   isOpen: boolean;
   space: BuildingSpaceFullInfo | null;
+  /** A new space starts on this building and floor (the buildings tree adds a space to a floor); both stay changeable. */
+  presetBuildingId?: string;
+  presetBuildingFloorId?: string;
   onClose: () => void;
   onSaved: () => void;
 }
 
 const EXCLUSIVE: SpaceNature = 1;
 const SHARED: SpaceNature = 2;
-const SPACE_TYPE_OPTIONS: SpaceType[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99];
-const SPACE_NATURE_OPTIONS: SpaceNature[] = [EXCLUSIVE, SHARED];
-const SPACE_TABS = ['details', 'access', 'elevatorFloors'] as const;
+const SPACE_TABS = ['details', 'placement', 'access', 'elevatorFloors'] as const;
 
-export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: BuildingSpaceFormDialogProps) {
+export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, presetBuildingFloorId, onClose, onSaved }: BuildingSpaceFormDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const tabs = useFormTabs(titleId, SPACE_TABS);
@@ -62,6 +68,8 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
   const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
   const [locationIds, setLocationIds] = useState<string[]>([]);
   const [elevatorFloorIds, setElevatorFloorIds] = useState<string[]>([]);
+  // A new space whose access nobody changed holds the default access of its type and building (see spaceDefaultAccess).
+  const [accessTouched, setAccessTouched] = useState(false);
   const [mappedElevatorFloors, setMappedElevatorFloors] = useState<BuildingSpaceElevatorFloorFullInfo[]>([]);
   const [elevators, setElevators] = useState<ElevatorFullInfo[]>([]);
   const [areElevatorsLoading, setAreElevatorsLoading] = useState(false);
@@ -73,6 +81,12 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
   const [floors, setFloors] = useState<BuildingFloor[]>([]);
   const [units, setUnits] = useState<BuildingUnit[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [areBuildingsLoading, setAreBuildingsLoading] = useState(false);
+  const [areLocationsLoading, setAreLocationsLoading] = useState(false);
+  const [locationsFailed, setLocationsFailed] = useState(false);
+  const [areFloorsLoading, setAreFloorsLoading] = useState(false);
+  // Only the last building asked for may fill the floors and units (a slow answer of an earlier choice is dropped).
+  const floorsRequest = useRef(0);
 
   // The grid row has no location or elevator-floor maps; saving before GetById loads them would clear both.
   const [isSpaceLoading, setIsSpaceLoading] = useState(false);
@@ -83,14 +97,27 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
   const isEdit = space !== null;
 
   const loadBuildingScopedData = async (id: string) => {
+    const request = ++floorsRequest.current;
+    const isLatest = () => request === floorsRequest.current;
     if (!id) {
       setFloors([]);
       setUnits([]);
+      setAreFloorsLoading(false);
       return;
     }
-    const [building, buildingUnits] = await Promise.all([getBuildingById(id), searchBuildingUnitsByBuilding(id)]);
-    setFloors(building?.floorsFullInfo ?? []);
-    setUnits(buildingUnits);
+    setAreFloorsLoading(true);
+    try {
+      const [building, buildingUnits] = await Promise.all([getBuildingById(id), searchBuildingUnitsByBuilding(id)]);
+      if (!isLatest()) return;
+      setFloors(building?.floorsFullInfo ?? []);
+      setUnits(buildingUnits);
+    } catch {
+      if (!isLatest()) return;
+      setFloors([]);
+      setUnits([]);
+    } finally {
+      if (isLatest()) setAreFloorsLoading(false);
+    }
   };
 
   const fill = (source: BuildingSpace | null, elevatorFloors: BuildingSpaceElevatorFloorFullInfo[] = []) => {
@@ -110,6 +137,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     setLocationIds(source?.buildingSpaceLocations.map((location) => location.locationId) ?? []);
     setElevatorFloorIds(elevatorFloors.map((row) => row.elevatorFloorId));
     setMappedElevatorFloors(elevatorFloors);
+    setAccessTouched(false);
     setIsActive(source?.isActive ?? true);
     setDescription(source?.description ?? '');
   };
@@ -119,16 +147,33 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     let isCurrent = true;
     tabs.setActiveTab('details');
     fill(space);
+    if (!space && presetBuildingId) {
+      setBuildingId(presetBuildingId);
+      setBuildingFloorId(presetBuildingFloorId ?? '');
+    }
     setError(null);
     setLoadError(null);
     // Loaded one by one: a list the user may not read must not leave the others empty.
-    searchBuildings().then((result) => isCurrent && setBuildings(result));
-    listLocations().then((result) => isCurrent && setLocations(result));
+    setAreBuildingsLoading(true);
+    searchBuildings()
+      .then((result) => isCurrent && setBuildings(result))
+      .catch(() => isCurrent && setBuildings([]))
+      .finally(() => isCurrent && setAreBuildingsLoading(false));
+    setLocationsFailed(false);
+    setAreLocationsLoading(true);
+    listLocations()
+      .then((result) => isCurrent && setLocations(result))
+      .catch(() => {
+        if (!isCurrent) return;
+        setLocations([]);
+        setLocationsFailed(true);
+      })
+      .finally(() => isCurrent && setAreLocationsLoading(false));
     // The board's access levels need the board menu; without it the list stays empty and the space keeps its level.
     getAllAccessLevels()
       .then((result) => isCurrent && setAccessLevels(result))
       .catch(() => isCurrent && setAccessLevels([]));
-    loadBuildingScopedData(space?.buildingId ?? '');
+    loadBuildingScopedData(space?.buildingId ?? presetBuildingId ?? '');
 
     setElevators([]);
     setElevatorsFailed(false);
@@ -147,8 +192,10 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     } else {
       setIsSpaceLoading(false);
     }
+    const request = floorsRequest;
     return () => {
       isCurrent = false;
+      request.current++;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, space]);
@@ -172,9 +219,50 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
     }
   };
 
+  // The default access of the type: the entrances, parking and elevators of the building. A new space holds it until its access is
+  // changed by hand; an existing one keeps its access and takes the default only through the button of the note.
+  const building = buildings.find((candidate) => candidate.id === buildingId);
+  const floor = floors.find((candidate) => candidate.id === buildingFloorId);
+  const defaultAccess = useMemo(
+    () => spaceDefaultAccess({ spaceType, building, floor, locations, elevators }),
+    [spaceType, building, floor, locations, elevators],
+  );
+  const isDefaultAccessApplied = !isEdit && !accessTouched && defaultAccess !== null;
+  const isDefaultAccessLoading = areBuildingsLoading || areLocationsLoading || areElevatorsLoading || areFloorsLoading;
+  const selectedLocationIds = isDefaultAccessApplied ? defaultAccess.locationIds : locationIds;
+  const selectedElevatorFloorIds = isDefaultAccessApplied ? defaultAccess.elevatorFloorIds : elevatorFloorIds;
+
+  // The first change of either list keeps what the form holds in the other one.
+  const changeLocationIds = (ids: string[]) => {
+    setElevatorFloorIds(selectedElevatorFloorIds);
+    setLocationIds(ids);
+    setAccessTouched(true);
+  };
+  const changeElevatorFloorIds = (ids: string[]) => {
+    setLocationIds(selectedLocationIds);
+    setElevatorFloorIds(ids);
+    setAccessTouched(true);
+  };
+  const applyDefaultAccess = () => {
+    if (!defaultAccess) return;
+    setLocationIds(withIds(selectedLocationIds, defaultAccess.locationIds));
+    setElevatorFloorIds(withIds(selectedElevatorFloorIds, defaultAccess.elevatorFloorIds));
+    setAccessTouched(true);
+  };
+  const canApplyDefaultAccess = defaultAccess !== null
+    && (withIds(selectedLocationIds, defaultAccess.locationIds).length > selectedLocationIds.length
+      || withIds(selectedElevatorFloorIds, defaultAccess.elevatorFloorIds).length > selectedElevatorFloorIds.length);
+  const defaultAccessNote = (
+    <SpaceDefaultAccessNote spaceType={spaceType} buildingTitle={building?.title} access={defaultAccess} applied={isDefaultAccessApplied}
+      isLoading={isDefaultAccessLoading} hasFloor={floor !== undefined} canApply={canApplyDefaultAccess}
+      locationsFailed={locationsFailed} elevatorsFailed={elevatorsFailed} placementTabTitle={t('buildingSpaces.formSections.placement')} onApply={applyDefaultAccess} />
+  );
+  // The default is made from the building's zones and elevators: save only once they are read.
+  const isWaitingForDefaultAccess = isDefaultAccessApplied && isDefaultAccessLoading;
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSpaceLoading || loadError) return;
+    if (isSpaceLoading || loadError || isWaitingForDefaultAccess) return;
     setError(null);
     setIsSubmitting(true);
 
@@ -194,8 +282,8 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
       isReservable: spaceNature === SHARED ? isReservable : false,
       isMembershipEnabled: spaceNature === SHARED ? isMembershipEnabled : false,
       accessLevelId: spaceNature === SHARED ? accessLevelId || null : null,
-      buildingSpaceLocations: locationIds.map((locationId) => ({ buildingSpaceId: id, locationId })),
-      buildingSpaceElevatorFloors: elevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
+      buildingSpaceLocations: selectedLocationIds.map((locationId) => ({ buildingSpaceId: id, locationId })),
+      buildingSpaceElevatorFloors: selectedElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
       isActive,
       description: description || null,
       settingsInJson: null,
@@ -223,11 +311,11 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
       isOpen={isOpen}
       onClose={onClose}
       onRequestClose={onClose}
-      width={720}
+      width={800}
       aria={{ labelledby: titleId }}
-      contentClassName="my-4 flex h-[min(44rem,calc(100dvh-2rem))] flex-col sm:my-6 sm:h-[min(44rem,calc(100dvh-3rem))]"
+      contentClassName="my-4 flex h-[min(58rem,calc(100dvh-2rem))] flex-col sm:my-6 sm:h-[min(58rem,calc(100dvh-3rem))]"
     >
-      <h4 id={titleId} className="mb-4 shrink-0 pe-9">{isEdit ? t('buildingSpaces.editTitle') : t('buildingSpaces.addTitle')}</h4>
+      <h4 id={titleId} className="mb-4 shrink-0 pe-9">{isEdit ? withObjectName(t('buildingSpaces.editTitle'), space?.title) : t('buildingSpaces.addTitle')}</h4>
 
       <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
         <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`buildingSpaces.formSections.${tab}`)} />
@@ -284,6 +372,40 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
               </FormItem>
             </FormSection>
 
+            {/* Only a shared space is reserved or joined. */}
+            {spaceNature === SHARED && (
+              <FormSection title={t('buildingSpaces.formSections.reservation')} disabled={isSpaceLoading}>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 @sm:col-span-2">
+                  <label className={checkboxClass}>
+                    <input type="checkbox" checked={isReservable} onChange={(event) => setIsReservable(event.target.checked)} className="accent-primary" />
+                    {t('buildingSpaces.fields.isReservable')}
+                  </label>
+                  <label className={checkboxClass}>
+                    <input type="checkbox" checked={isMembershipEnabled} onChange={(event) => setIsMembershipEnabled(event.target.checked)} className="accent-primary" />
+                    {t('buildingSpaces.fields.isMembershipEnabled')}
+                  </label>
+                </div>
+                <FormItem label={t('buildingSpaces.fields.accessLevel')} htmlFor="spaceAccessLevel" className="@sm:col-span-2">
+                  <select id="spaceAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)}>
+                    <option value="">{t('buildingSpaces.noAccessLevel')}</option>
+                    {/* The saved level, while the list loads or when it is not in the list the user may read. */}
+                    {accessLevelId && !accessLevels.some((level) => level.id === accessLevelId) && (
+                      <option value={accessLevelId}>{space?.accessLevelTitle ?? accessLevelId}</option>
+                    )}
+                    {accessLevels.map((level) => (
+                      <option key={level.id} value={level.id}>
+                        {level.title}
+                      </option>
+                    ))}
+                  </select>
+                </FormItem>
+              </FormSection>
+            )}
+          </FormContainer>
+        </FormTabPanel>
+
+        <FormTabPanel state={tabs} tab="placement" busy={isSpaceLoading}>
+          <FormContainer className="space-y-4">
             <FormSection title={t('buildingSpaces.formSections.placement')} disabled={isSpaceLoading}>
               <FormItem label={t('buildingSpaces.fields.building')} htmlFor="spaceBuilding" asterisk>
                 <select
@@ -341,36 +463,6 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
                 </>
               )}
             </FormSection>
-
-            {/* Only a shared space is reserved or joined. */}
-            {spaceNature === SHARED && (
-              <FormSection title={t('buildingSpaces.formSections.reservation')} disabled={isSpaceLoading}>
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 @sm:col-span-2">
-                  <label className={checkboxClass}>
-                    <input type="checkbox" checked={isReservable} onChange={(event) => setIsReservable(event.target.checked)} className="accent-primary" />
-                    {t('buildingSpaces.fields.isReservable')}
-                  </label>
-                  <label className={checkboxClass}>
-                    <input type="checkbox" checked={isMembershipEnabled} onChange={(event) => setIsMembershipEnabled(event.target.checked)} className="accent-primary" />
-                    {t('buildingSpaces.fields.isMembershipEnabled')}
-                  </label>
-                </div>
-                <FormItem label={t('buildingSpaces.fields.accessLevel')} htmlFor="spaceAccessLevel" className="@sm:col-span-2">
-                  <select id="spaceAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)}>
-                    <option value="">{t('buildingSpaces.noAccessLevel')}</option>
-                    {/* The saved level, while the list loads or when it is not in the list the user may read. */}
-                    {accessLevelId && !accessLevels.some((level) => level.id === accessLevelId) && (
-                      <option value={accessLevelId}>{space?.accessLevelTitle ?? accessLevelId}</option>
-                    )}
-                    {accessLevels.map((level) => (
-                      <option key={level.id} value={level.id}>
-                        {level.title}
-                      </option>
-                    ))}
-                  </select>
-                </FormItem>
-              </FormSection>
-            )}
           </FormContainer>
         </FormTabPanel>
 
@@ -378,27 +470,36 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
           {isSpaceLoading ? (
             <div className="flex justify-center py-10"><Spinner size={28} /></div>
           ) : (
-            <LocationTreeSelect
-              id="spaceLocations"
-              label={t('buildingSpaces.fields.locations')}
-              locations={locations}
-              selectedIds={locationIds}
-              onChange={setLocationIds}
-            />
+            <>
+              {defaultAccessNote}
+              {/* While the default is still being made, a hand change would freeze a half-read default. */}
+              <div inert={isWaitingForDefaultAccess || undefined}>
+                <LocationTreeSelect
+                  id="spaceLocations"
+                  label={t('buildingSpaces.fields.locations')}
+                  locations={locations}
+                  selectedIds={selectedLocationIds}
+                  onChange={changeLocationIds}
+                />
+              </div>
+            </>
           )}
         </FormTabPanel>
 
         <FormTabPanel state={tabs} tab="elevatorFloors" busy={isSpaceLoading || areElevatorsLoading}>
-          <ElevatorFloorChecklist
-            id="spaceElevatorFloors"
-            label={t('buildingSpaces.fields.elevatorFloors')}
-            groups={toElevatorFloorGroups(elevators, mappedElevatorFloors)}
-            selectedIds={elevatorFloorIds}
-            onChange={setElevatorFloorIds}
-            isLoading={isSpaceLoading || areElevatorsLoading}
-            emptyText={t('buildingSpaces.elevatorFloorsEmpty')}
-            notice={elevatorsFailed ? t('buildingSpaces.elevatorsLoadError') : null}
-          />
+          {!isSpaceLoading && defaultAccessNote}
+          <div inert={isWaitingForDefaultAccess || undefined}>
+            <ElevatorFloorChecklist
+              id="spaceElevatorFloors"
+              label={t('buildingSpaces.fields.elevatorFloors')}
+              groups={toElevatorFloorGroups(elevators, mappedElevatorFloors)}
+              selectedIds={selectedElevatorFloorIds}
+              onChange={changeElevatorFloorIds}
+              isLoading={isSpaceLoading || areElevatorsLoading}
+              emptyText={t('buildingSpaces.elevatorFloorsEmpty')}
+              notice={elevatorsFailed ? t('buildingSpaces.elevatorsLoadError') : null}
+            />
+          </div>
         </FormTabPanel>
 
         <div className="mt-4 shrink-0 border-t border-gray-200 pt-4 dark:border-gray-700">
@@ -411,7 +512,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, onClose, onSaved }: Bui
             <Button type="button" disabled={isSubmitting} onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button variant="solid" type="submit" loading={isSubmitting || isSpaceLoading} disabled={Boolean(loadError)}>
+            <Button variant="solid" type="submit" loading={isSubmitting || isSpaceLoading || isWaitingForDefaultAccess} disabled={Boolean(loadError)}>
               {isSubmitting ? t('buildingSpaces.saving') : t('buildingSpaces.save')}
             </Button>
           </div>

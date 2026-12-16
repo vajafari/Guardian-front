@@ -160,7 +160,7 @@
     "searchResults": "Search results",
     "noResults": "No matching items",
     "resultsCount": "Results: {{total}}",
-    "personnelGroup": "Personnel",
+    "personnelGroup": "Personnel and contractors",
     "propertyGroup": "Property",
     "hardwareGroup": "Hardware & access",
     "finGroup": "Financial",
@@ -168,6 +168,7 @@
     "dashboard": "Dashboard",
     "persons": "Personnel",
     "buildings": "Buildings",
+    "buildingUnits": "Units",
     "buildingSpaces": "Building spaces",
     "contracts": "Contracts",
     "devices": "Devices",
@@ -386,6 +387,7 @@
       "birthday": "Birthday",
       "fieldOfStudy": "Field of study",
       "position": "Position",
+      "contractor": "Contractor",
       "yes": "Yes",
       "no": "No",
       "emergencyContacts": "Emergency contacts",
@@ -637,6 +639,7 @@
     "tree": {
       "addFloorTo": "Add floor to {{title}}",
       "addUnitTo": "Add unit to {{title}}",
+      "addSpaceTo": "Add space to {{title}}",
       "expand": "Expand {{title}}",
       "collapse": "Collapse {{title}}",
       "openDetails": "View details for {{title}}",
@@ -649,7 +652,14 @@
       "deleteFloor": "Delete floor {{title}}",
       "viewUnit": "View unit {{number}}",
       "editUnit": "Edit unit {{number}}",
-      "deleteUnit": "Delete unit {{number}}"
+      "deleteUnit": "Delete unit {{number}}",
+      "searchLabel": "Search buildings, floors, units and spaces",
+      "clearSearch": "Clear search",
+      "noMatches": "Nothing matches this search.",
+      "spaceCount": "{{count}} space(s)",
+      "spaceLabel": "{{title}} ({{type}})",
+      "inactiveSpace": "Inactive",
+      "spacesWithoutFloor": "Spaces without a floor"
     },
     "title": "Buildings",
     "addButton": "Add building",
@@ -714,10 +724,27 @@
     "viewTitle": "Unit details",
     "formSections": {
       "details": "Unit details",
+      "placement": "Placement",
       "contact": "Contact information",
       "access": "Access",
-      "elevatorFloors": "Elevator floors"
+      "elevatorFloors": "Elevator floors",
+      "spaces": "Unit spaces"
     },
+    "spaces": {
+      "title": "Spaces owned by this unit",
+      "summary": "This unit owns {{count}} space(s). They are shown here for reference only; edit them on the “Building spaces” page.",
+      "empty": "This unit owns no spaces.",
+      "inactive": "Inactive",
+      "accessLoadError": "This space's locations and elevator floors could not be loaded.",
+      "groups": {
+        "general": "General",
+        "placement": "Placement",
+        "capacity": "Capacity and charge",
+        "access": "Access",
+        "description": "Description"
+      }
+    },
+    "placementLocked": "A unit's placement can't be changed after it is saved.",
     "save": "Save",
     "saving": "Saving...",
     "empty": "No units found",
@@ -725,6 +752,8 @@
     "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this unit are shown",
     "deleteConfirm": "Delete unit \"{{title}}\"?",
     "fields": {
+      "building": "Building",
+      "buildingFloor": "Floor",
       "title": "Unit #",
       "unitType": "Unit type",
       "telephoneNumbers": "Telephone numbers",
@@ -769,6 +798,23 @@
     "ownedByBuilding": "Owned by the building",
     "elevatorFloorsEmpty": "No elevator is defined",
     "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this space are shown",
+    "defaultAccess": {
+      "title": "Default access of a {{type}}",
+      "parts": {
+        "entrances": "entrances",
+        "parking": "parking",
+        "elevators": "elevators"
+      },
+      "rule": "The {{parts}} of building “{{building}}”",
+      "noBuilding": "Choose the building on the “{{tab}}” tab to set the default access.",
+      "applied": "Applied in this form (zones: {{locations}}, elevator floors: {{floors}}). It follows the building, floor and space type until you change the access by hand.",
+      "available": "The space’s current access is left as it is; the button below adds the default access to it.",
+      "apply": "Add the default access",
+      "allGiven": "All the default access is already given.",
+      "missing": "Not found for this building: {{parts}}. A zone is recognised by a title that has “ورودی” (entrance) or “پارکینگ” (parking) and the building’s name.",
+      "noFloor": "The space has no floor chosen, so no elevator floors are added.",
+      "unreadable": "The {{parts}} could not be read, so they are not in the default access."
+    },
     "formSections": {
       "details": "Space details",
       "placement": "Placement and ownership",
@@ -851,12 +897,20 @@
     "editTitle": "Edit contractor",
     "save": "Save",
     "saving": "Saving...",
+    "close": "Close",
+    "saveFirst": "Save the contractor's details first to add contracts and personnel.",
+    "createdNotice": "The contractor is saved. You can now add its contracts and personnel in the next tabs.",
+    "formTabs": {
+      "details": "Details",
+      "contracts": "Contracts",
+      "persons": "Personnel"
+    },
     "empty": "No contractors found",
-    "loadError": "Couldn't load contractors. Try again.",
     "retry": "Retry",
     "deleteConfirm": "Delete contractor \"{{title}}\"?",
     "fields": {
       "title": "Title",
+      "contactorType": "Contractor type",
       "phoneNumber": "Phone number",
       "address": "Address",
       "subjectOfActivity": "Subject of activity",
@@ -864,10 +918,34 @@
       "startDate": "Start date",
       "endDate": "End date",
       "description": "Description",
-      "isActive": "Active"
+      "isActive": "Active",
+      "contractCount": "Contracts",
+      "personCount": "Personnel"
+    },
+    "contactorTypes": {
+      "1": "General",
+      "2": "Cleaning",
+      "3": "Security and guarding",
+      "4": "Mechanical facilities",
+      "5": "Electrical facilities",
+      "6": "Elevators and escalators",
+      "7": "Fire safety",
+      "8": "Landscaping and gardening",
+      "9": "Pool and sports facilities",
+      "10": "Building repair and renovation",
+      "11": "Pest control",
+      "12": "Waste collection",
+      "13": "Network, CCTV and smart systems",
+      "14": "Supplies and materials",
+      "15": "Other"
     },
     "errors": {
       "missing-fields": "Title is required",
+      "not-found": "Contractor not found, or you have no access to it",
+      "end-before-start": "The start date cannot be after the end date",
+      "type-invalid": "The contractor type is not valid",
+      "has-contracts": "This contractor has contracts and cannot be deleted; delete its contracts first",
+      "in-use": "This contractor is used elsewhere (for example in the access of a user group) and cannot be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -875,6 +953,26 @@
       "back": "Back",
       "loadError": "Couldn't load this contractor. Try again.",
       "notFound": "Contractor not found"
+    },
+    "persons": {
+      "addButton": "Add person",
+      "addTitle": "Add personnel to a contract",
+      "changeTitle": "Edit person's contract",
+      "contract": "Contract",
+      "chooseContract": "Choose a contract",
+      "inactiveContract": "inactive",
+      "people": "Personnel",
+      "assignHint": "The people go under the chosen contract and their type becomes “Contractor staff”. A person who is under another contract is moved to this one.",
+      "save": "Save",
+      "saving": "Saving...",
+      "failed": "These people could not be saved:",
+      "position": "Position",
+      "hint": "People working under this contractor's contracts; each person is linked to the contractor through a contract.",
+      "noContracts": "This contractor has no contract yet. People are registered under a contractor's contract; add a contract in the “Contracts” tab first.",
+      "empty": "No one is under this contractor's contracts",
+      "loadError": "Couldn't load the contractor's contracts.",
+      "remove": "Remove from contract",
+      "removeConfirm": "Remove “{{name}}” from contract “{{contract}}”?"
     }
   },
   "contractorContracts": {
@@ -892,10 +990,15 @@
       "startDate": "Start date",
       "endDate": "End date",
       "description": "Description",
-      "isActive": "Active"
+      "isActive": "Active",
+      "personCount": "Personnel"
     },
     "errors": {
       "missing-fields": "Title and contract # are required",
+      "not-found": "Contract not found, or you have no access to it",
+      "end-before-start": "The start date cannot be after the end date",
+      "number-duplicate": "This contract # is already used by another contract",
+      "in-use": "People are under this contract, so it cannot be deleted; remove them from the contract first",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
@@ -926,12 +1029,17 @@
     "viewTitle": "View location",
     "back": "Back to locations",
     "notFound": "Location not found.",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
     "expandBranch": "Expand {{title}}",
     "collapseBranch": "Collapse {{title}}",
     "currentParent": "Current parent location",
     "editTitle": "Edit location",
     "save": "Save",
     "saving": "Saving...",
+    "searchLabel": "Search locations",
+    "clearSearch": "Clear search",
+    "noMatches": "No location matches this search.",
     "empty": "No locations found",
     "loadError": "Couldn't load locations. Try again.",
     "retry": "Retry",

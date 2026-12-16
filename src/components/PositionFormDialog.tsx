@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getFirstUnusedPositionNumber, savePosition } from '../api/positionAdminService';
 import { PositionError, type Position, type PositionErrorCode } from '../types/position';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 interface PositionFormDialogProps {
   isOpen: boolean;
@@ -65,7 +66,7 @@ export function PositionFormDialog({ isOpen, position, onClose, onSaved }: Posit
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={480}>
-      <h4 className="mb-4">{isEdit ? t('positions.editTitle') : t('positions.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('positions.editTitle'), position?.title) : t('positions.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

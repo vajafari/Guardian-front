@@ -9,6 +9,7 @@ import { WiegandError, type Wiegand, type WiegandDataType, type WiegandErrorCode
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 interface WiegandFormDialogProps {
   isOpen: boolean;
@@ -109,7 +110,7 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
-      <h4 className="mb-4">{isEdit ? t('wiegands.editTitle') : t('wiegands.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('wiegands.editTitle'), wiegand?.title) : t('wiegands.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

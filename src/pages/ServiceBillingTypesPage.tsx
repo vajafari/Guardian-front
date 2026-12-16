@@ -17,6 +17,7 @@ import type { FinAccountingEntity, FinCostCategory, FinFund } from '../types/fin
 import { Alert, Button, Card, Dialog, FormContainer, FormItem, Input } from '../components/ui';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { withObjectName } from '../utils/objectTitle';
 
 function mapServiceBillingTypeGridRow(row: ServiceBillingTypeGridRow): ServiceBillingType {
   return {
@@ -223,7 +224,7 @@ function ServiceBillingTypeFormDialog({ isOpen, serviceBillingType, onClose, onS
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={560}>
-      <h4 className="mb-4">{isEdit ? t('serviceBillingTypes.editTitle') : t('serviceBillingTypes.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('serviceBillingTypes.editTitle'), serviceBillingType?.title) : t('serviceBillingTypes.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

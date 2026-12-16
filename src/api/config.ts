@@ -28,6 +28,7 @@ export const GENERAL_INFO_ENDPOINTS = {
 
 export const PERSON_ENDPOINTS = {
   gridView: '/api/core/Person/GridViewPersonSummary',
+  gridFullInfo: '/api/core/Person/GridViewPersonFullInfo',
   gridFullInfoWithDevice: '/api/core/Person/GridViewPersonFullInfoWithDevice',
   gridFullInfoWithDeviceExcel: '/api/core/Person/GridViewPersonFullInfoWithDeviceExcel',
   gridFullInfoWithDeviceCsv: '/api/core/Person/GridViewPersonFullInfoWithDeviceCsv',
@@ -83,6 +84,7 @@ export const BUILDING_FLOOR_ENDPOINTS = {
 } as const;
 
 export const BUILDING_UNIT_ENDPOINTS = {
+  gridView: '/api/core/BuildingUnit/GridView',
   getById: (id: string) => `/api/core/BuildingUnit/GetById/${id}`,
   search: '/api/core/BuildingUnit/Search',
   add: '/api/core/BuildingUnit/Add',
@@ -370,6 +372,8 @@ export const CONTRACTOR_ENDPOINTS = {
 } as const;
 
 export const CONTRACTOR_CONTRACT_ENDPOINTS = {
+  gridView: '/api/core/ContractorContract/GridViewData',
+  getAllByContractorId: (contractorId: string) => `/api/core/ContractorContract/GetAllByContractorId/${contractorId}`,
   add: '/api/core/ContractorContract/Add',
   update: '/api/core/ContractorContract/Update',
   delete: (id: string) => `/api/core/ContractorContract/Delete/${id}`,

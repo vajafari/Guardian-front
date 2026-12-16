@@ -188,6 +188,56 @@ export async function updatePerson(payload: PersonPayload): Promise<void> {
   }
 }
 
+/**
+ * Puts a saved person under a contract of a contractor, or (null) out of any contract: the person is read and sent back with
+ * only the contract changed — and the type set to «پرسنل پیمانکار» when a contract is given. The photo and the direct locations
+ * stay as they are, and the person is not synced with the devices (the contract is not something the devices hold).
+ * Throws PersonError — also `missing-fields` for an old person without a gender, which must be completed on the person's page.
+ */
+export async function setPersonContractorContract(personId: string, contractorContractId: string | null): Promise<void> {
+  let person: PersonFullInfo | null;
+  try {
+    person = await getPersonById(personId);
+  } catch (err) {
+    throw mapPersonError(err);
+  }
+  if (!person) {
+    throw new PersonError('not-found');
+  }
+  await updatePerson({
+    id: person.id,
+    personType: contractorContractId ? 2 : person.personType,
+    gender: person.gender as PersonPayload['gender'],
+    contractorContractId,
+    personNumberOnDevice: person.personNumberOnDevice,
+    firstName: person.firstName ?? '',
+    lastName: person.lastName ?? '',
+    nationalId: person.nationalId || null,
+    otherUniqueIdentificationCode: person.otherUniqueIdentificationCode || null,
+    cellPhoneNumber: person.cellPhoneNumber || null,
+    fixedTel: person.fixedTel || null,
+    email: person.email || null,
+    address: person.address || null,
+    fatherName: person.fatherName || null,
+    startDate: person.startDate,
+    endDate: person.endDate ?? null,
+    birthday: person.birthday || null,
+    emergencyContacts: person.emergencyContacts || null,
+    additionalDescription: person.additionalDescription || null,
+    isActive: person.isActive,
+    fieldOfStudyId: person.fieldOfStudyId || null,
+    positionId: person.positionId || null,
+    inactiveDescription: person.inactiveDescription ?? null,
+    description: person.description || null,
+    locationIds: null,
+    updateLocations: false,
+    syncWithDevices: false,
+    hasImage: false,
+    imagePath: null,
+    isImageChanged: false,
+  });
+}
+
 export async function activatePerson(payload: PersonActivateRequest): Promise<void> {
   try {
     await httpClient.post(PERSON_ENDPOINTS.activate, payload);

@@ -3,6 +3,7 @@ import { httpClient } from './httpClient';
 import { BUILDING_FLOOR_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
 import { BuildingFloorError, type BuildingFloorFullInfo, type BuildingFloorPayload } from '../types/buildingFloor';
+import { sortFloorUnits } from '../utils/buildingOrder';
 
 /** Delete of a floor that still has units or spaces. */
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
@@ -59,5 +60,5 @@ export async function deleteBuildingFloor(id: string): Promise<void> {
 
 export async function getBuildingFloorById(id: string): Promise<BuildingFloorFullInfo | null> {
   const { data } = await httpClient.get<BuildingFloorFullInfo | null>(BUILDING_FLOOR_ENDPOINTS.getById(id));
-  return data ?? null;
+  return data ? sortFloorUnits(data) : null;
 }

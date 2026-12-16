@@ -9,6 +9,7 @@ import type { Building } from '../types/building';
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { SearchableSelect } from './SearchableSelect';
+import { withObjectName } from '../utils/objectTitle';
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 const TABS = ['details', 'floors'] as const;
@@ -30,6 +31,10 @@ interface FloorRow {
   actualFloorNumber: string;
   hardwareFloorNumber: string;
 }
+
+/** The floors table lists floors by floor number (basements first), then by hardware number. */
+const sortFloorRows = (rows: FloorRow[]) => [...rows].sort((a, b) => Number(a.actualFloorNumber) - Number(b.actualFloorNumber)
+  || Number(a.hardwareFloorNumber) - Number(b.hardwareFloorNumber));
 
 export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: ElevatorFormDialogProps) {
   const { t } = useTranslation();
@@ -62,12 +67,12 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
     setFloorCount(elevator ? String(elevator.floorCount) : '1');
     setLocationId(elevator?.locationId ?? '');
     setFloorRows(
-      elevator?.elevatorFloors.map((floor) => ({
+      sortFloorRows(elevator?.elevatorFloors.map((floor) => ({
         id: floor.id,
         title: floor.title,
         actualFloorNumber: String(floor.actualFloorNumber),
         hardwareFloorNumber: String(floor.hardwareFloorNumber),
-      })) ?? [],
+      })) ?? []),
     );
     setNewFloorTitle('');
     setNewActualFloorNumber('');
@@ -88,7 +93,7 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
 
   const addFloorRow = () => {
     if (!newFloorTitle.trim() || !newActualFloorNumber || !newHardwareFloorNumber) return;
-    setFloorRows((rows) => [
+    setFloorRows((rows) => sortFloorRows([
       ...rows,
       {
         id: EMPTY_ID,
@@ -96,7 +101,7 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
         actualFloorNumber: newActualFloorNumber,
         hardwareFloorNumber: newHardwareFloorNumber,
       },
-    ]);
+    ]));
     setNewFloorTitle('');
     setNewActualFloorNumber('');
     setNewHardwareFloorNumber('');
@@ -194,7 +199,7 @@ export function ElevatorFormDialog({ isOpen, elevator, onClose, onSaved }: Eleva
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}
       aria={{ labelledby: titleId }}
       contentClassName="my-4 flex h-[min(44rem,calc(100dvh-2rem))] flex-col p-4 sm:my-6 sm:h-[min(44rem,calc(100dvh-3rem))] sm:p-6 [@media(max-height:560px)]:my-2 [@media(max-height:560px)]:h-[calc(100dvh-1rem)] [@media(max-height:560px)]:p-3">
-      <h4 id={titleId} className="mb-2 shrink-0 pe-9 sm:mb-4">{t(isEdit ? 'elevators.editTitle' : 'elevators.addTitle')}</h4>
+      <h4 id={titleId} className="mb-2 shrink-0 pe-9 sm:mb-4">{(isEdit ? withObjectName(t('elevators.editTitle'), elevator?.title) : t('elevators.addTitle'))}</h4>
       <form ref={setFormElement} onSubmit={handleSubmit} onInvalid={revealInvalidField} className="flex min-h-0 flex-1 flex-col">
         <div role="tablist" aria-labelledby={titleId}
           className="mb-2 flex shrink-0 gap-1 border-b border-gray-200 sm:mb-4 dark:border-gray-700">

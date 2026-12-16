@@ -8,8 +8,7 @@
 // - location access report: the chosen people are sent with the report;
 // - a user with the cars menu but not the persons menu gets the summary grid; en / dark layout.
 // Test data: car «PW Picker Car» (removed before and after), user group «PW Picker Group» (kept, with the first two people).
-// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_edit_4000, from
-// setup-permission-users.mjs 4000). node tools/ui-check/person-picker.mjs
+// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_check_edit_4: the contracts menu, not the persons menu). node tools/ui-check/person-picker.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -146,6 +145,7 @@ const selectedOnlyRows = async (picker) => {
   await findPerson(picker, fa, p2);
   check('reopen: the chosen person opens ticked', await radioOf(picker, p2).isChecked());
   await picker.getByLabel(fa.persons.searchPlaceholder, { exact: true }).fill('');
+  await picker.getByLabel(fa.persons.searchPlaceholder, { exact: true }).press('Enter');
   check('reopen: «selected only» shows just that person', await selectedOnlyRows(picker) === 1);
   await picker.getByLabel(fa.locations.people.selectedOnly).uncheck();
   row = await findPerson(picker, fa, p1);
@@ -163,7 +163,13 @@ const selectedOnlyRows = async (picker) => {
     && sql("SELECT CarType FROM core.Car WHERE Title = 'PW Picker Car'") === '1', `${owner} / ${p1.id}`);
 
   // Edit: the person is fixed, the type shown and locked.
-  await page.getByLabel(fa.cars.searchPlaceholder ?? fa.persons.searchPlaceholder).first().fill('PW Picker Car').catch(() => {});
+  // The cars grid holds hundreds of rows, so the car is found by its title; a text filter searches on Enter.
+  const carFiltered = page.waitForResponse((response) => /Car\/GridView/u.test(response.url())
+    && (new URL(response.url()).searchParams.get('C') ?? '').includes('PW Picker Car'));
+  const carTitleFilter = page.locator('tr.grid-view-filters input').first();
+  await carTitleFilter.fill('PW Picker Car');
+  await carTitleFilter.press('Enter');
+  await carFiltered;
   const carRow = page.locator('tr.grid-view-row', { hasText: 'PW Picker Car' }).first();
   await carRow.waitFor();
   await carRow.locator('.grid-view-row-actions button').first().click();
@@ -271,9 +277,9 @@ const selectedOnlyRows = async (picker) => {
   await close();
 }
 
-// ---------- contracts user without the persons menu (pw_edit_4): summary grid ----------
+// ---------- contracts user without the persons menu (pw_check_edit_4): summary grid ----------
 {
-  const { page, close } = await openSession({ user: 'pw_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
+  const { page, close } = await openSession({ user: 'pw_check_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
   await page.goto(`${BASE_URL}/contracts`, { waitUntil: 'commit' });
   await page.getByRole('button', { name: fa.contracts.addButton }).click();
   const dialog = page.getByRole('dialog').filter({ has: page.getByRole('tab', { name: fa.contracts.formTabs.people }) });

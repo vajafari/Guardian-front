@@ -8,6 +8,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
 import { PersonPickerField } from './PersonPickerField';
 import { apiValueToIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
 
 /**
  * Unlike every other entity's Add endpoint, /api/core/Account/Save decides Add vs.
@@ -88,7 +89,7 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
-      <h4 className="mb-4">{isEdit ? t('users.editTitle') : t('users.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('users.editTitle'), user?.username) : t('users.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

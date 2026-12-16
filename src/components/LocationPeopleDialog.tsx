@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { HiOutlineExternalLink } from 'react-icons/hi';
-import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { PERSON_ENDPOINTS } from '../api/config';
 import { isGridViewFilterValueValid, type GridViewFilterGroup } from '../api/gridViewProtocol';
 import { getLocationPeopleAccess, type LocationPeopleAccess } from '../api/locationService';
@@ -15,6 +14,7 @@ import type { PersonFullInfoWithDeviceGridRow } from '../types/person';
 import { personDeviceGridColumns } from '../utils/personDeviceGrid';
 import { personGridColumns, personGridSort, toPersonGridRow } from '../utils/personGrid';
 import { GridView } from './GridView';
+import { GridViewSearchBox } from './GridViewSearchBox';
 import { Alert, Button, Dialog, Spinner } from './ui';
 
 type PersonStatus = 'active' | 'inactive' | 'all';
@@ -36,6 +36,7 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
   const [changes, setChanges] = useState<LocationPeopleChanges>(() => draft ?? { added: new Set(), removed: new Set() });
   const [status, setStatus] = useState<PersonStatus>('all');
   const [selectedOnly, setSelectedOnly] = useState(false);
+  // The name search box is searched when Enter is pressed: `appliedQuery` is what was searched.
   const [query, setQuery] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
   const [revision, setRevision] = useState(0);
@@ -50,11 +51,6 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
   const statusIsLoading = filterSummaryStatus && statusResult?.key !== statusKey;
   const statusFailed = filterSummaryStatus && statusResult?.key === statusKey && statusResult.ids === null;
   const useRemoteGrid = canOpenPerson && editable && !selectedOnly;
-
-  useEffect(() => {
-    const timer = setTimeout(() => setAppliedQuery(query.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [query]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -199,11 +195,8 @@ export function LocationPeopleDialog({ location, draft, onClose, onConfirm }: Lo
             ) : undefined}
             toolbar={(
               <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                <label className="grid-view-search">
-                  <HiOutlineMagnifyingGlass aria-hidden="true" />
-                  <input value={query} onChange={(event) => setQuery(event.target.value)} aria-invalid={!isGridViewFilterValueValid(query)}
-                    aria-label={t('persons.searchPlaceholder')} placeholder={t('persons.searchPlaceholder')} />
-                </label>
+                <GridViewSearchBox value={query} label={t('persons.searchPlaceholder')} invalid={!isGridViewFilterValueValid(query)}
+                  onChange={setQuery} onSearch={() => setAppliedQuery(query.trim())} />
                 <select className="grid-view-field grid-view-select" aria-label={t('persons.fields.isActive')} value={status}
                   onChange={(event) => setStatus(event.target.value as PersonStatus)}>
                   <option value="all">{t('gridView.allValues')}</option>

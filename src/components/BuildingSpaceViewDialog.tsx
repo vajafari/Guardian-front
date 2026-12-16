@@ -65,7 +65,7 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
   ];
 
   return (
-    <Dialog isOpen onClose={onClose} onRequestClose={onClose} width={560} aria={{ labelledby: titleId }}>
+    <Dialog isOpen onClose={onClose} onRequestClose={onClose} width={680} aria={{ labelledby: titleId }}>
       <h4 id={titleId} className="mb-4 pe-9">{t('buildingSpaces.viewTitle')}</h4>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">

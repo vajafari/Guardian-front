@@ -133,7 +133,7 @@ const expandedStates = (locator) => locator.evaluateAll((buttons) => buttons.map
   await named(page, t.buildings.tree.expandAll).click();
   await allLoaded;
   await page.locator(`button[aria-controls^="building-tree-floor-"]`).nth(floorCount - 1).waitFor();
-  const buildingStates = await expandedStates(page.locator('button[aria-controls^="building-tree-"]:not([aria-controls^="building-tree-floor-"])'));
+  const buildingStates = await expandedStates(page.locator('button[aria-controls^="building-tree-"]:not([aria-controls^="building-tree-floor-"]):not([aria-controls^="building-tree-unit-"])'));
   const floorStates = await expandedStates(page.locator('button[aria-controls^="building-tree-floor-"]'));
   check('expand all: every building open', buildingStates.length === allBuildings.length && buildingStates.every((state) => state === 'true'),
     buildingStates.join(','));
@@ -144,7 +144,7 @@ const expandedStates = (locator) => locator.evaluateAll((buttons) => buttons.map
 
   // Collapse all.
   await named(page, t.buildings.tree.collapseAll).click();
-  const collapsedStates = await expandedStates(page.locator('button[aria-controls^="building-tree-"]:not([aria-controls^="building-tree-floor-"])'));
+  const collapsedStates = await expandedStates(page.locator('button[aria-controls^="building-tree-"]:not([aria-controls^="building-tree-floor-"]):not([aria-controls^="building-tree-unit-"])'));
   check('collapse all: every building closed', collapsedStates.every((state) => state === 'false'), collapsedStates.join(','));
   check('collapse all: floors hidden', !(await floorToggle(page, floors[0].id).isVisible()));
 

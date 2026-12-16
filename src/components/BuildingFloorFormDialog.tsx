@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { addBuildingFloor, updateBuildingFloor } from '../api/buildingFloorService';
 import { BuildingFloorError, type BuildingFloor, type BuildingFloorErrorCode } from '../types/buildingFloor';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 interface BuildingFloorFormDialogProps {
   isOpen: boolean;
@@ -66,7 +67,7 @@ export function BuildingFloorFormDialog({ isOpen, buildingId, floor, onClose, on
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={420}>
-      <h4 className="mb-4">{isEdit ? t('buildingFloors.editTitle') : t('buildingFloors.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('buildingFloors.editTitle'), floor?.title) : t('buildingFloors.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

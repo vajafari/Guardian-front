@@ -8,6 +8,7 @@ import type { LateFeeMode } from '../types/finSetup';
 import type { FinAccountingEntity, FinFund } from '../types/finReferenceData';
 import type { UserGroup } from '../types/userGroup';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 
@@ -107,7 +108,7 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720}>
-      <h4 className="mb-4">{isEdit ? t('chargePlans.editTitle') : t('chargePlans.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('chargePlans.editTitle'), chargePlan?.accountingEntityTitle) : t('chargePlans.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

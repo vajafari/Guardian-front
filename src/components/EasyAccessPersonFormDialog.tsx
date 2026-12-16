@@ -10,6 +10,7 @@ import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateTimeInput } from './DateInput';
 import { PersonPickerField } from './PersonPickerField';
 import { apiValueToLocalDateTime, localDateTimeToApi } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
 
 interface EasyAccessPersonFormDialogProps {
   isOpen: boolean;
@@ -90,7 +91,7 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('easyAccessPersons.editTitle') : t('easyAccessPersons.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('easyAccessPersons.editTitle'), easyAccess && `${easyAccess.firstName} ${easyAccess.lastName}`) : t('easyAccessPersons.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

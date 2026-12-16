@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiChevronRight } from 'react-icons/hi';
-import { buildLocationTree, type LocationBranch, type LocationTreeNode } from '../utils/locationHierarchy';
+import { branchIdsWithChildren, buildLocationTree, type LocationBranch, type LocationTreeNode } from '../utils/locationHierarchy';
+import { LocationTreeExpandButtons } from './LocationTreeExpandButtons';
 import { Input } from './ui';
 
 interface SelectBranch extends LocationBranch<LocationTreeNode> {
@@ -39,6 +40,7 @@ export function LocationTreeSelect({ id = 'userGroupLocations', label, locations
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const branches = useMemo(() => buildLocationTree(locations).map(withDescendants), [locations]);
+  const expandableIds = useMemo(() => branchIdsWithChildren(branches), [branches]);
   const search = query.trim().toLocaleLowerCase();
   const visibleBranches = search ? filterBranches(branches, search) : branches;
   const selected = new Set(selectedIds);
@@ -103,6 +105,11 @@ export function LocationTreeSelect({ id = 'userGroupLocations', label, locations
       {locations.length > 6 && (
         <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
           aria-label={t('gridView.filterColumn', { column: fieldLabel })} placeholder={t('gridView.filterPlaceholder')} className="mb-2" />
+      )}
+      {!search && expandableIds.length > 0 && (
+        <LocationTreeExpandButtons
+          onExpandAll={() => setExpanded(new Map(expandableIds.map((branchId) => [branchId, true])))}
+          onCollapseAll={() => setExpanded(new Map(expandableIds.map((branchId) => [branchId, false])))} />
       )}
       {visibleBranches.length > 0 ? renderBranches(visibleBranches)
         : <p className="py-2 text-sm text-gray-500">{t('userGroups.noAccessOptions')}</p>}

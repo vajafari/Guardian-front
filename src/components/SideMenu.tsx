@@ -76,6 +76,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineUsers,
     items: [
       { key: 'persons', icon: HiOutlineUsers, path: '/persons' },
+      { key: 'contractors', icon: HiOutlineBriefcase, path: '/contractors' },
       { key: 'fieldOfStudies', icon: HiOutlineAcademicCap, path: '/field-of-studies' },
       { key: 'positions', icon: HiOutlineIdentification, path: '/positions' },
     ],
@@ -85,9 +86,12 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineOfficeBuilding,
     items: [
       { key: 'buildings', icon: HiOutlineOfficeBuilding, path: '/buildings' },
+      { key: 'buildingUnits', icon: HiOutlineHome, path: '/building-units' },
       { key: 'buildingSpaces', icon: HiOutlineCube, path: '/building-spaces' },
+      { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
+      { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
+      { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
       { key: 'contracts', icon: HiOutlineClipboardList, path: '/contracts' },
-      { key: 'contractors', icon: HiOutlineBriefcase, path: '/contractors' },
     ],
   },
   {
@@ -97,9 +101,6 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'devices', icon: HiOutlineServer, path: '/devices' },
       { key: 'boardDesigner', icon: HiOutlineChip, path: '/devices/board-designer', matchSubpaths: true },
       { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
-      { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
-      { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
-      { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
       { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },
       { key: 'calendars', icon: HiOutlineCalendar, path: '/calendars' },
       { key: 'accessLevels', icon: HiOutlineLockClosed, path: '/access-levels' },

@@ -14,6 +14,7 @@ import { GridView, type GridViewHandle } from '../components/GridView';
 import { PartyPickerField } from '../components/PartyPickerField';
 import { DateInput } from '../components/DateInput';
 import { apiValueToIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 
@@ -257,7 +258,7 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={620}>
-      <h4 className="mb-4">{isEdit ? t('cheques.editTitle') : t('cheques.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('cheques.editTitle'), cheque?.chequeNumber) : t('cheques.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

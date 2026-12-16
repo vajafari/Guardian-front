@@ -14,6 +14,7 @@ import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { PersonPickerField } from './PersonPickerField';
 import { isolateLtr } from '../utils/dateTime';
 import { plateDisplayText } from '../utils/carPlate';
+import { withObjectName } from '../utils/objectTitle';
 
 interface AccessGroupFormDialogProps {
   isOpen: boolean;
@@ -122,7 +123,7 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={860}>
-      <h4 className="mb-4">{isEdit ? t('accessGroups.editTitle') : t('accessGroups.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('accessGroups.editTitle'), accessGroup?.title) : t('accessGroups.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

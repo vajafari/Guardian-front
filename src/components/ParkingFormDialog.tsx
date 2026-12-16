@@ -5,6 +5,7 @@ import { listLocations } from '../api/locationService';
 import { ParkingError, type Parking, type ParkingErrorCode } from '../types/parking';
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 interface ParkingFormDialogProps {
   isOpen: boolean;
@@ -65,7 +66,7 @@ export function ParkingFormDialog({ isOpen, parking, onClose, onSaved }: Parking
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={480}>
-      <h4 className="mb-4">{isEdit ? t('parkings.editTitle') : t('parkings.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('parkings.editTitle'), parking?.title) : t('parkings.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

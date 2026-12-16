@@ -10,6 +10,7 @@ import { Alert, Button, Card, Dialog, FormContainer, FormItem, Input } from '../
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { PartyPickerField } from '../components/PartyPickerField';
+import { withObjectName } from '../utils/objectTitle';
 
 const CASH_ACCOUNT_TYPES: CashAccountType[] = [1, 2, 3];
 
@@ -243,7 +244,7 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={620}>
-      <h4 className="mb-4">{isEdit ? t('cashAccounts.editTitle') : t('cashAccounts.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('cashAccounts.editTitle'), cashAccount?.title) : t('cashAccounts.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

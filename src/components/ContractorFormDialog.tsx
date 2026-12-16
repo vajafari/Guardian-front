@@ -1,21 +1,53 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addContractor, updateContractor } from '../api/contractorService';
-import { ContractorError, type Contractor, type ContractorErrorCode, type ContractorPayload } from '../types/contractor';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
-import { DateInput } from './DateInput';
+import { useMenuAccess } from '../context/useMenuAccess';
+import { menuCodesForPath } from '../data/menuAccess';
+import { useFormTabs } from '../hooks/useFormTabs';
+import {
+  CONTACTOR_TYPE_OPTIONS, ContractorError,
+  type ContactorType, type Contractor, type ContractorErrorCode, type ContractorPayload,
+} from '../types/contractor';
 import { apiValueToIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
+import { ContractorContractsTab } from './ContractorContractsTab';
+import { ContractorPersonsTab } from './ContractorPersonsTab';
+import { DateInput } from './DateInput';
+import { FormTabList, FormTabPanel } from './FormTabs';
+import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 
 interface ContractorFormDialogProps {
   isOpen: boolean;
   contractor: Contractor | null;
   onClose: () => void;
+  /** The contractor's own details were saved. */
   onSaved: () => void;
+  /** Contracts or people of the contractor changed in a tab (saved at once): lists that show their counts can be read again. */
+  onRelatedChanged?: () => void;
 }
 
-export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: ContractorFormDialogProps) {
+type ContractorTab = 'details' | 'contracts' | 'persons';
+const TABS_WITH_PEOPLE: readonly ContractorTab[] = ['details', 'contracts', 'persons'];
+const TABS_WITHOUT_PEOPLE: readonly ContractorTab[] = ['details', 'contracts'];
+const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
+
+/**
+ * Add / edit form of a contractor with three tabs: its details, its contracts (a grid with add / edit / delete) and its people
+ * (everyone under one of its contracts, with the contract of each; people are added here). The contracts and people are saved
+ * at once and need a saved contractor, so a new contractor stays open after the first save, as an edit form, to go on with them.
+ * The people tab is only for users who may open the persons page (it reads and saves people).
+ */
+export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved, onRelatedChanged }: ContractorFormDialogProps) {
   const { t } = useTranslation();
+  const { canAccess, canEdit } = useMenuAccess();
+  const canEditContractors = canEdit(menuCodesForPath('/contractors'));
+  const canSeePeople = canAccess(menuCodesForPath('/persons'));
+  const canEditPeople = canEditContractors && canEdit(menuCodesForPath('/persons'));
+  const titleId = useId();
+  const formId = `${titleId}-form`;
+  const tabs = useFormTabs<ContractorTab>(titleId, canSeePeople ? TABS_WITH_PEOPLE : TABS_WITHOUT_PEOPLE);
   const [title, setTitle] = useState('');
+  const [contactorType, setContactorType] = useState<ContactorType>(1);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [address, setAddress] = useState('');
   const [subjectOfActivity, setSubjectOfActivity] = useState('');
@@ -26,11 +58,19 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: C
   const [isActive, setIsActive] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ContractorErrorCode | null>(null);
+  // A new contractor that was saved here: the form goes on as its edit form.
+  const [created, setCreated] = useState<Contractor | null>(null);
+  // The contract tab and the people tab read each other's changes: the contract choice, and the people counts of the contracts.
+  const [contractsRevision, setContractsRevision] = useState(0);
+  const [peopleRevision, setPeopleRevision] = useState(0);
 
-  const isEdit = contractor !== null;
+  const current = contractor ?? created;
+  const isEdit = current !== null;
 
   const reset = () => {
+    tabs.setActiveTab('details');
     setTitle(contractor?.title ?? '');
+    setContactorType(contractor?.contactorType ?? 1);
     setPhoneNumber(contractor?.phoneNumber ?? '');
     setAddress(contractor?.address ?? '');
     setSubjectOfActivity(contractor?.subjectOfActivity ?? '');
@@ -40,6 +80,9 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: C
     setDescription(contractor?.description ?? '');
     setIsActive(contractor?.isActive ?? true);
     setError(null);
+    setCreated(null);
+    setContractsRevision(0);
+    setPeopleRevision(0);
   };
 
   useEffect(() => {
@@ -51,16 +94,17 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: C
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setError(null);
     setIsSubmitting(true);
 
     const payload: ContractorPayload = {
-      id: contractor?.id ?? crypto.randomUUID(),
-      title,
+      id: current?.id ?? crypto.randomUUID(),
+      title: title.trim(),
       startDate: startDate || null,
       endDate: endDate || null,
       isActive,
-      contactorType: 1,
+      contactorType,
       subjectOfActivity: subjectOfActivity || null,
       phoneNumber: phoneNumber || null,
       address: address || null,
@@ -70,13 +114,20 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: C
     };
 
     try {
-      if (isEdit) {
+      if (current) {
         await updateContractor(payload);
+        onSaved();
+        onClose();
       } else {
-        await addContractor(payload);
+        const saved = await addContractor(payload);
+        onSaved();
+        if (saved) {
+          setCreated(saved);
+        } else {
+          // Saved, but its id could not be read back: the form cannot go on with it.
+          onClose();
+        }
       }
-      onSaved();
-      onClose();
     } catch (err) {
       setError(err instanceof ContractorError ? err.code : 'unknown');
     } finally {
@@ -84,76 +135,102 @@ export function ContractorFormDialog({ isOpen, contractor, onClose, onSaved }: C
     }
   };
 
+  const isOnDetails = tabs.activeTab === 'details';
+
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
-      <h4 className="mb-4">{isEdit ? t('contractors.editTitle') : t('contractors.addTitle')}</h4>
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={960}
+      aria={{ labelledby: titleId }}
+      contentClassName="my-3 flex h-[min(46rem,calc(100dvh-1.5rem))] flex-col p-4 sm:px-6">
+      <h4 id={titleId} className="mb-3 shrink-0 pe-9">
+        {isEdit ? withObjectName(t('contractors.editTitle'), current?.title) : t('contractors.addTitle')}
+      </h4>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`contractors.errors.${error}`)}
-            </Alert>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`contractors.formTabs.${tab}`)} />
+
+        <div className="@container flex min-h-0 flex-1 flex-col">
+          <FormTabPanel state={tabs} tab="details">
+            <FormContainer size="sm">
+              <form id={formId} onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className={FIELD_GRID_CLASS}>
+                <FormItem label={t('contractors.fields.title')} htmlFor="contractorTitle" asterisk>
+                  <Input id="contractorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
+                </FormItem>
+                <FormItem label={t('contractors.fields.contactorType')} htmlFor="contractorType" asterisk>
+                  <select id="contractorType" className="input" value={contactorType} required
+                    onChange={(event) => setContactorType(Number(event.target.value) as ContactorType)}>
+                    {CONTACTOR_TYPE_OPTIONS.map((value) => (
+                      <option key={value} value={value}>{t(`contractors.contactorTypes.${value}`)}</option>
+                    ))}
+                  </select>
+                </FormItem>
+                <FormItem label={t('contractors.fields.phoneNumber')} htmlFor="contractorPhone">
+                  <Input id="contractorPhone" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} />
+                </FormItem>
+                <FormItem label={t('contractors.fields.economicCode')} htmlFor="contractorEconomicCode">
+                  <Input id="contractorEconomicCode" value={economicCode} onChange={(event) => setEconomicCode(event.target.value)} />
+                </FormItem>
+                <FormItem label={t('contractors.fields.subjectOfActivity')} htmlFor="contractorSubject" className="@sm:col-span-2">
+                  <Input id="contractorSubject" value={subjectOfActivity} onChange={(event) => setSubjectOfActivity(event.target.value)} />
+                </FormItem>
+                <FormItem label={t('contractors.fields.startDate')} htmlFor="contractorStartDate">
+                  <DateInput id="contractorStartDate" value={startDate} onChange={setStartDate} />
+                </FormItem>
+                <FormItem label={t('contractors.fields.endDate')} htmlFor="contractorEndDate">
+                  <DateInput id="contractorEndDate" value={endDate} onChange={setEndDate} />
+                </FormItem>
+                <FormItem label={t('contractors.fields.address')} htmlFor="contractorAddress">
+                  <Input id="contractorAddress" textArea rows={3} value={address} onChange={(event) => setAddress(event.target.value)} />
+                </FormItem>
+                <FormItem label={t('contractors.fields.description')} htmlFor="contractorDescription">
+                  <Input id="contractorDescription" textArea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
+                </FormItem>
+                <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none @sm:col-span-2">
+                  <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
+                  {t('contractors.fields.isActive')}
+                </label>
+              </form>
+            </FormContainer>
+          </FormTabPanel>
+
+          {/* The grids and dialogs of the other tabs stay outside the form: a submit of a dialog in a portal would bubble to it. */}
+          <FormTabPanel state={tabs} tab="contracts">
+            {current ? (
+              <ContractorContractsTab contractorId={current.id} canEdit={canEditContractors} revision={peopleRevision}
+                onChanged={() => { setContractsRevision((value) => value + 1); onRelatedChanged?.(); }} />
+            ) : (
+              <p className="py-10 text-center text-gray-500 dark:text-gray-400">{t('contractors.saveFirst')}</p>
+            )}
+          </FormTabPanel>
+
+          {canSeePeople && (
+            <FormTabPanel state={tabs} tab="persons">
+              {current ? (
+                <ContractorPersonsTab contractorId={current.id} canEdit={canEditPeople} revision={contractsRevision}
+                  onChanged={() => { setPeopleRevision((value) => value + 1); onRelatedChanged?.(); }} />
+              ) : (
+                <p className="py-10 text-center text-gray-500 dark:text-gray-400">{t('contractors.saveFirst')}</p>
+              )}
+            </FormTabPanel>
           )}
+        </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('contractors.fields.title')} htmlFor="contractorTitle">
-              <Input id="contractorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('contractors.fields.phoneNumber')} htmlFor="contractorPhone">
-              <Input id="contractorPhone" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} />
-            </FormItem>
-            <FormItem label={t('contractors.fields.economicCode')} htmlFor="contractorEconomicCode">
-              <Input
-                id="contractorEconomicCode"
-                value={economicCode}
-                onChange={(event) => setEconomicCode(event.target.value)}
-              />
-            </FormItem>
-
-            <FormItem label={t('contractors.fields.subjectOfActivity')} htmlFor="contractorSubject">
-              <Input
-                id="contractorSubject"
-                value={subjectOfActivity}
-                onChange={(event) => setSubjectOfActivity(event.target.value)}
-              />
-            </FormItem>
-            <FormItem label={t('contractors.fields.startDate')} htmlFor="contractorStartDate">
-              <DateInput id="contractorStartDate" value={startDate} onChange={setStartDate} />
-            </FormItem>
-            <FormItem label={t('contractors.fields.endDate')} htmlFor="contractorEndDate">
-              <DateInput id="contractorEndDate" value={endDate} onChange={setEndDate} />
-            </FormItem>
+        <div className="mt-3 shrink-0 border-t border-gray-200 pt-3 dark:border-gray-700">
+          {error && <Alert type="danger" className="mb-3">{t(`contractors.errors.${error}`)}</Alert>}
+          {created && !error && isOnDetails && <Alert type="success" className="mb-3">{t('contractors.createdNotice')}</Alert>}
+          <div className="flex flex-wrap justify-end gap-2">
+            {isOnDetails ? (
+              <>
+                <Button type="button" disabled={isSubmitting} onClick={onClose}>{t('common.cancel')}</Button>
+                <Button variant="solid" type="submit" form={formId} loading={isSubmitting}>
+                  {isSubmitting ? t('contractors.saving') : t('contractors.save')}
+                </Button>
+              </>
+            ) : (
+              <Button type="button" onClick={onClose}>{t('contractors.close')}</Button>
+            )}
           </div>
-
-          <FormItem label={t('contractors.fields.address')} htmlFor="contractorAddress">
-            <Input id="contractorAddress" textArea rows={2} value={address} onChange={(event) => setAddress(event.target.value)} />
-          </FormItem>
-          <FormItem label={t('contractors.fields.description')} htmlFor="contractorDescription">
-            <Input
-              id="contractorDescription"
-              textArea
-              rows={2}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </FormItem>
-
-          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mb-5">
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(event) => setIsActive(event.target.checked)}
-              className="accent-primary"
-            />
-            {t('contractors.fields.isActive')}
-          </label>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('contractors.saving') : t('contractors.save')}
-          </Button>
-        </FormContainer>
-      </form>
+        </div>
+      </div>
     </Dialog>
   );
 }

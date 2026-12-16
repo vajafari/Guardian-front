@@ -10,6 +10,7 @@ import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { PartyPickerField } from './PartyPickerField';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 const DEPOSIT_KINDS: BuildingDepositKind[] = [1, 2, 3, 9];
 
@@ -140,7 +141,7 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('buildingDeposits.editTitle') : t('buildingDeposits.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('buildingDeposits.editTitle'), buildingDeposit?.title) : t('buildingDeposits.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
 import { PERSON_ENDPOINTS } from '../api/config';
 import { isGridViewFilterValueValid, type GridViewFilterGroup } from '../api/gridViewProtocol';
 import { getPeopleFullInfoWithDevice, getPersonSummaries, searchPersonsByFullName } from '../api/personService';
@@ -10,6 +9,7 @@ import type { PersonFullInfoWithDeviceGridRow } from '../types/person';
 import { personDeviceGridColumns } from '../utils/personDeviceGrid';
 import { personGridColumns, personGridSort, toPersonGridRow } from '../utils/personGrid';
 import { GridView } from './GridView';
+import { GridViewSearchBox } from './GridViewSearchBox';
 import { Alert, Button, Dialog, Spinner } from './ui';
 
 export interface PersonPickerDialogProps {
@@ -62,6 +62,7 @@ export function PersonPickerDialog({
   const [selection, setSelection] = useState<ReadonlySet<string>>(() => new Set(selectedIds));
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [scopedIds, setScopedIds] = useState<ReadonlySet<string> | null>(null);
+  // The name search box is searched when Enter is pressed: `appliedQuery` is what was searched.
   const [query, setQuery] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
   const [revision, setRevision] = useState(0);
@@ -72,11 +73,6 @@ export function PersonPickerDialog({
   const loading = !remote && !currentResult;
   const failed = !remote && currentResult?.rows === null;
   const disabled = new Set(disabledIds);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setAppliedQuery(query.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [query]);
 
   useEffect(() => {
     if (remote) return;
@@ -131,11 +127,8 @@ export function PersonPickerDialog({
         cellMenu
         toolbar={(
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            <label className="grid-view-search">
-              <HiOutlineMagnifyingGlass aria-hidden="true" />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} aria-invalid={!isGridViewFilterValueValid(query)}
-                aria-label={t('persons.searchPlaceholder')} placeholder={t('persons.searchPlaceholder')} />
-            </label>
+            <GridViewSearchBox value={query} label={t('persons.searchPlaceholder')} invalid={!isGridViewFilterValueValid(query)}
+              onChange={setQuery} onSearch={() => setAppliedQuery(query.trim())} />
             <label className="grid-view-control">
               <input type="checkbox" className="grid-view-checkbox" checked={selectedOnly} onChange={(event) => {
                 const checked = event.target.checked;

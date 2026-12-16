@@ -47,6 +47,7 @@ check('server grid: Excel and CSV buttons', await card.getByRole('button', { nam
 const titleFilter = card.locator('thead input').first();
 let filtered = page.waitForResponse((response) => response.url().includes('ParkPlaceGroup/GridViewData'));
 await titleFilter.fill('PW Exp');
+await titleFilter.press('Enter'); // a text filter is searched on Enter
 await filtered;
 await page.waitForTimeout(300);
 check('server grid: filtered grid shows one page of 15', await card.locator('tbody tr').count() === 15);
@@ -62,6 +63,7 @@ check('Excel: every filtered row (20 + header)', excelRows(excel.text) === 21 &&
 
 filtered = page.waitForResponse((response) => response.url().includes('ParkPlaceGroup/GridViewData'));
 await titleFilter.fill('PW Exp 07');
+await titleFilter.press('Enter');
 await filtered;
 await page.waitForTimeout(300);
 csv = await download(page, card, fa.gridView.export.csv);
@@ -78,8 +80,13 @@ const carDialog = page.getByRole('dialog').filter({ has: page.locator('#carTitle
 await carDialog.getByRole('tab', { name: fa.cars.formSections.traffic }).click();
 await carDialog.getByRole('button', { name: fa.cars.parkPlaceGroupPicker.open }).click();
 const picker = page.getByRole('dialog', { name: fa.cars.fields.parkPlaceGroups, exact: true });
+// The dev DB holds a group per unit besides the test groups: narrow the picker to the test groups first (Enter searches).
+const pickerTitleFilter = picker.locator('thead input:not([type=checkbox])').first();
+await pickerTitleFilter.fill('PW Exp');
+await pickerTitleFilter.press('Enter');
 await picker.locator('tbody tr', { hasText: 'PW Exp 01' }).waitFor();
-await picker.locator('thead input:not([type=checkbox])').first().fill('PW Exp 1');
+await pickerTitleFilter.fill('PW Exp 1');
+await pickerTitleFilter.press('Enter');
 await page.waitForTimeout(700);
 csv = await download(page, picker, fa.gridView.export.csv);
 lines = csvRows(csv.text);

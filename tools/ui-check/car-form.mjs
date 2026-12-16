@@ -32,6 +32,13 @@ const errorText = (key, part, length) => fa.cars.plate.errors[key].replace('{{pa
 cleanup();
 const pageErrors = [];
 
+/** The grid holds hundreds of cars: keep only the test cars on its first page (a text filter searches on Enter). */
+async function filterTestCars(page, t = fa) {
+  const filtered = page.waitForResponse((response) => response.url().includes('Car/GridView'));
+  await page.locator('thead').getByRole('textbox', { name: t.cars.fields.title }).fill('PW Plate');
+  await page.keyboard.press('Enter');
+  await filtered;
+}
 async function openAdd(page) {
   await page.getByRole('button', { name: fa.cars.addButton }).click();
   const dialog = page.getByRole('dialog');
@@ -73,6 +80,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.goto(`${BASE_URL}/cars`, { waitUntil: 'commit' });
   await page.waitForResponse((response) => response.url().includes('Car/GridView'));
+  await filterTestCars(page);
   let dialog = await openAdd(page);
 
   const legends = await dialog.locator('legend').allTextContents();
@@ -182,6 +190,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   sql("UPDATE core.Car SET PlateType = 0, PlateString = N'PW OLD' WHERE Title = 'PW Plate National'");
   await page.reload({ waitUntil: 'commit' });
   await page.waitForResponse((response) => response.url().includes('Car/GridView'));
+  await filterTestCars(page);
   dialog = await editRow();
   check('unreadable plate: warning names the old plate, parts empty',
     await dialog.getByText(fa.cars.plate.unreadable.replace('{{plate}}', 'PW OLD')).isVisible() && await dialog.locator('#carPlateString').inputValue() === '');
