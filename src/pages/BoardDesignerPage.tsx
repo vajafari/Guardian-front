@@ -5,8 +5,9 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { listAllDevices } from '../api/deviceService';
 import { listDeviceTypes } from '../api/deviceTypeService';
 import { GuardianBoardDesigner } from '../components/GuardianBoardDesigner';
+import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { Alert, Button, Card, Spinner } from '../components/ui';
-import { PRODUCER_GUARDIAN, type DeviceFullInfo } from '../types/device';
+import { PRODUCER_GUARDIAN, type DeviceDraft, type DeviceFullInfo } from '../types/device';
 
 type BoardSelectorState =
   | { status: 'loading' | 'error' }
@@ -21,6 +22,8 @@ export function BoardDesignerPage() {
   const location = useLocation();
   const [result, setResult] = useState<BoardSelectorState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [addingBoard, setAddingBoard] = useState(false);
+  const [newBoard, setNewBoard] = useState<DeviceDraft | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -33,6 +36,23 @@ export function BoardDesignerPage() {
     });
     return () => { active = false; };
   }, [attempt]);
+
+  if (!boardId && newBoard && result.status === 'ready') {
+    return (
+      <GuardianBoardDesigner
+        key={newBoard.payload.id}
+        board={{ ...newBoard.payload, deviceTypeTitle: newBoard.deviceTypeTitle }}
+        initialBoardDraft={newBoard}
+        readers={result.devices}
+        onBack={() => {
+          setNewBoard(null);
+          setResult({ status: 'loading' });
+          setAttempt((value) => value + 1);
+        }}
+        backLabel={t('boardDesigner.backToBoards')}
+      />
+    );
+  }
 
   if (boardId && result.status === 'ready') {
     const board = result.boards.find((entry) => entry.id === boardId);
@@ -67,7 +87,14 @@ export function BoardDesignerPage() {
 
   return (
     <Card>
-      <h1 className="mb-4">{t('boardDesigner.title')}</h1>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1>{t('boardDesigner.title')}</h1>
+        {!boardId && result.status === 'ready' && (
+          <Button size="sm" variant="solid" icon={<HiOutlineChip />} onClick={() => setAddingBoard(true)}>
+            {t('boardDesigner.addBoard')}
+          </Button>
+        )}
+      </header>
       {result.status === 'loading' && <div className="flex justify-center py-10"><Spinner size={28} /></div>}
       {result.status === 'error' && (
         <Alert type="danger">
@@ -108,6 +135,11 @@ export function BoardDesignerPage() {
             </div>
           </Alert>
         )
+      )}
+      {result.status === 'ready' && addingBoard && (
+        <DeviceFormDialog isOpen device={null} boardOnly
+          reservedNumbers={result.devices.map((device) => device.deviceNumber)}
+          onClose={() => setAddingBoard(false)} onPrepare={setNewBoard} />
       )}
     </Card>
   );

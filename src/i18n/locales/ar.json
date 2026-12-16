@@ -3295,6 +3295,11 @@
   },
   "boardDesigner": {
     "title": "مصمم اللوحة المرئي",
+    "addBoard": "إضافة لوحة جديدة",
+    "editBoard": "تعديل تفاصيل اللوحة",
+    "addReader": "إضافة قارئ جديد",
+    "editReader": "تعديل القارئ {{title}}",
+    "useDevice": "إضافة إلى التصميم",
     "chooseBoard": "اختر لوحة لفتح تصميمها.",
     "noBoards": "لا توجد لوحات Guardian مسجلة ضمن الأجهزة.",
     "boardNotFound": "لم يتم العثور على لوحة Guardian المطلوبة.",

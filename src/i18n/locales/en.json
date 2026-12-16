@@ -3295,6 +3295,11 @@
   },
   "boardDesigner": {
     "title": "Visual board designer",
+    "addBoard": "Add new board",
+    "editBoard": "Edit board details",
+    "addReader": "Add new reader",
+    "editReader": "Edit reader {{title}}",
+    "useDevice": "Add to design",
     "chooseBoard": "Select a board to open its design.",
     "noBoards": "No Guardian boards are registered in Devices.",
     "boardNotFound": "The requested Guardian board was not found.",

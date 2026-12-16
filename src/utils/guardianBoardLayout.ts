@@ -1,4 +1,5 @@
 import isEqual from 'lodash/isEqual';
+import { listAllDevices, saveDevice } from '../api/deviceService';
 import { searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { deleteGuardianControllerDeviceDoor, getGuardianControllerDeviceDoorById, saveGuardianControllerDeviceDoor } from '../api/guardianControllerDeviceDoorService';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../api/guardianControllerPortService';
 import type { GuardianControllerDeviceDoorSavePayload } from '../types/guardianControllerDeviceDoor';
 import type { IoPortSavePayload, RelaySavePayload, WiegandSavePayload } from '../types/guardianControllerPort';
+import { DeviceError, type DeviceDraft } from '../types/device';
 import { GUARDIAN_C3_CAPACITY } from './guardianControllerBoardCapacity';
 
 type DoorNode = { kind: 'door'; data: GuardianControllerDeviceDoorSavePayload };
@@ -140,12 +142,45 @@ export class BoardSaveError extends Error {
   }
 }
 
-async function writeNode(node: BoardNode, isEdit: boolean) {
+export async function registerBoardDevice(draft: DeviceDraft, submitted: Set<string>) {
+  const { payload } = draft;
+  const findSavedDevice = async () => (await listAllDevices()).find((device) =>
+    device.deviceNumber === payload.deviceNumber
+    && device.deviceTypeId === payload.deviceTypeId
+    && device.locationId === payload.locationId
+    && device.title.trim() === payload.title.trim()
+    && device.deviceIp === payload.deviceIp);
+
+  if (!submitted.has(payload.id)) {
+    try {
+      await saveDevice(payload, false);
+      submitted.add(payload.id);
+    } catch (error) {
+      // The server can finish the insert before reporting a communication error.
+      if (error instanceof DeviceError && (error.code === 'unknown' || error.code === 'network-error')) {
+        const saved = await findSavedDevice().catch(() => undefined);
+        if (saved) return saved;
+      }
+      throw error;
+    }
+  }
+  const saved = await findSavedDevice();
+  if (!saved) throw new DeviceError('not-found');
+  return saved;
+}
+
+async function writeNode(node: BoardNode, isEdit: boolean, resolveId: (id: string) => string) {
+  const { id, deviceId } = node.data;
+  const identity = { id: resolveId(id), deviceId: resolveId(deviceId) };
   switch (node.kind) {
-    case 'door': return saveGuardianControllerDeviceDoor(node.data, isEdit);
-    case 'wiegand': return saveWiegand(node.data, isEdit);
-    case 'relay': return saveRelay(node.data, isEdit);
-    case 'gpio': return saveIoPort(node.data, isEdit);
+    case 'door': return saveGuardianControllerDeviceDoor({
+      ...node.data, ...identity, readerDeviceId: node.data.readerDeviceId ? resolveId(node.data.readerDeviceId) : null,
+    }, isEdit);
+    case 'wiegand': return saveWiegand({ ...node.data, ...identity, doorId: resolveId(node.data.doorId) }, isEdit);
+    case 'relay': return saveRelay({ ...node.data, ...identity, doorId: resolveId(node.data.doorId) }, isEdit);
+    case 'gpio': return saveIoPort({
+      ...node.data, ...identity, doorId: node.data.doorId ? resolveId(node.data.doorId) : null,
+    }, isEdit);
   }
 }
 
@@ -156,15 +191,17 @@ const deleteNode = {
 export async function saveBoardNodes(
   nodes: BoardNode[],
   baseline: BoardNode[],
+  savedIds: Map<string, string>,
   onApplied: (node: BoardNode, removed: boolean) => void,
 ) {
   const previous = new Map(baseline.map((node) => [node.data.id, node]));
   const remainingIds = new Set(nodes.map((node) => node.data.id));
   const removed = baseline.filter((node) => !remainingIds.has(node.data.id));
   const changes = nodes.filter((node) => !isEqual(previous.get(node.data.id)?.data, node.data));
+  const resolveId = (id: string) => savedIds.get(id) ?? id;
   const remove = async (node: BoardNode) => {
     try {
-      await deleteNode[node.kind](node.data.id);
+      await deleteNode[node.kind](resolveId(node.data.id));
       onApplied(node, true);
     } catch (error) {
       throw new BoardSaveError(node, error);
@@ -172,7 +209,10 @@ export async function saveBoardNodes(
   };
   const save = async (node: BoardNode) => {
     try {
-      await writeNode(node, previous.has(node.data.id));
+      const isEdit = previous.has(node.data.id);
+      const id = await writeNode(node, isEdit, resolveId);
+      if (!isEdit && !id) throw new Error('Missing id in the save response');
+      if (id) savedIds.set(node.data.id, id);
       onApplied(node, false);
     } catch (error) {
       throw new BoardSaveError(node, error);

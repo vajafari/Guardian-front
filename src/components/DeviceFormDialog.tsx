@@ -6,9 +6,11 @@ import { listLocations } from '../api/locationService';
 import {
   DeviceError,
   DEVICE_MODULE_FLAGS,
+  PRODUCER_GUARDIAN,
   PRODUCER_VIRDI,
   type ConnectionMode,
   type DeviceErrorCode,
+  type DeviceDraft,
   type DeviceFullInfo,
   type DeviceType,
   type IoType,
@@ -28,7 +30,11 @@ interface DeviceFormDialogProps {
   isOpen: boolean;
   device: DeviceFullInfo | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved?: () => void;
+  onPrepare?: (draft: DeviceDraft) => void;
+  initialDraft?: DeviceDraft;
+  boardOnly?: boolean;
+  reservedNumbers?: readonly number[];
 }
 
 const CONNECTION_MODE_OPTIONS: ConnectionMode[] = [1, 2];
@@ -36,7 +42,7 @@ const IO_TYPE_OPTIONS: IoType[] = [0, 1, 2, 3];
 const DEVICE_TABS = ['identity', 'connection', 'configuration'] as const;
 const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
 
-export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFormDialogProps) {
+export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, initialDraft, boardOnly = false, reservedNumbers = [] }: DeviceFormDialogProps) {
   const { t } = useTranslation();
   const { info, status: licenceStatus, reload: reloadLicence } = useApplicationInfo();
   const titleId = useId();
@@ -69,7 +75,8 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
   const isVirdiDeviceType = deviceTypes.find((deviceType) => deviceType.id === deviceTypeId)?.producerNumber === PRODUCER_VIRDI;
   const activeProducers = info?.activeProducers;
   const licensedDeviceTypes = typeof activeProducers === 'number' && catalogStatus === 'ready'
-    ? deviceTypes.filter((type) => matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions ?? [])) : [];
+    ? deviceTypes.filter((type) => (!boardOnly || type.producerNumber === PRODUCER_GUARDIAN)
+      && matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions ?? [])) : [];
   const showCurrentType = device && !licensedDeviceTypes.some((type) => type.id === device.deviceTypeId);
   const loadingTypes = licenceStatus === 'loading' || catalogStatus === 'loading';
   const availableModules = DEVICE_MODULE_FLAGS.filter((flag) => hasFlag(info?.modules ?? 0, flag));
@@ -77,24 +84,25 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
   const selectedModuleFlags = moduleFlags.filter((flag) => hasFlag(editableModuleMask, Number(flag)));
 
   const reset = () => {
+    const current = device ?? initialDraft?.payload;
     tabs.setActiveTab('identity');
-    setDeviceNumber(device ? String(device.deviceNumber) : '');
-    setDeviceTypeId(device?.deviceTypeId ?? '');
-    setLocationId(device?.locationId ?? '');
-    setTitle(device?.title ?? '');
-    setSerialNumber(device?.serialNumber ?? '');
-    setDevicePassword(device?.devicePassword ?? '');
-    setConnectionMode(device?.connectionMode ?? 1);
-    setDeviceIp(device?.deviceIp ?? '');
-    setTcpPort(device ? String(device.tcpPort) : '4370');
-    setConnectTimeout(device ? String(device.connectTimeout) : '5000');
+    setDeviceNumber(current ? String(current.deviceNumber) : '');
+    setDeviceTypeId(current?.deviceTypeId ?? '');
+    setLocationId(current?.locationId ?? '');
+    setTitle(current?.title ?? '');
+    setSerialNumber(current?.serialNumber ?? '');
+    setDevicePassword(current?.devicePassword ?? '');
+    setConnectionMode(current?.connectionMode ?? 1);
+    setDeviceIp(current?.deviceIp ?? '');
+    setTcpPort(current ? String(current.tcpPort) : '4370');
+    setConnectTimeout(current ? String(current.connectTimeout) : '5000');
     setModuleFlags(
-      device ? DEVICE_MODULE_FLAGS.filter((flag) => (device.moduleId & flag) === flag).map(String) : ['1'],
+      current ? DEVICE_MODULE_FLAGS.filter((flag) => hasFlag(current.moduleId, flag)).map(String) : ['1'],
     );
-    setIoType(device?.ioType ?? 0);
-    setTimeZone(device?.timeZone ?? DEFAULT_TIME_ZONE);
-    setIsActive(device?.isActive ?? true);
-    setDeviceDescription(device?.deviceDescription ?? '');
+    setIoType(current?.ioType ?? 0);
+    setTimeZone(current?.timeZone ?? DEFAULT_TIME_ZONE);
+    setIsActive(current?.isActive ?? true);
+    setDeviceDescription(current?.deviceDescription ?? '');
     setError(null);
   };
 
@@ -102,16 +110,19 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
     if (!isOpen) return;
     reset();
     let active = true;
-    if (!device) {
+    if (!device && !initialDraft) {
       getFirstUnusedDeviceNumber().then((n) => {
-        if (active) setDeviceNumber(String(n));
+        if (!active) return;
+        const used = new Set(reservedNumbers);
+        while (used.has(n)) n += 1;
+        setDeviceNumber((current) => current || String(n));
       }).catch(() => {
         // The field stays empty and editable if the number could not be fetched.
       });
     }
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, device]);
+  }, [isOpen, device, initialDraft]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -136,17 +147,16 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    if (deviceTypeId !== device?.deviceTypeId && !licensedDeviceTypes.some((type) => type.id === deviceTypeId)) {
+    const chosenType = licensedDeviceTypes.find((type) => type.id === deviceTypeId);
+    if (deviceTypeId !== device?.deviceTypeId && !chosenType) {
       setError('device-type-not-licensed');
       tabs.setActiveTab('identity');
       return;
     }
-    setIsSubmitting(true);
-
     const savedModuleMask = device?.moduleId ?? 0;
     const selectedModuleMask = selectedModuleFlags.reduce((mask, flag) => mask | Number(flag), 0);
     const payload = {
-      id: device?.id ?? crypto.randomUUID(),
+      id: device?.id ?? initialDraft?.payload.id ?? crypto.randomUUID(),
       deviceNumber: Number(deviceNumber),
       deviceTypeId,
       locationId,
@@ -166,9 +176,25 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
       deviceDescription: deviceDescription || null,
     };
 
+    if (onPrepare && chosenType) {
+      if (!Number.isInteger(payload.deviceNumber) || payload.deviceNumber <= 0 || !title.trim()) {
+        setError('missing-fields');
+        return;
+      }
+      if (reservedNumbers.includes(payload.deviceNumber)) {
+        setError('device-number-already-exists');
+        tabs.setActiveTab('identity');
+        return;
+      }
+      onPrepare({ payload, deviceTypeTitle: chosenType.title });
+      onClose();
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       await saveDevice(payload, isEdit);
-      onSaved();
+      onSaved?.();
       onClose();
     } catch (err) {
       const code = err instanceof DeviceError ? err.code : 'unknown';
@@ -366,7 +392,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved }: DeviceFor
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" disabled={isSubmitting} onClick={onClose}>{t('common.cancel')}</Button>
             <Button variant="solid" type="submit" loading={isSubmitting}>
-            {t(isSubmitting ? 'devices.saving' : 'devices.save')}
+            {t(onPrepare ? 'boardDesigner.useDevice' : isSubmitting ? 'devices.saving' : 'devices.save')}
             </Button>
           </div>
         </div>

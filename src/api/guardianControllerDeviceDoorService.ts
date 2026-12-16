@@ -59,12 +59,13 @@ export async function getGuardianControllerDeviceDoorById(id: string): Promise<G
   return data ?? null;
 }
 
-export async function saveGuardianControllerDeviceDoor(payload: GuardianControllerDeviceDoorSavePayload, isEdit: boolean): Promise<void> {
+export async function saveGuardianControllerDeviceDoor(payload: GuardianControllerDeviceDoorSavePayload, isEdit: boolean): Promise<string | undefined> {
   if (!payload.title.trim() || !payload.readerDeviceId) {
     throw new GuardianControllerDeviceDoorError('reader-invalid');
   }
   try {
-    await httpClient.post(GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    const { data } = await httpClient.post<{ id: string }>(GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    return data?.id;
   } catch (err) {
     throw mapGuardianControllerDeviceDoorError(err);
   }

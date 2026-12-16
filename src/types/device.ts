@@ -81,6 +81,11 @@ export interface DevicePayload {
   deviceDescription: string | null;
 }
 
+export interface DeviceDraft {
+  payload: DevicePayload;
+  deviceTypeTitle: string;
+}
+
 export type DeviceErrorCode =
   | 'missing-fields'
   | 'number-invalid'

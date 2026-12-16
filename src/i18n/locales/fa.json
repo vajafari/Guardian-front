@@ -3295,6 +3295,11 @@
   },
   "boardDesigner": {
     "title": "طراحی تصویری برد",
+    "addBoard": "افزودن برد جدید",
+    "editBoard": "ویرایش مشخصات برد",
+    "addReader": "افزودن ریدر جدید",
+    "editReader": "ویرایش ریدر {{title}}",
+    "useDevice": "افزودن به طرح",
     "chooseBoard": "بردی را که می‌خواهید طراحی کنید انتخاب کنید.",
     "noBoards": "هنوز برد Guardian در دستگاه‌ها ثبت نشده است.",
     "boardNotFound": "برد Guardian موردنظر پیدا نشد.",

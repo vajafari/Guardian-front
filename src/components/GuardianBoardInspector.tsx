@@ -10,7 +10,8 @@ import { SearchableSelect } from './SearchableSelect';
 type Props = {
   node: BoardNode;
   nodes: BoardNode[];
-  readers: DeviceFullInfo[];
+  readers: Pick<DeviceFullInfo, 'id' | 'title'>[];
+  onAddReader: () => void;
   isSaved: boolean;
   onUpdate: (node: BoardNode) => void;
   onTerminal: (number: number) => void;
@@ -42,7 +43,7 @@ function EnumField({ label, labels, values, value, onChange }: {
   </Field>;
 }
 
-export function GuardianBoardInspector({ node, nodes, readers, isSaved, onUpdate, onTerminal, onDoor, onRemove }: Props) {
+export function GuardianBoardInspector({ node, nodes, readers, onAddReader, isSaved, onUpdate, onTerminal, onDoor, onRemove }: Props) {
   const { t } = useTranslation();
   const { kind, data } = node;
   const locale = NODE_LOCALES[kind];
@@ -71,6 +72,7 @@ export function GuardianBoardInspector({ node, nodes, readers, isSaved, onUpdate
               {readers.map((reader) => <option key={reader.id} value={reader.id}>{reader.title}</option>)}
             </SearchableSelect>
           </Field>
+          <Button type="button" size="xs" onClick={onAddReader}>{t('boardDesigner.addReader')}</Button>
           <EnumField label={t('guardianDoors.fields.doorType')} labels={(value) => t(`guardianDoors.doorTypes.${value}`)}
             values={[1, 2, 3]} value={data.doorType} onChange={(value) => onUpdate({ kind, data: { ...data, doorType: value as GuardianDoorType } })} />
           <Field label={t('guardianDoors.fields.openDoorDelay')}>
