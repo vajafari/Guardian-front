@@ -8,8 +8,8 @@ interface FormDialogFrameProps {
   width: number;
   title: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  /** Translated message of the last failed save; it stays in view above the sections. */
-  error?: string | null;
+  /** Translated message of the last failed save (a text, or a message with a detail line); it stays in view above the sections. */
+  error?: ReactNode;
   /** Translated label of the save button (it says «saving…» while `isSubmitting`). */
   submitLabel: string;
   isSubmitting?: boolean;
@@ -17,6 +17,12 @@ interface FormDialogFrameProps {
   submitDisabled?: boolean;
   /** A dialog that belongs to the form (a picker), shown after the form inside the same dialog. */
   nested?: ReactNode;
+  /**
+   * `true` (default): the whole body scrolls between the pinned title and save button. `false`: the body does not scroll —
+   * one part of it (a table of rows) scrolls on its own, by being `min-h-0 flex-1 overflow-auto` inside a `flex flex-col` child,
+   * while the other fields, its «add» button and the save button stay in place.
+   */
+  bodyScrolls?: boolean;
   /** The form's `FormSection`s (or `FormSectionColumns`). */
   children: ReactNode;
 }
@@ -25,7 +31,7 @@ interface FormDialogFrameProps {
  * The frame of a form dialog made of titled sections (the finance forms): the title and the save button stay in view
  * while the sections between them scroll, so a form taller than a laptop screen can still be reached and saved.
  */
-export function FormDialogFrame({ isOpen, onClose, width, title, onSubmit, error, submitLabel, isSubmitting = false, submitDisabled, nested, children }: FormDialogFrameProps) {
+export function FormDialogFrame({ isOpen, onClose, width, title, onSubmit, error, submitLabel, isSubmitting = false, submitDisabled, nested, bodyScrolls = true, children }: FormDialogFrameProps) {
   const titleId = useId();
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={width}
@@ -39,7 +45,7 @@ export function FormDialogFrame({ isOpen, onClose, width, title, onSubmit, error
             {error}
           </Alert>
         )}
-        <FormContainer className="@container min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
+        <FormContainer className={bodyScrolls ? '@container min-h-0 flex-1 space-y-4 overflow-y-auto pe-1' : '@container flex min-h-0 flex-1 flex-col gap-4'}>
           {children}
         </FormContainer>
         <div className="shrink-0 pt-3">
