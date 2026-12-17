@@ -111,10 +111,15 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
   const boardSize = boardCanvasSize(terminals.length);
   const selectedNode = nodes.find((node) => node.data.id === selection);
   const savedNodes = new Map(baseline.map((node) => [node.data.id, node]));
-  const dirty = Boolean(boardDraft) || readerDrafts.length > 0 || !isEqual(positions, savedPositions)
-    || baseline.length !== nodes.length
-    || nodes.some((node) => !isEqual(savedNodes.get(node.data.id)?.data, node.data));
+  const unassignedIds = new Set(nodes.filter((node) => !channelNumber(node) && !savedNodes.has(node.data.id)).map((node) => node.data.id));
+  const assignedNodes = nodes.filter((node) => !unassignedIds.has(node.data.id));
+  const assignedPositions = Object.fromEntries(Object.entries(positions).filter(([id]) => !unassignedIds.has(id)));
+  const canSave = Boolean(boardDraft) || readerDrafts.length > 0 || !isEqual(assignedPositions, savedPositions)
+    || baseline.length !== assignedNodes.length
+    || assignedNodes.some((node) => !isEqual(savedNodes.get(node.data.id)?.data, node.data));
+  const dirty = canSave || unassignedIds.size > 0;
   const removals = baseline.filter((node) => !nodes.some((entry) => entry.data.id === node.data.id));
+  const removedDoorNumbers = removals.filter((node) => node.kind === 'door').map(channelNumber);
   const report = (key: string) => setFeedback({ type: 'danger', text: t(`boardDesigner.${key}`) });
   const readerOptions = [...readers, ...registeredReaders, ...readerDrafts.map(({ payload }) => payload)];
   const editingDraft = deviceEditor?.kind === 'board' ? boardDraft : deviceEditor?.draft;
@@ -172,35 +177,42 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
       report('dropBoard');
       return;
     }
-    const matching = nodes.filter((node) => node.kind === kind);
-    const capacity = boardModel[BOARD_NODE_CAPACITY_KEYS[kind]];
-    if (matching.length >= capacity) {
-      report('capacity');
-      return;
-    }
     const doorNumber = kind === 'door'
-      ? firstUnusedPortNumber([...matching, ...baseline.filter((node) => node.kind === 'door')].map(channelNumber), capacity)
+      ? firstUnusedPortNumber(
+        [...removedDoorNumbers, ...nodes.filter((node) => node.kind === 'door').map(channelNumber)],
+        boardModel.doorCount,
+      ) ?? 0
       : 0;
-    if (doorNumber === null) {
-      report('saveRemovedDoors');
-      return;
-    }
     const node = createBoardNode(kind, board.id, t(`boardDesigner.kinds.${key}`), doorNumber);
     if (node.kind === 'gpio' && key === 'exitButton') node.data.gpioType = 4;
-    const defaultPoint = kind === 'door' ? defaultBoardPoint(kind, doorNumber - 1) : freePortPoint(positions, boardSize);
+    const defaultPoint = doorNumber ? defaultBoardPoint('door', doorNumber - 1) : freePortPoint(positions, boardSize);
     setNodes((items) => [...items, node]);
     setPositions((locations) => ({ ...locations, [node.data.id]: point ?? defaultPoint }));
     setSelection(node.data.id);
   };
 
   const setTerminal = (node: BoardNode, number: number) => {
-    if (node.kind === 'door') return;
     setSelection(node.data.id);
     if (channelNumber(node) === number) return;
     if (savedNodes.has(node.data.id)) return report('fixedTerminal');
     if (number < 0 || !Number.isInteger(number) || number > boardModel[BOARD_NODE_CAPACITY_KEYS[node.kind]]) return report('terminalRequired');
     if (number && nodes.some((entry) => entry.kind === node.kind && channelNumber(entry) === number)) return report('occupied');
+    if (node.kind === 'door') {
+      if (removedDoorNumbers.includes(number)) return report('saveRemovedDoors');
+      if (!number && nodes.some((entry) => entry.kind !== 'door' && entry.data.doorId === node.data.id)) return report('detachFirst');
+      return update({ kind: 'door', data: { ...node.data, doorNumber: number } });
+    }
     update(connectTerminal(node, number));
+  };
+
+  const setDoor = (node: Exclude<BoardNode, { kind: 'door' }>, id: string) => {
+    setSelection(node.data.id);
+    if (id && unassignedIds.has(id)) return report('assignDoorNumber');
+    if (id && !channelNumber(node) && !firstUnusedPortNumber(
+      nodes.filter((entry) => entry.kind === node.kind).map(channelNumber),
+      boardModel[BOARD_NODE_CAPACITY_KEYS[node.kind]],
+    )) return report('terminalRequired');
+    update(connectDoor(node, id));
   };
 
   const link = (start: BoardSocket, end: BoardSocket) => {
@@ -217,12 +229,10 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     }
     if (start.type === 'node' && end.type === 'node' && from && to) {
       if (start.side === 'door' && end.side === 'terminal' && from.kind !== 'door' && to.kind === 'door') {
-        setSelection(from.data.id);
-        return update(connectDoor(from, to.data.id));
+        return setDoor(from, to.data.id);
       }
       if (end.side === 'door' && start.side === 'terminal' && to.kind !== 'door' && from.kind === 'door') {
-        setSelection(to.data.id);
-        return update(connectDoor(to, from.data.id));
+        return setDoor(to, from.data.id);
       }
     }
     report('incompatible');
@@ -241,7 +251,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
 
   const save = async () => {
     setConfirmation(null);
-    const invalid = validateBoardNodes(nodes, boardModel);
+    const invalid = validateBoardNodes(assignedNodes, boardModel);
     if (invalid) {
       setSelection(invalid.node.data.id);
       report(invalid.key);
@@ -272,7 +282,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         applied += 1;
       }
       activeDeviceTitle = undefined;
-      await saveBoardNodes(nodes, baseline, savedIds.current, (node, removed) => {
+      await saveBoardNodes(assignedNodes, baseline, savedIds.current, (node, removed) => {
         applied += 1;
         setBaseline((items) => {
           if (removed) return items.filter((item) => item.data.id !== node.data.id);
@@ -282,9 +292,9 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
           return [...items, node];
         });
       });
-      setSavedPositions(positions);
+      setSavedPositions(assignedPositions);
       try {
-        const storedPositions = Object.fromEntries(Object.entries(positions).map(([id, point]) => [savedIds.current.get(id) ?? id, point]));
+        const storedPositions = Object.fromEntries(Object.entries(assignedPositions).map(([id, point]) => [savedIds.current.get(id) ?? id, point]));
         localStorage.setItem(storageKey(savedIds.current.get(board.id) ?? board.id), JSON.stringify(storedPositions));
         setFeedback({ type: 'success', text: t('boardDesigner.saved') });
       } catch {
@@ -324,7 +334,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
             {backLabel}
           </Button>
           {!loading && !loadError && (
-            <Button size="sm" variant="solid" disabled={!dirty} loading={saving}
+            <Button size="sm" variant="solid" disabled={!canSave} loading={saving}
               onClick={() => removals.length ? setConfirmation('delete') : void save()}>{t('guardianDoors.save')}</Button>
           )}
         </div>
@@ -376,11 +386,11 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
             <section className="guardian-designer-inspector" aria-label={t('boardDesigner.settings')}>
               <fieldset disabled={saving}>
                 {selectedNode ? (
-                  <GuardianBoardInspector node={selectedNode} nodes={nodes} capacity={boardModel} readers={readerOptions}
+                  <GuardianBoardInspector node={selectedNode} nodes={nodes} capacity={boardModel} readers={readerOptions} removedDoorNumbers={removedDoorNumbers}
                     onAddReader={() => setDeviceEditor({ kind: 'reader', doorId: selectedNode.data.id })}
                     isSaved={savedNodes.has(selectedNode.data.id)} onUpdate={update} onRemove={removeSelected}
                     onTerminal={(number) => setTerminal(selectedNode, number)}
-                    onDoor={(id) => selectedNode.kind !== 'door' && update(connectDoor(selectedNode, id))} />
+                    onDoor={(id) => selectedNode.kind !== 'door' && setDoor(selectedNode, id)} />
                 ) : (
                   <>
                     <h5>{t('boardDesigner.settings')}</h5>
@@ -400,6 +410,9 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
           </div>
           <div className="guardian-designer-status" aria-live="polite">
             {feedback && <Alert type={feedback.type}>{feedback.text}</Alert>}
+            {unassignedIds.size > 0 && <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t('boardDesigner.unassignedEquipment', { count: unassignedIds.size })}
+            </p>}
             {removals.length > 0 && <p className="text-sm text-red-600 dark:text-red-400">
               {t('boardDesigner.removalCount', { count: removals.length })}
             </p>}
