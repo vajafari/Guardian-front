@@ -5,7 +5,7 @@ import isEqual from 'lodash/isEqual';
 import { channelNumber, type BoardNode } from '../utils/guardianBoardLayout';
 import {
   CANVAS_SIZE as SIZE, CANVAS_ORIGIN as ORIGIN, CANVAS_NODE as NODE, CANVAS_BOARD_WIDTH, PALETTE, PALETTE_TYPE,
-  NODE_ICONS, boardCanvasSize, clampBoardPoint, initialCanvasCenter,
+  NODE_ICONS, boardCanvasSize, clampBoardPoint, gpioComponent, initialCanvasCenter,
   type BoardPoint, type BoardPositions, type BoardSocket, type BoardTerminal, type PaletteItem,
 } from '../utils/guardianBoardCanvasModel';
 import { Button } from './ui';
@@ -325,8 +325,9 @@ export function GuardianBoardCanvas({
             {nodes.map(({ kind, data }) => {
               const { id, title, isActive } = data;
               if (!positions[id]) return null;
-              const Icon = NODE_ICONS[kind];
-              const label = title.trim() || t(`boardDesigner.kinds.${kind}`);
+              const { Icon, labelKey } = kind === 'gpio' ? gpioComponent(data.gpioType)
+                : { Icon: NODE_ICONS[kind], labelKey: `boardDesigner.kinds.${kind}` };
+              const label = title.trim() || t(labelKey);
               return (
                 <div key={id} className="guardian-node" data-canvas-item={id}
                   data-kind={kind} data-selected={selection === id} data-active={isActive}

@@ -165,7 +165,8 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     setFeedback(null);
   };
 
-  const add = ({ key, kind }: PaletteItem, point?: BoardPoint) => {
+  const add = (item: PaletteItem, point?: BoardPoint) => {
+    const { kind, labelKey } = item;
     setFeedback(null);
     setPending(null);
     if (kind === 'board') {
@@ -183,8 +184,8 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         boardModel.doorCount,
       ) ?? 0
       : 0;
-    const node = createBoardNode(kind, board.id, t(`boardDesigner.kinds.${key}`), doorNumber);
-    if (node.kind === 'gpio' && key === 'exitButton') node.data.gpioType = 4;
+    const node = createBoardNode(kind, board.id, t(labelKey), doorNumber);
+    if (node.kind === 'gpio' && item.kind === 'gpio') node.data.gpioType = item.gpioType;
     const defaultPoint = doorNumber ? defaultBoardPoint('door', doorNumber - 1) : freePortPoint(positions, boardSize);
     setNodes((items) => [...items, node]);
     setPositions((locations) => ({ ...locations, [node.data.id]: point ?? defaultPoint }));
@@ -354,7 +355,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
             <section className="guardian-designer-palette" aria-label={t('boardDesigner.equipment')}>
               <h5>{t('boardDesigner.equipment')}</h5>
               {PALETTE.map((item) => {
-                const { kind, key, Icon } = item;
+                const { kind, key, labelKey, Icon } = item;
                 const disabled = saving || (kind === 'board' ? Boolean(positions.board) : !positions.board);
                 return <button key={key} type="button" className="guardian-palette-item" data-kind={kind}
                   disabled={disabled} draggable={!disabled}
@@ -362,7 +363,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
                     event.dataTransfer.setData(PALETTE_TYPE, key);
                     event.dataTransfer.effectAllowed = 'copy';
                   }} onClick={() => add(item)}>
-                  <Icon />{t(`boardDesigner.kinds.${key}`)}
+                  <Icon />{t(labelKey)}
                 </button>;
               })}
               <Button size="xs" disabled={saving} onClick={() => setDeviceEditor({ kind: 'reader' })}>

@@ -5,6 +5,7 @@ import type { GuardianControllerBoardCapacity } from '../types/guardianControlle
 import type { GuardianDoorType } from '../types/guardianControllerDeviceDoor';
 import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
 import { BOARD_NODE_CAPACITY_KEYS, channelNumber, NODE_LOCALES, requiresDoor, type BoardNode } from '../utils/guardianBoardLayout';
+import { GPIO_COMPONENT_TYPES, gpioComponent } from '../utils/guardianBoardCanvasModel';
 import { Button, Input } from './ui';
 import { SearchableSelect } from './SearchableSelect';
 
@@ -59,7 +60,7 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
   if (kind === 'door') removedDoorNumbers.forEach((value) => takenNumbers.add(value));
   return (
     <div className="grid gap-3">
-      <h5>{t(`boardDesigner.kinds.${kind}`)}</h5>
+      <h5>{t(kind === 'gpio' ? gpioComponent(data.gpioType).labelKey : `boardDesigner.kinds.${kind}`)}</h5>
       <Field label={t('deviceDoors.fields.title')}>
         <Input value={data.title} onChange={(event) => updateCommon({ title: event.target.value })} />
       </Field>
@@ -113,8 +114,12 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
             labels={(value) => t(`relays.relayTypes.${value}`)} values={[1, 2, 3]} value={data.relayType}
             onChange={(value) => onUpdate({ kind, data: { ...data, relayType: value as RelayType } })} />}
           {kind === 'gpio' && <EnumField label={t('ioPorts.fields.gpioType')}
-            labels={(value) => t(`ioPorts.gpioTypes.${value}`)} values={[1, 2, 3, 4, 5, 6]} value={data.gpioType}
-            onChange={(value) => onUpdate({ kind, data: { ...data, gpioType: value as GpioType } })} />}
+            labels={(value) => t(gpioComponent(value as GpioType).labelKey)} values={GPIO_COMPONENT_TYPES} value={data.gpioType}
+            onChange={(value) => {
+              const gpioType = value as GpioType;
+              const title = data.title === t(gpioComponent(data.gpioType).labelKey) ? t(gpioComponent(gpioType).labelKey) : data.title;
+              onUpdate({ kind, data: { ...data, gpioType, title } });
+            }} />}
           {kind !== 'wiegand' && <EnumField label={t(`${locale}.fields.contactType`)}
             labels={(value) => t(`${locale}.contactTypes.${value}`)} values={[1, 2]} value={data.contactType}
             onChange={(value) => {

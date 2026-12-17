@@ -1,5 +1,10 @@
-import { HiOutlineChip, HiOutlineKey, HiOutlineLightningBolt, HiOutlineLink, HiOutlineLockClosed, HiOutlineLogin, HiOutlineSwitchHorizontal } from 'react-icons/hi';
+import type { IconType } from 'react-icons';
+import {
+  HiOutlineChip, HiOutlineCloud, HiOutlineExternalLink, HiOutlineFire, HiOutlineKey, HiOutlineLightningBolt,
+  HiOutlineLink, HiOutlineLockClosed, HiOutlineLogin, HiOutlineLogout, HiOutlineSwitchHorizontal, HiOutlineViewGrid,
+} from 'react-icons/hi';
 import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
+import type { GpioType } from '../types/guardianControllerPort';
 import { BOARD_NODE_CAPACITY_KEYS, type BoardNodeKind, type TerminalKind } from './guardianBoardLayout';
 
 export type BoardPoint = { x: number; y: number };
@@ -32,19 +37,38 @@ export function boardCanvasSize(terminalCount: number): ItemSize {
   return { width: CANVAS_BOARD_WIDTH, height: Math.max(428, terminalCenterY(terminalCount - 1) + 32) };
 }
 export const NODE_ICONS = {
-  board: HiOutlineChip, door: HiOutlineLogin, wiegand: HiOutlineKey, relay: HiOutlineLightningBolt, gpio: HiOutlineLink,
+  board: HiOutlineChip, door: HiOutlineLogin, wiegand: HiOutlineKey, relay: HiOutlineLightningBolt,
 };
-export const PALETTE = [
-  { key: 'board', kind: 'board', Icon: NODE_ICONS.board },
-  { key: 'door', kind: 'door', Icon: NODE_ICONS.door },
-  { key: 'wiegand', kind: 'wiegand', Icon: NODE_ICONS.wiegand },
-  { key: 'lock', kind: 'relay', Icon: HiOutlineLockClosed },
-  { key: 'contact', kind: 'gpio', Icon: HiOutlineSwitchHorizontal },
-  { key: 'exitButton', kind: 'gpio', Icon: HiOutlineLogin },
-  { key: 'relay', kind: 'relay', Icon: NODE_ICONS.relay },
-  { key: 'gpio', kind: 'gpio', Icon: NODE_ICONS.gpio },
-] as const;
-export type PaletteItem = typeof PALETTE[number];
+const GPIO_ICONS: Record<GpioType, IconType> = {
+  1: HiOutlineSwitchHorizontal,
+  2: HiOutlineFire,
+  3: HiOutlineViewGrid,
+  4: HiOutlineLogout,
+  5: HiOutlineCloud,
+  6: HiOutlineExternalLink,
+};
+export const GPIO_COMPONENT_TYPES = Object.keys(GPIO_ICONS).map(Number) as GpioType[];
+
+export function gpioComponent(gpioType: GpioType) {
+  return Object.hasOwn(GPIO_ICONS, gpioType) ? { Icon: GPIO_ICONS[gpioType], labelKey: `ioPorts.gpioTypes.${gpioType}` }
+    : { Icon: HiOutlineLink, labelKey: 'boardDesigner.kinds.gpio' };
+}
+
+export type PaletteItem = { key: string; labelKey: string; Icon: IconType } & (
+  | { kind: 'gpio'; gpioType: GpioType }
+  | { kind: Exclude<BoardNodeKind, 'gpio'> | 'board' }
+);
+
+export const PALETTE: PaletteItem[] = [
+  { key: 'board', kind: 'board', labelKey: 'boardDesigner.kinds.board', Icon: NODE_ICONS.board },
+  { key: 'door', kind: 'door', labelKey: 'boardDesigner.kinds.door', Icon: NODE_ICONS.door },
+  { key: 'wiegand', kind: 'wiegand', labelKey: 'boardDesigner.kinds.wiegand', Icon: NODE_ICONS.wiegand },
+  { key: 'lock', kind: 'relay', labelKey: 'boardDesigner.kinds.lock', Icon: HiOutlineLockClosed },
+  { key: 'relay', kind: 'relay', labelKey: 'boardDesigner.kinds.relay', Icon: NODE_ICONS.relay },
+  ...GPIO_COMPONENT_TYPES.map((gpioType) => ({
+    key: `gpio:${gpioType}`, kind: 'gpio' as const, gpioType, ...gpioComponent(gpioType),
+  })),
+];
 
 export function clampBoardPoint(point: BoardPoint, { width, height }: ItemSize = CANVAS_NODE): BoardPoint {
   return {
