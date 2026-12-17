@@ -4,7 +4,9 @@ import { addFundTransfer } from '../api/fundTransferService';
 import { searchAccountingEntities, searchFunds } from '../api/finReferenceDataService';
 import { FundTransferError, type FundTransferErrorCode } from '../types/fundTransfer';
 import type { FinAccountingEntity, FinFund } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection } from './FormSection';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
@@ -86,90 +88,74 @@ export function FundTransferFormDialog({ isOpen, onClose, onSaved }: FundTransfe
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={600}>
-      <h4 className="mb-4">{t('fundTransfers.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={640} title={t('fundTransfers.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`fundTransfers.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('fundTransfers.saving') : t('fundTransfers.save')} isSubmitting={isSubmitting}>
+      <FormSection title={t('fundTransfers.formSections.document')}>
+        <FormItem label={t('fundTransfers.fields.accountingEntity')} htmlFor="fundTransferAccountingEntity">
+          <SearchableSelect
+            id="fundTransferAccountingEntity"
+            value={accountingEntityId}
+            onChange={(value) => setAccountingEntityId(value)}
+            required
+          >
+            <option value="">—</option>
+            {accountingEntities.map((entity) => (
+              <option key={entity.id} value={entity.id}>
+                {entity.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('fundTransfers.fields.documentDate')} htmlFor="fundTransferDocumentDate">
+          <DateInput
+            id="fundTransferDocumentDate"
+            value={documentDate}
+            onChange={setDocumentDate}
+            required
+          />
+        </FormItem>
+        <FormItem label={t('fundTransfers.fields.description')} htmlFor="fundTransferDescription" className="@sm:col-span-2">
+          <Input id="fundTransferDescription" value={description} onChange={(event) => setDescription(event.target.value)} required />
+        </FormItem>
+      </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`fundTransfers.errors.${error}`)}
-            </Alert>
-          )}
-
-          <FormItem label={t('fundTransfers.fields.accountingEntity')} htmlFor="fundTransferAccountingEntity">
-            <SearchableSelect
-              id="fundTransferAccountingEntity"
-              value={accountingEntityId}
-              onChange={(value) => setAccountingEntityId(value)}
-              required
-            >
-              <option value="">—</option>
-              {accountingEntities.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.title}
-                </option>
-              ))}
-            </SearchableSelect>
-          </FormItem>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('fundTransfers.fields.source')} htmlFor="fundTransferSource">
-              <SearchableSelect
-                id="fundTransferSource"
-                value={sourceFundId}
-                onChange={(value) => handleSourceChange(value)}
-                required
-              >
-                <option value="">—</option>
-                {funds.map((fund) => (
-                  <option key={fund.id} value={fund.id}>
-                    {fund.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-            <FormItem label={t('fundTransfers.fields.target')} htmlFor="fundTransferTarget">
-              <SearchableSelect
-                id="fundTransferTarget"
-                value={targetFundId}
-                onChange={(value) => setTargetFundId(value)}
-                disabled={!sourceFundId}
-                required
-              >
-                <option value="">—</option>
-                {targetOptions.map((fund) => (
-                  <option key={fund.id} value={fund.id}>
-                    {fund.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('fundTransfers.fields.amount')} htmlFor="fundTransferAmount">
-              <Input id="fundTransferAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('fundTransfers.fields.documentDate')} htmlFor="fundTransferDocumentDate">
-              <DateInput
-                id="fundTransferDocumentDate"
-                value={documentDate}
-                onChange={setDocumentDate}
-                required
-              />
-            </FormItem>
-          </div>
-
-          <FormItem label={t('fundTransfers.fields.description')} htmlFor="fundTransferDescription">
-            <Input id="fundTransferDescription" value={description} onChange={(event) => setDescription(event.target.value)} required />
-          </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('fundTransfers.saving') : t('fundTransfers.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+      <FormSection title={t('fundTransfers.formSections.transfer')}>
+        <FormItem label={t('fundTransfers.fields.source')} htmlFor="fundTransferSource">
+          <SearchableSelect
+            id="fundTransferSource"
+            value={sourceFundId}
+            onChange={(value) => handleSourceChange(value)}
+            required
+          >
+            <option value="">—</option>
+            {funds.map((fund) => (
+              <option key={fund.id} value={fund.id}>
+                {fund.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('fundTransfers.fields.target')} htmlFor="fundTransferTarget">
+          <SearchableSelect
+            id="fundTransferTarget"
+            value={targetFundId}
+            onChange={(value) => setTargetFundId(value)}
+            disabled={!sourceFundId}
+            required
+          >
+            <option value="">—</option>
+            {targetOptions.map((fund) => (
+              <option key={fund.id} value={fund.id}>
+                {fund.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('fundTransfers.fields.amount')} htmlFor="fundTransferAmount">
+          <Input id="fundTransferAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+        </FormItem>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

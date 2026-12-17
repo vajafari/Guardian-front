@@ -9,7 +9,9 @@ import type { FinAccountingEntity, FinAccountingEntityBuilding } from '../types/
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { PartyPickerField } from './PartyPickerField';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
 
@@ -141,18 +143,13 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? withObjectName(t('buildingDeposits.editTitle'), buildingDeposit?.title) : t('buildingDeposits.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`buildingDeposits.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000}
+      title={isEdit ? withObjectName(t('buildingDeposits.editTitle'), buildingDeposit?.title) : t('buildingDeposits.addTitle')}
+      onSubmit={handleSubmit} error={error ? t(`buildingDeposits.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('buildingDeposits.saving') : t('buildingDeposits.save')} isSubmitting={isSubmitting}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('buildingDeposits.formSections.identity')}>
             <FormItem label={t('buildingDeposits.fields.accountingEntity')} htmlFor="buildingDepositAccountingEntity">
               {isEdit ? (
                 <Input id="buildingDepositAccountingEntity" value={buildingDeposit?.accountingEntityTitle ?? ''} disabled />
@@ -186,111 +183,110 @@ export function BuildingDepositFormDialog({ isOpen, buildingDeposit, onClose, on
                 ))}
               </SearchableSelect>
             </FormItem>
-          </div>
-
-          {isChangingParty ? (
-            <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
-          ) : (
-            <FormItem label={t('buildingDeposits.fields.party')} htmlFor="buildingDepositPartyDisplay">
-              <div className="flex items-center gap-3">
-                <Input id="buildingDepositPartyDisplay" value={buildingDeposit?.partyDisplayName ?? ''} disabled />
-                <Button type="button" size="sm" onClick={() => setIsChangingParty(true)}>
-                  {t('buildingDeposits.changeParty')}
-                </Button>
-              </div>
+            <FormItem label={t('buildingDeposits.fields.title')} htmlFor="buildingDepositTitle" className="@sm:col-span-2">
+              <Input id="buildingDepositTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
-          )}
 
-          {isChangingTarget ? (
-            <>
-              <FormItem label={t('buildingDeposits.fields.building')} htmlFor="buildingDepositBuilding">
-                <SearchableSelect
-                  id="buildingDepositBuilding"
-                  value={buildingId}
-                  onChange={(value) => handleBuildingChange(value)}
-                  disabled={!accountingEntityId}
-                >
-                  <option value="">—</option>
-                  {buildings.map((building) => (
-                    <option key={building.buildingId} value={building.buildingId}>
-                      {building.buildingTitle}
-                    </option>
-                  ))}
-                </SearchableSelect>
-              </FormItem>
-
-              {buildingId && (
-                <div className="grid grid-cols-2 gap-3">
-                  <FormItem label={t('buildingDeposits.fields.targetType')} htmlFor="buildingDepositTargetType">
-                    <div className="flex items-center gap-4 h-full">
-                      <label className="flex items-center gap-2 text-sm">
-                        <input type="radio" name="buildingDepositTargetType" checked={targetMode === 'unit'} onChange={() => handleTargetModeChange('unit')} />
-                        {t('buildingDeposits.targetTypes.unit')}
-                      </label>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input type="radio" name="buildingDepositTargetType" checked={targetMode === 'space'} onChange={() => handleTargetModeChange('space')} />
-                        {t('buildingDeposits.targetTypes.space')}
-                      </label>
-                    </div>
-                  </FormItem>
-                  {targetMode === 'unit' ? (
-                    <FormItem label={t('buildingDeposits.fields.buildingUnit')} htmlFor="buildingDepositUnit">
-                      <SearchableSelect
-                        id="buildingDepositUnit"
-                        value={buildingUnitId}
-                        onChange={(value) => setBuildingUnitId(value)}
-                      >
-                        <option value="">—</option>
-                        {units.map((unit) => (
-                          <option key={unit.id} value={unit.id}>
-                            {unit.title}
-                          </option>
-                        ))}
-                      </SearchableSelect>
-                    </FormItem>
-                  ) : (
-                    <FormItem label={t('buildingDeposits.fields.buildingSpace')} htmlFor="buildingDepositSpace">
-                      <SearchableSelect
-                        id="buildingDepositSpace"
-                        value={buildingSpaceId}
-                        onChange={(value) => setBuildingSpaceId(value)}
-                      >
-                        <option value="">—</option>
-                        {spaces.map((space) => (
-                          <option key={space.id} value={space.id}>
-                            {space.spaceNumber}
-                          </option>
-                        ))}
-                      </SearchableSelect>
-                    </FormItem>
-                  )}
+            {isChangingParty ? (
+              <PartyPickerField isOpen={isOpen} onResolved={setPartyId} className="@sm:col-span-2" />
+            ) : (
+              <FormItem label={t('buildingDeposits.fields.party')} htmlFor="buildingDepositPartyDisplay" className="@sm:col-span-2">
+                <div className="flex items-center gap-3">
+                  <Input id="buildingDepositPartyDisplay" value={buildingDeposit?.partyDisplayName ?? ''} disabled />
+                  <Button type="button" size="sm" onClick={() => setIsChangingParty(true)}>
+                    {t('buildingDeposits.changeParty')}
+                  </Button>
                 </div>
-              )}
-            </>
-          ) : (
-            <FormItem label={t('buildingDeposits.fields.target')} htmlFor="buildingDepositTargetDisplay">
-              <div className="flex items-center gap-3">
-                <Input id="buildingDepositTargetDisplay" value={existingTargetLabel} disabled />
-                <Button type="button" size="sm" onClick={() => setIsChangingTarget(true)}>
-                  {t('buildingDeposits.changeTarget')}
-                </Button>
-              </div>
+              </FormItem>
+            )}
+
+            <FormItem label={t('buildingDeposits.fields.description')} htmlFor="buildingDepositDescription" className="@sm:col-span-2">
+              <Input id="buildingDepositDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
             </FormItem>
-          )}
+          </FormSection>
+        </FormSectionColumn>
 
-          <FormItem label={t('buildingDeposits.fields.title')} htmlFor="buildingDepositTitle">
-            <Input id="buildingDepositTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
-          </FormItem>
+        <FormSectionColumn>
+          <FormSection title={t('buildingDeposits.formSections.target')}>
+            {isChangingTarget ? (
+              <>
+                <FormItem label={t('buildingDeposits.fields.building')} htmlFor="buildingDepositBuilding">
+                  <SearchableSelect
+                    id="buildingDepositBuilding"
+                    value={buildingId}
+                    onChange={(value) => handleBuildingChange(value)}
+                    disabled={!accountingEntityId}
+                  >
+                    <option value="">—</option>
+                    {buildings.map((building) => (
+                      <option key={building.buildingId} value={building.buildingId}>
+                        {building.buildingTitle}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                </FormItem>
 
-          <FormItem label={t('buildingDeposits.fields.description')} htmlFor="buildingDepositDescription">
-            <Input id="buildingDepositDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('buildingDeposits.saving') : t('buildingDeposits.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+                {buildingId && (
+                  <>
+                    <FormItem label={t('buildingDeposits.fields.targetType')} htmlFor="buildingDepositTargetType">
+                      <div className="flex items-center gap-4 h-full">
+                        <label className="flex items-center gap-2 text-sm">
+                          <input type="radio" name="buildingDepositTargetType" checked={targetMode === 'unit'} onChange={() => handleTargetModeChange('unit')} />
+                          {t('buildingDeposits.targetTypes.unit')}
+                        </label>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input type="radio" name="buildingDepositTargetType" checked={targetMode === 'space'} onChange={() => handleTargetModeChange('space')} />
+                          {t('buildingDeposits.targetTypes.space')}
+                        </label>
+                      </div>
+                    </FormItem>
+                    {targetMode === 'unit' ? (
+                      <FormItem label={t('buildingDeposits.fields.buildingUnit')} htmlFor="buildingDepositUnit" className="@sm:col-span-2">
+                        <SearchableSelect
+                          id="buildingDepositUnit"
+                          value={buildingUnitId}
+                          onChange={(value) => setBuildingUnitId(value)}
+                        >
+                          <option value="">—</option>
+                          {units.map((unit) => (
+                            <option key={unit.id} value={unit.id}>
+                              {unit.title}
+                            </option>
+                          ))}
+                        </SearchableSelect>
+                      </FormItem>
+                    ) : (
+                      <FormItem label={t('buildingDeposits.fields.buildingSpace')} htmlFor="buildingDepositSpace" className="@sm:col-span-2">
+                        <SearchableSelect
+                          id="buildingDepositSpace"
+                          value={buildingSpaceId}
+                          onChange={(value) => setBuildingSpaceId(value)}
+                        >
+                          <option value="">—</option>
+                          {spaces.map((space) => (
+                            <option key={space.id} value={space.id}>
+                              {space.spaceNumber}
+                            </option>
+                          ))}
+                        </SearchableSelect>
+                      </FormItem>
+                    )}
+                  </>
+                )}
+              </>
+            ) : (
+              <FormItem label={t('buildingDeposits.fields.target')} htmlFor="buildingDepositTargetDisplay" className="@sm:col-span-2">
+                <div className="flex items-center gap-3">
+                  <Input id="buildingDepositTargetDisplay" value={existingTargetLabel} disabled />
+                  <Button type="button" size="sm" onClick={() => setIsChangingTarget(true)}>
+                    {t('buildingDeposits.changeTarget')}
+                  </Button>
+                </div>
+              </FormItem>
+            )}
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+    </FormDialogFrame>
   );
 }

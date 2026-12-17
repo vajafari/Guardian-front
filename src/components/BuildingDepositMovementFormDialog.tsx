@@ -8,7 +8,9 @@ import { BuildingDepositMovementError, type BuildingDepositMovementErrorCode, ty
 import type { BuildingDepositFullInfo } from '../types/buildingDeposit';
 import type { CashAccount } from '../types/cashAccount';
 import type { FinFund } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection } from './FormSection';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
@@ -110,147 +112,135 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{t('buildingDeposits.movements.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={720} title={t('buildingDeposits.movements.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`buildingDeposits.movements.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('buildingDeposits.movements.saving') : t('buildingDeposits.movements.save')} isSubmitting={isSubmitting}>
+      <FormSection title={t('buildingDeposits.movements.formSections.movement')}>
+        <FormItem label={t('buildingDeposits.movements.fields.movementKind')} htmlFor="buildingDepositMovementKind">
+          <SearchableSelect
+            id="buildingDepositMovementKind"
+            value={movementKind}
+            onChange={(nextValue) => setMovementKind(Number(nextValue) as BuildingDepositMovementKind)}
+            required
+          >
+            {MOVEMENT_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`buildingDeposits.movements.movementKinds.${kind}`)}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('buildingDeposits.movements.fields.documentDate')} htmlFor="buildingDepositMovementDocumentDate">
+          <DateInput
+            id="buildingDepositMovementDocumentDate"
+            value={documentDate}
+            onChange={setDocumentDate}
+            required
+          />
+        </FormItem>
+        <FormItem label={t('buildingDeposits.movements.fields.description')} htmlFor="buildingDepositMovementDescription" className="@sm:col-span-2">
+          <Input id="buildingDepositMovementDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+        </FormItem>
+      </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`buildingDeposits.movements.errors.${error}`)}
-            </Alert>
-          )}
+      {isSettled && (
+        <FormSection title={t('buildingDeposits.movements.settlements.title')}>
+          <div className="min-w-0 overflow-x-auto @sm:col-span-2">
+            {openReceivables.length === 0 ? (
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('buildingDeposits.movements.settlements.noOpenReceivables')}</p>
+            ) : (
+              <>
+                <table className="w-full text-sm mb-2">
+                  <thead>
+                    <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        {t('buildingDeposits.movements.settlements.receivableTitle')}
+                      </th>
+                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        {t('buildingDeposits.movements.settlements.openAmount')}
+                      </th>
+                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        {t('buildingDeposits.movements.settlements.allocateAmount')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {openReceivables.map((receivable) => (
+                      <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                        <td className="py-1 px-2">{receivable.title}</td>
+                        <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
+                        <td className="py-1 px-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={receivable.openAmount}
+                            value={settlementAmounts[receivable.id] ?? ''}
+                            onChange={(event) => handleSettlementAmountChange(receivable.id, event.target.value)}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {t('buildingDeposits.movements.settlements.allocatedTotal', { total: settlementTotal.toLocaleString() })}
+                </p>
+              </>
+            )}
+          </div>
+        </FormSection>
+      )}
 
-          <FormItem label={t('buildingDeposits.movements.fields.movementKind')} htmlFor="buildingDepositMovementKind">
+      <FormSection title={t('buildingDeposits.movements.formSections.payment')}>
+        {(movementKind === 1 || movementKind === 2) && (
+          <FormItem label={t('buildingDeposits.movements.fields.cashAccount')} htmlFor="buildingDepositMovementCashAccount">
             <SearchableSelect
-              id="buildingDepositMovementKind"
-              value={movementKind}
-              onChange={(nextValue) => setMovementKind(Number(nextValue) as BuildingDepositMovementKind)}
+              id="buildingDepositMovementCashAccount"
+              value={cashAccountId}
+              onChange={(value) => setCashAccountId(value)}
               required
             >
-              {MOVEMENT_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(`buildingDeposits.movements.movementKinds.${kind}`)}
+              <option value="">—</option>
+              {cashAccounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.title}
                 </option>
               ))}
             </SearchableSelect>
           </FormItem>
+        )}
 
-          {(movementKind === 1 || movementKind === 2) && (
-            <FormItem label={t('buildingDeposits.movements.fields.cashAccount')} htmlFor="buildingDepositMovementCashAccount">
-              <SearchableSelect
-                id="buildingDepositMovementCashAccount"
-                value={cashAccountId}
-                onChange={(value) => setCashAccountId(value)}
-                required
-              >
-                <option value="">—</option>
-                {cashAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-          )}
-
-          {movementKind === 3 && (
-            <FormItem label={t('buildingDeposits.movements.fields.fund')} htmlFor="buildingDepositMovementFund">
-              <SearchableSelect
-                id="buildingDepositMovementFund"
-                value={fundId}
-                onChange={(value) => setFundId(value)}
-                required
-              >
-                <option value="">—</option>
-                {funds.map((fund) => (
-                  <option key={fund.id} value={fund.id}>
-                    {fund.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-          )}
-
-          {isSettled && (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-              <h5 className="mb-2">{t('buildingDeposits.movements.settlements.title')}</h5>
-              {openReceivables.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">{t('buildingDeposits.movements.settlements.noOpenReceivables')}</p>
-              ) : (
-                <>
-                  <table className="w-full text-sm mb-2">
-                    <thead>
-                      <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('buildingDeposits.movements.settlements.receivableTitle')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('buildingDeposits.movements.settlements.openAmount')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('buildingDeposits.movements.settlements.allocateAmount')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {openReceivables.map((receivable) => (
-                        <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <td className="py-1 px-2">{receivable.title}</td>
-                          <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
-                          <td className="py-1 px-2">
-                            <Input
-                              type="number"
-                              min={0}
-                              max={receivable.openAmount}
-                              value={settlementAmounts[receivable.id] ?? ''}
-                              onChange={(event) => handleSettlementAmountChange(receivable.id, event.target.value)}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {t('buildingDeposits.movements.settlements.allocatedTotal', { total: settlementTotal.toLocaleString() })}
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('buildingDeposits.movements.fields.amount')} htmlFor="buildingDepositMovementAmount">
-              <Input
-                id="buildingDepositMovementAmount"
-                type="number"
-                min={1}
-                max={movementKind !== 1 ? buildingDeposit?.heldAmount : undefined}
-                value={isSettled ? settlementTotal : amount}
-                onChange={(event) => setAmount(event.target.value)}
-                disabled={isSettled}
-                required
-              />
-            </FormItem>
-            <FormItem label={t('buildingDeposits.movements.fields.documentDate')} htmlFor="buildingDepositMovementDocumentDate">
-              <DateInput
-                id="buildingDepositMovementDocumentDate"
-                value={documentDate}
-                onChange={setDocumentDate}
-                required
-              />
-            </FormItem>
-          </div>
-
-          <FormItem label={t('buildingDeposits.movements.fields.description')} htmlFor="buildingDepositMovementDescription">
-            <Input id="buildingDepositMovementDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+        {movementKind === 3 && (
+          <FormItem label={t('buildingDeposits.movements.fields.fund')} htmlFor="buildingDepositMovementFund">
+            <SearchableSelect
+              id="buildingDepositMovementFund"
+              value={fundId}
+              onChange={(value) => setFundId(value)}
+              required
+            >
+              <option value="">—</option>
+              {funds.map((fund) => (
+                <option key={fund.id} value={fund.id}>
+                  {fund.title}
+                </option>
+              ))}
+            </SearchableSelect>
           </FormItem>
+        )}
 
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('buildingDeposits.movements.saving') : t('buildingDeposits.movements.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+        <FormItem label={t('buildingDeposits.movements.fields.amount')} htmlFor="buildingDepositMovementAmount">
+          <Input
+            id="buildingDepositMovementAmount"
+            type="number"
+            min={1}
+            max={movementKind !== 1 ? buildingDeposit?.heldAmount : undefined}
+            value={isSettled ? settlementTotal : amount}
+            onChange={(event) => setAmount(event.target.value)}
+            disabled={isSettled}
+            required
+          />
+        </FormItem>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

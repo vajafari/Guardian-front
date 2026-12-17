@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteCashAccount, saveCashAccount, type CashAccountGridRow } from '../api/cashAccountService';
+import { deleteCashAccount, getCashAccountById, saveCashAccount, type CashAccountGridRow } from '../api/cashAccountService';
 import { searchAccountingEntities } from '../api/finReferenceDataService';
 import { CASH_ACCOUNT_ENDPOINTS } from '../api/config';
 import { CashAccountError, type CashAccount, type CashAccountErrorCode, type CashAccountType } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
-import { Alert, Button, Card, Dialog, FormContainer, FormItem, Input } from '../components/ui';
+import { Alert, Button, Card, FormItem, Input } from '../components/ui';
+import { FormDialogFrame } from '../components/FormDialogFrame';
+import { CheckTile, FormSection, FormSectionColumn, FormSectionColumns } from '../components/FormSection';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { PartyPickerField } from '../components/PartyPickerField';
@@ -170,32 +172,49 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
 
   const [accountingEntities, setAccountingEntities] = useState<FinAccountingEntity[]>([]);
 
+  // The grid row has no bank details or description and Update replaces them with what it is sent: an edit reads the whole record first.
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<CashAccountErrorCode | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<CashAccountErrorCode | null>(null);
 
   const isEdit = cashAccount !== null;
 
-  const reset = () => {
-    setAccountingEntityId(cashAccount?.accountingEntityId ?? '');
-    setCashAccountType(cashAccount?.cashAccountType ?? 1);
-    setTitle(cashAccount?.title ?? '');
-    setBankName(cashAccount?.bankName ?? '');
-    setBranchName(cashAccount?.branchName ?? '');
-    setAccountNumber(cashAccount?.accountNumber ?? '');
-    setSheba(cashAccount?.sheba ?? '');
-    setCardNumber(cashAccount?.cardNumber ?? '');
-    setCustodianPartyId(cashAccount?.custodianPartyId ?? '');
-    setIsChangingCustodian(!cashAccount?.custodianPartyId);
-    setIsActive(cashAccount?.isActive ?? true);
-    setDescription(cashAccount?.description ?? '');
-    setError(null);
+  // Every field from a record: the grid row first (so the dialog is not empty), then the whole record read by id.
+  const fill = (source: CashAccount | null) => {
+    setAccountingEntityId(source?.accountingEntityId ?? '');
+    setCashAccountType(source?.cashAccountType ?? 1);
+    setTitle(source?.title ?? '');
+    setBankName(source?.bankName ?? '');
+    setBranchName(source?.branchName ?? '');
+    setAccountNumber(source?.accountNumber ?? '');
+    setSheba(source?.sheba ?? '');
+    setCardNumber(source?.cardNumber ?? '');
+    setCustodianPartyId(source?.custodianPartyId ?? '');
+    setIsChangingCustodian(!source?.custodianPartyId);
+    setIsActive(source?.isActive ?? true);
+    setDescription(source?.description ?? '');
   };
 
   useEffect(() => {
-    if (isOpen) {
-      reset();
-      searchAccountingEntities().then(setAccountingEntities);
+    if (!isOpen) return;
+    let isCurrent = true;
+    fill(cashAccount);
+    setError(null);
+    setLoadError(null);
+    searchAccountingEntities().then(setAccountingEntities);
+    if (cashAccount) {
+      setIsLoading(true);
+      getCashAccountById(cashAccount.id)
+        .then((full) => isCurrent && fill(full))
+        .catch((err) => isCurrent && setLoadError(err instanceof CashAccountError ? err.code : 'load-failed'))
+        .finally(() => isCurrent && setIsLoading(false));
+    } else {
+      setIsLoading(false);
     }
+    return () => {
+      isCurrent = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, cashAccount]);
 
@@ -214,6 +233,7 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isLoading || loadError) return;
     setError(null);
     setIsSubmitting(true);
 
@@ -244,18 +264,15 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={620}>
-      <h4 className="mb-4">{isEdit ? withObjectName(t('cashAccounts.editTitle'), cashAccount?.title) : t('cashAccounts.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`cashAccounts.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000}
+      title={isEdit ? withObjectName(t('cashAccounts.editTitle'), cashAccount?.title) : t('cashAccounts.addTitle')}
+      onSubmit={handleSubmit}
+      error={(loadError ?? error) ? t(`cashAccounts.errors.${loadError ?? error}`) : null}
+      submitLabel={isSubmitting ? t('cashAccounts.saving') : t('cashAccounts.save')} isSubmitting={isSubmitting || isLoading}
+      submitDisabled={Boolean(loadError)}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('cashAccounts.formSections.identity')} disabled={isLoading}>
             <FormItem label={t('cashAccounts.fields.accountingEntity')} htmlFor="cashAccountAccountingEntity">
               <SearchableSelect
                 id="cashAccountAccountingEntity"
@@ -287,67 +304,61 @@ function CashAccountFormDialog({ isOpen, cashAccount, isUsedInJournal, onClose, 
                 ))}
               </SearchableSelect>
             </FormItem>
-          </div>
-
-          <FormItem label={t('cashAccounts.fields.title')} htmlFor="cashAccountTitle">
-            <Input id="cashAccountTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
-          </FormItem>
-
-          {cashAccountType === 1 ? (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <FormItem label={t('cashAccounts.fields.bankName')} htmlFor="cashAccountBankName">
-                  <Input id="cashAccountBankName" value={bankName} onChange={(event) => setBankName(event.target.value)} />
-                </FormItem>
-                <FormItem label={t('cashAccounts.fields.branchName')} htmlFor="cashAccountBranchName">
-                  <Input id="cashAccountBranchName" value={branchName} onChange={(event) => setBranchName(event.target.value)} />
-                </FormItem>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <FormItem label={t('cashAccounts.fields.accountNumber')} htmlFor="cashAccountNumber">
-                  <Input id="cashAccountNumber" value={accountNumber} onChange={(event) => setAccountNumber(event.target.value)} />
-                </FormItem>
-                <FormItem label={t('cashAccounts.fields.sheba')} htmlFor="cashAccountSheba">
-                  <Input id="cashAccountSheba" value={sheba} onChange={(event) => setSheba(event.target.value)} placeholder="IR..." />
-                </FormItem>
-                <FormItem label={t('cashAccounts.fields.cardNumber')} htmlFor="cashAccountCardNumber">
-                  <Input id="cashAccountCardNumber" value={cardNumber} onChange={(event) => setCardNumber(event.target.value)} />
-                </FormItem>
-              </div>
-            </>
-          ) : isChangingCustodian ? (
-            <PartyPickerField isOpen={isOpen} onResolved={setCustodianPartyId} />
-          ) : (
-            <FormItem label={t('cashAccounts.fields.custodian')} htmlFor="cashAccountCustodianDisplay">
-              <div className="flex items-center gap-3">
-                <Input id="cashAccountCustodianDisplay" value={cashAccount?.custodianPartyDisplayName ?? ''} disabled />
-                <Button type="button" size="sm" onClick={() => setIsChangingCustodian(true)}>
-                  {t('cashAccounts.changeCustodian')}
-                </Button>
-              </div>
+            <FormItem label={t('cashAccounts.fields.title')} htmlFor="cashAccountTitle">
+              <Input id="cashAccountTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
+            <CheckTile checked={isActive} onChange={setIsActive}>
+              {t('cashAccounts.fields.isActive')}
+            </CheckTile>
+            <FormItem label={t('cashAccounts.fields.description')} htmlFor="cashAccountDescription" className="@sm:col-span-2">
+              <Input
+                id="cashAccountDescription"
+                textArea className="min-h-16"
+                rows={2}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
+
+        <FormSectionColumn>
+          {cashAccountType === 1 ? (
+            <FormSection title={t('cashAccounts.formSections.bank')} disabled={isLoading}>
+              <FormItem label={t('cashAccounts.fields.bankName')} htmlFor="cashAccountBankName">
+                <Input id="cashAccountBankName" value={bankName} onChange={(event) => setBankName(event.target.value)} />
+              </FormItem>
+              <FormItem label={t('cashAccounts.fields.branchName')} htmlFor="cashAccountBranchName">
+                <Input id="cashAccountBranchName" value={branchName} onChange={(event) => setBranchName(event.target.value)} />
+              </FormItem>
+              <FormItem label={t('cashAccounts.fields.accountNumber')} htmlFor="cashAccountNumber">
+                <Input id="cashAccountNumber" value={accountNumber} onChange={(event) => setAccountNumber(event.target.value)} />
+              </FormItem>
+              <FormItem label={t('cashAccounts.fields.cardNumber')} htmlFor="cashAccountCardNumber">
+                <Input id="cashAccountCardNumber" value={cardNumber} onChange={(event) => setCardNumber(event.target.value)} />
+              </FormItem>
+              <FormItem label={t('cashAccounts.fields.sheba')} htmlFor="cashAccountSheba" className="@sm:col-span-2">
+                <Input id="cashAccountSheba" value={sheba} onChange={(event) => setSheba(event.target.value)} placeholder="IR..." />
+              </FormItem>
+            </FormSection>
+          ) : (
+            <FormSection title={t('cashAccounts.formSections.custodian')} disabled={isLoading}>
+              {isChangingCustodian ? (
+                <PartyPickerField isOpen={isOpen} onResolved={setCustodianPartyId} className="@sm:col-span-2" />
+              ) : (
+                <FormItem label={t('cashAccounts.fields.custodian')} htmlFor="cashAccountCustodianDisplay" className="@sm:col-span-2">
+                  <div className="flex items-center gap-3">
+                    <Input id="cashAccountCustodianDisplay" value={cashAccount?.custodianPartyDisplayName ?? ''} disabled />
+                    <Button type="button" size="sm" onClick={() => setIsChangingCustodian(true)}>
+                      {t('cashAccounts.changeCustodian')}
+                    </Button>
+                  </div>
+                </FormItem>
+              )}
+            </FormSection>
           )}
-
-          <FormItem label={t('cashAccounts.fields.description')} htmlFor="cashAccountDescription">
-            <Input
-              id="cashAccountDescription"
-              textArea
-              rows={2}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </FormItem>
-
-          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mb-5">
-            <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
-            {t('cashAccounts.fields.isActive')}
-          </label>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('cashAccounts.saving') : t('cashAccounts.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+        </FormSectionColumn>
+      </FormSectionColumns>
+    </FormDialogFrame>
   );
 }

@@ -14,7 +14,9 @@ import { PayrollError, type PayrollErrorCode } from '../types/payroll';
 import type { FinAccountingEntity, FinAccountingEntityBuilding, FinFiscalPeriod, FinFiscalYear, FinFund } from '../types/finReferenceData';
 import type { PartyFullInfo } from '../types/party';
 import { PayrollEmployeePickerDialog } from './PayrollEmployeePickerDialog';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
@@ -174,18 +176,19 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={840}>
-      <h4 className="mb-4">{t('payrolls.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`payrolls.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={900} title={t('payrolls.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`payrolls.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('payrolls.saving') : t('payrolls.save')} isSubmitting={isSubmitting}
+      nested={(
+        <PayrollEmployeePickerDialog
+          isOpen={isEmployeePickerOpen}
+          onClose={() => setIsEmployeePickerOpen(false)}
+          onAdded={handleEmployeeAdded}
+        />
+      )}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('payrolls.formSections.document')}>
             <FormItem label={t('payrolls.fields.accountingEntity')} htmlFor="payrollAccountingEntity">
               <SearchableSelect
                 id="payrollAccountingEntity"
@@ -201,24 +204,22 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                 ))}
               </SearchableSelect>
             </FormItem>
-            <FormItem label={t('payrolls.fields.fund')} htmlFor="payrollFund">
-              <SearchableSelect
-                id="payrollFund"
-                value={fundId}
-                onChange={(value) => setFundId(value)}
+            <FormItem label={t('payrolls.fields.documentDate')} htmlFor="payrollDocumentDate">
+              <DateInput
+                id="payrollDocumentDate"
+                value={documentDate}
+                onChange={setDocumentDate}
                 required
-              >
-                <option value="">—</option>
-                {funds.map((fund) => (
-                  <option key={fund.id} value={fund.id}>
-                    {fund.title}
-                  </option>
-                ))}
-              </SearchableSelect>
+              />
             </FormItem>
-          </div>
+            <FormItem label={t('payrolls.fields.description')} htmlFor="payrollDescription" className="@sm:col-span-2">
+              <Input id="payrollDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
 
-          <div className="grid grid-cols-2 gap-3">
+        <FormSectionColumn>
+          <FormSection title={t('payrolls.formSections.period')}>
             <FormItem label={t('payrolls.fields.fiscalYear')} htmlFor="payrollFiscalYear">
               <SearchableSelect
                 id="payrollFiscalYear"
@@ -251,31 +252,48 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                 ))}
               </SearchableSelect>
             </FormItem>
+            <FormItem label={t('payrolls.fields.fund')} htmlFor="payrollFund">
+              <SearchableSelect
+                id="payrollFund"
+                value={fundId}
+                onChange={(value) => setFundId(value)}
+                required
+              >
+                <option value="">—</option>
+                {funds.map((fund) => (
+                  <option key={fund.id} value={fund.id}>
+                    {fund.title}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('payrolls.fields.building')} htmlFor="payrollBuilding">
+              <SearchableSelect
+                id="payrollBuilding"
+                value={buildingId}
+                onChange={(value) => setBuildingId(value)}
+                disabled={!accountingEntityId}
+              >
+                <option value="">—</option>
+                {buildings.map((building) => (
+                  <option key={building.buildingId} value={building.buildingId}>
+                    {building.buildingTitle}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+
+      <FormSection title={t('payrolls.lines.title')}>
+        <div className="min-w-0 @sm:col-span-2">
+          <div className="mb-2 flex justify-end">
+            <Button type="button" size="xs" onClick={() => openEmployeePicker(null)}>
+              {t('payrolls.lines.onboardButton')}
+            </Button>
           </div>
-
-          <FormItem label={t('payrolls.fields.building')} htmlFor="payrollBuilding">
-            <SearchableSelect
-              id="payrollBuilding"
-              value={buildingId}
-              onChange={(value) => setBuildingId(value)}
-              disabled={!accountingEntityId}
-            >
-              <option value="">—</option>
-              {buildings.map((building) => (
-                <option key={building.buildingId} value={building.buildingId}>
-                  {building.buildingTitle}
-                </option>
-              ))}
-            </SearchableSelect>
-          </FormItem>
-
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <h5>{t('payrolls.lines.title')}</h5>
-              <Button type="button" size="xs" onClick={() => openEmployeePicker(null)}>
-                {t('payrolls.lines.onboardButton')}
-              </Button>
-            </div>
+          <div className="overflow-x-auto">
             <table className="w-full text-sm mb-2">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
@@ -343,45 +361,21 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                 ))}
               </tbody>
             </table>
-            <div className="flex items-center justify-between">
-              <Button type="button" size="sm" onClick={addLine}>
-                {t('payrolls.lines.addLine')}
-              </Button>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t('payrolls.lines.totals', {
-                  salary: totalSalary.toLocaleString(),
-                  insurance: totalInsurance.toLocaleString(),
-                  bonusAccrual: totalBonusAccrual.toLocaleString(),
-                })}
-              </p>
-            </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('payrolls.fields.documentDate')} htmlFor="payrollDocumentDate">
-              <DateInput
-                id="payrollDocumentDate"
-                value={documentDate}
-                onChange={setDocumentDate}
-                required
-              />
-            </FormItem>
-            <FormItem label={t('payrolls.fields.description')} htmlFor="payrollDescription">
-              <Input id="payrollDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-            </FormItem>
+          <div className="flex items-center justify-between">
+            <Button type="button" size="sm" onClick={addLine}>
+              {t('payrolls.lines.addLine')}
+            </Button>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t('payrolls.lines.totals', {
+                salary: totalSalary.toLocaleString(),
+                insurance: totalInsurance.toLocaleString(),
+                bonusAccrual: totalBonusAccrual.toLocaleString(),
+              })}
+            </p>
           </div>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('payrolls.saving') : t('payrolls.save')}
-          </Button>
-        </FormContainer>
-      </form>
-
-      <PayrollEmployeePickerDialog
-        isOpen={isEmployeePickerOpen}
-        onClose={() => setIsEmployeePickerOpen(false)}
-        onAdded={handleEmployeeAdded}
-      />
-    </Dialog>
+        </div>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

@@ -97,7 +97,10 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   a unit owns, grouped; the unit form's «فضاهای واحد» tab and a section of the unit view dialog),
                   DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
                   ElevatorFloorChecklist (CheckTree: each elevator heads its floors),
-                  FormSection (titled two-column fieldset of a form), FormTabList / FormTabPanel (form dialog tabs, with
+                  FormSection (titled two-column fieldset of a form; `FormSectionColumns` / `FormSectionColumn` set two sections side by
+                  side in a wide dialog, `CheckTile` is the boxed checkbox of a form), FormDialogFrame (the frame of a form dialog made of
+                  sections: pinned title, pinned error alert, the sections scrolling between them, pinned save button — every finance
+                  form uses it), FormTabList / FormTabPanel (form dialog tabs, with
                   hooks/useFormTabs: opens the tab of the first invalid field), MappedAccessFields (read-only locations +
                   elevator floors of a unit or space in a details <dl>),
                   PartyPickerField, PersonPickerField / PersonPickerDialog (choosing people on the full person grid, single or multiple:
@@ -227,6 +230,19 @@ add the person twice.
 `useEffect` on `isOpen`, `isSubmitting` → `Button loading`, error shown as `<Alert type="danger">{t('<module>.errors.<code>')}</Alert>`,
 `onSaved()` then `onClose()`.
 
+**Form dialog made of sections** (every fin form: `ReceiptFormDialog`, `ChargeIssueFormDialog`, `PayrollFormDialog`, ...): `FormDialogFrame`
+instead of the bare `Dialog` — the title, the error alert and the save button are pinned and only the sections scroll, so a tall form
+never pushes «ذخیره» out of reach on a 1366×650 laptop screen — with the fields grouped in titled `FormSection`s: first «مشخصات سند»
+(accounting entity, date, description — the description spans the row with `@sm:col-span-2`), then the party (`PartyPickerField`,
+titled by its role: «دریافت از», «پرداخت به»), then the domain parts (period, method and amount, options); a table is a section titled
+by its own key (`lines.title`, `settlements.title`). Dialogs of 900–1000 px put two columns of sections side by side
+(`FormSectionColumns` / `FormSectionColumn`, from 768 px of dialog width; one column on a phone), so most forms fit at 1366×650 without
+a scroll bar. A form saved after a preview (charge issue, late-fee run) passes `submitDisabled={!preview}` and drops the preview when
+any field changes. An edit dialog whose record comes from a partial GridView row (`CashAccountsPage`, `ServiceBillingTypesPage`,
+`ChequesPage`) reads the whole record by id first (`getCashAccountById`, `getServiceBillingTypeById`, `getChequeById`), keeps its
+sections disabled while it loads and names a failed read in the pinned alert (`<module>.errors.load-failed`) — see the gotcha below.
+New section titles go to `<module>.formSections.*` in all three locales.
+
 **fin "posted documents"** (Receipt, ChargeIssue, CashTransfer, ...): double-entry, not CRUD — `Add` posts and creates a journal
 entry, there is **no Update**, and `Cancel` (with a required reason) reverses it. Shape: list page + read-only `/:id` detail page +
 "new document" form dialog + `<Entity>CancelDialog`.
@@ -352,6 +368,14 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   back from the grid by its title. `Contractor/GridViewData` sorts/filters the raw `ContactorType` (the backend's spelling) and
   `Person/GridViewPersonFullInfo` filters the raw `ContractorContractId` (`contain` + a comma list of ids) — both work only because
   the MDS helper falls back to the property name when the alias dictionary lacks it.
+- `CashAccount/Update`, `ServiceBillingType/Update` and `Cheque/Update` replace every field the request leaves out with null, while the
+  GridView rows of those pages lack some of them (bank name, sheba, card number, description, sayad id, issue date, ...): an edit dialog
+  that started from the row wiped them on save (found live, fixed). The three edit dialogs read the record with `GetById` first, like
+  the unit / space / car dialogs; check the same trap before editing any fin record from a grid row.
+- `FiscalPeriod/Search` answers the months in no order: `searchFiscalPeriods` sorts them by `periodNumber`, so the month drop-downs
+  (charge issue, payroll) run from the first month to the last.
+- A dialog's Escape key goes through the dialog's own key handler, so it does nothing once the focus has left the dialog — for example
+  after a «تغییر» button that removes itself (the building deposit form's party and target); the close button still works.
 - A user's saved grid layout (`readGridColumnLayout`) hides every column it does not list, so a column added to a grid later (the persons
   grid's «پیمانکار» = `ContractorTitle`, from `Person/GridViewPersonFullInfo[WithDevice]`) is hidden until the column chooser turns it on.
 - `Building/GetById` carries the spaces: on the building (`spacesFullInfo`, all of them), on each floor (every space on that floor, owned or not)
@@ -433,7 +457,12 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `searchable-select-forms.mjs` (the database drop-down: search with letter variants, count, nothing found, keyboard, «none»,
      required in a dialog, RTL alignment, en dark/ar/390 px), `pickers-unified.mjs` (one model for every chooser: an elevator floor's
      units / spaces on the grid picker, the user-group form's trees and people field, the unit form's elevator-floor tree, a
-     read-only tree, the multi drop-down, one dialog frame, en/ar). A check that works a database drop-down uses the helpers of
+     read-only tree, the multi drop-down, one dialog frame, en/ar), `fin-forms.mjs` (the finance forms in titled sections, fa at
+     1366×650: headings, sections and field labels in order, the pinned save button, an empty form is not sent, a real save confirmed in
+     the DB, the edit-by-id load of cash accounts / billing types / cheques with a slow and a failed read, the preview-then-save forms,
+     the months in order; stages by name, helpers in `fin-forms-helpers.mjs`), `fin-forms-languages.mjs` (the same forms in en/dark
+     and ar, fa light/dark at 390 px, and the users `pw_fin_view` / `pw_fin_edit` / `pw_fin_none`, which it creates itself and which
+     need `GUARDIAN_UI_TEST_PASSWORD`). A check that works a database drop-down uses the helpers of
      `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
      `selectOption` only works on a native select.
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).

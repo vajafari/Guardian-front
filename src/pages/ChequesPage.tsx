@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteCheque, saveCheque, type ChequeGridRow } from '../api/chequeService';
+import { deleteCheque, getChequeById, saveCheque, type ChequeGridRow } from '../api/chequeService';
 import { searchAccountingEntities } from '../api/finReferenceDataService';
 import { searchCashAccountsByEntity } from '../api/cashAccountService';
 import { CHEQUE_ENDPOINTS } from '../api/config';
 import { ChequeError, type Cheque, type ChequeDirection, type ChequeErrorCode } from '../types/cheque';
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
-import { Alert, Button, Card, Dialog, FormContainer, FormItem, Input } from '../components/ui';
+import { Alert, Button, Card, FormItem, Input } from '../components/ui';
+import { FormDialogFrame } from '../components/FormDialogFrame';
+import { FormSection, FormSectionColumn, FormSectionColumns } from '../components/FormSection';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { PartyPickerField } from '../components/PartyPickerField';
@@ -189,32 +191,50 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
   const [accountingEntities, setAccountingEntities] = useState<FinAccountingEntity[]>([]);
   const [cashAccounts, setCashAccounts] = useState<CashAccount[]>([]);
 
+  // The grid row has no Sayad id, cash account, issue date or description and Update replaces them with what it is sent:
+  // an edit reads the whole record first.
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<ChequeErrorCode | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ChequeErrorCode | null>(null);
 
   const isEdit = cheque !== null;
 
-  const reset = () => {
-    setAccountingEntityId(cheque?.accountingEntityId ?? '');
-    setChequeDirection(cheque?.chequeDirection ?? 1);
-    setPartyId(cheque?.partyId ?? '');
-    setChequeNumber(cheque?.chequeNumber ?? '');
-    setSayadId(cheque?.sayadId ?? '');
-    setBankName(cheque?.bankName ?? '');
-    setCashAccountId(cheque?.cashAccountId ?? '');
-    setIssueDate(apiValueToIsoDate(cheque?.issueDate));
-    setDueDate(apiValueToIsoDate(cheque?.dueDate));
-    setAmount(cheque ? String(cheque.amount) : '');
-    setDescription(cheque?.description ?? '');
-    setIsChangingParty(!cheque);
-    setError(null);
+  // Every field from a record: the grid row first (so the dialog is not empty), then the whole record read by id.
+  const fill = (source: Cheque | null) => {
+    setAccountingEntityId(source?.accountingEntityId ?? '');
+    setChequeDirection(source?.chequeDirection ?? 1);
+    setPartyId(source?.partyId ?? '');
+    setChequeNumber(source?.chequeNumber ?? '');
+    setSayadId(source?.sayadId ?? '');
+    setBankName(source?.bankName ?? '');
+    setCashAccountId(source?.cashAccountId ?? '');
+    setIssueDate(apiValueToIsoDate(source?.issueDate));
+    setDueDate(apiValueToIsoDate(source?.dueDate));
+    setAmount(source ? String(source.amount) : '');
+    setDescription(source?.description ?? '');
+    setIsChangingParty(!source);
   };
 
   useEffect(() => {
-    if (isOpen) {
-      reset();
-      searchAccountingEntities().then(setAccountingEntities);
+    if (!isOpen) return;
+    let isCurrent = true;
+    fill(cheque);
+    setError(null);
+    setLoadError(null);
+    searchAccountingEntities().then(setAccountingEntities);
+    if (cheque) {
+      setIsLoading(true);
+      getChequeById(cheque.id)
+        .then((full) => isCurrent && fill(full))
+        .catch((err) => isCurrent && setLoadError(err instanceof ChequeError ? err.code : 'load-failed'))
+        .finally(() => isCurrent && setIsLoading(false));
+    } else {
+      setIsLoading(false);
     }
+    return () => {
+      isCurrent = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, cheque]);
 
@@ -228,6 +248,7 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isLoading || loadError) return;
     setError(null);
     setIsSubmitting(true);
 
@@ -258,18 +279,15 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={620}>
-      <h4 className="mb-4">{isEdit ? withObjectName(t('cheques.editTitle'), cheque?.chequeNumber) : t('cheques.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`cheques.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000}
+      title={isEdit ? withObjectName(t('cheques.editTitle'), cheque?.chequeNumber) : t('cheques.addTitle')}
+      onSubmit={handleSubmit}
+      error={(loadError ?? error) ? t(`cheques.errors.${loadError ?? error}`) : null}
+      submitLabel={isSubmitting ? t('cheques.saving') : t('cheques.save')} isSubmitting={isSubmitting || isLoading}
+      submitDisabled={Boolean(loadError)}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('cheques.formSections.identity')} disabled={isLoading}>
             <FormItem label={t('cheques.fields.accountingEntity')} htmlFor="chequeAccountingEntity">
               <SearchableSelect
                 id="chequeAccountingEntity"
@@ -301,31 +319,12 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
                 ))}
               </SearchableSelect>
             </FormItem>
-          </div>
-
-          {isChangingParty ? (
-            <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
-          ) : (
-            <FormItem label={t('cheques.fields.party')} htmlFor="chequePartyDisplay">
-              <div className="flex items-center gap-3">
-                <Input id="chequePartyDisplay" value={cheque?.partyDisplayName ?? ''} disabled />
-                <Button type="button" size="sm" onClick={() => setIsChangingParty(true)}>
-                  {t('cheques.changeParty')}
-                </Button>
-              </div>
-            </FormItem>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('cheques.fields.chequeNumber')} htmlFor="chequeNumber">
               <Input id="chequeNumber" value={chequeNumber} onChange={(event) => setChequeNumber(event.target.value)} required />
             </FormItem>
             <FormItem label={t('cheques.fields.sayadId')} htmlFor="chequeSayadId">
               <Input id="chequeSayadId" value={sayadId} onChange={(event) => setSayadId(event.target.value)} />
             </FormItem>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('cheques.fields.bankName')} htmlFor="chequeBankName">
               <Input id="chequeBankName" value={bankName} onChange={(event) => setBankName(event.target.value)} />
             </FormItem>
@@ -347,9 +346,29 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
                 </SearchableSelect>
               </FormItem>
             )}
-          </div>
+            <FormItem label={t('cheques.fields.description')} htmlFor="chequeDescription" className="@sm:col-span-2">
+              <Input id="chequeDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
 
-          <div className="grid grid-cols-3 gap-3">
+        <FormSectionColumn>
+          <FormSection title={chequeDirection === 1 ? t('cheques.formSections.partyReceived') : t('cheques.formSections.partyIssued')} disabled={isLoading}>
+            {isChangingParty ? (
+              <PartyPickerField isOpen={isOpen} onResolved={setPartyId} className="@sm:col-span-2" />
+            ) : (
+              <FormItem label={t('cheques.fields.party')} htmlFor="chequePartyDisplay" className="@sm:col-span-2">
+                <div className="flex items-center gap-3">
+                  <Input id="chequePartyDisplay" value={cheque?.partyDisplayName ?? ''} disabled />
+                  <Button type="button" size="sm" onClick={() => setIsChangingParty(true)}>
+                    {t('cheques.changeParty')}
+                  </Button>
+                </div>
+              </FormItem>
+            )}
+          </FormSection>
+
+          <FormSection title={t('cheques.formSections.amount')} disabled={isLoading}>
             <FormItem label={t('cheques.fields.issueDate')} htmlFor="chequeIssueDate">
               <DateInput id="chequeIssueDate" value={issueDate} onChange={setIssueDate} />
             </FormItem>
@@ -359,17 +378,9 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
             <FormItem label={t('cheques.fields.amount')} htmlFor="chequeAmount">
               <Input id="chequeAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
             </FormItem>
-          </div>
-
-          <FormItem label={t('cheques.fields.description')} htmlFor="chequeDescription">
-            <Input id="chequeDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('cheques.saving') : t('cheques.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+    </FormDialogFrame>
   );
 }

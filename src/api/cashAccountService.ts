@@ -72,6 +72,22 @@ export async function searchCashAccountsByEntity(accountingEntityId: string): Pr
   return data;
 }
 
+/**
+ * GET /api/fin/CashAccount/GetById — the whole record. A grid row has no bank details or description, and Update replaces
+ * them with what it is sent, so the edit dialog starts from this.
+ */
+export async function getCashAccountById(id: string): Promise<CashAccount> {
+  try {
+    const { data } = await httpClient.get<CashAccount | null>(CASH_ACCOUNT_ENDPOINTS.getById(id));
+    if (!data) throw new CashAccountError('not-found');
+    return data;
+  } catch (err) {
+    if (err instanceof CashAccountError) throw err;
+    const mapped = mapCashAccountError(err);
+    throw mapped.code === 'unknown' ? new CashAccountError('load-failed') : mapped;
+  }
+}
+
 export async function saveCashAccount(payload: CashAccountPayload, isEdit: boolean): Promise<void> {
   if (!payload.accountingEntityId || !payload.title.trim() || !payload.cashAccountType) {
     throw new CashAccountError('missing-fields');

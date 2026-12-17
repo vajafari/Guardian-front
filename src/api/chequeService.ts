@@ -92,6 +92,22 @@ export async function searchChequesByEntity(accountingEntityId: string, options:
   return data;
 }
 
+/**
+ * GET /api/fin/Cheque/GetById — the whole record. A grid row has no Sayad id, cash account, issue date or description, and
+ * Update replaces them with what it is sent, so the edit dialog starts from this.
+ */
+export async function getChequeById(id: string): Promise<ChequeFullInfo> {
+  try {
+    const { data } = await httpClient.get<ChequeFullInfo | null>(CHEQUE_ENDPOINTS.getById(id));
+    if (!data) throw new ChequeError('not-found');
+    return data;
+  } catch (err) {
+    if (err instanceof ChequeError) throw err;
+    const mapped = mapChequeError(err);
+    throw mapped.code === 'unknown' ? new ChequeError('load-failed') : mapped;
+  }
+}
+
 export async function saveCheque(payload: ChequePayload, isEdit: boolean): Promise<void> {
   if (!payload.accountingEntityId || !payload.partyId || !payload.chequeNumber.trim() || !payload.dueDate || !payload.amount) {
     throw new ChequeError('missing-fields');

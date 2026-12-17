@@ -15,7 +15,9 @@ import {
 import type { SpaceType } from '../types/buildingSpace';
 import type { Building } from '../types/building';
 import type { FinCostCategory, FinFund } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { CheckTile, FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
@@ -135,21 +137,25 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}>
-      <h4 className="mb-4">{isEdit ? withObjectName(t('chargePlans.components.editTitle'), chargeComponent?.title) : t('chargePlans.components.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`chargePlans.components.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('chargePlans.components.fields.title')} htmlFor="chargeComponentTitle">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000}
+      title={isEdit ? withObjectName(t('chargePlans.components.editTitle'), chargeComponent?.title) : t('chargePlans.components.addTitle')}
+      onSubmit={handleSubmit} error={error ? t(`chargePlans.components.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('chargePlans.saving') : t('chargePlans.save')} isSubmitting={isSubmitting}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('chargePlans.components.formSections.identity')}>
+            <FormItem label={t('chargePlans.components.fields.title')} htmlFor="chargeComponentTitle" className="@sm:col-span-2">
               <Input id="chargeComponentTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
+            <FormItem label={t('chargePlans.components.fields.sortOrder')} htmlFor="chargeComponentSortOrder">
+              <Input id="chargeComponentSortOrder" type="number" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
+            </FormItem>
+            <CheckTile checked={isActive} onChange={setIsActive}>
+              {t('chargePlans.components.fields.isActive')}
+            </CheckTile>
+          </FormSection>
+
+          <FormSection title={t('chargePlans.components.formSections.target')}>
             <FormItem label={t('chargePlans.components.fields.targetKind')} htmlFor="chargeComponentTargetKind">
               <SearchableSelect
                 id="chargeComponentTargetKind"
@@ -178,9 +184,6 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
                 </SearchableSelect>
               </FormItem>
             )}
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('chargePlans.components.fields.building')} htmlFor="chargeComponentBuilding">
               <SearchableSelect
                 id="chargeComponentBuilding"
@@ -195,6 +198,20 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
                 ))}
               </SearchableSelect>
             </FormItem>
+          </FormSection>
+
+          <FormSection title={t('chargePlans.components.formSections.validity')}>
+            <FormItem label={t('chargePlans.components.fields.validFrom')} htmlFor="chargeComponentValidFrom">
+              <DateInput id="chargeComponentValidFrom" value={validFrom} onChange={setValidFrom} required />
+            </FormItem>
+            <FormItem label={t('chargePlans.components.fields.validTo')} htmlFor="chargeComponentValidTo">
+              <DateInput id="chargeComponentValidTo" value={validTo} onChange={setValidTo} />
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
+
+        <FormSectionColumn>
+          <FormSection title={t('chargePlans.components.formSections.calculation')}>
             <FormItem label={t('chargePlans.components.fields.modelKind')} htmlFor="chargeComponentModelKind">
               <SearchableSelect
                 id="chargeComponentModelKind"
@@ -212,9 +229,6 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
                 <Input id="chargeComponentAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
               </FormItem>
             )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('chargePlans.components.fields.splitMethod')} htmlFor="chargeComponentSplitMethod">
               <SearchableSelect
                 id="chargeComponentSplitMethod"
@@ -239,9 +253,9 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
                 ))}
               </SearchableSelect>
             </FormItem>
-          </div>
+          </FormSection>
 
-          <div className="grid grid-cols-2 gap-3">
+          <FormSection title={t('chargePlans.components.formSections.accounting')}>
             <FormItem label={t('chargePlans.components.fields.costCategory')} htmlFor="chargeComponentCostCategory">
               <SearchableSelect
                 id="chargeComponentCostCategory"
@@ -272,34 +286,15 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
                 ))}
               </SearchableSelect>
             </FormItem>
-          </div>
+          </FormSection>
 
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('chargePlans.components.fields.validFrom')} htmlFor="chargeComponentValidFrom">
-              <DateInput id="chargeComponentValidFrom" value={validFrom} onChange={setValidFrom} required />
+          <FormSection title={t('chargePlans.components.formSections.notes')}>
+            <FormItem label={t('chargePlans.components.fields.description')} htmlFor="chargeComponentDescription" className="@sm:col-span-2">
+              <Input id="chargeComponentDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
             </FormItem>
-            <FormItem label={t('chargePlans.components.fields.validTo')} htmlFor="chargeComponentValidTo">
-              <DateInput id="chargeComponentValidTo" value={validTo} onChange={setValidTo} />
-            </FormItem>
-            <FormItem label={t('chargePlans.components.fields.sortOrder')} htmlFor="chargeComponentSortOrder">
-              <Input id="chargeComponentSortOrder" type="number" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
-            </FormItem>
-          </div>
-
-          <FormItem label={t('chargePlans.components.fields.description')} htmlFor="chargeComponentDescription">
-            <Input id="chargeComponentDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mb-5">
-            <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
-            {t('chargePlans.components.fields.isActive')}
-          </label>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('chargePlans.saving') : t('chargePlans.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+    </FormDialogFrame>
   );
 }

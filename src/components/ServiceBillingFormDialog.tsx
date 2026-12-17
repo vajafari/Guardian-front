@@ -11,7 +11,9 @@ import type { FinAccountingEntity, FinAccountingEntityBuilding, FinCostCategory,
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { PartyPickerField } from './PartyPickerField';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
@@ -182,18 +184,12 @@ export function ServiceBillingFormDialog({ isOpen, onClose, onSaved }: ServiceBi
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{t('serviceBillings.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`serviceBillings.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000} title={t('serviceBillings.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`serviceBillings.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('serviceBillings.saving') : t('serviceBillings.save')} isSubmitting={isSubmitting}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('serviceBillings.formSections.document')}>
             <FormItem label={t('serviceBillings.fields.accountingEntity')} htmlFor="serviceBillingAccountingEntity">
               <SearchableSelect
                 id="serviceBillingAccountingEntity"
@@ -209,27 +205,57 @@ export function ServiceBillingFormDialog({ isOpen, onClose, onSaved }: ServiceBi
                 ))}
               </SearchableSelect>
             </FormItem>
-            <FormItem label={t('serviceBillings.fields.serviceBillingType')} htmlFor="serviceBillingType">
-              <SearchableSelect
-                id="serviceBillingType"
-                value={serviceBillingTypeId}
-                onChange={(value) => handleServiceBillingTypeChange(value)}
-                disabled={!accountingEntityId}
+            <FormItem label={t('serviceBillings.fields.documentDate')} htmlFor="serviceBillingDocumentDate">
+              <DateInput
+                id="serviceBillingDocumentDate"
+                value={documentDate}
+                onChange={setDocumentDate}
                 required
+              />
+            </FormItem>
+            <FormItem label={t('serviceBillings.fields.description')} htmlFor="serviceBillingDescription" className="@sm:col-span-2">
+              <Input id="serviceBillingDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
+
+          <FormSection title={t('serviceBillings.formSections.party')}>
+            <PartyPickerField isOpen={isOpen} onResolved={setPartyId} className="@sm:col-span-2" />
+          </FormSection>
+
+          <FormSection title={t('serviceBillings.formSections.accounting')}>
+            <FormItem label={t('serviceBillings.fields.fund')} htmlFor="serviceBillingFund">
+              <SearchableSelect
+                id="serviceBillingFund"
+                value={fundId}
+                onChange={(value) => setFundId(value)}
               >
                 <option value="">—</option>
-                {serviceBillingTypes.map((type) => (
-                  <option key={type.id} value={type.id}>
-                    {type.title}
+                {funds.map((fund) => (
+                  <option key={fund.id} value={fund.id}>
+                    {fund.title}
                   </option>
                 ))}
               </SearchableSelect>
             </FormItem>
-          </div>
+            <FormItem label={t('serviceBillings.fields.costCategory')} htmlFor="serviceBillingCostCategory">
+              <SearchableSelect
+                id="serviceBillingCostCategory"
+                value={costCategoryId}
+                onChange={(value) => setCostCategoryId(value)}
+              >
+                <option value="">—</option>
+                {leafCostCategories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.title}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
 
-          <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
-
-          <div className="grid grid-cols-2 gap-3">
+        <FormSectionColumn>
+          <FormSection title={t('serviceBillings.formSections.target')}>
             <FormItem label={t('serviceBillings.fields.building')} htmlFor="serviceBillingBuilding">
               <SearchableSelect
                 id="serviceBillingBuilding"
@@ -268,103 +294,70 @@ export function ServiceBillingFormDialog({ isOpen, onClose, onSaved }: ServiceBi
                 </label>
               </div>
             </FormItem>
-          </div>
+            {targetType === 'unit' ? (
+              <FormItem label={t('serviceBillings.fields.buildingUnit')} htmlFor="serviceBillingUnit" className="@sm:col-span-2">
+                <SearchableSelect
+                  id="serviceBillingUnit"
+                  value={buildingUnitId}
+                  onChange={(value) => setBuildingUnitId(value)}
+                  required
+                >
+                  <option value="">—</option>
+                  {units.map((unit) => (
+                    <option key={unit.id} value={unit.id}>
+                      {unit.title}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+            ) : (
+              <FormItem label={t('serviceBillings.fields.buildingSpace')} htmlFor="serviceBillingSpace" className="@sm:col-span-2">
+                <SearchableSelect
+                  id="serviceBillingSpace"
+                  value={buildingSpaceId}
+                  onChange={(value) => setBuildingSpaceId(value)}
+                  required
+                >
+                  <option value="">—</option>
+                  {spaces.map((space) => (
+                    <option key={space.id} value={space.id}>
+                      {space.spaceNumber}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+            )}
+          </FormSection>
 
-          {targetType === 'unit' ? (
-            <FormItem label={t('serviceBillings.fields.buildingUnit')} htmlFor="serviceBillingUnit">
+          <FormSection title={t('serviceBillings.formSections.service')}>
+            <FormItem label={t('serviceBillings.fields.serviceBillingType')} htmlFor="serviceBillingType">
               <SearchableSelect
-                id="serviceBillingUnit"
-                value={buildingUnitId}
-                onChange={(value) => setBuildingUnitId(value)}
+                id="serviceBillingType"
+                value={serviceBillingTypeId}
+                onChange={(value) => handleServiceBillingTypeChange(value)}
+                disabled={!accountingEntityId}
                 required
               >
                 <option value="">—</option>
-                {units.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.title}
+                {serviceBillingTypes.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.title}
                   </option>
                 ))}
               </SearchableSelect>
             </FormItem>
-          ) : (
-            <FormItem label={t('serviceBillings.fields.buildingSpace')} htmlFor="serviceBillingSpace">
-              <SearchableSelect
-                id="serviceBillingSpace"
-                value={buildingSpaceId}
-                onChange={(value) => setBuildingSpaceId(value)}
-                required
-              >
-                <option value="">—</option>
-                {spaces.map((space) => (
-                  <option key={space.id} value={space.id}>
-                    {space.spaceNumber}
-                  </option>
-                ))}
-              </SearchableSelect>
+            <FormItem label={t('serviceBillings.fields.title')} htmlFor="serviceBillingTitle">
+              <Input id="serviceBillingTitle" value={title} onChange={(event) => setTitle(event.target.value)} />
             </FormItem>
-          )}
-
-          <FormItem label={t('serviceBillings.fields.title')} htmlFor="serviceBillingTitle">
-            <Input id="serviceBillingTitle" value={title} onChange={(event) => setTitle(event.target.value)} />
-          </FormItem>
-
-          <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('serviceBillings.fields.amount')} htmlFor="serviceBillingAmount">
               <Input id="serviceBillingAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('serviceBillings.fields.documentDate')} htmlFor="serviceBillingDocumentDate">
-              <DateInput
-                id="serviceBillingDocumentDate"
-                value={documentDate}
-                onChange={setDocumentDate}
-                required
-              />
             </FormItem>
             <FormItem label={t('serviceBillings.fields.dueDate')} htmlFor="serviceBillingDueDate">
               <DateInput id="serviceBillingDueDate" value={dueDate} onChange={setDueDate} />
             </FormItem>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('serviceBillings.fields.fund')} htmlFor="serviceBillingFund">
-              <SearchableSelect
-                id="serviceBillingFund"
-                value={fundId}
-                onChange={(value) => setFundId(value)}
-              >
-                <option value="">—</option>
-                {funds.map((fund) => (
-                  <option key={fund.id} value={fund.id}>
-                    {fund.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-            <FormItem label={t('serviceBillings.fields.costCategory')} htmlFor="serviceBillingCostCategory">
-              <SearchableSelect
-                id="serviceBillingCostCategory"
-                value={costCategoryId}
-                onChange={(value) => setCostCategoryId(value)}
-              >
-                <option value="">—</option>
-                {leafCostCategories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-          </div>
-
-          <FormItem label={t('serviceBillings.fields.description')} htmlFor="serviceBillingDescription">
-            <Input id="serviceBillingDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('serviceBillings.saving') : t('serviceBillings.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+    </FormDialogFrame>
   );
 }

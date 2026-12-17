@@ -1835,6 +1835,7 @@
       "monthlyReserveAmount": "Monthly reserve amount"
     },
     "sections": {
+      "accountingEntity": "Accounting entity",
       "fiscalYear": "Fiscal year",
       "bankAccount": "Bank account",
       "chargePlan": "Charge plan"
@@ -1956,6 +1957,11 @@
       "unitOrSpace": "Unit / space",
       "payer": "Payer",
       "rent": "Rent"
+    },
+    "formSections": {
+      "document": "Document",
+      "period": "Fiscal period",
+      "options": "Issue options"
     }
   },
   "chargePlans": {
@@ -2055,6 +2061,14 @@
         "not-found": "Component not found or you're not authorized to access it",
         "network-error": "Couldn't reach the server. Check your connection and try again",
         "unknown": "Something went wrong"
+      },
+      "formSections": {
+        "identity": "Component",
+        "target": "Applies to",
+        "calculation": "Calculation",
+        "accounting": "Accounting",
+        "validity": "Validity period",
+        "notes": "Notes"
       }
     },
     "coefficients": {
@@ -2109,7 +2123,18 @@
         "not-found": "Discount not found or you're not authorized to access it",
         "network-error": "Couldn't reach the server. Check your connection and try again",
         "unknown": "Something went wrong"
+      },
+      "formSections": {
+        "target": "Discount target",
+        "discount": "Discount"
       }
+    },
+    "formSections": {
+      "identity": "Plan",
+      "schedule": "Due date and rounding",
+      "lateFee": "Late fee",
+      "funds": "Funds",
+      "residents": "Resident sign-in"
     }
   },
   "serviceBillingTypes": {
@@ -2136,8 +2161,13 @@
       "title-must-be-unique": "This title is already used by another type in this accounting entity",
       "cost-category-not-leaf": "Cost category must be a leaf category (no sub-categories)",
       "not-found": "Service billing type not found or you're not authorized to access it",
+      "load-failed": "The service billing type could not be loaded. Close the dialog and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "formSections": {
+      "identity": "Service type",
+      "accounting": "Accounting"
     }
   },
   "cashAccounts": {
@@ -2178,8 +2208,14 @@
       "type-can-not-be-changed": "This account's type can't be changed — it's already used in a journal entry",
       "in-use": "This account is already used in a journal entry or cheque and can't be deleted",
       "not-found": "Cash account not found or you're not authorized to access it",
+      "load-failed": "The cash account could not be loaded. Close the dialog and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "formSections": {
+      "identity": "Account",
+      "bank": "Bank details",
+      "custodian": "Custodian"
     }
   },
   "serviceBillings": {
@@ -2249,6 +2285,13 @@
       "back": "Back",
       "loadError": "Couldn't load this service billing. Try again.",
       "notFound": "Service billing not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Billed to",
+      "target": "Related unit or space",
+      "service": "Service and amount",
+      "accounting": "Accounting"
     }
   },
   "party": {
@@ -2322,6 +2365,9 @@
       "unitOrSpace": "Unit / space",
       "party": "Party",
       "feePeriod": "Fee period"
+    },
+    "formSections": {
+      "run": "Run"
     }
   },
   "receipts": {
@@ -2405,6 +2451,13 @@
       "loadError": "Couldn't load this receipt. Try again.",
       "notFound": "Receipt not found",
       "allocations": "Allocations"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Received from",
+      "payment": "Receipt method and amount",
+      "deposit": "Deposit to identify",
+      "allocation": "Allocation to receivables"
     }
   },
   "cheques": {
@@ -2453,8 +2506,15 @@
       "locked-fields-in-use": "The amount and party can't be changed once a cheque is used in a journal entry",
       "in-use": "This cheque is already used in a journal entry and can't be deleted",
       "not-found": "Cheque not found or you're not authorized to access it",
+      "load-failed": "The cheque could not be loaded. Close the dialog and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "formSections": {
+      "identity": "Cheque",
+      "amount": "Amount and dates",
+      "partyReceived": "Received from",
+      "partyIssued": "Paid to"
     }
   },
   "chequeFates": {
@@ -2518,6 +2578,10 @@
       "loadError": "Couldn't load this cheque fate. Try again.",
       "notFound": "Cheque fate not found",
       "items": "Cheques"
+    },
+    "formSections": {
+      "document": "Document",
+      "fate": "Cheque outcome"
     }
   },
   "partyPayments": {
@@ -2597,6 +2661,11 @@
       "notFound": "Payment not found",
       "cheques": "Cheques",
       "settlements": "Settled invoices"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Paid to",
+      "payment": "Payment method and amount"
     }
   },
   "expenseInvoices": {
@@ -2664,6 +2733,11 @@
       "settlements": "Settlements",
       "settlementPayment": "Payment #",
       "settlementDate": "Date"
+    },
+    "formSections": {
+      "document": "Invoice",
+      "party": "Vendor / contractor",
+      "payment": "Payment"
     }
   },
   "cashTransfers": {
@@ -2708,6 +2782,10 @@
       "back": "Back",
       "loadError": "Couldn't load this transfer. Try again.",
       "notFound": "Transfer not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "transfer": "Transfer"
     }
   },
   "fundTransfers": {
@@ -2752,6 +2830,10 @@
       "back": "Back",
       "loadError": "Couldn't load this transfer. Try again.",
       "notFound": "Transfer not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "transfer": "Transfer between funds"
     }
   },
   "buildingDeposits": {
@@ -2855,7 +2937,15 @@
         "cancel-reason-required": "A cancellation reason is required",
         "network-error": "Couldn't reach the server. Check your connection and try again",
         "unknown": "Something went wrong"
+      },
+      "formSections": {
+        "movement": "Movement",
+        "payment": "Amount and account"
       }
+    },
+    "formSections": {
+      "identity": "Deposit",
+      "target": "Deposit target"
     }
   },
   "unidentifiedDeposits": {
@@ -2907,6 +2997,10 @@
       "back": "Back",
       "loadError": "Couldn't load this deposit. Try again.",
       "notFound": "Deposit not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "deposit": "Deposit"
     }
   },
   "payrolls": {
@@ -2967,6 +3061,10 @@
       "back": "Back",
       "loadError": "Couldn't load this payroll. Try again.",
       "notFound": "Payroll not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "period": "Period and costing"
     }
   },
   "journalEntries": {
@@ -3638,6 +3736,10 @@
       "loadError": "Couldn't load this forgiveness. Try again.",
       "notFound": "Forgiveness not found",
       "lines": "Forgiven charges"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Debtor"
     }
   },
   "finReports": {

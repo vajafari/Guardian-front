@@ -11,9 +11,11 @@ type PartyPickerMode = 'existing' | 'person' | 'vendor';
 interface PartyPickerFieldProps {
   isOpen: boolean;
   onResolved: (partyId: string) => void;
+  /** Classes of the field's cell, e.g. `@sm:col-span-2` to span a FormSection. */
+  className?: string;
 }
 
-export function PartyPickerField({ isOpen, onResolved }: PartyPickerFieldProps) {
+export function PartyPickerField({ isOpen, onResolved, className }: PartyPickerFieldProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<PartyPickerMode>('existing');
   const [parties, setParties] = useState<PartyFullInfo[]>([]);
@@ -85,7 +87,7 @@ export function PartyPickerField({ isOpen, onResolved }: PartyPickerFieldProps) 
   };
 
   return (
-    <FormItem label={t('party.fieldLabel')} htmlFor="partyPickerExisting">
+    <FormItem label={t('party.fieldLabel')} htmlFor="partyPickerExisting" className={className}>
       <div className="flex items-center gap-4 mb-2">
         <label className="flex items-center gap-2 text-sm">
           <input type="radio" name="partyPickerMode" checked={mode === 'existing'} onChange={() => handleModeChange('existing')} />

@@ -39,6 +39,7 @@ export type CashAccountErrorCode =
   | 'type-can-not-be-changed'
   | 'in-use'
   | 'not-found'
+  | 'load-failed'
   | 'network-error'
   | 'unknown';
 

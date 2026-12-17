@@ -8,7 +8,9 @@ import { ChargeDiscountError, type ChargeDiscount, type ChargeDiscountErrorCode 
 import type { FinAccountingEntityBuilding } from '../types/finReferenceData';
 import type { BuildingUnit } from '../types/buildingUnit';
 import type { BuildingSpace } from '../types/buildingSpace';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection } from './FormSection';
 import { DateInput } from './DateInput';
 import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
@@ -130,121 +132,106 @@ export function ChargeDiscountFormDialog({
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={620}>
-      <h4 className="mb-4">{isEdit ? withObjectName(t('chargePlans.discounts.editTitle'), chargeDiscount?.reason) : t('chargePlans.discounts.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`chargePlans.discounts.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('chargePlans.discounts.fields.building')} htmlFor="chargeDiscountBuilding">
-              <SearchableSelect
-                id="chargeDiscountBuilding"
-                value={buildingId}
-                onChange={(value) => handleBuildingChange(value)}
-                required
-              >
-                <option value="">—</option>
-                {buildings.map((building) => (
-                  <option key={building.buildingId} value={building.buildingId}>
-                    {building.buildingTitle}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-            <FormItem label={t('chargePlans.discounts.fields.targetType')} htmlFor="chargeDiscountTargetType">
-              <div className="flex items-center gap-4 h-full">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="chargeDiscountTargetType"
-                    checked={targetType === 'unit'}
-                    onChange={() => handleTargetTypeChange('unit')}
-                  />
-                  {t('chargePlans.discounts.targetTypes.unit')}
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="chargeDiscountTargetType"
-                    checked={targetType === 'space'}
-                    onChange={() => handleTargetTypeChange('space')}
-                  />
-                  {t('chargePlans.discounts.targetTypes.space')}
-                </label>
-              </div>
-            </FormItem>
-          </div>
-
-          {targetType === 'unit' ? (
-            <FormItem label={t('chargePlans.discounts.fields.buildingUnit')} htmlFor="chargeDiscountUnit">
-              <SearchableSelect
-                id="chargeDiscountUnit"
-                value={buildingUnitId}
-                onChange={(value) => setBuildingUnitId(value)}
-                required
-              >
-                <option value="">—</option>
-                {units.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-          ) : (
-            <FormItem label={t('chargePlans.discounts.fields.buildingSpace')} htmlFor="chargeDiscountSpace">
-              <SearchableSelect
-                id="chargeDiscountSpace"
-                value={buildingSpaceId}
-                onChange={(value) => setBuildingSpaceId(value)}
-                required
-              >
-                <option value="">—</option>
-                {spaces.map((space) => (
-                  <option key={space.id} value={space.id}>
-                    {space.spaceNumber}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
-          )}
-
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('chargePlans.discounts.fields.coefficient')} htmlFor="chargeDiscountCoefficient">
-              <Input
-                id="chargeDiscountCoefficient"
-                type="number"
-                min={0}
-                max={1}
-                step="any"
-                value={coefficient}
-                onChange={(event) => setCoefficient(event.target.value)}
-                required
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={720}
+      title={isEdit ? withObjectName(t('chargePlans.discounts.editTitle'), chargeDiscount?.reason) : t('chargePlans.discounts.addTitle')}
+      onSubmit={handleSubmit} error={error ? t(`chargePlans.discounts.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('chargePlans.saving') : t('chargePlans.save')} isSubmitting={isSubmitting}>
+      <FormSection title={t('chargePlans.discounts.formSections.target')}>
+        <FormItem label={t('chargePlans.discounts.fields.building')} htmlFor="chargeDiscountBuilding">
+          <SearchableSelect
+            id="chargeDiscountBuilding"
+            value={buildingId}
+            onChange={(value) => handleBuildingChange(value)}
+            required
+          >
+            <option value="">—</option>
+            {buildings.map((building) => (
+              <option key={building.buildingId} value={building.buildingId}>
+                {building.buildingTitle}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('chargePlans.discounts.fields.targetType')} htmlFor="chargeDiscountTargetType">
+          <div className="flex items-center gap-4 h-full">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="chargeDiscountTargetType"
+                checked={targetType === 'unit'}
+                onChange={() => handleTargetTypeChange('unit')}
               />
-            </FormItem>
-            <FormItem label={t('chargePlans.discounts.fields.validFrom')} htmlFor="chargeDiscountValidFrom">
-              <DateInput id="chargeDiscountValidFrom" value={validFrom} onChange={setValidFrom} required />
-            </FormItem>
-            <FormItem label={t('chargePlans.discounts.fields.validTo')} htmlFor="chargeDiscountValidTo">
-              <DateInput id="chargeDiscountValidTo" value={validTo} onChange={setValidTo} />
-            </FormItem>
+              {t('chargePlans.discounts.targetTypes.unit')}
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="chargeDiscountTargetType"
+                checked={targetType === 'space'}
+                onChange={() => handleTargetTypeChange('space')}
+              />
+              {t('chargePlans.discounts.targetTypes.space')}
+            </label>
           </div>
-
-          <FormItem label={t('chargePlans.discounts.fields.reason')} htmlFor="chargeDiscountReason">
-            <Input id="chargeDiscountReason" value={reason} onChange={(event) => setReason(event.target.value)} required />
+        </FormItem>
+        {targetType === 'unit' ? (
+          <FormItem label={t('chargePlans.discounts.fields.buildingUnit')} htmlFor="chargeDiscountUnit" className="@sm:col-span-2">
+            <SearchableSelect
+              id="chargeDiscountUnit"
+              value={buildingUnitId}
+              onChange={(value) => setBuildingUnitId(value)}
+              required
+            >
+              <option value="">—</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.title}
+                </option>
+              ))}
+            </SearchableSelect>
           </FormItem>
+        ) : (
+          <FormItem label={t('chargePlans.discounts.fields.buildingSpace')} htmlFor="chargeDiscountSpace" className="@sm:col-span-2">
+            <SearchableSelect
+              id="chargeDiscountSpace"
+              value={buildingSpaceId}
+              onChange={(value) => setBuildingSpaceId(value)}
+              required
+            >
+              <option value="">—</option>
+              {spaces.map((space) => (
+                <option key={space.id} value={space.id}>
+                  {space.spaceNumber}
+                </option>
+              ))}
+            </SearchableSelect>
+          </FormItem>
+        )}
+      </FormSection>
 
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('chargePlans.saving') : t('chargePlans.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+      <FormSection title={t('chargePlans.discounts.formSections.discount')}>
+        <FormItem label={t('chargePlans.discounts.fields.coefficient')} htmlFor="chargeDiscountCoefficient">
+          <Input
+            id="chargeDiscountCoefficient"
+            type="number"
+            min={0}
+            max={1}
+            step="any"
+            value={coefficient}
+            onChange={(event) => setCoefficient(event.target.value)}
+            required
+          />
+        </FormItem>
+        <FormItem label={t('chargePlans.discounts.fields.reason')} htmlFor="chargeDiscountReason">
+          <Input id="chargeDiscountReason" value={reason} onChange={(event) => setReason(event.target.value)} required />
+        </FormItem>
+        <FormItem label={t('chargePlans.discounts.fields.validFrom')} htmlFor="chargeDiscountValidFrom">
+          <DateInput id="chargeDiscountValidFrom" value={validFrom} onChange={setValidFrom} required />
+        </FormItem>
+        <FormItem label={t('chargePlans.discounts.fields.validTo')} htmlFor="chargeDiscountValidTo">
+          <DateInput id="chargeDiscountValidTo" value={validTo} onChange={setValidTo} />
+        </FormItem>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

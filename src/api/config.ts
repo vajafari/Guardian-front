@@ -445,6 +445,7 @@ export const CHARGE_DISCOUNT_ENDPOINTS = {
 
 export const SERVICE_BILLING_TYPE_ENDPOINTS = {
   gridView: '/api/fin/ServiceBillingType/GridView',
+  getById: (id: string) => `/api/fin/ServiceBillingType/GetById/${id}`,
   search: '/api/fin/ServiceBillingType/Search',
   add: '/api/fin/ServiceBillingType/Add',
   update: '/api/fin/ServiceBillingType/Update',
@@ -481,6 +482,7 @@ export const LATE_FEE_RUN_ENDPOINTS = {
 
 export const CASH_ACCOUNT_ENDPOINTS = {
   gridView: '/api/fin/CashAccount/GridView',
+  getById: (id: string) => `/api/fin/CashAccount/GetById/${id}`,
   search: '/api/fin/CashAccount/Search',
   add: '/api/fin/CashAccount/Add',
   update: '/api/fin/CashAccount/Update',
@@ -500,6 +502,7 @@ export const RECEIVABLE_ENDPOINTS = {
 
 export const CHEQUE_ENDPOINTS = {
   gridView: '/api/fin/Cheque/GridView',
+  getById: (id: string) => `/api/fin/Cheque/GetById/${id}`,
   search: '/api/fin/Cheque/Search',
   searchFullInfo: '/api/fin/Cheque/SearchFullInfo',
   add: '/api/fin/Cheque/Add',
