@@ -486,8 +486,15 @@ The user expects Claude to test new or changed code itself, against the real Bac
    `GuardianLog` for backend errors / stack traces).
 6. Whatever cannot be exercised here (real hardware at 192.168.1.210, captcha solved by a human, ...) — say so explicitly in the
    report and record it in `TODO.md` §2 "Not live-verified".
-7. Report what was tested and the results, including failures found and fixed. Leave test data in the dev DB clearly named
-   (e.g. a `PW …`-style prefix) and mention it.
+7. Report what was tested and the results, including failures found and fixed.
+8. **Clean up after every request (user rule).** Once the request is done, delete the test data you put in the dev DB (the `PW …`
+   rows your check scripts and fixtures created, the users/groups they made — finance documents are posted and cannot be deleted
+   from the app, so remove them with SQL in FK order, children first) and the temp files you no longer need (scratchpad scripts and
+   logs, `tools/ui-check/out/` screenshots, `dist/`, exported files). Keep only what the user asked you to add (e.g. the permission
+   users/groups and the `sample_*` seed); if you are unsure whether a row was asked for, leave it and ask. Say in the report what
+   was removed. `tools/ui-check/cleanup-pw-data.sql` does the DB part for every row marked «PW» (it follows the foreign keys, deals with
+   the `core.Person` delete that SQL Server cannot plan, and has a dry-run mode — see its header); uploaded test images are then
+   removed from the backend's attachments and Temp folders. Add a line to that script when a check starts to create a new kind of «PW …» record.
 
 ## Working rules
 
@@ -497,4 +504,5 @@ The user expects Claude to test new or changed code itself, against the real Bac
 - Keep `TODO.md` current when a module's state or a known gap changes (it holds state, not history; history is `git log`).
 - Git: commit only when asked, one commit per piece of work; main branch is `master`. Never add the untracked
   `تغییرات شاخهٔ Reserve(2).html` reference file, never commit `.env`.
+- After every request: delete the test data you inserted and the temp files you no longer need (Verify step 8).
 - After a change: `npm run build` and `npm run lint` must pass.
