@@ -66,7 +66,12 @@ api/          one *Service.ts per backend controller/area + shared plumbing
   deviceResultsBus.ts pub/sub for DtoPersonAndDeviceOperationResult[] responses
   uploadService.ts    uploadImage(file) → temp path (Upload/Image) that a later save sends as `imagePath`
 components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDialog.tsx, <Entity>CancelDialog.tsx, ...)
-  ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...)
+  ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...).
+                      **Every control of a form has one height** (user rule): a drop-down's button (`SearchableSelect`, `MultiSelectDropdown`,
+                      `NativeSelect`) takes the height class of a text box from `ui/hooks/useControlSize` (`useControlHeightClass`: its own size,
+                      else the input group's, the `FormContainer size`, the app's), so they match in a normal and in a small form; only a
+                      compact caller overrides it through `buttonClassName` (the date picker's month / year, a plate part). Never give a drop-down a
+                      height by hand.
   GridView*.tsx       the shared server-side data grid (see below); GridViewSearchBox = the toolbar search box (searches on Enter)
   DashboardLayout.tsx Header (with side-menu toggle) + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess>
                       + DeviceResultsDialog; full-height layout, only <main> scrolls
@@ -75,7 +80,7 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   units, locations, accounts, funds, devices, user groups, ...; a button like the other fields that opens a list
                   always with a search box, however short the list (`utils/searchText` matching), keyboard, a tick on the chosen item, «— هیچ‌کدام —»
                   first when optional, a hidden input for `required`; written like a native select — `<option>` children,
-                  `onChange(value)` — or with `options`; fixed short lists (enums) stay native `<select>`), MultiSelectDropdown (several records of a
+                  `onChange(value)` — or with `options`; fixed short lists (enums) stay a native `<select>`, written as `NativeSelect`: a `<select>` with the look and height of the form's text boxes), MultiSelectDropdown (several records of a
                   short list — doors, calendars, cars, …; the look of SearchableSelect: the button names the chosen ones, the list always
                   has a search box, `utils/searchText`),
                   **One model for every chooser (user rule)**: records chosen on a grid use `PickerField` (the card field: icon, the choice —
@@ -237,7 +242,9 @@ never pushes «ذخیره» out of reach on a 1366×650 laptop screen — with t
 titled by its role: «دریافت از», «پرداخت به»), then the domain parts (period, method and amount, options); a table is a section titled
 by its own key (`lines.title`, `settlements.title`). Dialogs of 900–1000 px put two columns of sections side by side
 (`FormSectionColumns` / `FormSectionColumn`, from 768 px of dialog width; one column on a phone), so most forms fit at 1366×650 without
-a scroll bar. A form saved after a preview (charge issue, late-fee run) passes `submitDisabled={!preview}` and drops the preview when
+a scroll bar. A form whose one part is a table of rows (`CalendarTemplateFormDialog`, `CalendarFormDialog`) passes `bodyScrolls={false}`: the body does not
+scroll, the table's own box (`min-h-0 flex-1 overflow-auto`, sticky header row) does, and the fields above, the «add row» button and
+«ذخیره» stay in place; adding a row scrolls to it. A form saved after a preview (charge issue, late-fee run) passes `submitDisabled={!preview}` and drops the preview when
 any field changes. An edit dialog whose record comes from a partial GridView row (`CashAccountsPage`, `ServiceBillingTypesPage`,
 `ChequesPage`) reads the whole record by id first (`getCashAccountById`, `getServiceBillingTypeById`, `getChequeById`), keeps its
 sections disabled while it loads and names a failed read in the pinned alert (`<module>.errors.load-failed`) — see the gotcha below.
@@ -265,6 +272,13 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
 - Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
   `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
 - Filter values may not contain `α β ¤ =`.
+- **A list column is filtered by several values** (user rule, every grid): a column that shows an enum or another short list is
+  `filter: { type: 'multiSelect', options }` — `GridViewMultiSelectFilter`: the field names the chosen values (with a count) and opens a
+  floating list of checkboxes (never narrower than 240 px, labels wrap; a search box from 6 options; «پاک کردن»; the field's X;
+  applies at once like the other non-text filters). It sends one `contain` condition with a comma list (server `IN`, local grid
+  `split(',')`), so an option's value must not hold a comma. A yes/no column stays `type: 'select'` (a native drop-down, as wide as
+  a list filter) and so does a column whose values are free-text titles (`ParkingTitle` of the park place group picker). Playwright's
+  `selectOption` does not work on a multi-select filter: checks use `multiselect-filter-helpers.mjs`.
 - **A text filter searches on Enter** (user rule, every grid): a column with `filterOperator` or `filter: {type: 'text'}` (name,
   person number, title, ...) keeps what is typed and sends a request only when Enter is pressed in its field (`submitFilters`;
   choosing another operator of that filter searches at once with the typed text) — fewer queries to the database. While typed
@@ -449,6 +463,9 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
      `elevator-floor-order.mjs`, `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
      `device-type-order.mjs`, `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
+     `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
+     `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, a person's local «مناطق» grid; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
+     `calendar-template-form.mjs` (the calendar template form and the calendar form: only the rows scroll at 1366×650 — title, fields, «افزودن بازه» and «ذخیره» stay in view —, a row added is in view, deleting rows down to none, a space template, the pool's 12 rows, en dark / ar / 390 px; and the drop-down height = text box height in those forms, the reservations toolbar and the car form; nothing is saved),
      `contractor-form.mjs` (the contractor form: type drop-down, contracts tab, people tab, detail page, delete refusals, en/dark/ar/narrow,
      permissions — it creates the `pw_ctrf_*` users itself and needs `GUARDIAN_UI_TEST_PASSWORD`),
      `contractor-details-tab.mjs` (the contractor form's «مشخصات» tab: its four sections, two columns, no scroll bar at 1366×650,
@@ -504,5 +521,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
 - Keep `TODO.md` current when a module's state or a known gap changes (it holds state, not history; history is `git log`).
 - Git: commit only when asked, one commit per piece of work; main branch is `master`. Never add the untracked
   `تغییرات شاخهٔ Reserve(2).html` reference file, never commit `.env`.
+  **The text of every commit is in Persian and lists everything done in that piece of work** (user rule): a short title line, then a
+  bullet list of each change (code, check scripts, i18n, docs) and what was verified; pass it with `git commit -F <utf-8 file>`.
 - After every request: delete the test data you inserted and the temp files you no longer need (Verify step 8).
 - After a change: `npm run build` and `npm run lint` must pass.
