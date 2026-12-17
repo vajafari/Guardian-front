@@ -4,7 +4,11 @@ import type { DeviceFullInfo } from '../types/device';
 import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
 import type { GuardianDoorType } from '../types/guardianControllerDeviceDoor';
 import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
-import { BOARD_NODE_CAPACITY_KEYS, channelNumber, NODE_LOCALES, requiresDoor, type BoardNode } from '../utils/guardianBoardLayout';
+import {
+  BOARD_NODE_CAPACITY_KEYS, BOARD_NODE_DESCRIPTION_LIMIT, BOARD_NODE_TITLE_LIMIT,
+  channelNumber, isBoardDoorDelayValid, NODE_LOCALES, requiresDoor, type BoardNode,
+} from '../utils/guardianBoardLayout';
+import { MAX_DEVICE_INTEGER } from '../utils/deviceValidation';
 import { GPIO_COMPONENT_TYPES, gpioComponent } from '../utils/guardianBoardCanvasModel';
 import { Button, Input } from './ui';
 import { SearchableSelect } from './SearchableSelect';
@@ -62,7 +66,7 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
     <div className="grid gap-3">
       <h5>{t(kind === 'gpio' ? gpioComponent(data.gpioType).labelKey : `boardDesigner.kinds.${kind}`)}</h5>
       <Field label={t('deviceDoors.fields.title')}>
-        <Input value={data.title} onChange={(event) => updateCommon({ title: event.target.value })} />
+        <Input value={data.title} maxLength={BOARD_NODE_TITLE_LIMIT} required onChange={(event) => updateCommon({ title: event.target.value })} />
       </Field>
       <Field label={t(kind === 'door' ? 'guardianDoors.fields.doorNumber' : 'boardDesigner.terminal')}>
         <SearchableSelect value={number} disabled={isSaved} onChange={(value) => onTerminal(Number(value))} allowEmpty={false}>
@@ -80,7 +84,7 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
           <Field label={t('guardianDoors.fields.readerDevice')}>
             <SearchableSelect
               value={data.readerDeviceId ?? ''}
-              onChange={(value) => onUpdate({ kind, data: { ...data, readerDeviceId: value || null } })}
+              onChange={(value) => onUpdate({ kind, data: { ...data, readerDeviceId: value || null, readerCameraId: value ? null : data.readerCameraId } })}
             >
               <option value="">{t('boardDesigner.chooseReader')}</option>
               {data.readerDeviceId && !readers.some((reader) => reader.id === data.readerDeviceId) &&
@@ -92,9 +96,16 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
           <EnumField label={t('guardianDoors.fields.doorType')} labels={(value) => t(`guardianDoors.doorTypes.${value}`)}
             values={[1, 2, 3]} value={data.doorType} onChange={(value) => onUpdate({ kind, data: { ...data, doorType: value as GuardianDoorType } })} />
           <Field label={t('guardianDoors.fields.openDoorDelay')}>
-            <Input type="number" min={0} value={data.openDoorDelay}
-              onChange={(event) => onUpdate({ kind, data: { ...data, openDoorDelay: Number(event.target.value) } })} />
+            <Input type="number" min={0} max={MAX_DEVICE_INTEGER} required
+              value={Number.isNaN(data.openDoorDelay) ? '' : data.openDoorDelay}
+              invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
+              aria-invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
+              onChange={(event) => {
+                const { value } = event.target;
+                onUpdate({ kind, data: { ...data, openDoorDelay: value === '' ? NaN : Number(value) } });
+              }} />
           </Field>
+          {!isBoardDoorDelayValid(data.openDoorDelay) && <p className="text-xs text-red-600 dark:text-red-400">{t('boardDesigner.invalidTime')}</p>}
         </>
       ) : (
         <>
@@ -128,7 +139,7 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
               else onUpdate({ kind, data: { ...data, contactType } });
             }} />}
           <Field label={t(`${locale}.fields.description`)}>
-            <Input value={data.description ?? ''} onChange={(event) => {
+            <Input value={data.description ?? ''} maxLength={BOARD_NODE_DESCRIPTION_LIMIT} onChange={(event) => {
               const description = event.target.value || null;
               if (kind === 'wiegand') onUpdate({ kind, data: { ...data, description } });
               else if (kind === 'relay') onUpdate({ kind, data: { ...data, description } });

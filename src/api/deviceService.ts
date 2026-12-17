@@ -3,6 +3,7 @@ import { httpClient } from './httpClient';
 import { DEVICE_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
 import { DeviceError, type DeviceFullInfo, type DevicePayload } from '../types/device';
+import { validateDevicePayload } from '../utils/deviceValidation';
 
 const DEVICE_LIMIT = 33;
 const DEVICE_STATUS_DEVICE_NUMBER_IS_NOT_VALID = 13500;
@@ -136,9 +137,8 @@ export async function getDeviceById(id: string): Promise<DeviceFullInfo | null> 
 }
 
 export async function saveDevice(payload: DevicePayload, isEdit: boolean): Promise<void> {
-  if (!payload.title.trim() || payload.deviceNumber <= 0 || !payload.deviceTypeId || !payload.locationId) {
-    throw new DeviceError('missing-fields');
-  }
+  const issue = validateDevicePayload(payload);
+  if (issue) throw new DeviceError(issue);
 
   try {
     await httpClient.post(DEVICE_ENDPOINTS.save(isEdit ? 1 : 0), payload);

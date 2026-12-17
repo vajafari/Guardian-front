@@ -11,6 +11,7 @@ import {
   type DeviceErrorCode,
   type DeviceDraft,
   type DeviceFullInfo,
+  type DevicePayload,
   type DeviceType,
   type IoType,
 } from '../types/device';
@@ -23,6 +24,8 @@ import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { withObjectName } from '../utils/objectTitle';
+import { normalizeDigits } from '../utils/dateTime';
+import { DEVICE_TEXT_LIMITS, MAX_DEVICE_INTEGER, MAX_DEVICE_TCP_PORT, validateDevicePayload } from '../utils/deviceValidation';
 import { SearchableSelect } from './SearchableSelect';
 
 interface DeviceFormDialogProps {
@@ -33,7 +36,7 @@ interface DeviceFormDialogProps {
   onPrepare?: (draft: DeviceDraft) => void;
   initialDraft?: DeviceDraft;
   allowedDeviceTypeIds?: readonly string[];
-  reservedNumbers?: readonly number[];
+  reservedDevices?: readonly Pick<DevicePayload, 'deviceNumber' | 'serialNumber' | 'isActive'>[];
 }
 
 const CONNECTION_MODE_OPTIONS: ConnectionMode[] = [1, 2];
@@ -41,7 +44,7 @@ const IO_TYPE_OPTIONS: IoType[] = [0, 1, 2, 3];
 const DEVICE_TABS = ['identity', 'connection', 'configuration'] as const;
 const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
 
-export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, initialDraft, allowedDeviceTypeIds, reservedNumbers = [] }: DeviceFormDialogProps) {
+export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, initialDraft, allowedDeviceTypeIds, reservedDevices = [] }: DeviceFormDialogProps) {
   const { t } = useTranslation();
   const { info, status: licenceStatus, reload: reloadLicence } = useApplicationInfo();
   const titleId = useId();
@@ -112,7 +115,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
     if (!device && !initialDraft) {
       getFirstUnusedDeviceNumber().then((n) => {
         if (!active) return;
-        const used = new Set(reservedNumbers);
+        const used = new Set(reservedDevices.map((entry) => entry.deviceNumber));
         while (used.has(n)) n += 1;
         setDeviceNumber((current) => current || String(n));
       }).catch(() => {
@@ -143,29 +146,38 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
     return () => { active = false; };
   }, [isOpen, catalogAttempt]);
 
+  const showError = (code: DeviceErrorCode) => {
+    setError(code);
+    if (['ip-invalid', 'tcp-port-invalid', 'connection-mode-invalid', 'connect-timeout-invalid', 'device-password-too-long'].includes(code)) {
+      tabs.setActiveTab('connection');
+    } else if (['missing-fields', 'number-invalid', 'title-invalid', 'device-type-not-licensed', 'device-type-not-found',
+      'device-number-already-exists', 'serial-number-must-be-unique', 'serial-number-too-long', 'description-too-long'].includes(code)) {
+      tabs.setActiveTab('identity');
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
     const chosenType = licensedDeviceTypes.find((type) => type.id === deviceTypeId);
     if (deviceTypeId !== device?.deviceTypeId && !chosenType) {
-      setError('device-type-not-licensed');
-      tabs.setActiveTab('identity');
+      showError('device-type-not-licensed');
       return;
     }
     const savedModuleMask = device?.moduleId ?? 0;
     const selectedModuleMask = selectedModuleFlags.reduce((mask, flag) => mask | Number(flag), 0);
-    const payload = {
+    const payload: DevicePayload = {
       id: device?.id ?? initialDraft?.payload.id ?? crypto.randomUUID(),
       deviceNumber: Number(deviceNumber),
       deviceTypeId,
       locationId,
-      title,
+      title: title.trim(),
       isActive,
-      serialNumber: serialNumber || null,
+      serialNumber: serialNumber.trim() || null,
       devicePassword: devicePassword || null,
       connectionMode,
       connectionType: 1 as const,
-      deviceIp: deviceIp || null,
+      deviceIp: normalizeDigits(deviceIp).trim() || null,
       deviceSettingInJson: '{}',
       tcpPort: Number(tcpPort),
       connectTimeout: Number(connectTimeout),
@@ -175,15 +187,14 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
       deviceDescription: deviceDescription || null,
     };
 
+    const issue = validateDevicePayload(payload);
+    if (issue) return showError(issue);
+
     if (onPrepare && chosenType) {
-      if (!Number.isInteger(payload.deviceNumber) || payload.deviceNumber <= 0 || !title.trim()) {
-        setError('missing-fields');
-        return;
-      }
-      if (reservedNumbers.includes(payload.deviceNumber)) {
-        setError('device-number-already-exists');
-        tabs.setActiveTab('identity');
-        return;
+      if (reservedDevices.some((entry) => entry.deviceNumber === payload.deviceNumber)) return showError('device-number-already-exists');
+      const activeSerial = payload.isActive && payload.serialNumber?.toLowerCase();
+      if (activeSerial && reservedDevices.some((entry) => entry.isActive && entry.serialNumber?.trim().toLowerCase() === activeSerial)) {
+        return showError('serial-number-must-be-unique');
       }
       onPrepare({ payload, deviceTypeTitle: chosenType.title });
       onClose();
@@ -196,11 +207,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
       onSaved?.();
       onClose();
     } catch (err) {
-      const code = err instanceof DeviceError ? err.code : 'unknown';
-      setError(code);
-      if (code === 'ip-invalid' || code === 'tcp-port-invalid' || code === 'connection-mode-invalid') {
-        tabs.setActiveTab('connection');
-      }
+      showError(err instanceof DeviceError ? err.code : 'unknown');
     } finally {
       setIsSubmitting(false);
     }
@@ -219,12 +226,14 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
           <FormContainer size="sm" className="@container">
             <div className={FIELD_GRID_CLASS}>
               <FormItem label={t('devices.fields.title')} htmlFor="deviceTitle" asterisk>
-                <Input id="deviceTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
+                <Input id="deviceTitle" value={title} maxLength={DEVICE_TEXT_LIMITS.title} onChange={(event) => setTitle(event.target.value)} required />
               </FormItem>
               <FormItem label={t('devices.fields.deviceNumber')} htmlFor="deviceNumber" asterisk>
                 <Input
                   id="deviceNumber"
                   type="number"
+                  min={1}
+                  max={MAX_DEVICE_INTEGER}
                   value={deviceNumber}
                   onChange={(event) => setDeviceNumber(event.target.value)}
                   required
@@ -286,7 +295,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
                 </SearchableSelect>
               </FormItem>
               <FormItem label={t('devices.fields.serialNumber')} htmlFor="deviceSerialNumber">
-                <Input id="deviceSerialNumber" value={serialNumber} onChange={(event) => setSerialNumber(event.target.value)} />
+                <Input id="deviceSerialNumber" value={serialNumber} maxLength={DEVICE_TEXT_LIMITS.serialNumber} onChange={(event) => setSerialNumber(event.target.value)} />
               </FormItem>
               <label className="flex min-w-0 items-center gap-2 self-end py-3 text-sm text-gray-600 dark:text-gray-300">
                 <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="accent-primary" />
@@ -297,6 +306,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
                   id="deviceDescription"
                   textArea
                   rows={2}
+                  maxLength={DEVICE_TEXT_LIMITS.deviceDescription}
                   value={deviceDescription}
                   onChange={(event) => setDeviceDescription(event.target.value)}
                 />
@@ -322,22 +332,30 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
                 </SearchableSelect>
               </FormItem>
               <FormItem label={t('devices.fields.deviceIp')} htmlFor="deviceIp" asterisk>
-                <Input id="deviceIp" value={deviceIp} onChange={(event) => setDeviceIp(event.target.value)} placeholder="192.168.1.201" required />
+                <Input id="deviceIp" dir="ltr" inputMode="decimal" value={deviceIp} placeholder="192.168.1.201" required
+                  invalid={error === 'ip-invalid'} aria-invalid={error === 'ip-invalid'}
+                  onChange={(event) => {
+                    setDeviceIp(event.target.value);
+                    if (error === 'ip-invalid') setError(null);
+                  }} />
               </FormItem>
               <FormItem label={t('devices.fields.tcpPort')} htmlFor="tcpPort" asterisk>
-                <Input id="tcpPort" type="number" value={tcpPort} onChange={(event) => setTcpPort(event.target.value)} required />
+                <Input id="tcpPort" type="number" min={1} max={MAX_DEVICE_TCP_PORT} value={tcpPort}
+                  onChange={(event) => setTcpPort(event.target.value)} required />
               </FormItem>
               <FormItem label={t('devices.fields.connectTimeout')} htmlFor="connectTimeout">
                 <Input
                   id="connectTimeout"
                   type="number"
+                  min={0}
+                  max={MAX_DEVICE_INTEGER}
                   value={connectTimeout}
                   onChange={(event) => setConnectTimeout(event.target.value)}
                   disabled={isEdit}
                 />
               </FormItem>
               <FormItem label={t('devices.fields.devicePassword')} htmlFor="devicePassword">
-                <Input id="devicePassword" value={devicePassword} onChange={(event) => setDevicePassword(event.target.value)} />
+                <Input id="devicePassword" value={devicePassword} maxLength={DEVICE_TEXT_LIMITS.devicePassword} onChange={(event) => setDevicePassword(event.target.value)} />
               </FormItem>
             </div>
           </FormContainer>

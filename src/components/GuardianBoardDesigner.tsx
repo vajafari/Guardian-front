@@ -22,12 +22,11 @@ import {
 import { firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import './guardianBoardDesigner.css';
 
-type BoardDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber'>;
-type ReaderChoice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber'>;
+type DesignerDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber' | 'serialNumber' | 'isActive'>;
 type DeviceEditor = { kind: 'board' } | { kind: 'reader'; doorId?: string; draft?: DeviceDraft };
 
 type Props = {
-  board: BoardDevice;
+  board: DesignerDevice;
   model: GuardianControllerBoardModel;
   models: ReadonlyMap<string, GuardianControllerBoardModel>;
   initialBoardDraft?: DeviceDraft;
@@ -65,10 +64,10 @@ function readPositions(boardId: string, nodes: BoardNode[], boardSize: ReturnTyp
 export function GuardianBoardDesigner({ board, model, models, initialBoardDraft, readers, onBack, backLabel }: Props) {
   const { t } = useTranslation();
   const [boardDraft, setBoardDraft] = useState(initialBoardDraft);
-  const [boardInfo, setBoardInfo] = useState<BoardDevice>(board);
+  const [boardInfo, setBoardInfo] = useState<DesignerDevice>(board);
   const [boardModel, setBoardModel] = useState(model);
   const [readerDrafts, setReaderDrafts] = useState<DeviceDraft[]>([]);
-  const [registeredReaders, setRegisteredReaders] = useState<ReaderChoice[]>([]);
+  const [registeredReaders, setRegisteredReaders] = useState<DesignerDevice[]>([]);
   const [deviceEditor, setDeviceEditor] = useState<DeviceEditor | null>(null);
   const savedIds = useRef(new Map<string, string>());
   const [submittedDevices, setSubmittedDevices] = useState<ReadonlySet<string>>(() => new Set());
@@ -123,9 +122,8 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
   const report = (key: string) => setFeedback({ type: 'danger', text: t(`boardDesigner.${key}`) });
   const readerOptions = [...readers, ...registeredReaders, ...readerDrafts.map(({ payload }) => payload)];
   const editingDraft = deviceEditor?.kind === 'board' ? boardDraft : deviceEditor?.draft;
-  const reservedNumbers = [boardDraft?.payload ?? boardInfo, ...readerOptions]
-    .filter((device) => device.id !== editingDraft?.payload.id)
-    .map((device) => device.deviceNumber);
+  const reservedDevices = [boardDraft?.payload ?? boardInfo, ...readerOptions]
+    .filter((device) => device.id !== editingDraft?.payload.id);
 
   useEffect(() => {
     if (!dirty && !saving) return;
@@ -278,7 +276,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         const registered = await registerBoardDevice(draft, submitted);
         const draftId = draft.payload.id;
         savedIds.current.set(draftId, registered.id);
-        setRegisteredReaders((items) => [...items, { id: draftId, title: registered.title, deviceNumber: registered.deviceNumber }]);
+        setRegisteredReaders((items) => [...items, { ...registered, id: draftId }]);
         setReaderDrafts((items) => items.filter((item) => item.payload.id !== draftId));
         applied += 1;
       }
@@ -431,7 +429,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         }} />
       {deviceEditor && (
         <DeviceFormDialog isOpen device={null} initialDraft={editingDraft}
-          allowedDeviceTypeIds={deviceEditor.kind === 'board' ? [...models.keys()] : undefined} reservedNumbers={reservedNumbers}
+          allowedDeviceTypeIds={deviceEditor.kind === 'board' ? [...models.keys()] : undefined} reservedDevices={reservedDevices}
           onPrepare={prepareDevice} onClose={() => setDeviceEditor(null)} />
       )}
     </Card>

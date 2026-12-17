@@ -11,6 +11,7 @@ import type { GuardianControllerDeviceDoorSavePayload } from '../types/guardianC
 import type { IoPortSavePayload, RelaySavePayload, WiegandSavePayload } from '../types/guardianControllerPort';
 import { DeviceError, type DeviceDraft } from '../types/device';
 import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
+import { MAX_DEVICE_INTEGER } from './deviceValidation';
 
 type DoorNode = { kind: 'door'; data: GuardianControllerDeviceDoorSavePayload };
 type PortNode =
@@ -20,6 +21,12 @@ type PortNode =
 export type BoardNode = DoorNode | PortNode;
 export type BoardNodeKind = BoardNode['kind'];
 export type TerminalKind = PortNode['kind'];
+export const BOARD_NODE_TITLE_LIMIT = 200;
+export const BOARD_NODE_DESCRIPTION_LIMIT = 4000;
+
+export function isBoardDoorDelayValid(value: number) {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_DEVICE_INTEGER;
+}
 
 export const BOARD_NODE_CAPACITY_KEYS = {
   door: 'doorCount',
@@ -113,6 +120,7 @@ export function validateBoardNodes(nodes: BoardNode[], capacity: GuardianControl
     const { kind, data } = node;
     const issue = (key: string) => ({ node, key });
     if (!data.title.trim()) return issue('titleRequired');
+    if (data.title.length > BOARD_NODE_TITLE_LIMIT) return issue('titleTooLong');
     const number = channelNumber(node);
     const limit = capacity[BOARD_NODE_CAPACITY_KEYS[kind]];
     if (!Number.isInteger(number) || number < 1 || number > limit) return issue('terminalRequired');
@@ -120,10 +128,11 @@ export function validateBoardNodes(nodes: BoardNode[], capacity: GuardianControl
     if (channels.has(channel)) return issue('occupied');
     channels.add(channel);
     if (kind === 'door') {
-      if (!data.readerDeviceId) return issue('readerRequired');
-      if (!Number.isInteger(data.openDoorDelay) || data.openDoorDelay < 0) return issue('invalidTime');
+      if (Boolean(data.readerDeviceId) === Boolean(data.readerCameraId)) return issue('readerRequired');
+      if (!isBoardDoorDelayValid(data.openDoorDelay)) return issue('invalidTime');
       continue;
     }
+    if ((data.description?.length ?? 0) > BOARD_NODE_DESCRIPTION_LIMIT) return issue('descriptionTooLong');
     if (data.doorId ? !doors.has(data.doorId) : requiresDoor(node)) return issue('doorRequired');
     if (!data.doorId) continue;
     const role = kind === 'relay' ? data.relayType : kind === 'gpio' ? data.gpioType : 0;

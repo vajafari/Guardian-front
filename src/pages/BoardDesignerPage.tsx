@@ -145,7 +145,7 @@ export function BoardDesignerPage() {
       )}
       {result.status === 'ready' && addingBoard && (
         <DeviceFormDialog isOpen device={null} allowedDeviceTypeIds={[...result.models.keys()]}
-          reservedNumbers={result.devices.map((device) => device.deviceNumber)}
+          reservedDevices={result.devices}
           onClose={() => setAddingBoard(false)} onPrepare={setNewBoard} />
       )}
     </Card>
