@@ -9,6 +9,7 @@ import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { ReservationFormDialog } from '../components/ReservationFormDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { NativeSelect } from '../components/NativeSelect';
 import { SearchableSelect } from '../components/SearchableSelect';
 
 const STATUSES: ReservationStatus[] = [1, 2, 3, 4, 5, 6];
@@ -121,14 +122,14 @@ export function ReservationsPage() {
             </option>
           ))}
         </SearchableSelect>
-        <select className="input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        <NativeSelect value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
           <option value="">{t('reservations.allStatuses')}</option>
           {STATUSES.map((status) => (
             <option key={status} value={status}>
               {t(`reservations.statuses.${status}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {feedback && (

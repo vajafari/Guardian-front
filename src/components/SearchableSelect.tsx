@@ -5,6 +5,8 @@ import { autoUpdate, flip, FloatingPortal, offset, shift, size,
 import { HiCheck, HiOutlineChevronDown, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
 import { DROPDOWN_SEARCH_MIN_OPTIONS, matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import { Spinner } from './ui';
+import { useControlHeightClass } from './ui/hooks/useControlSize';
+import classNames from './ui/utils/classNames';
 
 export interface SearchableSelectOption {
   value: string;
@@ -81,6 +83,7 @@ export function SearchableSelect({
   'aria-describedby': describedBy, 'aria-label': ariaLabel,
 }: SearchableSelectProps) {
   const { t } = useTranslation();
+  const controlHeight = useControlHeightClass();
   const value = String(selectedValue);
   const listId = useId();
   const ownId = useId();
@@ -241,7 +244,9 @@ export function SearchableSelect({
         'aria-invalid': invalid || reportedInvalid || undefined,
         'aria-describedby': describedBy,
         'aria-busy': loading || undefined,
-        className: `input flex w-full items-center justify-between gap-2 text-start ${invalid || reportedInvalid ? 'input-invalid' : ''} ${disabled ? 'input-disabled' : ''} ${open ? 'ring-1 ring-primary' : ''} ${buttonClassName}`,
+        // The height of the form's text boxes first; `buttonClassName` (a compact picker, a plate part) may override it.
+        className: classNames('input flex w-full items-center justify-between gap-2 text-start', controlHeight, invalid || reportedInvalid ? 'input-invalid' : '',
+          disabled ? 'input-disabled' : '', open ? 'ring-1 ring-primary' : '', buttonClassName),
         onClick: () => !disabled && (open ? close() : changeOpen(true)),
         onKeyDown: buttonKeyDown,
       })}>

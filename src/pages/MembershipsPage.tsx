@@ -9,6 +9,7 @@ import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { MembershipFormDialog } from '../components/MembershipFormDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { NativeSelect } from '../components/NativeSelect';
 import { SearchableSelect } from '../components/SearchableSelect';
 
 const STATUSES: MembershipStatus[] = [1, 2, 3, 4, 5, 6, 7];
@@ -121,14 +122,14 @@ export function MembershipsPage() {
             </option>
           ))}
         </SearchableSelect>
-        <select className="input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        <NativeSelect value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
           <option value="">{t('memberships.allStatuses')}</option>
           {STATUSES.map((status) => (
             <option key={status} value={status}>
               {t(`memberships.statuses.${status}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {feedback && (

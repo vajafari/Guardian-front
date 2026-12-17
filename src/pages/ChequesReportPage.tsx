@@ -9,6 +9,7 @@ import type { ChequeReportRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { NativeSelect } from '../components/NativeSelect';
 import { SearchableSelect } from '../components/SearchableSelect';
 
 const CHEQUE_STATUSES = [1, 2, 3, 4, 5, 6] as const;
@@ -64,11 +65,11 @@ export function ChequesReportPage() {
           </SearchableSelect>
         </FormItem>
         <FormItem label={t('cheques.fields.chequeDirection')} htmlFor="chequesReportDirection">
-          <select id="chequesReportDirection" className="input" value={chequeDirection} onChange={(event) => setChequeDirection(event.target.value)}>
+          <NativeSelect id="chequesReportDirection" value={chequeDirection} onChange={(event) => setChequeDirection(event.target.value)}>
             <option value="">—</option>
             <option value="1">{t('cheques.directions.1')}</option>
             <option value="2">{t('cheques.directions.2')}</option>
-          </select>
+          </NativeSelect>
         </FormItem>
         <FormItem label={t('finReports.chequesReport.fields.party')} htmlFor="chequesReportParty">
           <SearchableSelect

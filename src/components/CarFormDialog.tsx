@@ -169,7 +169,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
                 {!lockPerson && (
                   <FormItem label={t('cars.fields.carType')} htmlFor="carType">
                     {/* The type of a saved car cannot change (backend 19033). */}
-                    <SearchableSelect id="carType" buttonClassName="h-10" value={carType} disabled={isEdit}
+                    <SearchableSelect id="carType" value={carType} disabled={isEdit}
                       onChange={(nextValue) => setCarType(Number(nextValue) as CarType)} allowEmpty={false}>
                       {(isEdit ? [carType] : NEW_CAR_TYPES).map((value) => (
                         <option key={value} value={value}>
@@ -208,7 +208,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
 
             <FormSection title={t('cars.formSections.plate')}>
               <FormItem label={t('cars.fields.plateType')} htmlFor="carPlateType" className="@sm:col-span-2">
-                <SearchableSelect id="carPlateType" buttonClassName="h-11" value={plateType}
+                <SearchableSelect id="carPlateType" value={plateType}
                   allowEmpty={false} onChange={(nextValue) => changePlateType(Number(nextValue) as CarPlateType)}>
                   {PLATE_TYPE_OPTIONS.map((value) => (
                     <option key={value} value={value}>

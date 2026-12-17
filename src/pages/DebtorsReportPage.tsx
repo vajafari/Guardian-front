@@ -7,6 +7,7 @@ import type { DebtorGridRow, DebtorMode } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { NativeSelect } from '../components/NativeSelect';
 import { SearchableSelect } from '../components/SearchableSelect';
 
 const DEBTOR_MODES: DebtorMode[] = [1, 2, 3];
@@ -48,9 +49,9 @@ export function DebtorsReportPage() {
           </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.debtors.fields.debtorMode')} htmlFor="debtorsReportMode">
-          <select
+          <NativeSelect
             id="debtorsReportMode"
-            className="input"
+           
             value={debtorMode}
             onChange={(event) => setDebtorMode(Number(event.target.value) as DebtorMode)}
           >
@@ -59,7 +60,7 @@ export function DebtorsReportPage() {
                 {t(`finReports.debtors.debtorModes.${mode}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </FormItem>
         <FormItem label={t('finReports.debtors.fields.asOfDate')} htmlFor="debtorsReportAsOfDate">
           <DateInput
