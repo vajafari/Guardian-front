@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineArrowLeft } from 'react-icons/hi';
 import isEqual from 'lodash/isEqual';
@@ -107,7 +107,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     return () => { active = false; };
   }, [board.id, attempt, initialBoardDraft, model]);
 
-  const terminals = boardTerminals(boardModel);
+  const terminals = useMemo(() => boardTerminals(boardModel), [boardModel]);
   const boardSize = boardCanvasSize(terminals.length);
   const selectedNode = nodes.find((node) => node.data.id === selection);
   const savedNodes = new Map(baseline.map((node) => [node.data.id, node]));

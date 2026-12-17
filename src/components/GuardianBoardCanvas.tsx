@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineChip, HiOutlineMinus, HiOutlinePlus } from 'react-icons/hi';
+import isEqual from 'lodash/isEqual';
 import { channelNumber, type BoardNode } from '../utils/guardianBoardLayout';
 import {
   CANVAS_SIZE as SIZE, CANVAS_ORIGIN as ORIGIN, CANVAS_NODE as NODE, CANVAS_BOARD_WIDTH, PALETTE, PALETTE_TYPE,
-  NODE_ICONS, boardCanvasSize, clampBoardPoint, initialCanvasCenter, terminalCenterY,
+  NODE_ICONS, boardCanvasSize, clampBoardPoint, initialCanvasCenter,
   type BoardPoint, type BoardPositions, type BoardSocket, type BoardTerminal, type PaletteItem,
 } from '../utils/guardianBoardCanvasModel';
 import { Button } from './ui';
@@ -30,20 +31,15 @@ const SOCKET_TYPE = 'application/x-guardian-layout-socket';
 const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 const DEFAULT_ZOOM = ZOOM_LEVELS.indexOf(1);
 
+type ItemGeometry = { width: number; height: number; sockets: Record<string, BoardPoint> };
+type ResolveDropSocket = (event: DragEvent<HTMLElement>, source: BoardSocket) => BoardSocket | undefined;
+
 function canvasPosition(point: BoardPoint) {
   return { left: point.x + ORIGIN.x, top: point.y + ORIGIN.y };
 }
 
-function socketPosition(socket: BoardSocket, positions: BoardPositions, terminals: BoardTerminal[]): BoardPoint | undefined {
-  if (socket.type === 'terminal') {
-    const board = positions.board;
-    if (!board) return;
-    const index = terminals.findIndex(({ kind, number }) => kind === socket.kind && number === socket.number);
-    if (index >= 0) return { x: board.x + CANVAS_BOARD_WIDTH, y: board.y + terminalCenterY(index) };
-    return;
-  }
-  const node = positions[socket.id];
-  if (node) return { x: node.x + (socket.side === 'door' ? NODE.width : 0), y: node.y + NODE.height / 2 };
+function terminalKey(kind: BoardTerminal['kind'], number: number) {
+  return `${kind}:${number}`;
 }
 
 function Wire({ from, to, kind, highlighted, label, onSelect }: {
@@ -77,16 +73,53 @@ export function GuardianBoardCanvas({
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM);
   const [preview, setPreview] = useState<BoardPoint | null>(null);
   const [dragSocket, setDragSocket] = useState<BoardSocket | null>(null);
+  const [geometry, setGeometry] = useState<Record<string, ItemGeometry>>({});
   const surfaceDirection = i18n.dir();
   const formatChannel = (number: number) => new Intl.NumberFormat(i18n.language).format(number);
   const scale = ZOOM_LEVELS[zoomIndex];
   const zoomLabel = new Intl.NumberFormat(i18n.language, { style: 'percent' }).format(scale);
+  const boardPlaced = Boolean(positions.board);
+
+  const itemSize = (id: string) => geometry[id] ?? (id === 'board' ? boardSize : NODE);
+  const itemPosition = (id: string) => clampBoardPoint(positions[id], itemSize(id));
+  const socketPosition = (socket: BoardSocket): BoardPoint | undefined => {
+    const id = socket.type === 'terminal' ? 'board' : socket.id;
+    const key = socket.type === 'terminal' ? terminalKey(socket.kind, socket.number) : socket.side;
+    const offset = geometry[id]?.sockets[key];
+    if (!offset || !positions[id]) return;
+    const point = itemPosition(id);
+    return { x: point.x + offset.x, y: point.y + offset.y };
+  };
 
   useLayoutEffect(() => {
     const scroll = viewport.current!;
     const { x, y } = viewCenter.current;
     scroll.scrollTo(x * scale - scroll.clientWidth / 2, y * scale - scroll.clientHeight / 2);
   }, [scale]);
+
+  useLayoutEffect(() => {
+    const items = stage.current!.querySelectorAll<HTMLElement>('[data-canvas-item]');
+    const measure = () => {
+      const next: Record<string, ItemGeometry> = {};
+      for (const item of items) {
+        const bounds = item.getBoundingClientRect();
+        const sockets: Record<string, BoardPoint> = {};
+        for (const socket of item.querySelectorAll<HTMLElement>('[data-socket-key]')) {
+          const rect = socket.getBoundingClientRect();
+          sockets[socket.dataset.socketKey!] = {
+            x: (rect.left + rect.width / 2 - bounds.left) / scale,
+            y: (rect.top + rect.height / 2 - bounds.top) / scale,
+          };
+        }
+        next[item.dataset.canvasItem!] = { width: bounds.width / scale, height: bounds.height / scale, sockets };
+      }
+      setGeometry((current) => isEqual(current, next) ? current : next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const item of items) observer.observe(item);
+    return () => observer.disconnect();
+  }, [boardPlaced, boardTitle, boardModel, nodes, scale, terminals]);
 
   const changeZoom = (index: number) => {
     const scroll = viewport.current!;
@@ -106,7 +139,8 @@ export function GuardianBoardCanvas({
   const startMove = (event: PointerEvent<HTMLButtonElement>, id: string) => {
     if (disabled || event.button !== 0) return;
     const point = atPointer(event);
-    drag.current = { id, dx: point.x - positions[id].x, dy: point.y - positions[id].y, pointerId: event.pointerId };
+    const position = itemPosition(id);
+    drag.current = { id, dx: point.x - position.x, dy: point.y - position.y, pointerId: event.pointerId };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
@@ -116,7 +150,27 @@ export function GuardianBoardCanvas({
     setPreview(null);
   };
 
+  const dropEvents = (resolve: ResolveDropSocket) => ({
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      const source = draggedSocket.current;
+      if (disabled || !source || !resolve(event, source)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'link';
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
+      const source = draggedSocket.current;
+      if (disabled || !source || !event.dataTransfer.types.includes(SOCKET_TYPE)) return;
+      const target = resolve(event, source);
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onLink(source, target);
+      finishSocketDrag();
+    },
+  });
+
   const socketEvents = (socket: BoardSocket) => ({
+    ...dropEvents(() => socket),
     draggable: !disabled,
     disabled,
     'aria-pressed': JSON.stringify(socket) === JSON.stringify(pending),
@@ -129,23 +183,29 @@ export function GuardianBoardCanvas({
       event.dataTransfer.effectAllowed = 'link';
     },
     onDragEnd: finishSocketDrag,
-    onDragOver: (event: DragEvent) => {
-      if (!draggedSocket.current) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'link';
-    },
-    onDrop: (event: DragEvent) => {
-      if (!draggedSocket.current || !event.dataTransfer.types.includes(SOCKET_TYPE)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      onLink(draggedSocket.current, socket);
-      finishSocketDrag();
-    },
   });
 
+  const resolveBoardDrop: ResolveDropSocket = (event, source) => {
+    if (source.type !== 'node' || source.side !== 'terminal') return;
+    const nodeKind = nodes.find((node) => node.data.id === source.id)?.kind;
+    const dropY = (event.clientY - event.currentTarget.getBoundingClientRect().top) / scale;
+    let nearest: BoardSocket | undefined;
+    let distance = Infinity;
+    for (const { kind, number } of terminals) {
+      if (kind !== nodeKind) continue;
+      const point = geometry.board?.sockets[terminalKey(kind, number)];
+      const gap = point ? Math.abs(point.y - dropY) : Infinity;
+      if (gap < distance) {
+        nearest = { type: 'terminal', kind, number };
+        distance = gap;
+      }
+    }
+    return nearest;
+  };
+
   const renderWire = (key: string, a: BoardSocket, b: BoardSocket, kind: string, node: BoardNode, highlighted: boolean) => {
-    const from = socketPosition(a, positions, terminals);
-    const to = socketPosition(b, positions, terminals);
+    const from = socketPosition(a);
+    const to = socketPosition(b);
     return from && to && (
       <Wire key={key} from={from} to={to} kind={kind} highlighted={highlighted}
         label={t(kind === 'door' ? 'boardDesigner.editDoorLink' : 'boardDesigner.editTerminalLink', { title: node.data.title })}
@@ -154,7 +214,7 @@ export function GuardianBoardCanvas({
   };
 
   const source = dragSocket ?? pending;
-  const previewStart = source && socketPosition(source, positions, terminals);
+  const previewStart = source && socketPosition(source);
 
   return (
     <>
@@ -201,7 +261,7 @@ export function GuardianBoardCanvas({
               const moving = drag.current;
               if (moving?.pointerId === event.pointerId) {
                 const point = atPointer(event);
-                onMove(moving.id, clampBoardPoint({ x: point.x - moving.dx, y: point.y - moving.dy }, moving.id === 'board' ? boardSize : NODE));
+                onMove(moving.id, clampBoardPoint({ x: point.x - moving.dx, y: point.y - moving.dy }, itemSize(moving.id)));
               } else if (pending) setPreview(atPointer(event));
             }}
             onLostPointerCapture={() => { drag.current = null; pan.current = null; }}
@@ -238,42 +298,54 @@ export function GuardianBoardCanvas({
             })}
             {previewStart && preview && <Wire from={previewStart} to={preview} kind="preview" highlighted />}
             {positions.board && (
-              <div className="guardian-board" style={{ ...canvasPosition(positions.board), ...boardSize }}>
+              <div className="guardian-board" data-canvas-item="board"
+                style={{ ...canvasPosition(itemPosition('board')), minWidth: CANVAS_BOARD_WIDTH, minHeight: boardSize.height }}
+                {...dropEvents(resolveBoardDrop)}>
                 <button type="button" className="guardian-board-heading" dir={surfaceDirection}
                   onPointerDown={(event) => startMove(event, 'board')} onClick={() => onSelect('board')} disabled={disabled}>
                   <HiOutlineChip />
                   <span><strong title={boardTitle}>{boardTitle}</strong><small>{boardModel}</small></span>
                 </button>
-                {terminals.map(({ kind, number }, index) => {
-                  const label = `${t(`boardDesigner.kinds.${kind}`)} ${formatChannel(number)}`;
-                  const occupied = nodes.some((node) => node.kind === kind && channelNumber(node) === number);
-                  return (
-                    <button key={`${kind}:${number}`} type="button" dir={surfaceDirection} className="guardian-terminal"
-                      data-kind={kind} data-used={occupied} style={{ top: terminalCenterY(index) - 14 }}
-                      aria-label={label} {...socketEvents({ type: 'terminal', kind, number })}>
-                      {label}<span aria-hidden="true" />
-                    </button>
-                  );
-                })}
+                <div className="guardian-board-terminals">
+                  {terminals.map(({ kind, number }) => {
+                    const key = terminalKey(kind, number);
+                    const label = `${t(`boardDesigner.kinds.${kind}`)} ${formatChannel(number)}`;
+                    const occupied = nodes.some((node) => node.kind === kind && channelNumber(node) === number);
+                    return (
+                      <button key={key} type="button" dir={surfaceDirection} className="guardian-terminal"
+                        data-kind={kind} data-used={occupied}
+                        aria-label={label} {...socketEvents({ type: 'terminal', kind, number })}>
+                        {label}<span aria-hidden="true" data-socket-key={key} />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             {nodes.map(({ kind, data }) => {
               const { id, title, isActive } = data;
-              const point = positions[id];
-              if (!point) return null;
+              if (!positions[id]) return null;
               const Icon = NODE_ICONS[kind];
               const label = title.trim() || t(`boardDesigner.kinds.${kind}`);
               return (
-                <div key={id} className="guardian-node" data-kind={kind} data-selected={selection === id} data-active={isActive}
-                  style={{ ...canvasPosition(point), ...NODE }}>
+                <div key={id} className="guardian-node" data-canvas-item={id}
+                  data-kind={kind} data-selected={selection === id} data-active={isActive}
+                  style={{ ...canvasPosition(itemPosition(id)), minWidth: NODE.width, minHeight: NODE.height }}
+                  {...dropEvents((event) => {
+                    const bounds = event.currentTarget.getBoundingClientRect();
+                    const side = kind !== 'door' && event.clientX >= bounds.left + bounds.width / 2 ? 'door' : 'terminal';
+                    return { type: 'node', id, side };
+                  })}>
                   <button type="button" className="guardian-node-title" dir={surfaceDirection} title={label} disabled={disabled}
                     onPointerDown={(event) => startMove(event, id)} onClick={() => onSelect(id)}>
                     <Icon /><span>{label}</span>
                   </button>
                   <button type="button" className="guardian-node-socket guardian-node-socket-start"
+                    data-socket-key="terminal"
                     aria-label={t(kind === 'door' ? 'boardDesigner.doorSocket' : 'boardDesigner.deviceSocket', { title: label })}
                     {...socketEvents({ type: 'node', id, side: 'terminal' })} />
                   {kind !== 'door' && <button type="button" className="guardian-node-socket guardian-node-socket-end"
+                    data-socket-key="door"
                     aria-label={t('boardDesigner.assignSocket', { title: label })}
                     {...socketEvents({ type: 'node', id, side: 'door' })} />}
                 </div>

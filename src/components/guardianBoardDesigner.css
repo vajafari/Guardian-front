@@ -167,6 +167,8 @@
 .guardian-board,
 .guardian-node {
   position: absolute;
+  width: max-content;
+  max-width: 20rem;
   border: 1px solid var(--diagram-border);
   border-radius: .65rem;
   box-shadow: 0 2px 6px #10162626;
@@ -191,17 +193,15 @@
   color: #a9d8e6;
 }
 
-.guardian-board-heading span {
+.guardian-board-heading span,
+.guardian-node-title span {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .guardian-board-heading strong,
-.guardian-board-heading small,
-.guardian-node-title span {
+.guardian-board-heading small {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .guardian-board-heading small {
@@ -209,9 +209,15 @@
   font-size: .72rem;
 }
 
+.guardian-board-terminals {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  padding: 7px 0 18px;
+}
+
 .guardian-terminal {
-  position: absolute;
-  right: 0;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,6 +256,7 @@
 }
 
 .guardian-node {
+  max-width: 18rem;
   background: var(--diagram-panel);
   color: var(--diagram-text);
 }
@@ -266,8 +273,8 @@
 
 .guardian-node-title {
   width: 100%;
-  height: 100%;
-  padding: 0 .65rem;
+  min-height: 44px;
+  padding: .5rem .65rem;
   border-radius: inherit;
   font-size: .85rem;
 }

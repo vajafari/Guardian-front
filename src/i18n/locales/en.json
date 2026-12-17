@@ -3425,7 +3425,7 @@
     },
     "dropBoard": "Drag the board here or select it from Equipment.",
     "chooseSocket": "Select the other connector to finish the connection.",
-    "connectHint": "Drag equipment onto the canvas. Drag between two connectors or select them in order.",
+    "connectHint": "Drop a connector onto an item or another connector. You can also select the two connectors in order.",
     "selectItem": "Select an item to edit its settings.",
     "terminal": "Board terminal",
     "unconnected": "Disconnected",
