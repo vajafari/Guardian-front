@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
 import { chooseOption, isRequired, isValid, optionTexts, selectedValue, waitForOptions } from './searchable-select.mjs';
+import { setFilterValues } from './multiselect-filter-helpers.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -238,7 +239,7 @@ async function adminFa() {
     const filteredCells = await cellsOf(bodyRows(page).first());
     check('filter: the floor column still shows the floor title', filteredCells[1] === floor3Title, filteredCells[1]);
     await clearFilters(page, t);
-    filtered = await applyFilter(page, () => filterBox(page, t, u.fields.unitType).selectOption('2'));
+    filtered = await applyFilter(page, () => setFilterValues(page, fill(t.gridView.filterColumn, { column: u.fields.unitType }), ['2']));
     const commercial = Number(scalar('SELECT COUNT(*) FROM core.BuildingUnit WHERE UnitType = 2'));
     check('filter: unit type "commercial"', filtered.totalRows === commercial, `${filtered.totalRows} / db ${commercial}`);
     if (commercial === 0) check('filter: no match shows the empty text', await page.getByText(u.empty, { exact: true }).isVisible());

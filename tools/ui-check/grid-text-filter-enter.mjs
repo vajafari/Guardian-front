@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
 import { pickerDialog } from './person-picker-helpers.mjs';
+import { filterSummary, setFilterValues } from './multiselect-filter-helpers.mjs';
 
 const fa = JSON.parse(readFileSync(new URL('../../src/i18n/locales/fa.json', import.meta.url), 'utf8'));
 const fill = (text, params) => text.replace(/\{\{(\w+)\}\}/gu, (_, key) => params[key]);
@@ -62,7 +63,7 @@ try {
   const lastName = filterBox(page, fa.persons.fields.lastName);
   const firstName = filterBox(page, fa.persons.fields.firstName);
   const personNumber = filterBox(page, fa.persons.columns.personNumber);
-  const personType = filterBox(page, fa.persons.fields.personType);
+  const personTypeLabel = fill(fa.gridView.filterColumn, { column: fa.persons.fields.personType });
   const csv = page.locator('main').getByRole('button', { name: fa.gridView.export.csv, exact: true });
   check('start: the export is enabled', await csv.isEnabled());
 
@@ -110,18 +111,18 @@ try {
   grid.reset();
   await firstName.fill('زز');
   loaded = gridResponse(page);
-  await personType.selectOption('2');
+  await setFilterValues(page, personTypeLabel, ['2']);
   response = await loaded;
   await page.waitForTimeout(800);
   check('a list filter applies without Enter, the typed first name keeps waiting',
-    grid.urls.length === 1 && condition(response.url()).includes('PersonType=2¤1') && !condition(response.url()).includes('FirstName'), condition(response.url()));
+    grid.urls.length === 1 && condition(response.url()).includes('PersonType=2¤3') && !condition(response.url()).includes('FirstName'), condition(response.url()));
   grid.reset();
   loaded = gridResponse(page);
   await firstName.press('Enter');
   response = await loaded;
   await page.waitForTimeout(500);
   check('Enter then searches with everything typed', grid.urls.length === 1 && condition(response.url()).includes('FirstName=زز¤5')
-    && condition(response.url()).includes('PersonType=2¤1') && condition(response.url()).includes('LastName=محمدی¤1'), condition(response.url()));
+    && condition(response.url()).includes('PersonType=2¤3') && condition(response.url()).includes('LastName=محمدی¤1'), condition(response.url()));
 
   // The funnel clears every filter in one request.
   grid.reset();
@@ -131,7 +132,7 @@ try {
   response = await loaded;
   await page.waitForTimeout(800);
   check('clear filters: one request without the filters, the fields are empty', grid.urls.length === 1 && !/LastName|FirstName|PersonType/u.test(condition(response.url()))
-    && await lastName.inputValue() === '' && await firstName.inputValue() === '' && await personType.inputValue() === '', condition(response.url()));
+    && await lastName.inputValue() === '' && await firstName.inputValue() === '' && await filterSummary(page, personTypeLabel) === fa.gridView.allValues, condition(response.url()));
 
   // The person number is a text search as well («شامل»), not a range.
   grid.reset();

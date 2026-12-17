@@ -11,6 +11,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BASE_URL, openSession } from './session.mjs';
+import { setFilterValues } from './multiselect-filter-helpers.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -362,7 +363,7 @@ try {
     const headers = [f.title, f.spaceNumber, f.spaceType, f.spaceNature, f.building, f.buildingFloor, f.ownerBuildingUnit, f.isActive];
     const headings = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map(squash).filter(Boolean);
     check('spaces grid: the eight columns', same(headings.map((text) => text.replace(/\s*[0-9۰-۹٠-٩]+$/u, '')), headers), headings.join(' | '));
-    const filterCells = await page.locator('thead tr.grid-view-filters td').evaluateAll((cells) => cells.map((cell) => cell.querySelectorAll('input, select').length));
+    const filterCells = await page.locator('thead tr.grid-view-filters td').evaluateAll((cells) => cells.map((cell) => cell.querySelectorAll('input, select, button.grid-view-filter-trigger').length));
     check('spaces grid: every column has a filter (the actions cell only the clear button)', filterCells.slice(0, 8).every((count) => count >= 1), filterCells.join(','));
     for (const header of headers) {
       check(`spaces grid: filter «${header}» is there`, await page.getByLabel(fill(fa.gridView.filterColumn, { column: header }), { exact: true }).first().isVisible());
@@ -410,14 +411,16 @@ try {
     ];
     for (const [header, value, label, , index, test] of listFilters) {
       const expected = all.filter(test).length;
-      const body = await apply(() => page.getByLabel(fill(fa.gridView.filterColumn, { column: header }), { exact: true }).selectOption(value));
+      // Space type and nature are multi-select filters (checkboxes); the active flag stays a single drop-down.
+      const filterLabel = fill(fa.gridView.filterColumn, { column: header });
+      const body = await apply(() => (header === f.isActive ? page.getByLabel(filterLabel, { exact: true }).selectOption(value) : setFilterValues(page, filterLabel, [value])));
       const cells = await columnCells(index);
       check(`spaces grid: «${header}» = «${label}» — total ${expected}, every row shows it`, body.totalRows === expected && (cells.length === 0 || cells.every((text) => text === label)), `${body.totalRows} / ${expected}`);
       await clear();
     }
     // two filters together: type parking and active
     const both = all.filter((row) => row.SpaceType === 1 && row.IsActive === true).length;
-    await apply(() => page.getByLabel(fill(fa.gridView.filterColumn, { column: f.spaceType }), { exact: true }).selectOption('1'));
+    await apply(() => setFilterValues(page, fill(fa.gridView.filterColumn, { column: f.spaceType }), ['1']));
     const combined = await apply(() => page.getByLabel(fill(fa.gridView.filterColumn, { column: f.isActive }), { exact: true }).selectOption('1'));
     check('spaces grid: two filters combine (parking and active)', combined.totalRows === both, `${combined.totalRows} / ${both}`);
     await shot('spaces-grid-filters-fa');

@@ -76,7 +76,7 @@ export function PersonLocationsTab({ personId, locations, locationsFailed, onRet
     { propertyName: 'locationTitle', header: t('persons.locations.columns.locationTitle'), sortable: true, filter: { type: 'text' } },
     {
       propertyName: 'sourceType', header: t('persons.locations.columns.source'), sortable: true,
-      filter: { type: 'select', options: OTHER_SOURCES.map((source) => ({ value: String(source), label: t(`locationAccessReport.sources.${source}`) })) },
+      filter: { type: 'multiSelect', options: OTHER_SOURCES.map((source) => ({ value: String(source), label: t(`locationAccessReport.sources.${source}`) })) },
       render: (row) => t(`locationAccessReport.sources.${row.sourceType}`),
     },
     { propertyName: 'contract', header: t('persons.locations.columns.contract'), sortable: true, filter: { type: 'text' }, render: (row) => row.contract || '—' },

@@ -40,7 +40,7 @@ export function buildingUnitGridColumns(t: TFunction): GridViewColumn<BuildingUn
       header: t('buildingUnits.fields.unitType'),
       sortable: true,
       filter: {
-        type: 'select',
+        type: 'multiSelect',
         options: UNIT_TYPES.map((value) => ({ value: String(value), label: t(`buildingUnits.unitTypes.${value}`) })),
       },
       render: (row) => t(`buildingUnits.unitTypes.${row.UnitType}`),

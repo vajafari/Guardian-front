@@ -90,7 +90,7 @@ export function ContractorPersonsTab({ contractorId, canEdit, revision = 0, onCh
     { propertyName: 'PositionTitle', header: t('contractors.persons.position'), sortable: true, filterOperator: 'like', render: (row) => row.PositionTitle || '—' },
     {
       propertyName: 'ContractorContractId', header: t('contractors.persons.contract'),
-      filter: { type: 'select', options: (contracts ?? []).map((contract) => ({ value: contract.id, label: contractorContractLabel(contract) })) },
+      filter: { type: 'multiSelect', options: (contracts ?? []).map((contract) => ({ value: contract.id, label: contractorContractLabel(contract) })) },
       render: (row) => contractNames.get(row.ContractorContractId ?? '') ?? '—',
     },
     {

@@ -49,7 +49,7 @@ export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
     text('FatherName', t('persons.detail.fatherName')),
     {
       propertyName: 'Gender', header: t('persons.fields.gender'), sortable: true,
-      filter: { type: 'select', options: ['1', '2'].map((value) => ({ value, label: t(`persons.genders.${value}`) })) },
+      filter: { type: 'multiSelect', options: ['1', '2'].map((value) => ({ value, label: t(`persons.genders.${value}`) })) },
       render: ({ Gender }) => Gender === 1 || Gender === 2 ? t(`persons.genders.${Gender}`) : String(Gender || '—'),
     },
     date('StartDate', t('persons.fields.startDate')),
@@ -64,7 +64,7 @@ export function personDeviceGridColumns(t: TFunction): DeviceColumn[] {
     text('InactiveDescription', label('InactiveDescription')),
     {
       propertyName: 'PersonType', header: t('persons.fields.personType'), sortable: true,
-      filter: { type: 'select', options: PERSON_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`persons.personTypes.${value}`) })) },
+      filter: { type: 'multiSelect', options: PERSON_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`persons.personTypes.${value}`) })) },
       render: ({ PersonType }) => PERSON_TYPE_OPTIONS.includes(PersonType as PersonType) ? t(`persons.personTypes.${PersonType}`) : String(PersonType || '—'),
     },
     instant('InsertedAt', label('InsertedAt')),
