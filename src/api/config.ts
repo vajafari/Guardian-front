@@ -209,6 +209,7 @@ export const GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS = {
 } as const;
 
 export const GUARDIAN_CONTROLLER_BOARD_ENDPOINTS = {
+  getModels: '/api/core/GuardianControllerBoard/GetModels',
   sendHardwareConfig: (deviceId: string) => `/api/core/GuardianControllerBoard/SendHardwareConfig/${deviceId}`,
   fullSync: (deviceId: string) => `/api/core/GuardianControllerBoard/FullSync/${deviceId}`,
   openDoorPermanent: (doorId: string) => `/api/core/Communication/OpenDoorPermanentById/${doorId}`,

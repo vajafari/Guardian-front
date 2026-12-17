@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlineChip, HiOutlineMinus, HiOutlinePlus } from 'react-icons/hi';
 import { channelNumber, type BoardNode } from '../utils/guardianBoardLayout';
 import {
-  CANVAS_SIZE as SIZE, CANVAS_ORIGIN as ORIGIN, CANVAS_NODE as NODE, CANVAS_BOARD as BOARD, TERMINALS, PALETTE, PALETTE_TYPE,
-  NODE_ICONS, clampBoardPoint, initialCanvasCenter, type BoardPoint, type BoardPositions, type BoardSocket, type PaletteItem,
+  CANVAS_SIZE as SIZE, CANVAS_ORIGIN as ORIGIN, CANVAS_NODE as NODE, CANVAS_BOARD_WIDTH, PALETTE, PALETTE_TYPE,
+  NODE_ICONS, boardCanvasSize, clampBoardPoint, initialCanvasCenter, terminalCenterY,
+  type BoardPoint, type BoardPositions, type BoardSocket, type BoardTerminal, type PaletteItem,
 } from '../utils/guardianBoardCanvasModel';
 import { Button } from './ui';
 
 type Props = {
   boardTitle: string;
   boardModel: string;
+  terminals: BoardTerminal[];
   nodes: BoardNode[];
   positions: BoardPositions;
   selection: string | null;
@@ -32,12 +34,12 @@ function canvasPosition(point: BoardPoint) {
   return { left: point.x + ORIGIN.x, top: point.y + ORIGIN.y };
 }
 
-function socketPosition(socket: BoardSocket, positions: BoardPositions): BoardPoint | undefined {
+function socketPosition(socket: BoardSocket, positions: BoardPositions, terminals: BoardTerminal[]): BoardPoint | undefined {
   if (socket.type === 'terminal') {
     const board = positions.board;
     if (!board) return;
-    const index = TERMINALS.findIndex(({ kind, number }) => kind === socket.kind && number === socket.number);
-    if (index >= 0) return { x: board.x + BOARD.width, y: board.y + 79 + index * 34 };
+    const index = terminals.findIndex(({ kind, number }) => kind === socket.kind && number === socket.number);
+    if (index >= 0) return { x: board.x + CANVAS_BOARD_WIDTH, y: board.y + terminalCenterY(index) };
     return;
   }
   const node = positions[socket.id];
@@ -61,7 +63,7 @@ function Wire({ from, to, kind, highlighted, label, onSelect }: {
 }
 
 export function GuardianBoardCanvas({
-  boardTitle, boardModel, nodes, positions, selection, pending, disabled,
+  boardTitle, boardModel, terminals, nodes, positions, selection, pending, disabled,
   onSelect, onConnect, onLink, onCancelConnect, onMove, onAdd,
 }: Props) {
   const { t, i18n } = useTranslation();
@@ -70,7 +72,8 @@ export function GuardianBoardCanvas({
   const drag = useRef<{ id: string; dx: number; dy: number; pointerId: number } | null>(null);
   const pan = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
   const draggedSocket = useRef<BoardSocket | null>(null);
-  const viewCenter = useRef(initialCanvasCenter(positions.board));
+  const boardSize = boardCanvasSize(terminals.length);
+  const viewCenter = useRef(initialCanvasCenter(boardSize, positions.board));
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM);
   const [preview, setPreview] = useState<BoardPoint | null>(null);
   const [dragSocket, setDragSocket] = useState<BoardSocket | null>(null);
@@ -141,8 +144,8 @@ export function GuardianBoardCanvas({
   });
 
   const renderWire = (key: string, a: BoardSocket, b: BoardSocket, kind: string, node: BoardNode, highlighted: boolean) => {
-    const from = socketPosition(a, positions);
-    const to = socketPosition(b, positions);
+    const from = socketPosition(a, positions, terminals);
+    const to = socketPosition(b, positions, terminals);
     return from && to && (
       <Wire key={key} from={from} to={to} kind={kind} highlighted={highlighted}
         label={t(kind === 'door' ? 'boardDesigner.editDoorLink' : 'boardDesigner.editTerminalLink', { title: node.data.title })}
@@ -151,7 +154,7 @@ export function GuardianBoardCanvas({
   };
 
   const source = dragSocket ?? pending;
-  const previewStart = source && socketPosition(source, positions);
+  const previewStart = source && socketPosition(source, positions, terminals);
 
   return (
     <>
@@ -198,7 +201,7 @@ export function GuardianBoardCanvas({
               const moving = drag.current;
               if (moving?.pointerId === event.pointerId) {
                 const point = atPointer(event);
-                onMove(moving.id, clampBoardPoint(moving.id, { x: point.x - moving.dx, y: point.y - moving.dy }));
+                onMove(moving.id, clampBoardPoint({ x: point.x - moving.dx, y: point.y - moving.dy }, moving.id === 'board' ? boardSize : NODE));
               } else if (pending) setPreview(atPointer(event));
             }}
             onLostPointerCapture={() => { drag.current = null; pan.current = null; }}
@@ -216,7 +219,7 @@ export function GuardianBoardCanvas({
               if (!item || disabled || (item.kind === 'board' && positions.board)) return;
               event.preventDefault();
               const point = atPointer(event);
-              onAdd(item, clampBoardPoint(item.kind, { x: point.x - 24, y: point.y - 20 }));
+              onAdd(item, clampBoardPoint({ x: point.x - 24, y: point.y - 20 }, item.kind === 'board' ? boardSize : NODE));
             }}
           >
             {!positions.board && <div dir={surfaceDirection} className="guardian-canvas-empty" style={canvasPosition({ x: 30, y: 130 })}>
@@ -235,18 +238,18 @@ export function GuardianBoardCanvas({
             })}
             {previewStart && preview && <Wire from={previewStart} to={preview} kind="preview" highlighted />}
             {positions.board && (
-              <div className="guardian-board" style={{ ...canvasPosition(positions.board), ...BOARD }}>
+              <div className="guardian-board" style={{ ...canvasPosition(positions.board), ...boardSize }}>
                 <button type="button" className="guardian-board-heading" dir={surfaceDirection}
                   onPointerDown={(event) => startMove(event, 'board')} onClick={() => onSelect('board')} disabled={disabled}>
                   <HiOutlineChip />
                   <span><strong title={boardTitle}>{boardTitle}</strong><small>{boardModel}</small></span>
                 </button>
-                {TERMINALS.map(({ kind, number }, index) => {
+                {terminals.map(({ kind, number }, index) => {
                   const label = `${t(`boardDesigner.kinds.${kind}`)} ${formatChannel(number)}`;
                   const occupied = nodes.some((node) => node.kind === kind && channelNumber(node) === number);
                   return (
                     <button key={`${kind}:${number}`} type="button" dir={surfaceDirection} className="guardian-terminal"
-                      data-kind={kind} data-used={occupied} style={{ top: 79 + index * 34 - 14 }}
+                      data-kind={kind} data-used={occupied} style={{ top: terminalCenterY(index) - 14 }}
                       aria-label={label} {...socketEvents({ type: 'terminal', kind, number })}>
                       {label}<span aria-hidden="true" />
                     </button>

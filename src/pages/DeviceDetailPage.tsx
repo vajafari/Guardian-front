@@ -5,6 +5,7 @@ import { HiOutlineArrowLeft, HiOutlineChip, HiOutlineLightningBolt, HiOutlinePen
 import { getDeviceById, listAllDevices } from '../api/deviceService';
 import { deleteDeviceDoorBase, searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { listDeviceTypes } from '../api/deviceTypeService';
+import { getGuardianControllerBoardModels } from '../api/guardianControllerBoardService';
 import { deleteGuardianControllerDeviceDoor, getGuardianControllerDeviceDoorById } from '../api/guardianControllerDeviceDoorService';
 import { DEVICE_MODULE_FLAGS, PRODUCER_GUARDIAN, type DeviceFullInfo, type DeviceType } from '../types/device';
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
@@ -25,6 +26,7 @@ export function DeviceDetailPage() {
   const [doors, setDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
   const [readerDeviceOptions, setReaderDeviceOptions] = useState<DeviceFullInfo[]>([]);
   const [deviceTypes, setDeviceTypes] = useState<DeviceType[]>([]);
+  const [boardModelIds, setBoardModelIds] = useState<Set<string> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -41,16 +43,18 @@ export function DeviceDetailPage() {
     setIsLoading(true);
     setHasError(false);
     try {
-      const [deviceResult, doorsResult, allDevices, deviceTypesResult] = await Promise.all([
+      const [deviceResult, doorsResult, allDevices, deviceTypesResult, boardModels] = await Promise.all([
         getDeviceById(id),
         searchDeviceDoorsByDevice(id),
         listAllDevices(),
         listDeviceTypes(),
+        getGuardianControllerBoardModels().catch(() => null),
       ]);
       setDevice(deviceResult);
       setDoors(doorsResult);
       setReaderDeviceOptions(allDevices.filter((candidate) => candidate.id !== id));
       setDeviceTypes(deviceTypesResult);
+      setBoardModelIds(boardModels && new Set(boardModels.map((model) => model.deviceTypeId)));
     } catch {
       setHasError(true);
     } finally {
@@ -59,6 +63,7 @@ export function DeviceDetailPage() {
   };
 
   const isGuardianBoard = device ? deviceTypes.find((type) => type.id === device.deviceTypeId)?.producerNumber === PRODUCER_GUARDIAN : false;
+  const canDesignBoard = device ? boardModelIds?.has(device.deviceTypeId) ?? isGuardianBoard : false;
 
   useEffect(() => {
     load();
@@ -199,13 +204,15 @@ export function DeviceDetailPage() {
             ))}
           </div>
 
-          {isGuardianBoard && (
+          {(canDesignBoard || isGuardianBoard) && (
             <div className="mb-4">
-              <Button variant="solid" size="sm" className="mb-3" icon={<HiOutlineChip />}
-                onClick={() => navigate(`/devices/board-designer/${device.id}`, { state: { fromDevice: true } })}>
-                {t('boardDesigner.title')}
-              </Button>
-              <GuardianControllerBoardActions deviceId={device.id} />
+              {canDesignBoard && (
+                <Button variant="solid" size="sm" className="mb-3" icon={<HiOutlineChip />}
+                  onClick={() => navigate(`/devices/board-designer/${device.id}`, { state: { fromDevice: true } })}>
+                  {t('boardDesigner.title')}
+                </Button>
+              )}
+              {isGuardianBoard && <GuardianControllerBoardActions deviceId={device.id} />}
             </div>
           )}
 

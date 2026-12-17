@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlineChip } from 'react-icons/hi';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { listAllDevices } from '../api/deviceService';
-import { listDeviceTypes } from '../api/deviceTypeService';
+import { getGuardianControllerBoardModels } from '../api/guardianControllerBoardService';
 import { GuardianBoardDesigner } from '../components/GuardianBoardDesigner';
 import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { Alert, Button, Card, Spinner } from '../components/ui';
-import { PRODUCER_GUARDIAN, type DeviceDraft, type DeviceFullInfo } from '../types/device';
+import type { DeviceDraft, DeviceFullInfo } from '../types/device';
+import type { GuardianControllerBoardModel } from '../types/guardianControllerBoard';
 
 type BoardSelectorState =
   | { status: 'loading' | 'error' }
-  | { status: 'ready'; boards: DeviceFullInfo[]; devices: DeviceFullInfo[] };
+  | { status: 'ready'; models: Map<string, GuardianControllerBoardModel>; devices: DeviceFullInfo[] };
 
 const BOARD_DESIGNER_PATH = '/devices/board-designer';
 
@@ -27,21 +28,23 @@ export function BoardDesignerPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([listAllDevices(), listDeviceTypes()]).then(([devices, types]) => {
+    Promise.all([listAllDevices(), getGuardianControllerBoardModels()]).then(([devices, models]) => {
       if (!active) return;
-      const guardianTypes = new Set(types.filter((type) => type.producerNumber === PRODUCER_GUARDIAN).map((type) => type.id));
-      setResult({ status: 'ready', boards: devices.filter((device) => guardianTypes.has(device.deviceTypeId)), devices });
+      setResult({ status: 'ready', models: new Map(models.map((model) => [model.deviceTypeId, model])), devices });
     }).catch(() => {
       if (active) setResult({ status: 'error' });
     });
     return () => { active = false; };
   }, [attempt]);
 
-  if (!boardId && newBoard && result.status === 'ready') {
+  const draftModel = newBoard && result.status === 'ready' ? result.models.get(newBoard.payload.deviceTypeId) : undefined;
+  if (!boardId && newBoard && draftModel && result.status === 'ready') {
     return (
       <GuardianBoardDesigner
         key={newBoard.payload.id}
-        board={{ ...newBoard.payload, deviceTypeTitle: newBoard.deviceTypeTitle }}
+        board={newBoard.payload}
+        model={draftModel}
+        models={result.models}
         initialBoardDraft={newBoard}
         readers={result.devices}
         onBack={() => {
@@ -55,8 +58,9 @@ export function BoardDesignerPage() {
   }
 
   if (boardId && result.status === 'ready') {
-    const board = result.boards.find((entry) => entry.id === boardId);
-    if (!board) {
+    const board = result.devices.find((entry) => entry.id === boardId);
+    const model = board && result.models.get(board.deviceTypeId);
+    if (!board || !model) {
       return (
         <Card>
           <h1 className="mb-4">{t('boardDesigner.title')}</h1>
@@ -78,6 +82,8 @@ export function BoardDesignerPage() {
       <GuardianBoardDesigner
         key={board.id}
         board={board}
+        model={model}
+        models={result.models}
         readers={result.devices.filter((device) => device.id !== board.id)}
         onBack={goBack}
         backLabel={t(fromDevice ? 'boardDesigner.backToDevice' : 'boardDesigner.backToBoards')}
@@ -85,11 +91,12 @@ export function BoardDesignerPage() {
     );
   }
 
+  const boards = result.status === 'ready' ? result.devices.filter((device) => result.models.has(device.deviceTypeId)) : [];
   return (
     <Card>
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1>{t('boardDesigner.title')}</h1>
-        {!boardId && result.status === 'ready' && (
+        {!boardId && result.status === 'ready' && result.models.size > 0 && (
           <Button size="sm" variant="solid" icon={<HiOutlineChip />} onClick={() => setAddingBoard(true)}>
             {t('boardDesigner.addBoard')}
           </Button>
@@ -107,11 +114,11 @@ export function BoardDesignerPage() {
         </Alert>
       )}
       {result.status === 'ready' && (
-        result.boards.length ? (
+        !result.models.size ? <Alert type="info">{t('boardDesigner.noModels')}</Alert> : boards.length ? (
           <>
             <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('boardDesigner.chooseBoard')}</p>
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {result.boards.map((board) => (
+              {boards.map((board) => (
                 <li key={board.id}>
                   <Link to={`${BOARD_DESIGNER_PATH}/${board.id}`} state={{ fromBoardList: true }}
                     className="flex w-full min-w-0 items-center gap-3 rounded-xl border border-gray-200 p-3 text-start hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700/40">
@@ -137,7 +144,7 @@ export function BoardDesignerPage() {
         )
       )}
       {result.status === 'ready' && addingBoard && (
-        <DeviceFormDialog isOpen device={null} boardOnly
+        <DeviceFormDialog isOpen device={null} allowedDeviceTypeIds={[...result.models.keys()]}
           reservedNumbers={result.devices.map((device) => device.deviceNumber)}
           onClose={() => setAddingBoard(false)} onPrepare={setNewBoard} />
       )}

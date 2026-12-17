@@ -8,25 +8,28 @@ import { GuardianBoardInspector } from './GuardianBoardInspector';
 import { GuardianBoardCanvas } from './GuardianBoardCanvas';
 import { DeviceFormDialog } from './DeviceFormDialog';
 import {
-  PALETTE, PALETTE_TYPE, clampBoardPoint, defaultBoardPoint, freePortPoint,
+  PALETTE, PALETTE_TYPE, boardCanvasSize, boardTerminals, clampBoardPoint, defaultBoardPoint, freePortPoint,
   type BoardPoint, type BoardPositions, type BoardSocket, type PaletteItem,
 } from '../utils/guardianBoardCanvasModel';
 import { DeviceError, type DeviceDraft, type DeviceFullInfo } from '../types/device';
+import type { GuardianControllerBoardModel } from '../types/guardianControllerBoard';
 import { GuardianControllerDeviceDoorError } from '../types/guardianControllerDeviceDoor';
 import { IoPortError, RelayError, WiegandError } from '../types/guardianControllerPort';
 import {
-  BoardSaveError, NODE_LOCALES, TERMINAL_COUNTS, channelNumber, connectDoor, connectTerminal, createBoardNode,
+  BOARD_NODE_CAPACITY_KEYS, BoardSaveError, NODE_LOCALES, channelNumber, connectDoor, connectTerminal, createBoardNode,
   loadBoardNodes, registerBoardDevice, saveBoardNodes, validateBoardNodes, type BoardNode,
 } from '../utils/guardianBoardLayout';
-import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
+import { firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import './guardianBoardDesigner.css';
 
-type BoardDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceTypeTitle' | 'deviceNumber'>;
+type BoardDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber'>;
 type ReaderChoice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber'>;
 type DeviceEditor = { kind: 'board' } | { kind: 'reader'; doorId?: string; draft?: DeviceDraft };
 
 type Props = {
   board: BoardDevice;
+  model: GuardianControllerBoardModel;
+  models: ReadonlyMap<string, GuardianControllerBoardModel>;
   initialBoardDraft?: DeviceDraft;
   readers: DeviceFullInfo[];
   onBack: () => void;
@@ -37,7 +40,7 @@ function storageKey(boardId: string) {
   return `guardian:board-layout:${boardId}`;
 }
 
-function readPositions(boardId: string, nodes: BoardNode[]): BoardPositions {
+function readPositions(boardId: string, nodes: BoardNode[], boardSize: ReturnType<typeof boardCanvasSize>): BoardPositions {
   let stored: BoardPositions = {};
   try {
     stored = JSON.parse(localStorage.getItem(storageKey(boardId)) ?? '{}') ?? {};
@@ -47,7 +50,8 @@ function readPositions(boardId: string, nodes: BoardNode[]): BoardPositions {
   const result: BoardPositions = {};
   const setPoint = (id: string, fallback: BoardPoint) => {
     const point = stored[id];
-    result[id] = clampBoardPoint(id, Number.isFinite(point?.x) && Number.isFinite(point?.y) ? point : fallback);
+    result[id] = clampBoardPoint(Number.isFinite(point?.x) && Number.isFinite(point?.y) ? point : fallback,
+      id === 'board' ? boardSize : undefined);
   };
   if (nodes.length || stored.board) setPoint('board', defaultBoardPoint('board'));
   let portIndex = 0;
@@ -58,10 +62,11 @@ function readPositions(boardId: string, nodes: BoardNode[]): BoardPositions {
   return result;
 }
 
-export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBack, backLabel }: Props) {
+export function GuardianBoardDesigner({ board, model, models, initialBoardDraft, readers, onBack, backLabel }: Props) {
   const { t } = useTranslation();
   const [boardDraft, setBoardDraft] = useState(initialBoardDraft);
   const [boardInfo, setBoardInfo] = useState<BoardDevice>(board);
+  const [boardModel, setBoardModel] = useState(model);
   const [readerDrafts, setReaderDrafts] = useState<DeviceDraft[]>([]);
   const [registeredReaders, setRegisteredReaders] = useState<ReaderChoice[]>([]);
   const [deviceEditor, setDeviceEditor] = useState<DeviceEditor | null>(null);
@@ -89,7 +94,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
     let active = true;
     loadBoardNodes(board.id).then((result) => {
       if (!active) return;
-      const layout = readPositions(board.id, result);
+      const layout = readPositions(board.id, result, boardCanvasSize(boardTerminals(model).length));
       setNodes(result);
       setBaseline(result);
       setPositions(layout);
@@ -100,8 +105,10 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [board.id, attempt, initialBoardDraft]);
+  }, [board.id, attempt, initialBoardDraft, model]);
 
+  const terminals = boardTerminals(boardModel);
+  const boardSize = boardCanvasSize(terminals.length);
   const selectedNode = nodes.find((node) => node.data.id === selection);
   const savedNodes = new Map(baseline.map((node) => [node.data.id, node]));
   const dirty = Boolean(boardDraft) || readerDrafts.length > 0 || !isEqual(positions, savedPositions)
@@ -133,8 +140,13 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
 
   const prepareDevice = (draft: DeviceDraft) => {
     if (deviceEditor?.kind === 'board') {
+      const nextModel = models.get(draft.payload.deviceTypeId);
+      if (!nextModel) return;
       setBoardDraft(draft);
-      setBoardInfo({ ...draft.payload, deviceTypeTitle: draft.deviceTypeTitle });
+      setBoardInfo(draft.payload);
+      setBoardModel(nextModel);
+      const nextSize = boardCanvasSize(boardTerminals(nextModel).length);
+      setPositions((locations) => locations.board ? { ...locations, board: clampBoardPoint(locations.board, nextSize) } : locations);
     } else {
       setReaderDrafts((items) => deviceEditor?.draft
         ? items.map((item) => item.payload.id === draft.payload.id ? draft : item)
@@ -161,7 +173,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
       return;
     }
     const matching = nodes.filter((node) => node.kind === kind);
-    const capacity = kind === 'door' ? GUARDIAN_C3_CAPACITY.doorCount : TERMINAL_COUNTS[kind];
+    const capacity = boardModel[BOARD_NODE_CAPACITY_KEYS[kind]];
     if (matching.length >= capacity) {
       report('capacity');
       return;
@@ -175,7 +187,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
     }
     const node = createBoardNode(kind, board.id, t(`boardDesigner.kinds.${key}`), doorNumber);
     if (node.kind === 'gpio' && key === 'exitButton') node.data.gpioType = 4;
-    const defaultPoint = kind === 'door' ? defaultBoardPoint(kind, doorNumber - 1) : freePortPoint(positions);
+    const defaultPoint = kind === 'door' ? defaultBoardPoint(kind, doorNumber - 1) : freePortPoint(positions, boardSize);
     setNodes((items) => [...items, node]);
     setPositions((locations) => ({ ...locations, [node.data.id]: point ?? defaultPoint }));
     setSelection(node.data.id);
@@ -186,6 +198,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
     setSelection(node.data.id);
     if (channelNumber(node) === number) return;
     if (savedNodes.has(node.data.id)) return report('fixedTerminal');
+    if (number < 0 || !Number.isInteger(number) || number > boardModel[BOARD_NODE_CAPACITY_KEYS[node.kind]]) return report('terminalRequired');
     if (number && nodes.some((entry) => entry.kind === node.kind && channelNumber(entry) === number)) return report('occupied');
     update(connectTerminal(node, number));
   };
@@ -228,7 +241,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
 
   const save = async () => {
     setConfirmation(null);
-    const invalid = validateBoardNodes(nodes);
+    const invalid = validateBoardNodes(nodes, boardModel);
     if (invalid) {
       setSelection(invalid.node.data.id);
       report(invalid.key);
@@ -353,7 +366,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
               ))}
             </section>
             <section className="guardian-designer-workspace">
-              <GuardianBoardCanvas boardTitle={boardInfo.title} boardModel={boardInfo.deviceTypeTitle} nodes={nodes}
+              <GuardianBoardCanvas boardTitle={boardInfo.title} boardModel={boardModel.title} terminals={terminals} nodes={nodes}
                 positions={positions} selection={selection} pending={pending} disabled={saving}
                 onSelect={(id) => { setSelection(id); setPending(null); }} onCancelConnect={() => setPending(null)}
                 onConnect={(socket) => pending ? link(pending, socket) : setPending(socket)}
@@ -363,7 +376,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
             <section className="guardian-designer-inspector" aria-label={t('boardDesigner.settings')}>
               <fieldset disabled={saving}>
                 {selectedNode ? (
-                  <GuardianBoardInspector node={selectedNode} nodes={nodes} readers={readerOptions}
+                  <GuardianBoardInspector node={selectedNode} nodes={nodes} capacity={boardModel} readers={readerOptions}
                     onAddReader={() => setDeviceEditor({ kind: 'reader', doorId: selectedNode.data.id })}
                     isSaved={savedNodes.has(selectedNode.data.id)} onUpdate={update} onRemove={removeSelected}
                     onTerminal={(number) => setTerminal(selectedNode, number)}
@@ -372,7 +385,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
                   <>
                     <h5>{t('boardDesigner.settings')}</h5>
                     <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                      {selection === 'board' ? boardInfo.deviceTypeTitle : t('boardDesigner.selectItem')}
+                      {selection === 'board' ? boardModel.title : t('boardDesigner.selectItem')}
                     </p>
                     {selection === 'board' && boardDraft && (
                       <Button type="button" className="mt-3" size="sm" disabled={saving || submittedDevices.has(boardDraft.payload.id)}
@@ -404,7 +417,7 @@ export function GuardianBoardDesigner({ board, initialBoardDraft, readers, onBac
         }} />
       {deviceEditor && (
         <DeviceFormDialog isOpen device={null} initialDraft={editingDraft}
-          boardOnly={deviceEditor.kind === 'board'} reservedNumbers={reservedNumbers}
+          allowedDeviceTypeIds={deviceEditor.kind === 'board' ? [...models.keys()] : undefined} reservedNumbers={reservedNumbers}
           onPrepare={prepareDevice} onClose={() => setDeviceEditor(null)} />
       )}
     </Card>

@@ -10,7 +10,7 @@ import {
 import type { GuardianControllerDeviceDoorSavePayload } from '../types/guardianControllerDeviceDoor';
 import type { IoPortSavePayload, RelaySavePayload, WiegandSavePayload } from '../types/guardianControllerPort';
 import { DeviceError, type DeviceDraft } from '../types/device';
-import { GUARDIAN_C3_CAPACITY } from './guardianControllerBoardCapacity';
+import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
 
 type DoorNode = { kind: 'door'; data: GuardianControllerDeviceDoorSavePayload };
 type PortNode =
@@ -21,11 +21,12 @@ export type BoardNode = DoorNode | PortNode;
 export type BoardNodeKind = BoardNode['kind'];
 export type TerminalKind = PortNode['kind'];
 
-export const TERMINAL_COUNTS = {
-  wiegand: GUARDIAN_C3_CAPACITY.wiegandCount,
-  relay: GUARDIAN_C3_CAPACITY.relayCount,
-  gpio: GUARDIAN_C3_CAPACITY.ioPortCount,
-};
+export const BOARD_NODE_CAPACITY_KEYS = {
+  door: 'doorCount',
+  wiegand: 'wiegandCount',
+  relay: 'relayCount',
+  gpio: 'ioPortCount',
+} as const satisfies Record<BoardNodeKind, keyof GuardianControllerBoardCapacity>;
 
 export const NODE_LOCALES = { door: 'guardianDoors', wiegand: 'wiegands', relay: 'relays', gpio: 'ioPorts' } as const;
 
@@ -104,7 +105,7 @@ export async function loadBoardNodes(deviceId: string): Promise<BoardNode[]> {
   ];
 }
 
-export function validateBoardNodes(nodes: BoardNode[]) {
+export function validateBoardNodes(nodes: BoardNode[], capacity: GuardianControllerBoardCapacity) {
   const channels = new Set<string>();
   const doorRoles = new Set<string>();
   const doors = new Set(nodes.filter((node) => node.kind === 'door').map((node) => node.data.id));
@@ -113,7 +114,7 @@ export function validateBoardNodes(nodes: BoardNode[]) {
     const issue = (key: string) => ({ node, key });
     if (!data.title.trim()) return issue('titleRequired');
     const number = channelNumber(node);
-    const limit = kind === 'door' ? GUARDIAN_C3_CAPACITY.doorCount : TERMINAL_COUNTS[kind];
+    const limit = capacity[BOARD_NODE_CAPACITY_KEYS[kind]];
     if (!Number.isInteger(number) || number < 1 || number > limit) return issue('terminalRequired');
     const channel = `${kind}:${number}`;
     if (channels.has(channel)) return issue('occupied');

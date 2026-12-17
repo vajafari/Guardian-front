@@ -6,7 +6,6 @@ import { listLocations } from '../api/locationService';
 import {
   DeviceError,
   DEVICE_MODULE_FLAGS,
-  PRODUCER_GUARDIAN,
   PRODUCER_VIRDI,
   type ConnectionMode,
   type DeviceErrorCode,
@@ -33,7 +32,7 @@ interface DeviceFormDialogProps {
   onSaved?: () => void;
   onPrepare?: (draft: DeviceDraft) => void;
   initialDraft?: DeviceDraft;
-  boardOnly?: boolean;
+  allowedDeviceTypeIds?: readonly string[];
   reservedNumbers?: readonly number[];
 }
 
@@ -42,7 +41,7 @@ const IO_TYPE_OPTIONS: IoType[] = [0, 1, 2, 3];
 const DEVICE_TABS = ['identity', 'connection', 'configuration'] as const;
 const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
 
-export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, initialDraft, boardOnly = false, reservedNumbers = [] }: DeviceFormDialogProps) {
+export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, initialDraft, allowedDeviceTypeIds, reservedNumbers = [] }: DeviceFormDialogProps) {
   const { t } = useTranslation();
   const { info, status: licenceStatus, reload: reloadLicence } = useApplicationInfo();
   const titleId = useId();
@@ -75,7 +74,7 @@ export function DeviceFormDialog({ isOpen, device, onClose, onSaved, onPrepare, 
   const isVirdiDeviceType = deviceTypes.find((deviceType) => deviceType.id === deviceTypeId)?.producerNumber === PRODUCER_VIRDI;
   const activeProducers = info?.activeProducers;
   const licensedDeviceTypes = typeof activeProducers === 'number' && catalogStatus === 'ready'
-    ? deviceTypes.filter((type) => (!boardOnly || type.producerNumber === PRODUCER_GUARDIAN)
+    ? deviceTypes.filter((type) => (!allowedDeviceTypeIds || allowedDeviceTypeIds.includes(type.id))
       && matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions ?? [])) : [];
   const showCurrentType = device && !licensedDeviceTypes.some((type) => type.id === device.deviceTypeId);
   const loadingTypes = licenceStatus === 'loading' || catalogStatus === 'loading';

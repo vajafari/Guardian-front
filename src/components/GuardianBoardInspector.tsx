@@ -1,15 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { cloneElement, useId, type ReactElement } from 'react';
 import type { DeviceFullInfo } from '../types/device';
+import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
 import type { GuardianDoorType } from '../types/guardianControllerDeviceDoor';
 import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
-import { channelNumber, NODE_LOCALES, requiresDoor, TERMINAL_COUNTS, type BoardNode } from '../utils/guardianBoardLayout';
+import { BOARD_NODE_CAPACITY_KEYS, channelNumber, NODE_LOCALES, requiresDoor, type BoardNode } from '../utils/guardianBoardLayout';
 import { Button, Input } from './ui';
 import { SearchableSelect } from './SearchableSelect';
 
 type Props = {
   node: BoardNode;
   nodes: BoardNode[];
+  capacity: GuardianControllerBoardCapacity;
   readers: Pick<DeviceFullInfo, 'id' | 'title'>[];
   onAddReader: () => void;
   isSaved: boolean;
@@ -43,7 +45,7 @@ function EnumField({ label, labels, values, value, onChange }: {
   </Field>;
 }
 
-export function GuardianBoardInspector({ node, nodes, readers, onAddReader, isSaved, onUpdate, onTerminal, onDoor, onRemove }: Props) {
+export function GuardianBoardInspector({ node, nodes, capacity, readers, onAddReader, isSaved, onUpdate, onTerminal, onDoor, onRemove }: Props) {
   const { t } = useTranslation();
   const { kind, data } = node;
   const locale = NODE_LOCALES[kind];
@@ -85,7 +87,7 @@ export function GuardianBoardInspector({ node, nodes, readers, onAddReader, isSa
           <Field label={t('boardDesigner.terminal')}>
             <SearchableSelect value={number} disabled={isSaved} onChange={(nextValue) => onTerminal(Number(nextValue))} allowEmpty={false}>
               <option value={0}>{t('boardDesigner.unconnected')}</option>
-              {Array.from({ length: TERMINAL_COUNTS[kind] }, (_, index) => {
+              {Array.from({ length: capacity[BOARD_NODE_CAPACITY_KEYS[kind]] }, (_, index) => {
                 const channel = index + 1;
                 return <option key={channel} value={channel}
                   disabled={channel !== number && nodes.some((entry) => entry.kind === kind && channelNumber(entry) === channel)}>

@@ -1,3 +1,16 @@
+export interface GuardianControllerBoardCapacity {
+  doorCount: number;
+  relayCount: number;
+  ioPortCount: number;
+  wiegandCount: number;
+}
+
+export interface GuardianControllerBoardModel extends GuardianControllerBoardCapacity {
+  deviceTypeId: string;
+  deviceTypeNumber: number;
+  title: string;
+}
+
 /** Item of GuardianControllerBoard/FullSync response (camelCase) — matches DtoPersonAndDeviceOperationResult; operationResult 0 = Successful. */
 export interface PersonAndDeviceOperationResult {
   personId: string;

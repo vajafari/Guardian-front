@@ -3402,6 +3402,7 @@
     "useDevice": "Add to design",
     "chooseBoard": "Select a board to open its design.",
     "noBoards": "No Guardian boards are registered in Devices.",
+    "noModels": "No board models are registered in the server catalogue.",
     "boardNotFound": "The requested Guardian board was not found.",
     "backToBoards": "Back to boards",
     "backToDevice": "Back to device details",
