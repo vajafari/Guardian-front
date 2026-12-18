@@ -471,6 +471,10 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `contractor-details-tab.mjs` (the contractor form's «مشخصات» tab: its four sections, two columns, no scroll bar at 1366×650,
      en/ar/390 px), `contract-target-picker.mjs` (the contract form's building drop-down and unit / space grid picker: add with a unit, edit to a
      space, reopen ticked, cancel/Escape, building or kind change clears, required, en/ar/390 px),
+     `contract-single-principal.mjs` (one «طرف اصلی» in a rent or owner-use contract, backend 4624: the role leaves the list once
+     there is a principal, the hint, the share box only for ownership principals, two principals turned into a rent are stopped
+     before the request, the 4624 text, a real rent save and edit, a real purchase with 3 + 3 dang, en dark/ar/390 px; contracts
+     numbered «PW-SP-…», removed before and after; `GUARDIAN_UI_DB` names the database, default Guardian),
      `searchable-select-forms.mjs` (the database drop-down: search with letter variants, count, nothing found, keyboard, «none»,
      required in a dialog, RTL alignment, en dark/ar/390 px), `pickers-unified.mjs` (one model for every chooser: an elevator floor's
      units / spaces on the grid picker, the user-group form's trees and people field, the unit form's elevator-floor tree, a

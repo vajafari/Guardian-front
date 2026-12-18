@@ -101,6 +101,7 @@ EXEC #root N'[core].[Person]', N'[FirstName] LIKE N''PW%'' OR [LastName] LIKE N'
 EXEC #root N'[core].[Attendance]', N'[AttendanceUniqueId] LIKE N''PW%''', @exec;
 EXEC #root N'[core].[Elevator]', N'[Title] LIKE N''PW%''', @exec;
 EXEC #root N'[core].[ElevatorFloor]', N'[Title] LIKE N''PW%''', @exec;
+EXEC #root N'[core].[Contract]', N'[Title] LIKE N''PW%'' OR [ContractNumber] LIKE N''PW%''', @exec;
 EXEC #root N'[core].[BuildingSpace]', N'[Title] LIKE N''PW%'' OR [SpaceNumber] LIKE N''PW%''', @exec;
 EXEC #root N'[core].[BuildingFloor]', N'[Title] LIKE N''PW%''', @exec;
 EXEC #root N'[core].[Building]', N'[Title] LIKE N''PW%''', @exec;

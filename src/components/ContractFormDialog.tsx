@@ -131,7 +131,14 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
 
   const isEdit = contract !== null;
   const isOwnershipType = OWNERSHIP_TYPES.includes(contractType);
-  const personRoleOptions = isOwnershipType ? OWNERSHIP_PERSON_ROLES : ALL_PERSON_ROLES;
+  // A usage contract has one principal: once the list has one, «طرف اصلی» leaves the role choices (backend 4624).
+  const hasPrincipal = personRows.some((row) => row.personRole === PRINCIPAL_ROLE);
+  const personRoleOptions = isOwnershipType
+    ? OWNERSHIP_PERSON_ROLES
+    : ALL_PERSON_ROLES.filter((role) => role !== PRINCIPAL_ROLE || !hasPrincipal);
+  const selectedPersonRole = personRoleOptions.includes(newPersonRole) ? newPersonRole : personRoleOptions[0];
+  // Shares exist only between the principals of an ownership contract.
+  const canHaveShare = isOwnershipType && selectedPersonRole === PRINCIPAL_ROLE;
 
   const reset = () => {
     tabs.setActiveTab('details');
@@ -212,8 +219,8 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
         id: crypto.randomUUID(),
         personId: newPersonId,
         personLabel: person ? personDisplayName(person) : newPersonId,
-        personRole: newPersonRole,
-        shareAmount: newPersonRole === PRINCIPAL_ROLE ? newPersonShareAmount : '',
+        personRole: selectedPersonRole,
+        shareAmount: canHaveShare ? newPersonShareAmount : '',
       },
     ]);
     setNewPersonId('');
@@ -260,6 +267,12 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
     if (endDate && endDate < startDate) {
       setError('end-date-before-start-date');
       tabs.setActiveTab('details');
+      return;
+    }
+    // Two principals can be in the list when an ownership contract is turned into a usage one.
+    if (!isOwnershipType && personRows.filter((row) => row.personRole === PRINCIPAL_ROLE).length > 1) {
+      setError('usage-contract-single-principal');
+      tabs.setActiveTab('people');
       return;
     }
 
@@ -462,7 +475,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                 value={newPersonId ? [newPersonId] : []} onChange={(ids) => setNewPersonId(ids[0] ?? '')} />
               <SearchableSelect
                 aria-label={t('contracts.contractPersons.role')}
-                value={newPersonRole}
+                value={selectedPersonRole}
                 onChange={(nextValue) => setNewPersonRole(Number(nextValue) as ContractPersonRole)} allowEmpty={false}>
                 {personRoleOptions.map((value) => (
                   <option key={value} value={value}>
@@ -477,12 +490,15 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                 placeholder={t('contracts.contractPersons.shareAmount')}
                 value={newPersonShareAmount}
                 onChange={(event) => setNewPersonShareAmount(event.target.value)}
-                disabled={newPersonRole !== PRINCIPAL_ROLE}
+                disabled={!canHaveShare}
               />
               <Button type="button" icon={<HiOutlinePlus />} onClick={addPersonRow}>
                 {t('common.add')}
               </Button>
             </div>
+            {!isOwnershipType && hasPrincipal && (
+              <p className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('contracts.contractPersons.singlePrincipalHint')}</p>
+            )}
             <ContractRowList label={t('contracts.contractPersons.title')}
               headers={['person', 'role', 'shareAmount'].map((field) => t(`contracts.contractPersons.${field}`))}
               actionLabel={t('common.delete')} emptyText={t('contracts.contractPersons.empty')}>

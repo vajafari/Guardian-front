@@ -27,6 +27,7 @@ const CONTRACT_STATUS_CONTRACT_PERSON_ROLE_IS_NOT_ALLOWED_FOR_THIS_CONTRACT_TYPE
 const CONTRACT_STATUS_CONTRACT_USAGE_PERIOD_OVERLAPS_ANOTHER_USAGE_CONTRACT = 4620;
 const CONTRACT_STATUS_CONTRACT_TYPE_IS_NOT_VALID = 4621;
 const CONTRACT_STATUS_CONTRACT_TARGET_SPACE_MUST_BE_EXCLUSIVE = 4622;
+const CONTRACT_STATUS_CONTRACT_USAGE_CONTRACT_CAN_HAVE_ONLY_ONE_PRINCIPAL = 4624;
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
@@ -153,6 +154,9 @@ function mapContractError(err: unknown): ContractError {
   }
   if (errorCodes.includes(CONTRACT_STATUS_CONTRACT_TARGET_SPACE_MUST_BE_EXCLUSIVE)) {
     return new ContractError('target-space-must-be-exclusive');
+  }
+  if (errorCodes.includes(CONTRACT_STATUS_CONTRACT_USAGE_CONTRACT_CAN_HAVE_ONLY_ONE_PRINCIPAL)) {
+    return new ContractError('usage-contract-single-principal');
   }
   return new ContractError('unknown');
 }
