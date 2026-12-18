@@ -12,6 +12,7 @@ import { FormDialogFrame } from './FormDialogFrame';
 import { CheckTile, FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 
@@ -146,12 +147,11 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
               <Input id="chargePlanGraceDays" type="number" min={0} value={graceDays} onChange={(event) => setGraceDays(event.target.value)} required />
             </FormItem>
             <FormItem label={t('chargePlans.fields.roundingUnit')} htmlFor="chargePlanRoundingUnit">
-              <Input
+              <MoneyInput
                 id="chargePlanRoundingUnit"
-                type="number"
                 min={1}
                 value={roundingUnit}
-                onChange={(event) => setRoundingUnit(event.target.value)}
+                onValueChange={setRoundingUnit}
                 required
               />
             </FormItem>
@@ -175,15 +175,26 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
             {lateFeeMode !== 0 && (
               <>
                 <FormItem label={t('chargePlans.fields.lateFeeRate')} htmlFor="chargePlanLateFeeRate">
-                  <Input
-                    id="chargePlanLateFeeRate"
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={lateFeeRate}
-                    onChange={(event) => setLateFeeRate(event.target.value)}
-                    required
-                  />
+                  {lateFeeMode === 2 ? (
+                    <MoneyInput
+                      id="chargePlanLateFeeRate"
+                      min={0}
+                      maxFractionDigits={4}
+                      value={lateFeeRate}
+                      onValueChange={setLateFeeRate}
+                      required
+                    />
+                  ) : (
+                    <Input
+                      id="chargePlanLateFeeRate"
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={lateFeeRate}
+                      onChange={(event) => setLateFeeRate(event.target.value)}
+                      required
+                    />
+                  )}
                 </FormItem>
                 <FormItem label={t('chargePlans.fields.lateFeeCapPercent')} htmlFor="chargePlanLateFeeCapPercent">
                   <Input
@@ -230,12 +241,11 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
               </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.fields.fundWarningBalance')} htmlFor="chargePlanFundWarningBalance">
-              <Input
+              <MoneyInput
                 id="chargePlanFundWarningBalance"
-                type="number"
                 min={0}
                 value={fundWarningBalance}
-                onChange={(event) => setFundWarningBalance(event.target.value)}
+                onValueChange={setFundWarningBalance}
               />
             </FormItem>
           </FormSection>

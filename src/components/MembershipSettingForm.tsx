@@ -8,6 +8,7 @@ import { Alert, Button, FormItem, Input } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormSection } from './FormSection';
 import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 interface MembershipSettingFormProps {
   buildingSpaceId: string;
@@ -213,7 +214,7 @@ export function MembershipSettingForm({ buildingSpaceId, billingTypes, readOnly 
                         <Input type="number" min={1} value={row.trafficCount} onChange={(event) => updatePlan(row.rowId, { trafficCount: event.target.value })} />
                       </td>
                       <td className="py-1 px-2">
-                        <Input type="number" min={0} value={row.price} onChange={(event) => updatePlan(row.rowId, { price: event.target.value })} required />
+                        <MoneyInput min={0} value={row.price} onValueChange={(next) => updatePlan(row.rowId, { price: next })} required />
                       </td>
                       <td className="py-1 px-2">
                         <input type="checkbox" checked={row.isActive} onChange={(event) => updatePlan(row.rowId, { isActive: event.target.checked })} className="accent-primary" />

@@ -35,6 +35,10 @@
     "beforeMin": "The date can't be before {{date}}.",
     "afterMax": "The date can't be after {{date}}."
   },
+  "money": {
+    "min": "The amount must not be less than {{min}}.",
+    "max": "The amount must not be more than {{max}}."
+  },
   "gridView": {
     "rangeStartTime": "{{column}} start time",
     "rangeEndTime": "{{column}} end time",
@@ -1261,6 +1265,7 @@
       "6": "Annual"
     },
     "contractPersons": {
+      "singlePrincipalHint": "A usage contract has only one principal; the other residents are Family members or Cohabitants",
       "empty": "No people have been added to the contract.",
       "title": "Contract people",
       "selectPerson": "Select person",
@@ -1301,6 +1306,7 @@
       "usage-period-overlap": "Another usage contract (rent or owner use) is already registered for this property in this period",
       "type-invalid": "Contract type is not valid",
       "target-space-must-be-exclusive": "Only an exclusive space can be contracted; a shared space can't",
+      "usage-contract-single-principal": "A usage contract (rent or owner use) has only one principal; add the other residents as Family member or Cohabitant",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },

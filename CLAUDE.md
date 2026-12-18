@@ -101,6 +101,7 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   `utils/buildingTreeView`; the locations page has the same box), BuildingUnitSpaces (read-only cards of the spaces
                   a unit owns, grouped; the unit form's «فضاهای واحد» tab and a section of the unit view dialog),
                   DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
+                  MoneyInput (the box of an amount of money, grouped by thousands as it is typed — **every money field uses it**, see «Money»),
                   ElevatorFloorChecklist (CheckTree: each elevator heads its floors),
                   FormSection (titled two-column fieldset of a form; `FormSectionColumns` / `FormSectionColumn` set two sections side by
                   side in a wide dialog, `CheckTile` is the boxed checkbox of a form), FormDialogFrame (the frame of a form dialog made of
@@ -147,6 +148,7 @@ utils/        gridViewFilters, gridProfile (read/write column layout in the prof
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
               calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
+              money (`formatMoney` for every shown amount; the parsing `MoneyInput` is built on),
               searchText (Persian/Arabic-tolerant matching for client-side search boxes — letter variants and Persian/Arabic digits),
               elevatorFloorGroups,
               buildingOrder (buildings alphabetical, floors by floor number, units by number — applied in the building / floor /
@@ -344,6 +346,23 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   (`INFORMATION_SCHEMA.COLUMNS`) — `date` → `dateRange` (from/to date only); `datetime` / `datetime2` → `dateTimeRange`
   (from/to date and time). Don't guess from the column name or the DTO.
 
+**Money** (`utils/money.ts`, `components/MoneyInput.tsx`) — user rule: every amount of money, in a grid, a table, a detail page, a
+report or a text box, shows its digits grouped by thousands («1,234,567»). Only money: never counts, areas, percentages,
+coefficients, days or a share.
+- Display: `formatMoney(value)` ('—' for an empty value) — never `toLocaleString()` or a bare `{row.amount}`. The group mark is a
+  plain "," and the digits stay ASCII in every language: IRANSans FaNum draws them as Persian digits in fa, and a copied amount
+  still pastes into a spreadsheet as a number.
+- Typing: `MoneyInput` (`onValueChange(plain)`; `min` / `max` become native validity with the `money.min` / `money.max` texts, `required`
+  works as usual). State and payload stay plain numbers (`Number(value)`). It understands Persian/Arabic digits and pasted group
+  marks, drops a pasted fraction of a whole-amount box (`1500000.00` → 1500000, never ×100), keeps the caret among the digits, and
+  Backspace/Delete next to a comma removes the digit beside it. `maxFractionDigits` only for a rate that has a fraction.
+- Grid: a money column is `dataType: 'money'` (not a `render` with `toLocaleString`): the cell is grouped and Excel/CSV get the
+  number itself, so a spreadsheet can add the column up.
+- Every DB money column is `decimal(18,0)` (whole amounts), except `ContractPaymentDetail.Amount` (18,3, whole in practice) and
+  `ChargePlan.LateFeeRate` (18,4: a percent per month in mode 1 — a plain number box — and an amount per day in mode 2 — a
+  `MoneyInput` with 4 fraction digits). Not money, so plain `type="number"`: `dueDay`, `graceDays`, `lateFeeCapPercent`, charge
+  coefficients, `ContractPerson.ShareAmount`, areas, counts, durations.
+
 ## Backend contract gotchas
 
 - `ElevatorFloor/SearchFullInfo` takes a filter only (no include flags), so its floors never carry their units / spaces; the
@@ -471,6 +490,10 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `contractor-details-tab.mjs` (the contractor form's «مشخصات» tab: its four sections, two columns, no scroll bar at 1366×650,
      en/ar/390 px), `contract-target-picker.mjs` (the contract form's building drop-down and unit / space grid picker: add with a unit, edit to a
      space, reopen ticked, cancel/Escape, building or kind change clears, required, en/ar/390 px),
+     `contract-single-principal.mjs` (one «طرف اصلی» in a rent or owner-use contract, backend 4624: the role leaves the list once
+     there is a principal, the hint, the share box only for ownership principals, two principals turned into a rent are stopped
+     before the request, the 4624 text, a real rent save and edit, a real purchase with 3 + 3 dang, en dark/ar/390 px; contracts
+     numbered «PW-SP-…», removed before and after; `GUARDIAN_UI_DB` names the database, default Guardian),
      `searchable-select-forms.mjs` (the database drop-down: search with letter variants, count, nothing found, keyboard, «none»,
      required in a dialog, RTL alignment, en dark/ar/390 px), `pickers-unified.mjs` (one model for every chooser: an elevator floor's
      units / spaces on the grid picker, the user-group form's trees and people field, the unit form's elevator-floor tree, a
@@ -479,7 +502,12 @@ The user expects Claude to test new or changed code itself, against the real Bac
      the DB, the edit-by-id load of cash accounts / billing types / cheques with a slow and a failed read, the preview-then-save forms,
      the months in order; stages by name, helpers in `fin-forms-helpers.mjs`), `fin-forms-languages.mjs` (the same forms in en/dark
      and ar, fa light/dark at 390 px, and the users `pw_fin_view` / `pw_fin_edit` / `pw_fin_none`, which it creates itself and which
-     need `GUARDIAN_UI_TEST_PASSWORD`). A check that works a database drop-down uses the helpers of
+     need `GUARDIAN_UI_TEST_PASSWORD`), `money-format.mjs` (money grouped by thousands: the amount box typed / pasted / caret / min /
+     required and the numbers it sends — reservation settings, membership plans, the contract instalments —, the finance grids, detail
+     pages and the charge plan boxes, the plain reservation / membership tables fed with mocked rows, Excel / CSV holding numbers,
+     en dark / ar / 390 px, and view-only / edit / no-menu users — the `permissions` stage needs `GUARDIAN_UI_TEST_PASSWORD` and the
+     users of `setup-permission-users.mjs 4 8008`; stages by name; the finance part reads the «PW» data `fin-forms.mjs` leaves).
+     A check that works a database drop-down uses the helpers of
      `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
      `selectOption` only works on a native select.
      Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
@@ -490,7 +518,9 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `tools/ui-check/out/` (git-ignored) — open them and look at them. Wait for the relevant API response
      (`page.waitForResponse`) before reading a grid; it renders a placeholder row first. Navigate with `waitUntil: 'commit'`.
    - The dev server must be running (`npm run dev`, in the background) and the page opened on `https://localhost:5173`
-     (that origin is in the backend's CORS list; `127.0.0.1` is not).
+     (that origin is in the backend's CORS list; `127.0.0.1` is not). A dev server that someone else started can miss a file change
+     and keep serving a stale module (found live: a `ReferenceError: MoneyInput is not defined` for an import that was on disk):
+     `touch` the changed files and compare `curl -sk https://localhost:5173/src/<file>` with the source before trusting a failure.
 4. Cover all sides of the change, not just the happy path:
    - add / edit / delete / cancel flows, and that the grid and detail pages show the new state after reload;
    - validation and every backend error code mapped in the service → the right translated message;

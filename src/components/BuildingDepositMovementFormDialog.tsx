@@ -14,6 +14,8 @@ import { FormSection } from './FormSection';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const MOVEMENT_KINDS: BuildingDepositMovementKind[] = [1, 2, 3, 4];
 
@@ -168,14 +170,13 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
                     {openReceivables.map((receivable) => (
                       <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-1 px-2">{receivable.title}</td>
-                        <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
+                        <td className="py-1 px-2">{formatMoney(receivable.openAmount)}</td>
                         <td className="py-1 px-2">
-                          <Input
-                            type="number"
+                          <MoneyInput
                             min={0}
                             max={receivable.openAmount}
                             value={settlementAmounts[receivable.id] ?? ''}
-                            onChange={(event) => handleSettlementAmountChange(receivable.id, event.target.value)}
+                            onValueChange={(next) => handleSettlementAmountChange(receivable.id, next)}
                           />
                         </td>
                       </tr>
@@ -183,7 +184,7 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
                   </tbody>
                 </table>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('buildingDeposits.movements.settlements.allocatedTotal', { total: settlementTotal.toLocaleString() })}
+                  {t('buildingDeposits.movements.settlements.allocatedTotal', { total: formatMoney(settlementTotal) })}
                 </p>
               </>
             )}
@@ -229,13 +230,12 @@ export function BuildingDepositMovementFormDialog({ isOpen, buildingDeposit, onC
         )}
 
         <FormItem label={t('buildingDeposits.movements.fields.amount')} htmlFor="buildingDepositMovementAmount">
-          <Input
+          <MoneyInput
             id="buildingDepositMovementAmount"
-            type="number"
             min={1}
             max={movementKind !== 1 ? buildingDeposit?.heldAmount : undefined}
             value={isSettled ? settlementTotal : amount}
-            onChange={(event) => setAmount(event.target.value)}
+            onValueChange={setAmount}
             disabled={isSettled}
             required
           />

@@ -9,6 +9,7 @@ import { FormDialogFrame } from './FormDialogFrame';
 import { FormSection } from './FormSection';
 import { DateInput } from './DateInput';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 interface LateFeeRunFormDialogProps {
   isOpen: boolean;
@@ -142,7 +143,7 @@ export function LateFeeRunFormDialog({ isOpen, onClose, onIssued }: LateFeeRunFo
           </Button>
           {preview && (
             <p className="mt-3 text-sm">
-              {t('lateFeeRuns.preview.summary', { count: preview.feeCount, total: preview.feeTotal.toLocaleString() })}
+              {t('lateFeeRuns.preview.summary', { count: preview.feeCount, total: formatMoney(preview.feeTotal) })}
             </p>
           )}
         </div>

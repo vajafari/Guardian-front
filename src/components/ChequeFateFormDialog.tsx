@@ -15,6 +15,8 @@ import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 const ALL_FATE_KINDS: ChequeFateKind[] = [1, 2, 3, 4];
@@ -278,17 +280,16 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
                     <td className="py-1 px-2">{cheque.chequeNumber}</td>
                     <td className="py-1 px-2">{cheque.partyDisplayName}</td>
                     <td className="py-1 px-2">{formatDate(cheque.dueDate)}</td>
-                    <td className="py-1 px-2">{cheque.amount.toLocaleString()}</td>
+                    <td className="py-1 px-2">{formatMoney(cheque.amount)}</td>
                     {fateKind === 2 && (
                       <td className="py-1 px-2">
-                        <Input
-                          type="number"
+                        <MoneyInput
                           min={0}
                           max={cheque.amount}
                           disabled={!selectedChequeIds.includes(cheque.id)}
                           value={clearedAmounts[cheque.id] ?? ''}
-                          onChange={(event) =>
-                            setClearedAmounts((current) => ({ ...current, [cheque.id]: event.target.value }))
+                          onValueChange={(next) =>
+                            setClearedAmounts((current) => ({ ...current, [cheque.id]: next }))
                           }
                         />
                       </td>

@@ -18,6 +18,8 @@ import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const PAYMENT_METHODS: ReceiptPaymentMethod[] = [1, 2, 3, 4];
 const RECEIPT_KINDS: ReceiptKind[] = [1, 2];
@@ -263,7 +265,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                     <option value="">—</option>
                     {unidentifiedDeposits.map((deposit) => (
                       <option key={deposit.id} value={deposit.id}>
-                        {deposit.documentNumber} — {deposit.cashAccountTitle} — {deposit.amount.toLocaleString()}
+                        {deposit.documentNumber} — {deposit.cashAccountTitle} — {formatMoney(deposit.amount)}
                       </option>
                     ))}
                   </SearchableSelect>
@@ -287,9 +289,9 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
             )}
             <FormItem label={t('receipts.fields.amount')} htmlFor="receiptAmount">
               {isDepositIdentification ? (
-                <Input id="receiptAmount" value={selectedDeposit ? selectedDeposit.amount.toLocaleString() : ''} disabled />
+                <Input id="receiptAmount" value={selectedDeposit ? formatMoney(selectedDeposit.amount) : ''} disabled />
               ) : (
-                <Input id="receiptAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+                <MoneyInput id="receiptAmount" min={1} value={amount} onValueChange={setAmount} required />
               )}
             </FormItem>
             {!isDepositIdentification && paymentMethod !== 4 && (
@@ -367,11 +369,10 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="number"
+                        <MoneyInput
                           min={1}
                           value={line.amount || ''}
-                          onChange={(event) => updateChequeLine(line.id, { amount: Number(event.target.value) })}
+                          onValueChange={(next) => updateChequeLine(line.id, { amount: Number(next) })}
                         />
                       </td>
                       <td className="py-1 px-2">
@@ -395,7 +396,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                 {t('receipts.chequeLines.addLine')}
               </Button>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t('receipts.chequeLines.total', { total: chequeTotal.toLocaleString() })}
+                {t('receipts.chequeLines.total', { total: formatMoney(chequeTotal) })}
               </p>
             </div>
           </div>
@@ -436,14 +437,13 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                         <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                           <td className="py-1 px-2">{receivable.title}</td>
                           <td className="py-1 px-2">{formatDate(receivable.dueDate)}</td>
-                          <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
+                          <td className="py-1 px-2">{formatMoney(receivable.openAmount)}</td>
                           <td className="py-1 px-2">
-                            <Input
-                              type="number"
+                            <MoneyInput
                               min={0}
                               max={receivable.openAmount}
                               value={allocationAmounts[receivable.id] ?? ''}
-                              onChange={(event) => handleAllocationAmountChange(receivable.id, event.target.value)}
+                              onValueChange={(next) => handleAllocationAmountChange(receivable.id, next)}
                             />
                           </td>
                         </tr>
@@ -451,7 +451,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                     </tbody>
                   </table>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {t('receipts.allocation.allocatedTotal', { total: allocationTotal.toLocaleString() })}
+                    {t('receipts.allocation.allocatedTotal', { total: formatMoney(allocationTotal) })}
                   </p>
                 </>
               )}

@@ -7,6 +7,7 @@ import type { FundTransferFullInfo } from '../types/fundTransfer';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { FundTransferCancelDialog } from '../components/FundTransferCancelDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function FundTransferDetailPage() {
   const { t } = useTranslation();
@@ -42,7 +43,7 @@ export function FundTransferDetailPage() {
         { label: t('fundTransfers.fields.accountingEntity'), value: fundTransfer.accountingEntityTitle },
         { label: t('fundTransfers.fields.source'), value: fundTransfer.sourceFundTitle },
         { label: t('fundTransfers.fields.target'), value: fundTransfer.targetFundTitle },
-        { label: t('fundTransfers.fields.amount'), value: fundTransfer.amount.toLocaleString() },
+        { label: t('fundTransfers.fields.amount'), value: formatMoney(fundTransfer.amount) },
         { label: t('fundTransfers.fields.documentDate'), value: formatDate(fundTransfer.documentDate) },
         { label: t('fundTransfers.fields.status'), value: t(`fundTransfers.statuses.${fundTransfer.status}`) },
         { label: t('fundTransfers.fields.description'), value: fundTransfer.description },

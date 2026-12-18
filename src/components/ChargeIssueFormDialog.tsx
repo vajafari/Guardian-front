@@ -10,6 +10,7 @@ import { CheckTile, FormSection, FormSectionColumn, FormSectionColumns } from '.
 import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 interface ChargeIssueFormDialogProps {
   isOpen: boolean;
@@ -256,14 +257,14 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                     </div>
                     <div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.totalAmount')}</div>
-                      <div>{preview.totalAmount.toLocaleString()}</div>
+                      <div>{formatMoney(preview.totalAmount)}</div>
                     </div>
                     <div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.preview.receivables')}</div>
                       <div>
                         {t('chargeIssues.preview.receivablesSummary', {
                           count: preview.receivableCount,
-                          total: preview.receivableTotal.toLocaleString(),
+                          total: formatMoney(preview.receivableTotal),
                         })}
                       </div>
                     </div>
@@ -273,7 +274,7 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                         <div>
                           {t('chargeIssues.preview.lateFeesSummary', {
                             count: preview.lateFeeCount,
-                            total: preview.lateFeeTotal.toLocaleString(),
+                            total: formatMoney(preview.lateFeeTotal),
                           })}
                         </div>
                       </div>
@@ -299,8 +300,8 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                         {preview.components.map((component, index) => (
                           <tr key={index} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                             <td className="py-1 px-2">{component.title}</td>
-                            <td className="py-1 px-2">{component.effectiveAmount.toLocaleString()}</td>
-                            <td className="py-1 px-2">{component.issuedTotal.toLocaleString()}</td>
+                            <td className="py-1 px-2">{formatMoney(component.effectiveAmount)}</td>
+                            <td className="py-1 px-2">{formatMoney(component.issuedTotal)}</td>
                           </tr>
                         ))}
                       </tbody>

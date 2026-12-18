@@ -100,7 +100,7 @@ export function BuildingDepositsPage() {
           {
             propertyName: 'HeldAmount',
             header: t('buildingDeposits.fields.heldAmount'),
-            render: (row) => row.HeldAmount.toLocaleString(),
+            dataType: 'money',
           },
         ]}
         actions={(row) => (

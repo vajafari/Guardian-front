@@ -59,7 +59,7 @@ export function ChargeIssuesPage() {
             propertyName: 'ActiveTotalAmount',
             header: t('chargeIssues.fields.activeTotalAmount'),
             sortable: true,
-            render: (row) => row.ActiveTotalAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

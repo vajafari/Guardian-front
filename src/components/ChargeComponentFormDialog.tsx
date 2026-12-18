@@ -22,6 +22,7 @@ import { DateInput } from './DateInput';
 import { apiValueToIsoDate, todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 const TARGET_KIND_OPTIONS: ChargeTargetKind[] = [1, 2];
 const MODEL_KIND_OPTIONS: ChargeModelKind[] = [1, 2];
@@ -226,7 +227,7 @@ export function ChargeComponentFormDialog({ isOpen, chargePlanId, chargeComponen
             </FormItem>
             {modelKind === 1 && (
               <FormItem label={t('chargePlans.components.fields.amount')} htmlFor="chargeComponentAmount">
-                <Input id="chargeComponentAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+                <MoneyInput id="chargeComponentAmount" min={1} value={amount} onValueChange={setAmount} required />
               </FormItem>
             )}
             <FormItem label={t('chargePlans.components.fields.splitMethod')} htmlFor="chargeComponentSplitMethod">

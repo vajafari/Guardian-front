@@ -63,12 +63,12 @@ export function ServiceBillingsPage() {
             propertyName: 'Amount',
             header: t('serviceBillings.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'OpenAmount',
             header: t('serviceBillings.fields.openAmount'),
-            render: (row) => row.OpenAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

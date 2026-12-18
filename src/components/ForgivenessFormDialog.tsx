@@ -13,6 +13,8 @@ import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const FORGIVENESS_KINDS: ForgivenessKind[] = [1, 2];
 
@@ -179,14 +181,13 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
                       <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-1 px-2">{receivable.title}</td>
                         <td className="py-1 px-2">{formatDate(receivable.dueDate)}</td>
-                        <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
+                        <td className="py-1 px-2">{formatMoney(receivable.openAmount)}</td>
                         <td className="py-1 px-2">
-                          <Input
-                            type="number"
+                          <MoneyInput
                             min={0}
                             max={receivable.openAmount}
                             value={allocationAmounts[receivable.id] ?? ''}
-                            onChange={(event) => handleAllocationAmountChange(receivable.id, event.target.value)}
+                            onValueChange={(next) => handleAllocationAmountChange(receivable.id, next)}
                           />
                         </td>
                       </tr>
@@ -194,7 +195,7 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
                   </tbody>
                 </table>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('forgivenesses.allocation.forgivenTotal', { total: allocationTotal.toLocaleString() })}
+                  {t('forgivenesses.allocation.forgivenTotal', { total: formatMoney(allocationTotal) })}
                 </p>
               </>
             )}

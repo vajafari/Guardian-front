@@ -136,6 +136,7 @@ export type ContractErrorCode =
   | 'usage-period-overlap'
   | 'type-invalid'
   | 'target-space-must-be-exclusive'
+  | 'usage-contract-single-principal'
   | 'network-error'
   | 'unknown';
 

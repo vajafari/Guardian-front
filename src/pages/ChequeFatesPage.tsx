@@ -63,7 +63,7 @@ export function ChequeFatesPage() {
             propertyName: 'TotalAmount',
             header: t('chequeFates.fields.totalAmount'),
             sortable: true,
-            render: (row) => row.TotalAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

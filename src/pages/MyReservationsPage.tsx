@@ -8,6 +8,7 @@ import { MyReservationFormDialog } from '../components/MyReservationFormDialog';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function MyReservationsPage() {
   const { t } = useTranslation();
@@ -109,7 +110,7 @@ export function MyReservationsPage() {
                   <td className="py-2 px-3">{formatDateTime(row.startDateTime)}</td>
                   <td className="py-2 px-3">{formatDateTime(row.endDateTime)}</td>
                   <td className="py-2 px-3">{row.slotCount}</td>
-                  <td className="py-2 px-3">{row.amount}</td>
+                  <td className="py-2 px-3">{formatMoney(row.amount)}</td>
                   <td className="py-2 px-3">
                     {t(`reservations.statuses.${row.status}`)}
                     {row.status === 3 && row.rejectReason ? ` — ${row.rejectReason}` : ''}

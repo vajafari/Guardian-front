@@ -129,8 +129,8 @@ export function ChequesReportPage() {
               { propertyName: 'BankName', header: t('cheques.fields.bankName'), render: (row) => row.BankName ?? '—' },
               { propertyName: 'DueDate', dataType: 'date', header: t('cheques.fields.dueDate') },
               { propertyName: 'DaysToDue', header: t('finReports.chequesReport.fields.daysToDue') },
-              { propertyName: 'Amount', header: t('cheques.fields.amount'), render: (row) => row.Amount.toLocaleString() },
-              { propertyName: 'ClearedAmount', header: t('finReports.chequesReport.fields.clearedAmount'), render: (row) => row.ClearedAmount?.toLocaleString() ?? '—' },
+              { propertyName: 'Amount', header: t('cheques.fields.amount'), dataType: 'money' },
+              { propertyName: 'ClearedAmount', header: t('finReports.chequesReport.fields.clearedAmount'), dataType: 'money' },
               { propertyName: 'Status', header: t('cheques.fields.status'), render: (row) => t(`cheques.chequeStatuses.${row.Status}`) },
               { propertyName: 'SourceDocumentNumber', header: t('finReports.chequesReport.fields.sourceDocument') },
             ]}

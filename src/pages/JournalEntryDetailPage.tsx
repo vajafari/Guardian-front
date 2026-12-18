@@ -6,6 +6,7 @@ import { getJournalEntryById } from '../api/journalEntryService';
 import type { JournalEntryDetail, JournalLineFullInfo } from '../types/journalEntry';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 function lineBreakdown(line: JournalLineFullInfo): string {
   const parts = [
@@ -56,8 +57,8 @@ export function JournalEntryDetailPage() {
         { label: t('journalEntries.fields.entryKind'), value: t(`journalEntries.kinds.${entry.entryKind}`) },
         { label: t('journalEntries.fields.status'), value: t(`journalEntries.statuses.${entry.status}`) },
         { label: t('journalEntries.fields.postingRule'), value: entry.postingRuleTitle || '—' },
-        { label: t('journalEntries.fields.totalDebit'), value: entry.totalDebit.toLocaleString() },
-        { label: t('journalEntries.fields.totalCredit'), value: entry.totalCredit.toLocaleString() },
+        { label: t('journalEntries.fields.totalDebit'), value: formatMoney(entry.totalDebit) },
+        { label: t('journalEntries.fields.totalCredit'), value: formatMoney(entry.totalCredit) },
       ]
     : [];
 
@@ -157,8 +158,8 @@ export function JournalEntryDetailPage() {
                         <td className="py-2 px-3">
                           {line.accountCode} — {line.accountTitle}
                         </td>
-                        <td className="py-2 px-3">{line.debit ? line.debit.toLocaleString() : '—'}</td>
-                        <td className="py-2 px-3">{line.credit ? line.credit.toLocaleString() : '—'}</td>
+                        <td className="py-2 px-3">{line.debit ? formatMoney(line.debit) : '—'}</td>
+                        <td className="py-2 px-3">{line.credit ? formatMoney(line.credit) : '—'}</td>
                         <td className="py-2 px-3">{line.description || '—'}</td>
                         <td className="py-2 px-3">{lineBreakdown(line)}</td>
                       </tr>

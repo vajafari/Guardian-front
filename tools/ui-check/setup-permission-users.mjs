@@ -50,13 +50,23 @@ async function ensureGroup(title, menus) {
 }
 
 async function ensureUser(username, userGroupId) {
-  try {
-    await call('/api/core/Account/Save/0', token, {
-      id: '00000000-0000-0000-0000-000000000000', userGroupId, username, password, isSystemAdmin: false, isActive: true, expireDate: null, personId,
-    });
-    console.log('created user', username);
-  } catch (error) {
-    console.log('user', username, 'not created (probably exists):', error.message.slice(0, 120));
+  // a group that was only just added is not always known to the user service yet (error 10): try again a few times;
+  // 1015 = the user exists already
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    try {
+      await call('/api/core/Account/Save/0', token, {
+        id: '00000000-0000-0000-0000-000000000000', userGroupId, username, password, isSystemAdmin: false, isActive: true, expireDate: null, personId,
+      });
+      console.log('created user', username);
+      return;
+    } catch (error) {
+      if (String(error.message).includes('"errorCodes":[1015]')) {
+        console.log('user', username, 'exists already');
+        return;
+      }
+      if (attempt === 6) console.log('user', username, 'not created:', error.message.slice(0, 160));
+      else await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
   }
 }
 
