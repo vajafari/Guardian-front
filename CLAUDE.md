@@ -119,7 +119,10 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   CarPlateInput (a plate typed in parts by plate type, with utils/carPlate: layouts, compose/parse,
                   validation, plateDisplayText for showing a plate in printed order),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog, DeviceResultsTable (per-device sync outcomes table,
-                  shared by DeviceResultsDialog and PersonSyncDialog)
+                  shared by DeviceResultsDialog and PersonSyncDialog),
+                  NotificationBell (header: unread system message count, a panel with the newest six, mark one / all read,
+                  «دیدن همه» → `/my-notifications`; it uses the raw kit button, since marking one's own messages read must not hang on
+                  the current page's menu grants)
   Person*Tab.tsx      the tabs of EditPersonPage: PersonPhotoField, PersonDeviceTab (+ PersonDeviceEnrollDialog: general
                       settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonLocationsTab, PersonCarsTab,
                       PersonTagsTab, PersonContractsTab, PersonElevatorFloorsTab
@@ -128,7 +131,10 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
               GridProfileProvider (+ gridProfileContext) — the user's saved grid layouts, mounted in ProtectedRoute,
               ApplicationInfoProvider (+ applicationInfoContext, useApplicationInfo) — licence info from the anonymous
-              GeneralInfo/GetApplicationInfo (modules, Suprema SDKs, counts), shown on `/about` (footer link)
+              GeneralInfo/GetApplicationInfo (modules, Suprema SDKs, counts), shown on `/about` (footer link),
+              UnreadNotificationsProvider (+ unreadNotificationsContext, useUnreadNotifications) — the unread system message
+              count, mounted in DashboardLayout; the backend has no push channel for notifications, so it asks every minute while
+              the tab is in front and again on coming back to it (`hooks/useUnreadNotificationList` loads the list for the bell and the page)
 data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
               UserMenuCodeConstants; isActiveMenuGrant; the permission list of the user-group form is built from it, and its first
               two sections «اطلاعات پایه» and «ساختمان و ملک» mirror the side menu's groups of the same names — when a menu
@@ -199,7 +205,10 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   cash accounts, cash/fund transfer, receipt, building deposit (+movements), unidentified deposit, forgiveness, cheque + cheque fate,
   party payment, expense invoice, payroll, journal entry viewer, all FinReport screens.
 - **Users**: UserGroup (access type, relations, per-menu permissions), User, change password, forced password change on login.
-- Not built (deliberate): MapSchematic, notifications UI, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
+- **Notifications & surveys**: header bell + «اعلان‌های من» `/my-notifications` (the user's unread system messages; open to every
+  signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs under
+  `/settings/notifications`; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
+- Not built (deliberate): MapSchematic, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
   Full list of gaps and scope cuts: `TODO.md` §2. fin design notes: `FIN_MODULE_PLAN.md`. UAT scenarios: `UAT_TEST_SCENARIOS.md`.
 
 ## Patterns to follow (reuse these — don't invent new ones)

@@ -44,7 +44,7 @@ Removed on purpose (gone from the backend's `Reserve` branch): `PersonGroup`, `T
 - fin: `ExcludedReceivableIds` / `ComponentOverrides` / `LateFeeExcludedReceivableIds`, `ActualCostSpaceId`, partial-clear of a cheque is untested, a few error paths (`37306`, `37004`, `37841/2`, `37904`) were never triggered.
 - Admin "user services" — undefined scope (OTP admin: `GetAppOtpStatus`/`UpdateAppOtpCode`/`ClearAppOtpSecretKey`; bulk: `CreateBulk`/`AssignUserGroupBulk`). Ask before building.
 - **MapSchematic** (+ detail, user-group access) — deferred: an interactive drag-and-drop canvas editor (needs a canvas library such as react-konva), a different UI paradigm from the rest of the app.
-- Notifications UI (event codes 1101–1116 exist server-side, no "my notifications" screen here).
+- Notifications: the unread count is polled every minute (`UnreadNotificationsProvider`) because the backend has no push channel for notifications (its SignalR hubs are device hubs only); a hub message on each new system message would make the bell instant. «اعلان‌های من» shows unread messages only: no endpoint lists the user's messages already read.
 - Contractor form, «افراد» tab: the person grid is filtered with the comma list of the contractor's contract ids in the request URL (fine up to about a hundred contracts); putting a person under a contract sets the person type to «پرسنل پیمانکار», and taking the person out clears only the contract — the earlier type is not known, so it stays «پرسنل پیمانکار».
 
 ### Menu permissions — what the filter does and doesn't do

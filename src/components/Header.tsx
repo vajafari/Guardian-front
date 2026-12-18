@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { HiOutlineMenu } from 'react-icons/hi';
+import { NotificationBell } from './NotificationBell';
 import { UserMenu } from './UserMenu';
 import { Button } from './ui';
 
@@ -19,6 +20,7 @@ export function Header({ isSideMenuOpen, onToggleSideMenu }: { isSideMenuOpen: b
           <span className="text-xl font-bold text-primary">Guardian</span>
         </div>
         <div className="header-action header-action-end">
+          <NotificationBell />
           <UserMenu />
         </div>
       </div>

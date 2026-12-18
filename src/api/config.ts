@@ -20,6 +20,9 @@ export const USER_PROFILE_ENDPOINTS = {
 export const NOTIFICATION_ENDPOINTS = {
   getMySettings: '/api/core/Notification/GetMySettings',
   saveMySettings: '/api/core/Notification/SaveMySettings',
+  unreadList: '/api/core/Notification/GetUnreadList',
+  unreadCount: '/api/core/Notification/GetUnreadCount',
+  markAsRead: '/api/core/Notification/MarkAsRead',
 } as const;
 
 export const NOTIFICATION_RULE_ENDPOINTS = {
