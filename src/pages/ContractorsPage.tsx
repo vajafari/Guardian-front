@@ -50,7 +50,7 @@ export function ContractorsPage() {
     { propertyName: 'Title', header: t('contractors.fields.title'), sortable: true, filterOperator: 'like' },
     {
       propertyName: 'ContactorType', header: t('contractors.fields.contactorType'), sortable: true,
-      filter: { type: 'select', options: CONTACTOR_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`contractors.contactorTypes.${value}`) })) },
+      filter: { type: 'multiSelect', options: CONTACTOR_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`contractors.contactorTypes.${value}`) })) },
       render: (row) => t(`contractors.contactorTypes.${row.ContactorType}`, { defaultValue: String(row.ContactorType) }),
     },
     { propertyName: 'SubjectOfActivity', header: t('contractors.fields.subjectOfActivity'), sortable: true, filterOperator: 'like', render: (row) => row.SubjectOfActivity || '—' },

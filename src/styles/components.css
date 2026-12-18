@@ -289,6 +289,9 @@
   .grid-view-filter-clear:hover { color: var(--error); }
   .grid-view-filter-field[data-input='date'] { min-width: 8.5rem; }
   .grid-view-filter-field[data-input='number'] { min-width: 3.75rem; }
+  /* A list filter (an enum): wide enough that the chosen value reads in full, whatever the column's own width. */
+  .grid-view-filter-field[data-input='select'],
+  .grid-view-filter-field[data-input='multiSelect'] { min-width: 9rem; }
 
   .grid-view-filter-operator {
     position: relative;

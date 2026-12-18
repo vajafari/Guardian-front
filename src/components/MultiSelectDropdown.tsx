@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineChevronDown, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
 import { DROPDOWN_SEARCH_MIN_OPTIONS, matchesSearchTokens, toSearchTokens } from '../utils/searchText';
+import { useControlHeightClass } from './ui/hooks/useControlSize';
+import classNames from './ui/utils/classNames';
 
 interface MultiSelectOption {
   value: string;
@@ -25,6 +27,7 @@ interface MultiSelectDropdownProps {
  */
 export function MultiSelectDropdown({ id, inline = false, disabled = false, options, selectedValues, onChange }: MultiSelectDropdownProps) {
   const { t, i18n } = useTranslation();
+  const controlHeight = useControlHeightClass();
   const [open, setIsOpen] = useState(false);
   const isOpen = open && !disabled;
   const [query, setQuery] = useState('');
@@ -68,7 +71,7 @@ export function MultiSelectDropdown({ id, inline = false, disabled = false, opti
         buttonRef.current?.focus();
       }}>
       <button ref={buttonRef} id={id} type="button" disabled={disabled} aria-expanded={isOpen} aria-haspopup="listbox" data-selected-count={selectedValues.length}
-        className={`input flex w-full items-center justify-between gap-2 text-start ${disabled ? 'input-disabled' : ''} ${isOpen ? 'ring-1 ring-primary' : ''}`}
+        className={classNames('input flex w-full items-center justify-between gap-2 text-start', controlHeight, disabled ? 'input-disabled' : '', isOpen ? 'ring-1 ring-primary' : '')}
         title={chosenLabels.join(separator) || undefined}
         onClick={() => setIsOpen((open) => !open)}>
         <span className={`min-w-0 truncate ${selectedValues.length ? '' : 'font-normal text-gray-400'}`}>

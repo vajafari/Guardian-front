@@ -7,6 +7,7 @@ import type { ExpenseGroupByMode, ExpenseGroupRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
+import { NativeSelect } from '../components/NativeSelect';
 import { SearchableSelect } from '../components/SearchableSelect';
 
 const GROUP_BY_MODES: ExpenseGroupByMode[] = [1, 2, 3, 4];
@@ -54,13 +55,13 @@ export function ExpensesByGroupReportPage() {
           </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.expenseGroup.fields.groupBy')} htmlFor="expenseGroupGroupBy">
-          <select id="expenseGroupGroupBy" className="input" value={groupBy} onChange={(event) => setGroupBy(Number(event.target.value) as ExpenseGroupByMode)}>
+          <NativeSelect id="expenseGroupGroupBy" value={groupBy} onChange={(event) => setGroupBy(Number(event.target.value) as ExpenseGroupByMode)}>
             {GROUP_BY_MODES.map((mode) => (
               <option key={mode} value={mode}>
                 {t(`finReports.expenseGroup.groupByModes.${mode}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </FormItem>
         <FormItem label={t('finReports.expenseGroup.fields.fund')} htmlFor="expenseGroupFund">
           <SearchableSelect

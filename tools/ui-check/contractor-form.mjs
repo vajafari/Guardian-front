@@ -19,6 +19,7 @@ import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
 import { chooseOption, optionTexts, selectedLabel, selectedValue, validationMessage } from './searchable-select.mjs';
 import { choosePeople } from './person-picker-helpers.mjs';
+import { filterOptionTexts, setFilterValues } from './multiselect-filter-helpers.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -227,9 +228,8 @@ await section('admin, fa', async () => {
 
   // Type filter (a drop-down) and sort by type.
   {
-    const typeFilter = filterBox(page, fa, f.contactorType);
     const loaded = gridResponse(page, CONTRACTOR_GRID);
-    await typeFilter.selectOption('6');
+    await setFilterValues(page, fill(fa.gridView.filterColumn, { column: f.contactorType }), ['6']);
     const body = await (await loaded).json();
     const expectedCount = Number(sql('SELECT COUNT(*) FROM core.Contractor WHERE ContactorType = 6'));
     check('list: filtering by the type «آسانسور و پله‌برقی» returns only that type', body.totalRows === expectedCount
@@ -473,11 +473,11 @@ await section('admin, fa', async () => {
 
   // Filter the grid by contract (a drop-down).
   {
-    const contractFilter = filterBox(peoplePanel, fa, fa.contractors.persons.contract);
-    const options = await contractFilter.locator('option').allTextContents();
+    const contractFilter = fill(fa.gridView.filterColumn, { column: fa.contractors.persons.contract });
+    const options = await filterOptionTexts(peoplePanel, contractFilter);
     check('people: the contract filter lists the contractor\'s contracts', options.includes(label(C1_EDITED, C1.number)) && options.includes(label(C2.title, C2.number)), options.join(' | '));
     const loaded = gridResponse(page, PERSON_GRID);
-    await contractFilter.selectOption({ label: label(C2.title, C2.number) });
+    await setFilterValues(peoplePanel, contractFilter, [contractId(C2.number)]);
     const body = await (await loaded).json();
     check('people: filtering by the second contract leaves its people only (Alpha, Gamma)', body.totalRows === 2
       && body.rows.every((row) => row.ContractorContractId?.toLowerCase() === contractId(C2.number)), `${body.totalRows} rows`);

@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import classNames from 'classnames'
 import { useConfig } from '../ConfigProvider'
-import { useForm, useFormItem } from '../Form/context'
-import { useInputGroup } from '../InputGroup/context'
+import { useFormItem } from '../Form/context'
+import { useControlSize } from '../hooks/useControlSize'
 import { CONTROL_SIZES } from '../utils/constants'
 import isNil from 'lodash/isNil'
 import type { CommonProps, TypeAttributes } from '../@types/common'
@@ -55,12 +55,10 @@ const Input = (props: InputProps) => {
     const [prefixGutter, setPrefixGutter] = useState(0)
     const [suffixGutter, setSuffixGutter] = useState(0)
 
-    const { controlSize, direction } = useConfig()
-    const formControlSize = useForm()?.size
+    const { direction } = useConfig()
     const formItemInvalid = useFormItem()?.invalid
-    const inputGroupSize = useInputGroup()?.size
 
-    const inputSize = size || inputGroupSize || formControlSize || controlSize
+    const inputSize = useControlSize(size)
 
     const isInputInvalid = invalid || formItemInvalid
 

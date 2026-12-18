@@ -118,10 +118,10 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     key: 'reservationGroup',
     icon: HiOutlineCalendar,
     items: [
-      { key: 'reservations', icon: HiOutlineClipboardCheck, path: '/reservations' },
-      { key: 'memberships', icon: HiOutlineIdentification, path: '/memberships' },
       { key: 'reservationSettings', icon: HiOutlineCog, path: '/reservation-settings' },
+      { key: 'reservations', icon: HiOutlineClipboardCheck, path: '/reservations' },
       { key: 'membershipSettings', icon: HiOutlineAdjustments, path: '/membership-settings' },
+      { key: 'memberships', icon: HiOutlineIdentification, path: '/memberships' },
       { key: 'myReservations', icon: HiOutlineTicket, path: '/my-reservations' },
       { key: 'myMemberships', icon: HiOutlineUserCircle, path: '/my-memberships' },
     ],

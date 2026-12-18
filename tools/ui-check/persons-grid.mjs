@@ -12,6 +12,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { filterOptionTexts, filterSummary, setFilterValues } from './multiselect-filter-helpers.mjs';
 
 const locales = Object.fromEntries(['fa', 'en'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
@@ -345,14 +346,14 @@ async function stickyLayout(page) {
       && insertedCells.every((text) => text.startsWith(insertedDay)) && await page.locator('tr.grid-view-row', { hasText: LAST_NAME }).count() > 0,
     `${condition} | ${insertedDay} | ${insertedCells.slice(0, 3).join(', ')}`);
   gridRequest = page.waitForRequest((r) => r.url().includes('/Person/GridViewPersonFullInfoWithDevice'));
-  await page.getByLabel(filterName(t.persons.fields.personType), { exact: true }).selectOption('2');
+  await setFilterValues(page, filterName(t.persons.fields.personType), ['2']);
   condition = conditionOf(await gridRequest);
   await page.waitForTimeout(800);
-  check('filters: PersonType sends an equal condition (no type-2 people here → empty grid)',
-    condition.includes('PersonType=2¤1') && await page.locator('tr.grid-view-row').count() === 0, condition);
-  const typeOptions = await page.getByLabel(filterName(t.persons.fields.personType), { exact: true }).locator('option').allInnerTexts();
+  check('filters: PersonType sends a «contain» condition (no type-2 people here → empty grid)',
+    condition.includes('PersonType=2¤3') && await page.locator('tr.grid-view-row').count() === 0, condition);
+  const typeOptions = await filterOptionTexts(page, filterName(t.persons.fields.personType));
   check('person type: the filter lists the real type names', same(typeOptions,
-    [t.gridView.allValues, ...['1', '2', '3', '4'].map((value) => t.persons.personTypes[value])]), typeOptions.join(' | '));
+    ['1', '2', '3', '4'].map((value) => t.persons.personTypes[value])), typeOptions.join(' | '));
   const empty = await emptyStateInView(page);
   check('fa: an empty wide grid keeps its "no data" message in view at both scroll ends',
     empty.found && empty.atStart && empty.atEnd && empty.scrolled > 0 && empty.text === t.persons.empty, JSON.stringify(empty));
@@ -363,7 +364,7 @@ async function stickyLayout(page) {
   condition = conditionOf(await gridRequest);
   await page.waitForTimeout(500);
   check('clear filters: one click clears every column filter', !condition.includes('InsertedAt') && !condition.includes('PersonType')
-    && await page.getByLabel(filterName(t.persons.fields.personType), { exact: true }).inputValue() === ''
+    && await filterSummary(page, filterName(t.persons.fields.personType)) === t.gridView.allValues
     && (await page.getByRole('button', { name: filterName(insertedLabel), exact: true }).innerText()).trim() === t.gridView.allValues
     && await clearAll.isDisabled() && await page.locator('tr.grid-view-row').count() > 0, condition);
 

@@ -5,6 +5,7 @@ import type { GridViewColumn, GridViewOperator } from '../types/gridView';
 import { EMPTY_DRAFT, getGridViewColumnFilter, getGridViewFilterError, getGridViewFilterOperator, isRange, type GridViewFilterDraft } from '../utils/gridViewFilters';
 import { DateInput, DateTimeInput } from './DateInput';
 import { GridViewDateRangeFilter } from './GridViewDateRangeFilter';
+import { GridViewMultiSelectFilter } from './GridViewMultiSelectFilter';
 
 export function GridViewFilter<TRow extends object>({
   column, value = EMPTY_DRAFT, onChange, onSubmit,
@@ -57,20 +58,27 @@ export function GridViewFilter<TRow extends object>({
     />
   );
 
-  if (filter.type === 'select' || filter.type === 'multiSelect') {
-    const multiple = filter.type === 'multiSelect';
+  if (filter.type === 'multiSelect') {
     return (
       <div>
-        <div className="grid-view-filter-field" data-invalid={Boolean(error)}>
+        <GridViewMultiSelectFilter header={column.header} options={filter.options} values={value.values.filter(Boolean)}
+          invalid={Boolean(error)} onChange={setValues} />
+        {error && <span className="text-xs text-error">{t(error)}</span>}
+      </div>
+    );
+  }
+
+  if (filter.type === 'select') {
+    return (
+      <div>
+        <div className="grid-view-filter-field" data-input="select" data-invalid={Boolean(error)}>
           <select
             aria-label={label}
             aria-invalid={Boolean(error)}
-            multiple={multiple}
-            size={multiple ? Math.min(4, Math.max(2, filter.options.length)) : undefined}
-            value={multiple ? value.values : value.values[0] ?? ''}
-            onChange={(event) => setValues(Array.from(event.currentTarget.selectedOptions, (option) => option.value))}
+            value={value.values[0] ?? ''}
+            onChange={(event) => setValues([event.currentTarget.value])}
           >
-            {!multiple && <option value="">{t('gridView.allValues')}</option>}
+            <option value="">{t('gridView.allValues')}</option>
             {filter.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </div>

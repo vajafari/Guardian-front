@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineTrash } from 'react-icons/hi';
 import { getFirstUnusedCalendarTemplateNumber, saveCalendarTemplate } from '../api/calendarTemplateService';
@@ -13,7 +13,8 @@ import {
 } from '../types/calendar';
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { reservationConflictsText } from '../utils/reservationConflicts';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
 
@@ -48,6 +49,9 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<CalendarTemplateErrorCode | null>(null);
   const [conflictText, setConflictText] = useState('');
+  // The intervals scroll on their own (the fields above, the «add» button and the save button stay in place); adding one scrolls to it.
+  const rowsScrollRef = useRef<HTMLDivElement>(null);
+  const [addedRows, setAddedRows] = useState(0);
 
   const isEdit = calendarTemplate !== null;
   const isSpace = calendarUsage === SPACE;
@@ -79,10 +83,17 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  useEffect(() => {
+    if (addedRows > 0) rowsScrollRef.current?.scrollTo({ top: rowsScrollRef.current.scrollHeight });
+  }, [addedRows]);
+
   const updateDetailRow = (id: string, patch: Partial<CalendarTemplateDetailSaveModel>) => {
     setDetails((rows) => rows.map((row) => (row.rowKey === id ? { ...row, ...patch } : row)));
   };
-  const addDetailRow = () => setDetails((rows) => [...rows, createEmptyDetailRow()]);
+  const addDetailRow = () => {
+    setDetails((rows) => [...rows, createEmptyDetailRow()]);
+    setAddedRows((count) => count + 1);
+  };
   const removeDetailRow = (id: string) => setDetails((rows) => rows.filter((row) => row.rowKey !== id));
 
   const handleUsageChange = (newUsage: CalendarUsage) => {
@@ -118,19 +129,13 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={860}>
-      <h4 className="mb-4">{isEdit ? withObjectName(t('calendarTemplates.editTitle'), calendarTemplate?.title) : t('calendarTemplates.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`calendarTemplates.errors.${error}`)}
-              {conflictText && <div className="mt-1 text-xs">{conflictText}</div>}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-4 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={860}
+      title={isEdit ? withObjectName(t('calendarTemplates.editTitle'), calendarTemplate?.title) : t('calendarTemplates.addTitle')}
+      onSubmit={handleSubmit}
+      error={error ? <>{t(`calendarTemplates.errors.${error}`)}{conflictText && <div className="mt-1 text-xs">{conflictText}</div>}</> : null}
+      submitLabel={isSubmitting ? t('calendarTemplates.saving') : t('calendarTemplates.save')} isSubmitting={isSubmitting}
+      bodyScrolls={false}>
+          <div className="grid shrink-0 grid-cols-4 gap-3">
             <FormItem label={t('calendarTemplates.fields.calendarTemplateNumber')} htmlFor="calendarTemplateNumber">
               <Input
                 id="calendarTemplateNumber"
@@ -167,31 +172,31 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
             </FormItem>
           </div>
 
-          <div className="mt-4">
-            <div className="overflow-x-auto">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div ref={rowsScrollRef} className="min-h-0 flex-1 overflow-auto">
               <table className="w-full text-sm">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">
                       {t('calendarTemplates.fields.dayIndex')}
                     </th>
-                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">
                       {t('calendarTemplates.fields.startTime')}
                     </th>
-                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">
                       {t('calendarTemplates.fields.endTime')}
                     </th>
                     {isSpace && (
                       <>
-                        <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">
                           {t('calendarTemplates.fields.audience')}
                         </th>
-                        <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">
                           {t('calendarTemplates.fields.purpose')}
                         </th>
                       </>
                     )}
-                    <th className="py-2 px-2 w-10" />
+                    <th className="py-2 px-2 w-10 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700" />
                   </tr>
                 </thead>
                 <tbody>
@@ -263,16 +268,12 @@ export function CalendarTemplateFormDialog({ isOpen, calendarTemplate, onClose, 
                 </tbody>
               </table>
             </div>
-            <Button type="button" size="sm" className="mt-2" onClick={addDetailRow}>
-              {t('calendarTemplates.addRow')}
-            </Button>
+            <div className="shrink-0 pt-2">
+              <Button type="button" size="sm" onClick={addDetailRow}>
+                {t('calendarTemplates.addRow')}
+              </Button>
+            </div>
           </div>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
-            {isSubmitting ? t('calendarTemplates.saving') : t('calendarTemplates.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+    </FormDialogFrame>
   );
 }

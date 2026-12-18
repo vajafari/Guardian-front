@@ -22,7 +22,7 @@ export function buildingSpaceGridColumns(t: TFunction): GridViewColumn<BuildingS
       propertyName: 'SpaceType',
       header: t('buildingSpaces.fields.spaceType'),
       filter: {
-        type: 'select',
+        type: 'multiSelect',
         options: SPACE_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingSpaces.spaceTypes.${value}`) })),
       },
       render: (row) => t(`buildingSpaces.spaceTypes.${row.SpaceType}`),
@@ -31,7 +31,7 @@ export function buildingSpaceGridColumns(t: TFunction): GridViewColumn<BuildingS
       propertyName: 'SpaceNature',
       header: t('buildingSpaces.fields.spaceNature'),
       filter: {
-        type: 'select',
+        type: 'multiSelect',
         options: SPACE_NATURE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingSpaces.spaceNatures.${value}`) })),
       },
       render: (row) => t(`buildingSpaces.spaceNatures.${row.SpaceNature}`),
