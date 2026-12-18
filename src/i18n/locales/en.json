@@ -3538,6 +3538,15 @@
     }
   },
   "accessGroups": {
+    "tabs": {
+      "identity": "Group details",
+      "rules": "Access rules",
+      "members": "Members"
+    },
+    "identitySection": "Basic information",
+    "chooseCars": "Choose cars",
+    "unitLocation": "Building and floor",
+    "unitAccessHint": "The group also applies to eligible people on these units’ active contracts.",
     "title": "Controller board access groups",
     "addButton": "New group",
     "addTitle": "Add access group",
@@ -3557,6 +3566,7 @@
       "calendar": "Calendar",
       "persons": "Member persons",
       "cars": "Member cars",
+      "units": "Member units",
       "accessDataCount": "Access rows",
       "personCount": "Persons",
       "carCount": "Cars"
@@ -3575,6 +3585,7 @@
       "calendar-invalid": "One of the selected calendars is invalid",
       "person-invalid": "One of the selected persons is invalid or not accessible to you",
       "car-invalid": "One of the selected cars is invalid",
+      "unit-invalid": "A selected unit was not found or is outside your access.",
       "used-in-door": "This group is used by a door's settings and can't be deleted",
       "not-found": "Access group not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",

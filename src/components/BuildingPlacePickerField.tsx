@@ -21,7 +21,7 @@ const EXCLUSIVE_SPACE_NATURE = '1';
 interface PickerDialogProps {
   kind: BuildingPlaceKind;
   mode: 'single' | 'multiple';
-  buildingId: string;
+  buildingId?: string;
   exclusiveOnly: boolean;
   selected: readonly BuildingPlace[];
   title: string;
@@ -31,7 +31,7 @@ interface PickerDialogProps {
 }
 
 /**
- * The units or the spaces of one building on the grid of their own page: a radio per row in single mode (a double click
+ * The units or spaces on the grid of their own page: a radio per row in single mode (a double click
  * chooses and confirms), a checkbox in multiple mode. It opens with the current choice ticked.
  */
 function BuildingPlacePickerDialog({
@@ -43,13 +43,16 @@ function BuildingPlacePickerDialog({
   const [selectedOnly, setSelectedOnly] = useState(false);
   const selection = new Set(choice.map(({ id }) => id));
 
-  const unitPlace = (row: BuildingUnitGridRow): BuildingPlace => ({ id: row.Id, label: String(row.Title), detail: row.FloorTitle });
+  const unitPlace = (row: BuildingUnitGridRow): BuildingPlace => ({
+    id: row.Id, label: String(row.Title), detail: [buildingId ? '' : row.BuildingTitle, row.FloorTitle].filter(Boolean).join(' · '),
+  });
   const spacePlace = (row: BuildingSpaceGridRow): BuildingPlace => ({
     id: row.Id,
     label: row.Title,
     detail: [t(`buildingSpaces.spaceTypes.${row.SpaceType}`), row.BuildingFloorTitle].filter(Boolean).join(' · '),
   });
-  const filters: GridViewFilterGroup[] = [{ propertyName: 'BuildingId', operator: 'equal', value: buildingId }];
+  const filters: GridViewFilterGroup[] = [];
+  if (buildingId) filters.push({ propertyName: 'BuildingId', operator: 'equal', value: buildingId });
   if (kind === 'space' && exclusiveOnly) filters.push({ propertyName: 'SpaceNature', operator: 'equal', value: EXCLUSIVE_SPACE_NATURE });
   // «Selected only» narrows the grid to the chosen ids (an `in` filter: `contain` with a comma list).
   if (selectedOnly) filters.push({ propertyName: 'Id', operator: 'contain', value: choice.length ? choice.map(({ id }) => id).join(',') : '00000000-0000-0000-0000-000000000000' });
@@ -72,10 +75,10 @@ function BuildingPlacePickerDialog({
           dataUrl={BUILDING_UNIT_ENDPOINTS.gridView}
           profileKey={profileKey}
           rowKey={(row) => row.Id}
-          columns={buildingUnitGridColumns(t).filter(({ propertyName }) => propertyName !== 'BuildingTitle')}
+          columns={buildingUnitGridColumns(t).filter(({ propertyName }) => !buildingId || propertyName !== 'BuildingTitle')}
           defaultSort={buildingUnitGridSort}
           externalFilters={filters}
-          emptyText={t('buildingPlacePicker.unitEmpty')}
+          emptyText={t(buildingId ? 'buildingPlacePicker.unitEmpty' : 'buildingUnits.empty')}
           selection={{ mode, selectedKeys: selection, onChange: (keys, added) => change(keys, added.map(unitPlace)) }}
           onRowDoubleClick={mode === 'single' ? (row) => onConfirm([unitPlace(row)]) : undefined}
           toolbar={toolbar}
@@ -85,7 +88,7 @@ function BuildingPlacePickerDialog({
           dataUrl={BUILDING_SPACE_ENDPOINTS.gridView}
           profileKey={profileKey}
           rowKey={(row) => row.Id}
-          columns={buildingSpaceGridColumns(t).filter(({ propertyName }) => propertyName !== 'BuildingTitle' && (!exclusiveOnly || propertyName !== 'SpaceNature'))}
+          columns={buildingSpaceGridColumns(t).filter(({ propertyName }) => (!buildingId || propertyName !== 'BuildingTitle') && (!exclusiveOnly || propertyName !== 'SpaceNature'))}
           defaultSort={[{ propertyName: 'Title', direction: 'asc' }]}
           externalFilters={filters}
           emptyText={t('buildingPlacePicker.spaceEmpty')}
@@ -104,8 +107,8 @@ export interface BuildingPlacePickerFieldProps {
   kind: BuildingPlaceKind;
   /** single: one unit / space (the contract's subject); multiple: any number (an elevator floor's units / spaces). */
   mode?: 'single' | 'multiple';
-  /** The building whose units / spaces are offered; without it the field waits for a building. */
-  buildingId: string;
+  /** Omit to show all accessible buildings; an empty string waits for a building selection. */
+  buildingId?: string;
   /** Spaces only: offer the exclusive spaces alone (a contract's subject). */
   exclusiveOnly?: boolean;
   value: readonly BuildingPlace[];
@@ -116,6 +119,7 @@ export interface BuildingPlacePickerFieldProps {
   profileKey: string;
   required?: boolean;
   disabled?: boolean;
+  showSelectedItems?: boolean;
 }
 
 /**
@@ -124,6 +128,7 @@ export interface BuildingPlacePickerFieldProps {
  */
 export function BuildingPlacePickerField({
   id, kind, mode = 'single', buildingId, exclusiveOnly = false, value, onChange, title, profileKey, required = false, disabled = false,
+  showSelectedItems = true,
 }: BuildingPlacePickerFieldProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -132,8 +137,9 @@ export function BuildingPlacePickerField({
   return (
     <>
       <PickerField id={id} mode={mode} items={items} icon={kind === 'unit' ? HiOutlineHome : HiOutlineCube}
-        emptyText={t(`buildingPlacePicker.${kind}None`)} blockedText={buildingId ? undefined : t('buildingPlacePicker.chooseBuildingFirst')}
+        emptyText={t(`buildingPlacePicker.${kind}None`)} blockedText={buildingId === '' ? t('buildingPlacePicker.chooseBuildingFirst') : undefined}
         listLabel={title} required={required} requiredMessage={t(`buildingPlacePicker.${kind}Required`)} disabled={disabled}
+        showSelectedItems={showSelectedItems}
         onOpen={() => setIsOpen(true)} onRemove={(placeId) => onChange(value.filter((place) => place.id !== placeId))} />
       {isOpen && (
         <BuildingPlacePickerDialog kind={kind} mode={mode} buildingId={buildingId} exclusiveOnly={exclusiveOnly} selected={value}

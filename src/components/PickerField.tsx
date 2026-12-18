@@ -29,6 +29,7 @@ export interface PickerFieldProps {
   /** Message of the native validity when required and empty. */
   requiredMessage?: string;
   disabled?: boolean;
+  showSelectedItems?: boolean;
   onOpen: () => void;
   /** Takes a record out of the choice: × on each chip (multiple), × beside the choice (single, when not required). */
   onRemove?: (id: string) => void;
@@ -41,7 +42,8 @@ export interface PickerFieldProps {
  * native validity, so the form's submit stops on it, `useFormTabs` opens its tab and the card turns red until something is chosen.
  */
 export function PickerField({
-  id, mode, items, icon: Icon, emptyText, blockedText, listLabel, required = false, requiredMessage, disabled = false, onOpen, onRemove,
+  id, mode, items, icon: Icon, emptyText, blockedText, listLabel, required = false, requiredMessage, disabled = false,
+  showSelectedItems = true, onOpen, onRemove,
 }: PickerFieldProps) {
   const { t } = useTranslation();
   const [invalidReported, setInvalidReported] = useState(false);
@@ -101,7 +103,7 @@ export function PickerField({
             {t(hasValue ? 'picker.change' : 'picker.open')}
           </RawButton>
         </div>
-        {mode === 'multiple' && hasValue && (
+        {mode === 'multiple' && hasValue && showSelectedItems && (
           <ul className="mb-1 mt-2 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto" aria-label={listLabel}>
             {items.map((item) => (
               <li key={item.id} title={item.detail ? `${item.label} — ${item.detail}` : item.label}
