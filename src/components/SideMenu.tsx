@@ -200,7 +200,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
 ];
 
 const TRAILING_ITEMS: MenuLeaf[] = [
-  { key: 'settings', icon: HiOutlineCog, path: null },
+  { key: 'settings', icon: HiOutlineCog, path: '/settings/notifications' },
 ];
 
 const ALL_LEAVES: MenuLeaf[] = [...STANDALONE_ITEMS, ...MENU_GROUPS.flatMap((group) => group.items), ...TRAILING_ITEMS];
@@ -317,6 +317,7 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
     ? [
       ...STANDALONE_ITEMS.map((item) => ({ item, groupKey: null })),
       ...visibleGroups.flatMap((group) => group.items.map((item) => ({ item, groupKey: group.key }))),
+      ...TRAILING_ITEMS.filter(isVisible).map((item) => ({ item, groupKey: null })),
     ].filter(({ item, groupKey }) => item.path !== null
       && matchesSearchTokens(`${t(`menu.${item.key}`)} ${groupKey ? t(`menu.${groupKey}`) : ''}`, searchTokens))
     : [];
@@ -465,7 +466,7 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
                 </Menu.MenuCollapse>
               ))}
 
-              {TRAILING_ITEMS.map(({ key, icon: Icon }) => (
+              {TRAILING_ITEMS.filter(isVisible).map(({ key, icon: Icon }) => (
                 <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
                   <Icon className="shrink-0 text-xl" />
                   <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>

@@ -17,6 +17,25 @@ export const USER_PROFILE_ENDPOINTS = {
   save: '/api/core/UserProfile/Save',
 } as const;
 
+export const NOTIFICATION_ENDPOINTS = {
+  getMySettings: '/api/core/Notification/GetMySettings',
+  saveMySettings: '/api/core/Notification/SaveMySettings',
+} as const;
+
+export const NOTIFICATION_RULE_ENDPOINTS = {
+  definitions: '/api/core/EventNotificationRule/GetEventDefinitions',
+  getAll: '/api/core/EventNotificationRule/GetAll',
+  getById: (id: string) => `/api/core/EventNotificationRule/GetById/${id}`,
+  save: (editing: boolean) => `/api/core/EventNotificationRule/Save/${editing ? 1 : 0}`,
+  delete: (id: string) => `/api/core/EventNotificationRule/Delete/${id}`,
+} as const;
+
+export const NOTIFICATION_OPT_OUT_ENDPOINTS = {
+  grid: '/api/core/EventNotificationOptOut/GridViewData',
+  add: '/api/core/EventNotificationOptOut/Add',
+  delete: '/api/core/EventNotificationOptOut/Delete',
+} as const;
+
 export const CAPTCHA_ENDPOINTS = {
   image: '/api/Captcha/CaptchaImage',
 } as const;

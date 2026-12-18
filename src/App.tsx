@@ -76,6 +76,8 @@ import { ReservationsPage } from './pages/ReservationsPage';
 import { MembershipsPage } from './pages/MembershipsPage';
 import { SpaceRsvSettingsPage } from './pages/SpaceRsvSettingsPage';
 import { MyReservationsPage } from './pages/MyReservationsPage';
+import { MyNotificationSettingsPage } from './pages/MyNotificationSettingsPage';
+import { NotificationAdminPage } from './pages/NotificationAdminPage';
 import { MyMembershipsPage } from './pages/MyMembershipsPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
@@ -199,6 +201,8 @@ function App() {
                 <Route path="/reservation-settings" element={<SpaceRsvSettingsPage key="reservation" kind="reservation" />} />
                 <Route path="/membership-settings" element={<SpaceRsvSettingsPage key="membership" kind="membership" />} />
                 <Route path="/my-reservations" element={<MyReservationsPage />} />
+                <Route path="/my-notification-settings" element={<MyNotificationSettingsPage />} />
+                <Route path="/settings/notifications" element={<NotificationAdminPage />} />
                 <Route path="/my-memberships" element={<MyMembershipsPage />} />
                 <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
                 <Route path="/elevators" element={<ElevatorsPage />} />

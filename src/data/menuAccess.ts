@@ -4,6 +4,7 @@
  * Paths are matched by the longest prefix, so `/buildings/:id` falls under `/buildings`. Paths without a rule (e.g. `/dashboard`) are open.
  */
 const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
+  ['/settings/notifications', [99]],
   // personnel
   ['/persons', [6]],
   ['/field-of-studies', [14]],
