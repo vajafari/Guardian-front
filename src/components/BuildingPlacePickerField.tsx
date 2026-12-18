@@ -23,6 +23,7 @@ interface PickerDialogProps {
   mode: 'single' | 'multiple';
   buildingId?: string;
   exclusiveOnly: boolean;
+  extraFilters?: readonly GridViewFilterGroup[];
   selected: readonly BuildingPlace[];
   title: string;
   profileKey: string;
@@ -35,7 +36,7 @@ interface PickerDialogProps {
  * chooses and confirms), a checkbox in multiple mode. It opens with the current choice ticked.
  */
 function BuildingPlacePickerDialog({
-  kind, mode, buildingId, exclusiveOnly, selected, title, profileKey, onClose, onConfirm,
+  kind, mode, buildingId, exclusiveOnly, extraFilters = [], selected, title, profileKey, onClose, onConfirm,
 }: PickerDialogProps) {
   const { t } = useTranslation();
   // The chosen places in the order they were chosen; a place keeps its title while its grid page is not shown.
@@ -51,7 +52,7 @@ function BuildingPlacePickerDialog({
     label: row.Title,
     detail: [t(`buildingSpaces.spaceTypes.${row.SpaceType}`), row.BuildingFloorTitle].filter(Boolean).join(' · '),
   });
-  const filters: GridViewFilterGroup[] = [];
+  const filters: GridViewFilterGroup[] = [...extraFilters];
   if (buildingId) filters.push({ propertyName: 'BuildingId', operator: 'equal', value: buildingId });
   if (kind === 'space' && exclusiveOnly) filters.push({ propertyName: 'SpaceNature', operator: 'equal', value: EXCLUSIVE_SPACE_NATURE });
   // «Selected only» narrows the grid to the chosen ids (an `in` filter: `contain` with a comma list).
@@ -111,6 +112,8 @@ export interface BuildingPlacePickerFieldProps {
   buildingId?: string;
   /** Spaces only: offer the exclusive spaces alone (a contract's subject). */
   exclusiveOnly?: boolean;
+  /** More grid conditions on the offered rows, e.g. only some unit types (a survey's voters). */
+  extraFilters?: readonly GridViewFilterGroup[];
   value: readonly BuildingPlace[];
   onChange: (places: BuildingPlace[]) => void;
   /** Dialog title; usually the field's label. */
@@ -127,7 +130,7 @@ export interface BuildingPlacePickerFieldProps {
  * (`PickerField`): the chosen one with its floor or type, or a count and removable chips.
  */
 export function BuildingPlacePickerField({
-  id, kind, mode = 'single', buildingId, exclusiveOnly = false, value, onChange, title, profileKey, required = false, disabled = false,
+  id, kind, mode = 'single', buildingId, exclusiveOnly = false, extraFilters, value, onChange, title, profileKey, required = false, disabled = false,
   showSelectedItems = true,
 }: BuildingPlacePickerFieldProps) {
   const { t } = useTranslation();
@@ -142,7 +145,7 @@ export function BuildingPlacePickerField({
         showSelectedItems={showSelectedItems}
         onOpen={() => setIsOpen(true)} onRemove={(placeId) => onChange(value.filter((place) => place.id !== placeId))} />
       {isOpen && (
-        <BuildingPlacePickerDialog kind={kind} mode={mode} buildingId={buildingId} exclusiveOnly={exclusiveOnly} selected={value}
+        <BuildingPlacePickerDialog kind={kind} mode={mode} buildingId={buildingId} exclusiveOnly={exclusiveOnly} extraFilters={extraFilters} selected={value}
           title={title} profileKey={profileKey} onClose={() => setIsOpen(false)}
           onConfirm={(places) => {
             onChange(places);

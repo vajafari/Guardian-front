@@ -49,14 +49,15 @@ async function cleanup() {
 }
 await cleanup();
 
-// The menus as they were before the change: the same 60 codes, only moved. The first three sections are the new arrangement.
+// The menus as they were before the change: the same codes, only moved (60, and since the survey module 62: its own section
+// «11000 نظرسنجی» at the end). The first three sections are the new arrangement.
 const EXPECTED_SECTIONS = [
   ['اطلاعات پایه', ['مدیریت افراد', 'مدیریت پیمانکاران', 'رشته‌های تحصیلی', 'سمت‌ها']],
   ['ساختمان و ملک', ['ساختمان‌ها، واحدها، فضاها و قراردادها', 'نواحی', 'آسانسور', 'کمدداری']],
   ['1 اطلاعات پایه > 1 عمومی', ['کاربران', 'گروه‌های دسترسی', 'تنظیمات نرم افزار']],
 ];
 const UNTOUCHED_SECTIONS = ['1000 ارتباطات', '2000 کنترل دسترسی > GuardianController 2060-2079', '2000 کنترل دسترسی', '3000 مراجعین', '4000 پارکینگ',
-  '8000 حسابداری', '9000 رزرو و عضویت فضاها', '10_000 گزارشات'];
+  '8000 حسابداری', '9000 رزرو و عضویت فضاها', '10_000 گزارشات', '11000 نظرسنجی'];
 const ACCESS_CONTROL_ROWS = ['شماتیک نقشه‌ها برای مانیتورینگ', 'ثبت تردد دستی', 'مدیریت کارت‌های تردد', 'حالت اضطرار'];
 
 /** The sections of the open menu list with their row titles. */
@@ -107,7 +108,7 @@ async function adminFa() {
     // No menu lost or listed twice: the same codes as the catalog file, each once.
     const listed = sections.flatMap((section) => section.codes).sort((a, b) => a - b);
     const inCatalog = [...catalogSource.matchAll(/code: (\d+),/gu)].map((match) => Number(match[1])).sort((a, b) => a - b);
-    check('every menu code of the catalog is listed exactly once (60 menus, as before)', same(listed, inCatalog) && new Set(listed).size === listed.length && listed.length === 60, `${listed.length} listed, ${inCatalog.length} in the catalog`);
+    check('every menu code of the catalog is listed exactly once (62 menus)', same(listed, inCatalog) && new Set(listed).size === listed.length && listed.length === 62, `${listed.length} listed, ${inCatalog.length} in the catalog`);
     check('every row has its own select with "no access" chosen on a new group', await dialog.locator('button[id^="userGroupMenu-"]').evaluateAll(
       (selects) => selects.every((select) => select.dataset.value === '0')));
     await shot('user-group-menus-add-fa');

@@ -79,6 +79,8 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 10061, backendKeyName: 'ParkingCarsInTheParkingLotReport', section: '10_000 گزارشات', title: 'گزارش خودروهای پارکینگ' },
   { code: 10062, backendKeyName: 'AttendanceInvalidGridViewReport', section: '10_000 گزارشات', title: 'گزارش ترددهای نامجاز' },
   { code: 10063, backendKeyName: 'AttendanceValidInvalidGridViewReport', section: '10_000 گزارشات', title: 'گزارش ترددهای مجاز و نامجاز' },
+  { code: 11000, backendKeyName: 'SurveyManagement', section: '11000 نظرسنجی', title: 'نظرسنجی‌ها (طراحی، انتشار، شرکت‌کنندگان و آمار)' },
+  { code: 11001, backendKeyName: 'MySurvey', section: '11000 نظرسنجی', title: 'نظرسنجی‌های من (پاسخ ساکن یا مالک)' },
 ];
 
 const KNOWN_MENU_CODES = new Set(USER_GROUP_MENU_CATALOG.map(({ code }) => code));

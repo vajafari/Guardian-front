@@ -59,6 +59,8 @@ import {
   HiOutlineClipboardCheck,
   HiOutlineViewBoards,
   HiOutlineFingerPrint,
+  HiOutlineChatAlt2,
+  HiOutlinePresentationChartBar,
 } from 'react-icons/hi';
 import { HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
 import { Input, Menu, MenuItem } from './ui';
@@ -124,6 +126,14 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'memberships', icon: HiOutlineIdentification, path: '/memberships' },
       { key: 'myReservations', icon: HiOutlineTicket, path: '/my-reservations' },
       { key: 'myMemberships', icon: HiOutlineUserCircle, path: '/my-memberships' },
+    ],
+  },
+  {
+    key: 'surveyGroup',
+    icon: HiOutlineChatAlt2,
+    items: [
+      { key: 'surveys', icon: HiOutlinePresentationChartBar, path: '/surveys', matchSubpaths: true },
+      { key: 'mySurveys', icon: HiOutlineChatAlt2, path: '/my-surveys', matchSubpaths: true },
     ],
   },
   {

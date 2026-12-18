@@ -79,6 +79,13 @@ import { MyReservationsPage } from './pages/MyReservationsPage';
 import { MyNotificationSettingsPage } from './pages/MyNotificationSettingsPage';
 import { NotificationAdminPage } from './pages/NotificationAdminPage';
 import { MyMembershipsPage } from './pages/MyMembershipsPage';
+import { SurveysPage } from './pages/SurveysPage';
+import { EditSurveyPage } from './pages/EditSurveyPage';
+import { SurveyParticipantsPage } from './pages/SurveyParticipantsPage';
+import { SurveyStatisticsPage } from './pages/SurveyStatisticsPage';
+import { MySurveysPage } from './pages/MySurveysPage';
+import { MySurveyAnswerPage } from './pages/MySurveyAnswerPage';
+import { MySurveyResultPage } from './pages/MySurveyResultPage';
 import { MyStatementReportPage } from './pages/MyStatementReportPage';
 import { ParkingsPage } from './pages/ParkingsPage';
 import { ParkPlaceGroupsPage } from './pages/ParkPlaceGroupsPage';
@@ -204,6 +211,14 @@ function App() {
                 <Route path="/my-notification-settings" element={<MyNotificationSettingsPage />} />
                 <Route path="/settings/notifications" element={<NotificationAdminPage />} />
                 <Route path="/my-memberships" element={<MyMembershipsPage />} />
+                <Route path="/surveys" element={<SurveysPage />} />
+                <Route path="/surveys/new" element={<EditSurveyPage />} />
+                <Route path="/surveys/:id/edit" element={<EditSurveyPage />} />
+                <Route path="/surveys/:id/participants" element={<SurveyParticipantsPage />} />
+                <Route path="/surveys/:id/statistics" element={<SurveyStatisticsPage />} />
+                <Route path="/my-surveys" element={<MySurveysPage />} />
+                <Route path="/my-surveys/:surveyId/result" element={<MySurveyResultPage />} />
+                <Route path="/my-surveys/:surveyId/:placeId" element={<MySurveyAnswerPage />} />
                 <Route path="/fin/reports/my-statement" element={<MyStatementReportPage />} />
                 <Route path="/elevators" element={<ElevatorsPage />} />
                 <Route path="/elevators/:id" element={<ElevatorDetailPage />} />

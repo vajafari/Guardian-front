@@ -149,6 +149,26 @@ export const RSV_MEMBERSHIP_ENDPOINTS = {
   myCancel: '/api/rsv/Membership/MyCancel',
 } as const;
 
+export const SURVEY_ENDPOINTS = {
+  gridView: '/api/core/Survey/GridViewData',
+  getById: (id: string) => `/api/core/Survey/GetById/${id}`,
+  save: (editMode: 0 | 1) => `/api/core/Survey/Save/${editMode}`,
+  publish: (id: string) => `/api/core/Survey/Publish/${id}`,
+  close: (id: string) => `/api/core/Survey/Close/${id}`,
+  copy: (id: string) => `/api/core/Survey/Copy/${id}`,
+  delete: (id: string) => `/api/core/Survey/Delete/${id}`,
+  participationGridView: (surveyId: string) => `/api/core/Survey/ParticipationGridViewData/${surveyId}`,
+  participationGetById: (id: string) => `/api/core/Survey/ParticipationGetById/${id}`,
+  nonRespondentGridView: (surveyId: string) => `/api/core/Survey/NonRespondentGridViewData/${surveyId}`,
+  answersExcel: (surveyId: string) => `/api/core/Survey/AnswersExcel/${surveyId}`,
+  statistics: '/api/core/Survey/Statistics',
+  textAnswerGridView: (surveyId: string, questionId: string) => `/api/core/Survey/TextAnswerGridViewData/${surveyId}/${questionId}`,
+  mySearch: '/api/core/Survey/MySearch',
+  myGetForAnswer: (surveyId: string, placeId: string) => `/api/core/Survey/MyGetForAnswer/${surveyId}/${placeId}`,
+  myAnswer: '/api/core/Survey/MyAnswer',
+  myResult: (surveyId: string) => `/api/core/Survey/MyResult/${surveyId}`,
+} as const;
+
 export const BUILDING_SPACE_ENDPOINTS = {
   gridView: '/api/core/BuildingSpace/GridView',
   search: '/api/core/BuildingSpace/Search',

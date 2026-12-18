@@ -312,7 +312,8 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   group; a new menu code → a new row there; a new page on an existing code → name it in that code's row title) and check the list
   with `user-group-menus.mjs`.
 - `Button` exported from `components/ui` is actually `GuardedButton`: a button whose `icon` is `HiOutlinePlus / Pencil / Trash / Ban /
-  X / Check / Upload` or `MdOutlinePunchClock` (attendance device: send a person to the devices) is hidden for view-only users.
+  X / Check / Upload / DocumentDuplicate` (copy, e.g. a survey) or `MdOutlinePunchClock` (attendance device: send a person to the
+  devices) is hidden for view-only users.
   **Every write button must carry one of those icons**; don't use those icons on read-only buttons. The raw kit button is
   `components/ui/Button`.
 - The kit `Button` with `disabled` only fades (class), it does not set the native `disabled` attribute.
