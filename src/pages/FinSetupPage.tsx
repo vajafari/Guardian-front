@@ -18,6 +18,7 @@ import { MultiSelectDropdown } from '../components/MultiSelectDropdown';
 import { FormSection } from '../components/FormSection';
 import { DateInput } from '../components/DateInput';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { MoneyInput } from '../components/MoneyInput';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 const MENU_BUNDLE_OPTIONS: FinMenuBundle[] = [1, 2, 3, 4];
@@ -211,36 +212,43 @@ export function FinSetupPage() {
             </FormItem>
             {lateFeeMode !== 0 && (
               <FormItem label={t('finSetup.fields.lateFeeRate')} htmlFor="finSetupLateFeeRate">
-                <Input
-                  id="finSetupLateFeeRate"
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={lateFeeRate}
-                  onChange={(event) => setLateFeeRate(event.target.value)}
-                  required
-                />
+                {lateFeeMode === 2 ? (
+                  <MoneyInput
+                    id="finSetupLateFeeRate"
+                    min={0}
+                    maxFractionDigits={4}
+                    value={lateFeeRate}
+                    onValueChange={setLateFeeRate}
+                    required
+                  />
+                ) : (
+                  <Input
+                    id="finSetupLateFeeRate"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={lateFeeRate}
+                    onChange={(event) => setLateFeeRate(event.target.value)}
+                    required
+                  />
+                )}
               </FormItem>
             )}
             <FormItem label={t('finSetup.fields.monthlyChargeAmount')} htmlFor="finSetupMonthlyChargeAmount">
-              <Input
+              <MoneyInput
                 id="finSetupMonthlyChargeAmount"
-                type="number"
                 min={1}
-                step={1}
                 value={monthlyChargeAmount}
-                onChange={(event) => setMonthlyChargeAmount(event.target.value)}
+                onValueChange={setMonthlyChargeAmount}
                 required
               />
             </FormItem>
             <FormItem label={t('finSetup.fields.monthlyReserveAmount')} htmlFor="finSetupMonthlyReserveAmount">
-              <Input
+              <MoneyInput
                 id="finSetupMonthlyReserveAmount"
-                type="number"
                 min={0}
-                step={1}
                 value={monthlyReserveAmount}
-                onChange={(event) => setMonthlyReserveAmount(event.target.value)}
+                onValueChange={setMonthlyReserveAmount}
               />
             </FormItem>
           </FormSection>

@@ -88,9 +88,9 @@ export function LedgerReportPage() {
               header: t('finReports.ledger.fields.target'),
               render: (row) => row.BuildingUnitTitle || row.BuildingSpaceTitle || '—',
             },
-            { propertyName: 'Debit', header: t('finReports.ledger.fields.debit'), render: (row) => row.Debit.toLocaleString() },
-            { propertyName: 'Credit', header: t('finReports.ledger.fields.credit'), render: (row) => row.Credit.toLocaleString() },
-            { propertyName: 'Balance', header: t('finReports.ledger.fields.balance'), render: (row) => row.Balance.toLocaleString() },
+            { propertyName: 'Debit', header: t('finReports.ledger.fields.debit'), dataType: 'money' },
+            { propertyName: 'Credit', header: t('finReports.ledger.fields.credit'), dataType: 'money' },
+            { propertyName: 'Balance', header: t('finReports.ledger.fields.balance'), dataType: 'money' },
           ]}
         />
       ) : (

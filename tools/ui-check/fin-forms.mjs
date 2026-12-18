@@ -141,6 +141,9 @@ async function ensureServiceBilling(marker, amount) {
 
 /** Digits of any script as Latin digits (a date field shows Persian digits in fa). */
 const latin = (value) => value.replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+/** An amount box shows its digits grouped by thousands ("60,000"): the plain number it holds. */
+const plainMoney = (value) => latin(value).replace(/[,٬]/g, '');
+const groupedMoney = (amount) => Number(amount).toLocaleString('en-US');
 
 /** Clicks the save button and checks that no write request goes out (a required field stopped it) and the dialog stays open. */
 async function expectNoSave(name, urlPart) {
@@ -453,7 +456,8 @@ await stage('serviceBillingTypes', async () => {
   check('serviceBillingTypes edit: the heading names the type', editFrame.title.includes(text('fa', 'serviceBillingTypes.editTitle')) && editFrame.title.includes('PW Billing Type A'), editFrame.title);
   expectSections('serviceBillingTypes edit', await readSections(dialogOf(page)), [identity, accounting]);
   check('serviceBillingTypes edit: the entity cannot be changed', await page.locator('#serviceBillingTypeAccountingEntity').isDisabled());
-  check('serviceBillingTypes edit: the saved amount is filled in', Number(await page.locator('#serviceBillingTypeDefaultAmount').inputValue()) === savedAmount, `${await page.locator('#serviceBillingTypeDefaultAmount').inputValue()} / ${savedAmount}`);
+  check('serviceBillingTypes edit: the saved amount is filled in', Number(plainMoney(await page.locator('#serviceBillingTypeDefaultAmount').inputValue())) === savedAmount, `${await page.locator('#serviceBillingTypeDefaultAmount').inputValue()} / ${savedAmount}`);
+  check('serviceBillingTypes edit: the amount is grouped by thousands', await page.locator('#serviceBillingTypeDefaultAmount').inputValue() === groupedMoney(savedAmount), await page.locator('#serviceBillingTypeDefaultAmount').inputValue());
   check('serviceBillingTypes edit: the description is filled in (read by id)', await page.locator('#serviceBillingTypeDescription').inputValue() === 'PW type description');
   check('serviceBillingTypes edit: the fund is chosen', Boolean(await selectedValue(page, '#serviceBillingTypeFund')));
   await page.locator('#serviceBillingTypeDefaultAmount').fill(String(nextAmount));
@@ -662,7 +666,7 @@ await stage('serviceBillings', async () => {
     await waitForOptions(dialog, '#serviceBillingType');
     await chooseOption(dialog, '#serviceBillingType', { label: 'PW Billing Type A' });
     check(`serviceBillings add (${marker}): choosing the type fills the title and the amount`,
-      await dialog.locator('#serviceBillingTitle').inputValue() === 'PW Billing Type A' && Number(await dialog.locator('#serviceBillingAmount').inputValue()) > 0,
+      await dialog.locator('#serviceBillingTitle').inputValue() === 'PW Billing Type A' && Number(plainMoney(await dialog.locator('#serviceBillingAmount').inputValue())) > 0,
       `${await dialog.locator('#serviceBillingTitle').inputValue()} / ${await dialog.locator('#serviceBillingAmount').inputValue()}`);
     check(`serviceBillings add (${marker}): choosing the type fills the fund`, Boolean(await selectedValue(dialog, '#serviceBillingFund')));
     await dialog.locator('#serviceBillingAmount').fill(String(amount));
@@ -1333,7 +1337,9 @@ await stage('chargePlans', async () => {
     const dialog = dialogOf(page);
     const frame = await readFrame(page);
     check('chargeComponents edit: the heading is the edit heading', frame.title.includes(text('fa', 'chargePlans.components.editTitle')), frame.title);
-    const savedAmount = await dialog.locator('#chargeComponentAmount').inputValue();
+    const shownAmount = await dialog.locator('#chargeComponentAmount').inputValue();
+    const savedAmount = plainMoney(shownAmount);
+    check('chargeComponents edit: the amount is grouped by thousands', shownAmount === groupedMoney(savedAmount), shownAmount);
     check('chargeComponents edit: the saved values are shown', await dialog.locator('#chargeComponentTitle').inputValue() === 'PW Component A' && ['120000', '130000'].includes(savedAmount) && await dialog.locator('#chargeComponentDescription').inputValue() === 'PW component note', savedAmount);
     const nextAmount = savedAmount === '120000' ? '130000' : '120000';
     await dialog.locator('#chargeComponentAmount').fill(nextAmount);

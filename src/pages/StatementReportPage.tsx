@@ -15,6 +15,7 @@ import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
 import { DateInput } from '../components/DateInput';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 type TargetType = 'party' | 'unit' | 'space';
 
@@ -250,7 +251,7 @@ export function StatementReportPage() {
           ).map(([key, value]) => (
             <div key={key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
               <div className="text-xs text-gray-500 dark:text-gray-400">{t(`finReports.statement.summary.${key}`)}</div>
-              <div className="text-lg font-semibold mt-1">{value.toLocaleString()}</div>
+              <div className="text-lg font-semibold mt-1">{formatMoney(value)}</div>
             </div>
           ))}
         </div>
@@ -263,7 +264,7 @@ export function StatementReportPage() {
             {summary.parties.map((party) => (
               <li key={party.partyId} className="flex items-center justify-between text-gray-600 dark:text-gray-300">
                 <span>{party.partyDisplayName}</span>
-                <span>{party.openAmount.toLocaleString()}</span>
+                <span>{formatMoney(party.openAmount)}</span>
               </li>
             ))}
           </ul>
@@ -300,24 +301,24 @@ export function StatementReportPage() {
             {
               propertyName: 'Debit',
               header: t('finReports.statement.fields.debit'),
-              render: (row) => row.Debit.toLocaleString(),
+              dataType: 'money',
             },
             {
               propertyName: 'Credit',
               header: t('finReports.statement.fields.credit'),
-              render: (row) => row.Credit.toLocaleString(),
+              dataType: 'money',
             },
             {
               propertyName: 'Balance',
               header: t('finReports.statement.fields.balance'),
-              render: (row) => row.Balance.toLocaleString(),
+              dataType: 'money',
             },
             ...(hasDepositRows
               ? [
                   {
                     propertyName: 'DepositBalance',
                     header: t('finReports.statement.fields.depositBalance'),
-                    render: (row: StatementGridRow) => row.DepositBalance.toLocaleString(),
+                    dataType: 'money' as const,
                   },
                 ]
               : []),

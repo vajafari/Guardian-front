@@ -2,6 +2,7 @@ import { isValidElement, type ReactNode } from 'react';
 import { isValueFreeOperator, type GridViewFilterGroup, type GridViewFilterValue, type GridViewSortValue } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewRow } from '../types/gridView';
 import { apiValueToIsoDate, formatApiDate, formatApiDateTime, parseApiValue } from './dateTime';
+import { formatMoney } from './money';
 
 const COMPARISONS = new Set(['equal', 'notEqual', 'greaterThan', 'greaterThanOrEqual', 'lessThan', 'lessThanOrEqual']);
 
@@ -86,11 +87,15 @@ export function queryLocalGrid<TRow extends object>(
   });
 }
 
-/** The value a cell shows: a date column in the UI language's calendar (null when empty), other values unchanged. */
+/**
+ * The value a cell shows: a date column in the UI language's calendar, a money column grouped by thousands (both null when
+ * empty), other values unchanged.
+ */
 export function gridCellValue<TRow extends object>(column: GridViewColumn<TRow>, row: TRow, language: string | undefined): unknown {
   const raw = (row as GridViewRow)[column.propertyName];
   if (!column.dataType) return raw;
   if (raw == null || raw === '') return null;
+  if (column.dataType === 'money') return formatMoney(raw as number | string);
   const text = String(raw);
   return (column.dataType === 'dateTime' ? formatApiDateTime(text, language) : formatApiDate(text, language)) || text;
 }
@@ -110,9 +115,15 @@ const BIDI_CONTROLS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 
 /**
  * The value an export (Excel, CSV) puts in a cell: what the cell shows — its render's text (a translated status, a title
- * looked up by id, ...), else the value with dates in the UI language's calendar — without bidi controls. Numbers stay numbers.
+ * looked up by id, ...), else the value with dates in the UI language's calendar — without bidi controls. Numbers stay numbers,
+ * and so does a money column: its cell shows the amount grouped, the file gets the number itself.
  */
 export function gridExportValue<TRow extends object>(column: GridViewColumn<TRow>, row: TRow, language: string | undefined): string | number | null {
+  if (column.dataType === 'money' && !column.render) {
+    const raw = (row as GridViewRow)[column.propertyName];
+    const amount = raw == null || raw === '' ? NaN : Number(raw);
+    return Number.isFinite(amount) ? amount : null;
+  }
   const value: unknown = column.render ? column.render(row) : gridCellValue(column, row, language);
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
   if (value == null) return null;

@@ -58,7 +58,7 @@ export function ForgivenessesPage() {
             propertyName: 'Amount',
             header: t('forgivenesses.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

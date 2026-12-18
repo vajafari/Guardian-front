@@ -10,6 +10,7 @@ import { FormSection } from './FormSection';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 interface FundTransferFormDialogProps {
   isOpen: boolean;
@@ -153,7 +154,7 @@ export function FundTransferFormDialog({ isOpen, onClose, onSaved }: FundTransfe
           </SearchableSelect>
         </FormItem>
         <FormItem label={t('fundTransfers.fields.amount')} htmlFor="fundTransferAmount">
-          <Input id="fundTransferAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+          <MoneyInput id="fundTransferAmount" min={1} value={amount} onValueChange={setAmount} required />
         </FormItem>
       </FormSection>
     </FormDialogFrame>

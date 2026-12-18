@@ -35,6 +35,10 @@
     "beforeMin": "تاریخ نباید پیش از {{date}} باشد.",
     "afterMax": "تاریخ نباید پس از {{date}} باشد."
   },
+  "money": {
+    "min": "مبلغ نباید کمتر از {{min}} باشد.",
+    "max": "مبلغ نباید بیشتر از {{max}} باشد."
+  },
   "gridView": {
     "rangeStartTime": "ساعت شروع {{column}}",
     "rangeEndTime": "ساعت پایان {{column}}",

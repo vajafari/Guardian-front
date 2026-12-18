@@ -7,6 +7,7 @@ import type { ChequeFateFullInfo } from '../types/chequeFate';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ChequeFateCancelDialog } from '../components/ChequeFateCancelDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function ChequeFateDetailPage() {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export function ChequeFateDetailPage() {
         { label: t('chequeFates.fields.chequeDirection'), value: t(`cheques.directions.${chequeFate.chequeDirection}`) },
         { label: t('chequeFates.fields.fateKind'), value: t(`chequeFates.fateKinds.${chequeFate.fateKind}`) },
         { label: t('chequeFates.fields.documentDate'), value: formatDate(chequeFate.documentDate) },
-        { label: t('chequeFates.fields.totalAmount'), value: chequeFate.totalAmount.toLocaleString() },
+        { label: t('chequeFates.fields.totalAmount'), value: formatMoney(chequeFate.totalAmount) },
         { label: t('chequeFates.fields.status'), value: t(`chequeFates.statuses.${chequeFate.status}`) },
         { label: t('chequeFates.fields.description'), value: chequeFate.description ?? '—' },
       ]
@@ -122,8 +123,8 @@ export function ChequeFateDetailPage() {
                     <tr key={item.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{item.chequeNumber}</td>
                       <td className="py-2 px-3">{formatDate(item.chequeDueDate)}</td>
-                      <td className="py-2 px-3">{item.chequeAmount.toLocaleString()}</td>
-                      <td className="py-2 px-3">{item.clearedAmount != null ? item.clearedAmount.toLocaleString() : '—'}</td>
+                      <td className="py-2 px-3">{formatMoney(item.chequeAmount)}</td>
+                      <td className="py-2 px-3">{formatMoney(item.clearedAmount)}</td>
                     </tr>
                   ))}
                 </tbody>

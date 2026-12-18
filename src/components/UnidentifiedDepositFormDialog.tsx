@@ -12,6 +12,7 @@ import { FormSection } from './FormSection';
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 interface UnidentifiedDepositFormDialogProps {
   isOpen: boolean;
@@ -138,7 +139,7 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
           </SearchableSelect>
         </FormItem>
         <FormItem label={t('unidentifiedDeposits.fields.amount')} htmlFor="unidentifiedDepositAmount">
-          <Input id="unidentifiedDepositAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+          <MoneyInput id="unidentifiedDepositAmount" min={1} value={amount} onValueChange={setAmount} required />
         </FormItem>
         <FormItem label={t('unidentifiedDeposits.fields.bankReference')} htmlFor="unidentifiedDepositBankReference">
           <Input

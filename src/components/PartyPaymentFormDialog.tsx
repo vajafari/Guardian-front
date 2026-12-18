@@ -24,6 +24,8 @@ import { DateInput } from './DateInput';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const PAYMENT_METHODS: PartyPaymentMethod[] = [1, 2, 3];
 
@@ -252,7 +254,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
               </SearchableSelect>
             </FormItem>
             <FormItem label={t('partyPayments.fields.amount')} htmlFor="partyPaymentAmount">
-              <Input id="partyPaymentAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+              <MoneyInput id="partyPaymentAmount" min={1} value={amount} onValueChange={setAmount} required />
             </FormItem>
             {paymentMethod === 1 && (
               <FormItem label={t('partyPayments.fields.cashAccount')} htmlFor="partyPaymentCashAccount" className="@sm:col-span-2">
@@ -327,11 +329,10 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="number"
+                        <MoneyInput
                           min={1}
                           value={line.amount || ''}
-                          onChange={(event) => updateIssuedChequeLine(line.id, { amount: Number(event.target.value) })}
+                          onValueChange={(next) => updateIssuedChequeLine(line.id, { amount: Number(next) })}
                         />
                       </td>
                       <td className="py-1 px-2">
@@ -355,7 +356,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                 {t('partyPayments.issuedCheques.addLine')}
               </Button>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t('partyPayments.issuedCheques.total', { total: issuedChequeTotal.toLocaleString() })}
+                {t('partyPayments.issuedCheques.total', { total: formatMoney(issuedChequeTotal) })}
               </p>
             </div>
           </div>
@@ -399,7 +400,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                       <td className="py-1 px-2">{cheque.chequeNumber}</td>
                       <td className="py-1 px-2">{cheque.partyDisplayName}</td>
                       <td className="py-1 px-2">{formatDate(cheque.dueDate)}</td>
-                      <td className="py-1 px-2">{cheque.amount.toLocaleString()}</td>
+                      <td className="py-1 px-2">{formatMoney(cheque.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -438,14 +439,13 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                       <tr key={invoice.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-1 px-2">{invoice.documentNumber}</td>
                         <td className="py-1 px-2">{formatDate(invoice.documentDate)}</td>
-                        <td className="py-1 px-2">{invoice.openAmount.toLocaleString()}</td>
+                        <td className="py-1 px-2">{formatMoney(invoice.openAmount)}</td>
                         <td className="py-1 px-2">
-                          <Input
-                            type="number"
+                          <MoneyInput
                             min={0}
                             max={invoice.openAmount}
                             value={settlementAmounts[invoice.id] ?? ''}
-                            onChange={(event) => handleSettlementAmountChange(invoice.id, event.target.value)}
+                            onValueChange={(next) => handleSettlementAmountChange(invoice.id, next)}
                           />
                         </td>
                       </tr>
@@ -453,7 +453,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                   </tbody>
                 </table>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('partyPayments.settlements.settledTotal', { total: settlementTotal.toLocaleString() })}
+                  {t('partyPayments.settlements.settledTotal', { total: formatMoney(settlementTotal) })}
                 </p>
               </>
             )}

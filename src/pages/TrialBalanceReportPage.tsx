@@ -125,17 +125,17 @@ export function TrialBalanceReportPage() {
               header: t('finReports.trialBalance.fields.accountType'),
               render: (row) => t(`finReports.trialBalance.accountTypes.${row.AccountType}`),
             },
-            { propertyName: 'DebitTotal', header: t('finReports.trialBalance.fields.debitTotal'), render: (row) => row.DebitTotal.toLocaleString() },
-            { propertyName: 'CreditTotal', header: t('finReports.trialBalance.fields.creditTotal'), render: (row) => row.CreditTotal.toLocaleString() },
+            { propertyName: 'DebitTotal', header: t('finReports.trialBalance.fields.debitTotal'), dataType: 'money' },
+            { propertyName: 'CreditTotal', header: t('finReports.trialBalance.fields.creditTotal'), dataType: 'money' },
             {
               propertyName: 'DebitBalance',
               header: t('finReports.trialBalance.fields.debitBalance'),
-              render: (row) => row.DebitBalance.toLocaleString(),
+              dataType: 'money',
             },
             {
               propertyName: 'CreditBalance',
               header: t('finReports.trialBalance.fields.creditBalance'),
-              render: (row) => row.CreditBalance.toLocaleString(),
+              dataType: 'money',
             },
           ]}
         />

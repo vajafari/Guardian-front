@@ -60,10 +60,10 @@ export function BudgetReportPage() {
             { propertyName: 'ComponentTitle', header: t('finReports.budget.fields.component') },
             { propertyName: 'CostCategoryTitle', header: t('finReports.budget.fields.costCategory') },
             { propertyName: 'FundTitle', header: t('finReports.budget.fields.fund') },
-            { propertyName: 'BudgetAmount', header: t('finReports.budget.fields.budgetAmount'), render: (row) => row.BudgetAmount.toLocaleString() },
-            { propertyName: 'IssuedAmount', header: t('finReports.budget.fields.issuedAmount'), render: (row) => row.IssuedAmount.toLocaleString() },
-            { propertyName: 'ActualAmount', header: t('finReports.budget.fields.actualAmount'), render: (row) => row.ActualAmount.toLocaleString() },
-            { propertyName: 'Difference', header: t('finReports.budget.fields.difference'), render: (row) => row.Difference.toLocaleString() },
+            { propertyName: 'BudgetAmount', header: t('finReports.budget.fields.budgetAmount'), dataType: 'money' },
+            { propertyName: 'IssuedAmount', header: t('finReports.budget.fields.issuedAmount'), dataType: 'money' },
+            { propertyName: 'ActualAmount', header: t('finReports.budget.fields.actualAmount'), dataType: 'money' },
+            { propertyName: 'Difference', header: t('finReports.budget.fields.difference'), dataType: 'money' },
           ]}
         />
       ) : (

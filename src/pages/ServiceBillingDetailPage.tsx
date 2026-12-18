@@ -7,6 +7,7 @@ import type { ServiceBillingFullInfo } from '../types/serviceBilling';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ServiceBillingCancelDialog } from '../components/ServiceBillingCancelDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function ServiceBillingDetailPage() {
   const { t } = useTranslation();
@@ -48,8 +49,8 @@ export function ServiceBillingDetailPage() {
         },
         { label: t('serviceBillings.fields.building'), value: serviceBilling.buildingTitle },
         { label: t('serviceBillings.fields.title'), value: serviceBilling.title },
-        { label: t('serviceBillings.fields.amount'), value: serviceBilling.amount.toLocaleString() },
-        { label: t('serviceBillings.fields.openAmount'), value: serviceBilling.openAmount.toLocaleString() },
+        { label: t('serviceBillings.fields.amount'), value: formatMoney(serviceBilling.amount) },
+        { label: t('serviceBillings.fields.openAmount'), value: formatMoney(serviceBilling.openAmount) },
         { label: t('serviceBillings.fields.documentDate'), value: formatDate(serviceBilling.documentDate) },
         { label: t('serviceBillings.fields.dueDate'), value: formatDate(serviceBilling.dueDate) },
         { label: t('serviceBillings.fields.fund'), value: serviceBilling.fundTitle },

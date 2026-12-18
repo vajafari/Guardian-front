@@ -7,6 +7,7 @@ import { Alert, Button, FormItem, Input } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FormSection } from './FormSection';
 import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 interface ReservationSettingFormProps {
   buildingSpaceId: string;
@@ -184,10 +185,10 @@ export function ReservationSettingForm({ buildingSpaceId, billingTypes, readOnly
 
         <FormSection title={t('rsvSettings.reservation.sections.billing')} disabled={readOnly}>
           <FormItem label={t('rsvSettings.reservation.slotPrice')} htmlFor="rsvSlotPrice">
-            <Input id="rsvSlotPrice" type="number" min={0} value={slotPrice} onChange={(event) => setSlotPrice(event.target.value)} required />
+            <MoneyInput id="rsvSlotPrice" min={0} value={slotPrice} onValueChange={setSlotPrice} required />
           </FormItem>
           <FormItem label={t('rsvSettings.reservation.depositAmount')} htmlFor="rsvDeposit">
-            <Input id="rsvDeposit" type="number" min={1} value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} placeholder={t('rsvSettings.none')} />
+            <MoneyInput id="rsvDeposit" min={1} value={depositAmount} onValueChange={setDepositAmount} placeholder={t('rsvSettings.none')} />
           </FormItem>
           <FormItem label={t('rsvSettings.serviceBillingType')} htmlFor="rsvBillingType">
             <SearchableSelect

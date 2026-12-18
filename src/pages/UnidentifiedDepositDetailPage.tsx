@@ -7,6 +7,7 @@ import type { UnidentifiedDepositFullInfo } from '../types/unidentifiedDeposit';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { UnidentifiedDepositCancelDialog } from '../components/UnidentifiedDepositCancelDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function UnidentifiedDepositDetailPage() {
   const { t } = useTranslation();
@@ -41,7 +42,7 @@ export function UnidentifiedDepositDetailPage() {
     ? [
         { label: t('unidentifiedDeposits.fields.accountingEntity'), value: deposit.accountingEntityTitle },
         { label: t('unidentifiedDeposits.fields.cashAccount'), value: deposit.cashAccountTitle },
-        { label: t('unidentifiedDeposits.fields.amount'), value: deposit.amount.toLocaleString() },
+        { label: t('unidentifiedDeposits.fields.amount'), value: formatMoney(deposit.amount) },
         { label: t('unidentifiedDeposits.fields.bankReference'), value: deposit.bankReference ?? '—' },
         { label: t('unidentifiedDeposits.fields.documentDate'), value: formatDate(deposit.documentDate) },
         { label: t('unidentifiedDeposits.fields.status'), value: t(`unidentifiedDeposits.statuses.${deposit.status}`) },

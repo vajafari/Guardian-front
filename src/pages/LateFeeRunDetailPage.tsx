@@ -7,6 +7,7 @@ import type { LateFeeRunFullInfo } from '../types/lateFeeRun';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { LateFeeRunCancelDialog } from '../components/LateFeeRunCancelDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function LateFeeRunDetailPage() {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export function LateFeeRunDetailPage() {
         { label: t('lateFeeRuns.fields.documentDate'), value: formatDate(lateFeeRun.documentDate) },
         { label: t('lateFeeRuns.fields.status'), value: t(`lateFeeRuns.statuses.${lateFeeRun.status}`) },
         { label: t('lateFeeRuns.fields.feeCount'), value: String(lateFeeRun.feeCount) },
-        { label: t('lateFeeRuns.fields.totalAmount'), value: lateFeeRun.totalAmount.toLocaleString() },
+        { label: t('lateFeeRuns.fields.totalAmount'), value: formatMoney(lateFeeRun.totalAmount) },
         { label: t('lateFeeRuns.fields.description'), value: lateFeeRun.description ?? '—' },
       ]
     : [];
@@ -124,11 +125,11 @@ export function LateFeeRunDetailPage() {
                     <tr key={fee.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{fee.buildingUnitTitle ?? fee.buildingSpaceTitle ?? '—'}</td>
                       <td className="py-2 px-3">{fee.partyDisplayName}</td>
-                      <td className="py-2 px-3">{fee.amount.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatMoney(fee.amount)}</td>
                       <td className="py-2 px-3">
                         {formatDate(fee.feeFromDate)} – {formatDate(fee.feeToDate)}
                       </td>
-                      <td className="py-2 px-3">{fee.openAmount.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatMoney(fee.openAmount)}</td>
                     </tr>
                   ))}
                 </tbody>

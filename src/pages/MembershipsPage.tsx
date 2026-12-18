@@ -11,6 +11,7 @@ import { MembershipFormDialog } from '../components/MembershipFormDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { NativeSelect } from '../components/NativeSelect';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 const STATUSES: MembershipStatus[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -171,7 +172,7 @@ export function MembershipsPage() {
                   <td className="py-2 px-3">
                     {row.trafficCount === null ? '—' : `${row.usedTrafficCount ?? 0} / ${row.trafficCount}`}
                   </td>
-                  <td className="py-2 px-3">{row.price}</td>
+                  <td className="py-2 px-3">{formatMoney(row.price)}</td>
                   <td className="py-2 px-3">{t(`memberships.statuses.${row.status}`)}</td>
                   <td className="py-2 px-3">{t(`memberships.sources.${row.requestSource}`)}</td>
                   <td className="py-2 px-3 text-end">

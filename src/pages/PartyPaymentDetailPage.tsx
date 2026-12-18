@@ -7,6 +7,7 @@ import type { PartyPaymentFullInfo } from '../types/partyPayment';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { PartyPaymentCancelDialog } from '../components/PartyPaymentCancelDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function PartyPaymentDetailPage() {
   const { t } = useTranslation();
@@ -43,9 +44,9 @@ export function PartyPaymentDetailPage() {
         { label: t('partyPayments.fields.party'), value: partyPayment.partyDisplayName },
         { label: t('partyPayments.fields.paymentMethod'), value: t(`partyPayments.paymentMethods.${partyPayment.paymentMethod}`) },
         { label: t('partyPayments.fields.cashAccount'), value: partyPayment.cashAccountTitle ?? '—' },
-        { label: t('partyPayments.fields.amount'), value: partyPayment.amount.toLocaleString() },
-        { label: t('partyPayments.fields.settledAmount'), value: partyPayment.settledAmount.toLocaleString() },
-        { label: t('partyPayments.fields.unsettledAmount'), value: partyPayment.unsettledAmount.toLocaleString() },
+        { label: t('partyPayments.fields.amount'), value: formatMoney(partyPayment.amount) },
+        { label: t('partyPayments.fields.settledAmount'), value: formatMoney(partyPayment.settledAmount) },
+        { label: t('partyPayments.fields.unsettledAmount'), value: formatMoney(partyPayment.unsettledAmount) },
         { label: t('partyPayments.fields.documentDate'), value: formatDate(partyPayment.documentDate) },
         { label: t('partyPayments.fields.status'), value: t(`partyPayments.statuses.${partyPayment.status}`) },
         { label: t('partyPayments.fields.description'), value: partyPayment.description ?? '—' },
@@ -124,7 +125,7 @@ export function PartyPaymentDetailPage() {
                       <tr key={cheque.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-2 px-3">{cheque.chequeNumber}</td>
                         <td className="py-2 px-3">{formatDate(cheque.chequeDueDate)}</td>
-                        <td className="py-2 px-3">{cheque.chequeAmount.toLocaleString()}</td>
+                        <td className="py-2 px-3">{formatMoney(cheque.chequeAmount)}</td>
                         <td className="py-2 px-3">{t(`cheques.chequeStatuses.${cheque.chequeStatus}`)}</td>
                       </tr>
                     ))}
@@ -157,7 +158,7 @@ export function PartyPaymentDetailPage() {
                       <tr key={settlement.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-2 px-3">{settlement.expenseInvoiceNumber ?? '—'}</td>
                         <td className="py-2 px-3">{formatDate(settlement.expenseInvoiceDate)}</td>
-                        <td className="py-2 px-3">{settlement.amount.toLocaleString()}</td>
+                        <td className="py-2 px-3">{formatMoney(settlement.amount)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -20,6 +20,8 @@ import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSectio
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 interface LineRow {
   id: string;
@@ -329,27 +331,24 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
                       </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
-                      <Input
-                        type="number"
+                      <MoneyInput
                         min={0}
                         value={row.salary || ''}
-                        onChange={(event) => updateLine(row.id, { salary: Number(event.target.value) })}
+                        onValueChange={(next) => updateLine(row.id, { salary: Number(next) })}
                       />
                     </td>
                     <td className="py-1 px-2">
-                      <Input
-                        type="number"
+                      <MoneyInput
                         min={0}
                         value={row.insurance || ''}
-                        onChange={(event) => updateLine(row.id, { insurance: Number(event.target.value) })}
+                        onValueChange={(next) => updateLine(row.id, { insurance: Number(next) })}
                       />
                     </td>
                     <td className="py-1 px-2">
-                      <Input
-                        type="number"
+                      <MoneyInput
                         min={0}
                         value={row.bonusAccrual || ''}
-                        onChange={(event) => updateLine(row.id, { bonusAccrual: Number(event.target.value) })}
+                        onValueChange={(next) => updateLine(row.id, { bonusAccrual: Number(next) })}
                       />
                     </td>
                     <td className="py-1 px-2">
@@ -368,9 +367,9 @@ export function PayrollFormDialog({ isOpen, onClose, onSaved }: PayrollFormDialo
             </Button>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               {t('payrolls.lines.totals', {
-                salary: totalSalary.toLocaleString(),
-                insurance: totalInsurance.toLocaleString(),
-                bonusAccrual: totalBonusAccrual.toLocaleString(),
+                salary: formatMoney(totalSalary),
+                insurance: formatMoney(totalInsurance),
+                bonusAccrual: formatMoney(totalBonusAccrual),
               })}
             </p>
           </div>

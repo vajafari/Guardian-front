@@ -26,8 +26,8 @@ export function JournalEntriesPage() {
           { propertyName: 'EntryKind', header: t('journalEntries.fields.entryKind'), render: (row) => t(`journalEntries.kinds.${row.EntryKind}`) },
           { propertyName: 'Status', header: t('journalEntries.fields.status'), render: (row) => t(`journalEntries.statuses.${row.Status}`) },
           { propertyName: 'Description', header: t('journalEntries.fields.description'), filterOperator: 'like' },
-          { propertyName: 'TotalDebit', header: t('journalEntries.fields.totalDebit'), render: (row) => row.TotalDebit.toLocaleString() },
-          { propertyName: 'TotalCredit', header: t('journalEntries.fields.totalCredit'), render: (row) => row.TotalCredit.toLocaleString() },
+          { propertyName: 'TotalDebit', header: t('journalEntries.fields.totalDebit'), dataType: 'money' },
+          { propertyName: 'TotalCredit', header: t('journalEntries.fields.totalCredit'), dataType: 'money' },
           { propertyName: 'LineCount', header: t('journalEntries.fields.lineCount') },
         ]}
       />

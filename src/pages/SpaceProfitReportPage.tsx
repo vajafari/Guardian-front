@@ -61,9 +61,9 @@ export function SpaceProfitReportPage() {
           extraParams={extraParams}
           columns={[
             { propertyName: 'BuildingSpaceTitle', header: t('finReports.spaceProfit.fields.space') },
-            { propertyName: 'IncomeAmount', header: t('finReports.spaceProfit.fields.income'), render: (row) => row.IncomeAmount.toLocaleString() },
-            { propertyName: 'ExpenseAmount', header: t('finReports.spaceProfit.fields.expense'), render: (row) => row.ExpenseAmount.toLocaleString() },
-            { propertyName: 'NetAmount', header: t('finReports.spaceProfit.fields.net'), render: (row) => row.NetAmount.toLocaleString() },
+            { propertyName: 'IncomeAmount', header: t('finReports.spaceProfit.fields.income'), dataType: 'money' },
+            { propertyName: 'ExpenseAmount', header: t('finReports.spaceProfit.fields.expense'), dataType: 'money' },
+            { propertyName: 'NetAmount', header: t('finReports.spaceProfit.fields.net'), dataType: 'money' },
           ]}
         />
       ) : (

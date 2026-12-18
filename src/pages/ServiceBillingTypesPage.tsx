@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { MoneyInput } from '../components/MoneyInput';
 
 function mapServiceBillingTypeGridRow(row: ServiceBillingTypeGridRow): ServiceBillingType {
   return {
@@ -93,7 +94,7 @@ export function ServiceBillingTypesPage() {
           {
             propertyName: 'DefaultAmount',
             header: t('serviceBillingTypes.fields.defaultAmount'),
-            render: (row) => (row.DefaultAmount != null ? row.DefaultAmount.toLocaleString() : '—'),
+            dataType: 'money',
           },
           {
             propertyName: 'FundTitle',
@@ -275,12 +276,11 @@ function ServiceBillingTypeFormDialog({ isOpen, serviceBillingType, onClose, onS
               <Input id="serviceBillingTypeTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('serviceBillingTypes.fields.defaultAmount')} htmlFor="serviceBillingTypeDefaultAmount">
-              <Input
+              <MoneyInput
                 id="serviceBillingTypeDefaultAmount"
-                type="number"
                 min={0}
                 value={defaultAmount}
-                onChange={(event) => setDefaultAmount(event.target.value)}
+                onValueChange={setDefaultAmount}
               />
             </FormItem>
             <CheckTile checked={isActive} onChange={setIsActive}>

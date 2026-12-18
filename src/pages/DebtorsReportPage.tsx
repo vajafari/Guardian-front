@@ -90,12 +90,12 @@ export function DebtorsReportPage() {
             {
               propertyName: 'OpenAmount',
               header: t('finReports.debtors.fields.openAmount'),
-              render: (row) => row.OpenAmount.toLocaleString(),
+              dataType: 'money',
             },
             {
               propertyName: 'OverdueAmount',
               header: t('finReports.debtors.fields.overdueAmount'),
-              render: (row) => row.OverdueAmount.toLocaleString(),
+              dataType: 'money',
             },
             {
               propertyName: 'OldestDueDate',

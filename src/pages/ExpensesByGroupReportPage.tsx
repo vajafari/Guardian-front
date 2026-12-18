@@ -97,7 +97,7 @@ export function ExpensesByGroupReportPage() {
           columns={[
             { propertyName: 'GroupTitle', header: t('finReports.expenseGroup.fields.group') },
             { propertyName: 'GroupStartDate', dataType: 'date', header: t('finReports.expenseGroup.fields.groupStartDate') },
-            { propertyName: 'Amount', header: t('finReports.expenseGroup.fields.amount'), render: (row) => row.Amount.toLocaleString() },
+            { propertyName: 'Amount', header: t('finReports.expenseGroup.fields.amount'), dataType: 'money' },
             { propertyName: 'LineCount', header: t('finReports.expenseGroup.fields.lineCount') },
           ]}
         />

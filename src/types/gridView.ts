@@ -53,8 +53,10 @@ export interface GridViewColumn<TRow extends object = GridViewRow> {
    * Date column, shown (and exported) in the UI language's calendar. 'date' = a calendar day (DateOnly / DateOnlyColumn
    * on the backend); 'dateTime' = an instant (stored in UTC) shown in local time. A dateRange filter on a 'dateTime'
    * column covers whole local days.
+   * 'money' = an amount of money: shown with its digits grouped by thousands ("1,234,567", utils/money) and exported as a
+   * number, so a spreadsheet can add the column up. Only money gets it — counts, areas and percentages stay plain numbers.
    */
-  dataType?: 'date' | 'dateTime';
+  dataType?: 'date' | 'dateTime' | 'money';
   render?: (row: TRow) => ReactNode;
   className?: string;
 }

@@ -35,6 +35,10 @@
     "beforeMin": "The date can't be before {{date}}.",
     "afterMax": "The date can't be after {{date}}."
   },
+  "money": {
+    "min": "The amount must not be less than {{min}}.",
+    "max": "The amount must not be more than {{max}}."
+  },
   "gridView": {
     "rangeStartTime": "{{column}} start time",
     "rangeEndTime": "{{column}} end time",

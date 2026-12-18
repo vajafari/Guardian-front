@@ -7,6 +7,7 @@ import type { FundsSummary } from '../types/finReport';
 import { Alert, Card, FormItem } from '../components/ui';
 import { DateInput } from '../components/DateInput';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 export function FundsAndCashReportPage() {
   const { t } = useTranslation();
@@ -77,7 +78,7 @@ export function FundsAndCashReportPage() {
         <>
           {summary.difference !== 0 && (
             <Alert type="warning" className="mb-4">
-              {t('finReports.fundsAndCash.reconciliationWarning', { difference: summary.difference.toLocaleString() })}
+              {t('finReports.fundsAndCash.reconciliationWarning', { difference: formatMoney(summary.difference) })}
             </Alert>
           )}
 
@@ -92,7 +93,7 @@ export function FundsAndCashReportPage() {
             ).map(([key, value]) => (
               <div key={key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
                 <div className="text-xs text-gray-500 dark:text-gray-400">{t(`finReports.fundsAndCash.summary.${key}`)}</div>
-                <div className="text-lg font-semibold mt-1">{value.toLocaleString()}</div>
+                <div className="text-lg font-semibold mt-1">{formatMoney(value)}</div>
               </div>
             ))}
           </div>
@@ -122,10 +123,10 @@ export function FundsAndCashReportPage() {
                     <tr key={fund.fundId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{fund.fundTitle}</td>
                       <td className="py-2 px-3">{t(`finReports.fundsAndCash.fundTypes.${fund.fundType}`)}</td>
-                      <td className="py-2 px-3">{fund.openingBalance.toLocaleString()}</td>
-                      <td className="py-2 px-3">{fund.inflow.toLocaleString()}</td>
-                      <td className="py-2 px-3">{fund.outflow.toLocaleString()}</td>
-                      <td className="py-2 px-3">{fund.closingBalance.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatMoney(fund.openingBalance)}</td>
+                      <td className="py-2 px-3">{formatMoney(fund.inflow)}</td>
+                      <td className="py-2 px-3">{formatMoney(fund.outflow)}</td>
+                      <td className="py-2 px-3">{formatMoney(fund.closingBalance)}</td>
                     </tr>
                   ))
                 )}
@@ -155,7 +156,7 @@ export function FundsAndCashReportPage() {
                     <tr key={account.cashAccountId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{account.title}</td>
                       <td className="py-2 px-3">{t(`finReports.fundsAndCash.cashAccountTypes.${account.cashAccountType}`)}</td>
-                      <td className="py-2 px-3">{account.balance.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatMoney(account.balance)}</td>
                     </tr>
                   ))
                 )}

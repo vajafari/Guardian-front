@@ -58,7 +58,7 @@ export function LateFeeRunsPage() {
             propertyName: 'TotalAmount',
             header: t('lateFeeRuns.fields.totalAmount'),
             sortable: true,
-            render: (row) => row.TotalAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

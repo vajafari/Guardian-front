@@ -18,6 +18,7 @@ import { DateInput } from '../components/DateInput';
 import { apiValueToIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { MoneyInput } from '../components/MoneyInput';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 
@@ -119,7 +120,7 @@ export function ChequesPage() {
             propertyName: 'Amount',
             header: t('cheques.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',
@@ -376,7 +377,7 @@ function ChequeFormDialog({ isOpen, cheque, onClose, onSaved }: ChequeFormDialog
               <DateInput id="chequeDueDate" value={dueDate} onChange={setDueDate} required />
             </FormItem>
             <FormItem label={t('cheques.fields.amount')} htmlFor="chequeAmount">
-              <Input id="chequeAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+              <MoneyInput id="chequeAmount" min={1} value={amount} onValueChange={setAmount} required />
             </FormItem>
           </FormSection>
         </FormSectionColumn>

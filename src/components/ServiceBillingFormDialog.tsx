@@ -17,6 +17,7 @@ import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSectio
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 type TargetType = 'unit' | 'space';
 
@@ -350,7 +351,7 @@ export function ServiceBillingFormDialog({ isOpen, onClose, onSaved }: ServiceBi
               <Input id="serviceBillingTitle" value={title} onChange={(event) => setTitle(event.target.value)} />
             </FormItem>
             <FormItem label={t('serviceBillings.fields.amount')} htmlFor="serviceBillingAmount">
-              <Input id="serviceBillingAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
+              <MoneyInput id="serviceBillingAmount" min={1} value={amount} onValueChange={setAmount} required />
             </FormItem>
             <FormItem label={t('serviceBillings.fields.dueDate')} htmlFor="serviceBillingDueDate">
               <DateInput id="serviceBillingDueDate" value={dueDate} onChange={setDueDate} />

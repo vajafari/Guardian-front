@@ -11,6 +11,7 @@ import { ReservationFormDialog } from '../components/ReservationFormDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { NativeSelect } from '../components/NativeSelect';
 import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 const STATUSES: ReservationStatus[] = [1, 2, 3, 4, 5, 6];
 
@@ -168,7 +169,7 @@ export function ReservationsPage() {
                   <td className="py-2 px-3">{formatDateTime(row.startDateTime)}</td>
                   <td className="py-2 px-3">{formatDateTime(row.endDateTime)}</td>
                   <td className="py-2 px-3">{row.slotCount}</td>
-                  <td className="py-2 px-3">{row.amount}</td>
+                  <td className="py-2 px-3">{formatMoney(row.amount)}</td>
                   <td className="py-2 px-3">{t(`reservations.statuses.${row.status}`)}</td>
                   <td className="py-2 px-3">{t(`reservations.sources.${row.requestSource}`)}</td>
                   <td className="py-2 px-3 text-end">

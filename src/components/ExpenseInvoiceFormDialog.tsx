@@ -16,6 +16,8 @@ import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSectio
 import { DateInput } from './DateInput';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 interface ItemRow extends ExpenseInvoiceItemPayload {
   id: string;
@@ -217,13 +219,12 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
 
           <FormSection title={t('expenseInvoices.formSections.payment')}>
             <FormItem label={t('expenseInvoices.fields.paidAmount')} htmlFor="expenseInvoicePaidAmount">
-              <Input
+              <MoneyInput
                 id="expenseInvoicePaidAmount"
-                type="number"
                 min={0}
                 max={totalAmount}
                 value={paidAmount}
-                onChange={(event) => setPaidAmount(event.target.value)}
+                onValueChange={setPaidAmount}
               />
             </FormItem>
             {Number(paidAmount) > 0 && (
@@ -321,11 +322,10 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                       </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
-                      <Input
-                        type="number"
+                      <MoneyInput
                         min={1}
                         value={row.amount || ''}
-                        onChange={(event) => updateItemRow(row.id, { amount: Number(event.target.value) })}
+                        onValueChange={(next) => updateItemRow(row.id, { amount: Number(next) })}
                       />
                     </td>
                     <td className="py-1 px-2">
@@ -343,7 +343,7 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
               {t('expenseInvoices.items.addLine')}
             </Button>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t('expenseInvoices.items.total', { total: totalAmount.toLocaleString() })}
+              {t('expenseInvoices.items.total', { total: formatMoney(totalAmount) })}
             </p>
           </div>
         </div>

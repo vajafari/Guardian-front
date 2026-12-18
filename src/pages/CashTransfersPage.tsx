@@ -58,7 +58,7 @@ export function CashTransfersPage() {
             propertyName: 'Amount',
             header: t('cashTransfers.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

@@ -7,6 +7,7 @@ import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { MyMembershipFormDialog } from '../components/MyMembershipFormDialog';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { todayIsoDate } from '../utils/dateTime';
+import { formatMoney } from '../utils/money';
 
 export function MyMembershipsPage() {
   const { t } = useTranslation();
@@ -110,7 +111,7 @@ export function MyMembershipsPage() {
                   <td className="py-2 px-3">
                     {row.trafficCount === null ? '—' : `${row.usedTrafficCount ?? 0} / ${row.trafficCount} (${t('myMemberships.remaining')}: ${row.remainingTrafficCount ?? 0})`}
                   </td>
-                  <td className="py-2 px-3">{row.price}</td>
+                  <td className="py-2 px-3">{formatMoney(row.price)}</td>
                   <td className="py-2 px-3">
                     {t(`memberships.statuses.${row.status}`)}
                     {row.status === 3 && row.rejectReason ? ` — ${row.rejectReason}` : ''}

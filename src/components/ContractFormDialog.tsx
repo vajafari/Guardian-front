@@ -27,6 +27,8 @@ import { personDisplayName } from '../utils/personGrid';
 import { withObjectName } from '../utils/objectTitle';
 import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
 import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 interface ContractFormDialogProps {
   isOpen: boolean;
@@ -547,12 +549,11 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                 value={newPaymentDayIndex}
                 onChange={(event) => setNewPaymentDayIndex(event.target.value)}
               />
-              <Input
-                type="number"
+              <MoneyInput
                 aria-label={t('contracts.contractPaymentDetails.amount')}
                 placeholder={t('contracts.contractPaymentDetails.amount')}
                 value={newPaymentAmount}
-                onChange={(event) => setNewPaymentAmount(event.target.value)}
+                onValueChange={setNewPaymentAmount}
               />
               <Button type="button" icon={<HiOutlinePlus />} onClick={addPaymentRow}>
                 {t('common.add')}
@@ -566,7 +567,7 @@ export function ContractFormDialog({ isOpen, contract, presetPerson = null, save
                   <td className={CELL_CLASS}>{t(`contracts.contractPaymentTypes.${row.paymentType}`)}</td>
                   <td className={CELL_CLASS}>{t(`contracts.contractPaymentPeriods.${row.paymentPeriod}`)}</td>
                   <td className={CELL_CLASS}>{row.paymentDayIndex}</td>
-                  <td className={CELL_CLASS}>{row.amount || '—'}</td>
+                  <td className={CELL_CLASS}>{row.amount ? formatMoney(row.amount) : '—'}</td>
                   <td className="py-1.5 px-2 text-end">
                     <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} aria-label={`${t('common.delete')} ${t('contracts.formTabs.installments')} ${index + 1}`} onClick={() => removePaymentRow(row.id)} />
                   </td>
