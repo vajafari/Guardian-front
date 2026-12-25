@@ -95,7 +95,7 @@ Removed on purpose (gone from the backend's `Reserve` branch): `PersonGroup`, `T
 - Serialization: `GetById` / `GetAll` / plain `Ok(dto)` are camelCase; `GridViewData` rows are PascalCase (and use `""` for empty strings). Every TS type follows that split.
 - Errors arrive as `{ errorCodes: number[] }` regardless of HTTP status (login failures are 500) — map by number, never by text; `additionalInfo` carries extra data (e.g. offending door numbers).
 - Child lists on update: a new row must carry the **empty GUID** id; the backend silently ignores unknown non-empty ids (the calendar/template forms used random UUIDs and lost rows — fixed; use a separate `rowKey` for React).
-- Guardian board is a normal `Device` (producer 32, type 400); its doors may only be saved through `GuardianControllerDeviceDoor` (`36248`). Calendar codes and Master Access Primer groups are mutually exclusive on a door (`36043`).
+- Guardian board is a normal `Device` (producer 16, type 400); its doors may only be saved through `GuardianControllerDeviceDoor` (`36248`). Calendar codes and Master Access Primer groups are mutually exclusive on a door (`36043`).
 - `Reservation/Add`, `Membership/Add`, `Approve`, `Cancel`, Person/Device/Contract saves … return `DtoPersonAndDeviceOperationResult[]` → handled centrally by `DeviceResultsDialog`.
 - Pending reservations/memberships can only be created through the resident `My*` endpoints (the user must be linked to the contract's principal person).
 - This UI's `Button` fades when `disabled` (it does not set the native attribute) — tests must check the class, not `isDisabled()`.

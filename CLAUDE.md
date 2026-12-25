@@ -391,7 +391,7 @@ coefficients, days or a share.
 - `Person/SearchSummaryByFullName` `q` must be base64-encoded (`encodeSearchQuery()` in `personService.ts`); empty `q` = no filter.
 - Report Print/Excel endpoints need the bearer token: fetch via `httpClient` (`responseType: 'text' | 'blob'`) and use
   `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
-- Guardian board = a `Device` (producer 32, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
+- Guardian board = a `Device` (producer 16, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
 - Pending reservations/memberships can only be created through the resident `My*` endpoints.
 - Units nested in `BuildingFloor/GetById` / `Building/GetById` and the `BuildingSpace` GridView rows come **without** their
   location and elevator-floor maps, while `BuildingUnit/Update` / `BuildingSpace/Update` replace both maps with the lists they are
