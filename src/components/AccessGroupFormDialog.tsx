@@ -11,9 +11,6 @@ import type { CalendarListItem } from '../types/calendar';
 import type { CarFullInfo } from '../types/car';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
-import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
-import { useMenuAccess } from '../context/useMenuAccess';
-import { menuCodesForPath } from '../data/menuAccess';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { isolateLtr } from '../utils/dateTime';
 import { plateDisplayText } from '../utils/carPlate';
@@ -32,7 +29,6 @@ const ERROR_TABS: Partial<Record<AccessGroupErrorCode, typeof ACCESS_GROUP_TABS[
   'calendar-invalid': 'rules',
   'person-invalid': 'members',
   'car-invalid': 'members',
-  'unit-invalid': 'members',
 };
 
 interface AccessGroupFormDialogProps {
@@ -56,14 +52,11 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
   const { t } = useTranslation();
   const titleId = useId();
   const tabs = useFormTabs(titleId, ACCESS_GROUP_TABS);
-  const { canAccess } = useMenuAccess();
-  const canChooseUnits = canAccess(menuCodesForPath('/building-units'));
   const [accessGroupNumber, setAccessGroupNumber] = useState('');
   const [title, setTitle] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [accessDataRows, setAccessDataRows] = useState<AccessDataRow[]>([createEmptyAccessDataRow()]);
   const [carIds, setCarIds] = useState<string[]>([]);
-  const [units, setUnits] = useState<BuildingPlace[]>([]);
 
   const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
   const [calendars, setCalendars] = useState<CalendarListItem[]>([]);
@@ -85,9 +78,6 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
         : [createEmptyAccessDataRow()],
     );
     setCarIds(accessGroup ? accessGroup.accessGroupCarsFullInfo.map((row) => row.carId) : []);
-    setUnits((accessGroup?.accessGroupBuildingUnits ?? []).map(({ id, title, buildingTitle, floorTitle }) => ({
-      id, label: title, detail: [buildingTitle, floorTitle].filter(Boolean).join(' · '),
-    })));
     setError(null);
   };
 
@@ -137,7 +127,6 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
           accessGroupPersons: accessGroup?.accessGroupPersonsFullInfo.map(({ personId }) => ({ personId })),
           preserveAccessGroupPersons: isEdit,
           accessGroupCars: carIds.map((carId) => ({ carId })),
-          accessGroupBuildingUnitIds: canChooseUnits ? units.map(({ id }) => id) : undefined,
         },
         isEdit,
       );
@@ -246,53 +235,16 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
           </FormTabPanel>
 
           <FormTabPanel state={tabs} tab="members">
-            <div className="space-y-4">
-              {canChooseUnits && (
-                <FormSection title={t('accessGroups.fields.units')}>
-                  <FormItem label={t('buildingPlacePicker.unitTitle')} htmlFor="accessGroupUnits" className="col-span-full min-w-0">
-                    <BuildingPlacePickerField id="accessGroupUnits" kind="unit" mode="multiple" title={t('accessGroups.fields.units')}
-                      profileKey="access-group-units" value={units} onChange={setUnits} disabled={isSubmitting} showSelectedItems={false} />
-                    {units.length > 0 && (
-                      <div className="mt-2 max-h-40 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                        <table aria-label={t('accessGroups.fields.units')} className="w-full text-sm">
-                          <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800">
-                            <tr>
-                              <th scope="col" className="px-3 py-1.5 text-start">{t('buildingUnits.fields.title')}</th>
-                              <th scope="col" className="px-3 py-1.5 text-start">{t('accessGroups.unitLocation')}</th>
-                              <th scope="col" className="w-10"><span className="sr-only">{t('common.delete')}</span></th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                            {units.map((unit) => (
-                              <tr key={unit.id}>
-                                <td className="px-3 py-1.5">{unit.label}</td>
-                                <td className="px-3 py-1.5 text-gray-500 dark:text-gray-400">{unit.detail || '—'}</td>
-                                <td className="px-1 text-end">
-                                  <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />}
-                                    aria-label={t('picker.remove', { name: unit.label })} disabled={isSubmitting}
-                                    onClick={() => setUnits((current) => current.filter(({ id }) => id !== unit.id))} />
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('accessGroups.unitAccessHint')}</p>
-                  </FormItem>
-                </FormSection>
-              )}
-              <FormSection title={t('accessGroups.fields.cars')}>
-                <FormItem label={t('accessGroups.chooseCars')} htmlFor="accessGroupCars" className="col-span-full min-w-0">
-                  <MultiSelectDropdown
-                    id="accessGroupCars"
-                    options={cars.map((car) => ({ value: car.id, label: `${car.title} — ${isolateLtr(plateDisplayText(car.plateString))}` }))}
-                    selectedValues={carIds}
-                    onChange={setCarIds}
-                  />
-                </FormItem>
-              </FormSection>
-            </div>
+            <FormSection title={t('accessGroups.fields.cars')}>
+              <FormItem label={t('accessGroups.chooseCars')} htmlFor="accessGroupCars" className="col-span-full min-w-0">
+                <MultiSelectDropdown
+                  id="accessGroupCars"
+                  options={cars.map((car) => ({ value: car.id, label: `${car.title} — ${isolateLtr(plateDisplayText(car.plateString))}` }))}
+                  selectedValues={carIds}
+                  onChange={setCarIds}
+                />
+              </FormItem>
+            </FormSection>
           </FormTabPanel>
 
           <div className="mt-3 shrink-0 border-t border-gray-200 pt-3 dark:border-gray-700">

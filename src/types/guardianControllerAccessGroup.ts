@@ -33,7 +33,6 @@ export interface AccessGroupFullInfo {
   accessGroupAccessDataFullInfo: AccessGroupAccessDataFullInfo[];
   accessGroupPersonsFullInfo: AccessGroupPersonFullInfo[];
   accessGroupCarsFullInfo: AccessGroupCarFullInfo[];
-  accessGroupBuildingUnits?: { id: string; title: string; buildingTitle?: string; floorTitle?: string }[];
 }
 
 /** GET GuardianControllerAccessGroup/GetAll item — camelCase, matches bare DtoGuardianControllerAccessGroup (no nested lists). */
@@ -65,7 +64,6 @@ export interface AccessGroupSavePayload {
   accessGroupPersons?: { personId: string }[];
   preserveAccessGroupPersons?: boolean;
   accessGroupCars: { carId: string }[];
-  accessGroupBuildingUnitIds?: string[];
 }
 
 export type AccessGroupErrorCode =
@@ -77,7 +75,6 @@ export type AccessGroupErrorCode =
   | 'calendar-invalid'
   | 'person-invalid'
   | 'car-invalid'
-  | 'unit-invalid'
   | 'used-in-door'
   | 'not-found'
   | 'network-error'
