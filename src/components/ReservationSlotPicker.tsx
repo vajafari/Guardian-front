@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ReservationSlot } from '../types/reservation';
 import { Button } from './ui';
+import { useDateFormat } from '../hooks/useDateFormat';
 
 interface ReservationSlotPickerProps {
   slots: ReservationSlot[];
@@ -8,13 +9,10 @@ interface ReservationSlotPickerProps {
   onSelect: (startDateTime: string) => void;
 }
 
-function timeOf(dateTime: string): string {
-  return dateTime.slice(11, 16);
-}
-
 /** A slot someone holds has a reservationId (manager view) or only a status (resident view). */
 export function ReservationSlotPicker({ slots, selectedStart, onSelect }: ReservationSlotPickerProps) {
   const { t } = useTranslation();
+  const { formatTime } = useDateFormat();
 
   if (slots.length === 0) {
     return <p className="text-sm text-gray-500 dark:text-gray-400">{t('reservations.noSlots')}</p>;
@@ -34,7 +32,7 @@ export function ReservationSlotPicker({ slots, selectedStart, onSelect }: Reserv
             onClick={() => onSelect(slot.startDateTime)}
             title={isTaken ? t('reservations.slotTaken') : undefined}
           >
-            {timeOf(slot.startDateTime)}–{timeOf(slot.endDateTime)}
+            {formatTime(slot.startDateTime)}–{formatTime(slot.endDateTime)}
           </Button>
         );
       })}

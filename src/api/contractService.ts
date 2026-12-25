@@ -1,8 +1,8 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
-import { CONTRACT_ENDPOINTS } from './config';
+import { CONTRACT_ENDPOINTS, CONTRACT_PERSON_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { ContractError, type ContractFullInfo, type ContractPayload, type ContractWithChildren, type MyContract } from '../types/contract';
+import { ContractError, type ContractFullInfo, type ContractPayload, type ContractPerson, type ContractWithChildren, type MyContract } from '../types/contract';
 
 const CONTRACT_STATUS_CONTRACT_NOT_FOUND_IN_DATABASE = 4600;
 const CONTRACT_STATUS_CONTRACT_TITLE_IS_NOT_VALID = 4601;
@@ -27,6 +27,7 @@ const CONTRACT_STATUS_CONTRACT_PERSON_ROLE_IS_NOT_ALLOWED_FOR_THIS_CONTRACT_TYPE
 const CONTRACT_STATUS_CONTRACT_USAGE_PERIOD_OVERLAPS_ANOTHER_USAGE_CONTRACT = 4620;
 const CONTRACT_STATUS_CONTRACT_TYPE_IS_NOT_VALID = 4621;
 const CONTRACT_STATUS_CONTRACT_TARGET_SPACE_MUST_BE_EXCLUSIVE = 4622;
+const CONTRACT_STATUS_CONTRACT_USAGE_CONTRACT_CAN_HAVE_ONLY_ONE_PRINCIPAL = 4624;
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
@@ -154,6 +155,9 @@ function mapContractError(err: unknown): ContractError {
   if (errorCodes.includes(CONTRACT_STATUS_CONTRACT_TARGET_SPACE_MUST_BE_EXCLUSIVE)) {
     return new ContractError('target-space-must-be-exclusive');
   }
+  if (errorCodes.includes(CONTRACT_STATUS_CONTRACT_USAGE_CONTRACT_CAN_HAVE_ONLY_ONE_PRINCIPAL)) {
+    return new ContractError('usage-contract-single-principal');
+  }
   return new ContractError('unknown');
 }
 
@@ -202,5 +206,11 @@ export async function deleteContract(id: string): Promise<void> {
 /** Contracts whose principal party is the current user's person (empty for a user without a person). */
 export async function getMyContracts(): Promise<MyContract[]> {
   const { data } = await httpClient.get<MyContract[]>(CONTRACT_ENDPOINTS.mySearch);
+  return data;
+}
+
+/** The person's rows in every contract the user can see (ContractPerson/Search): contract id and the person's role in it. */
+export async function searchContractPersonsOfPerson(personId: string): Promise<ContractPerson[]> {
+  const { data } = await httpClient.post<ContractPerson[]>(CONTRACT_PERSON_ENDPOINTS.search, { filter: { personIds: [personId] } });
   return data;
 }

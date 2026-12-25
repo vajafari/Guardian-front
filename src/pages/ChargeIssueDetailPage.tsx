@@ -8,9 +8,12 @@ import type { ChargeIssueFullInfo } from '../types/chargeIssue';
 import type { ChargeIssueReportData } from '../types/finReport';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ChargeIssueCancelDialog } from '../components/ChargeIssueCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function ChargeIssueDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [chargeIssue, setChargeIssue] = useState<ChargeIssueFullInfo | null>(null);
@@ -52,11 +55,11 @@ export function ChargeIssueDetailPage() {
         { label: t('chargeIssues.fields.accountingEntity'), value: chargeIssue.accountingEntityTitle },
         { label: t('chargeIssues.fields.fiscalPeriod'), value: chargeIssue.fiscalPeriodTitle },
         { label: t('chargeIssues.fields.periodStart'), value: chargeIssue.periodStart },
-        { label: t('chargeIssues.fields.documentDate'), value: chargeIssue.documentDate },
-        { label: t('chargeIssues.fields.dueDate'), value: chargeIssue.dueDate },
+        { label: t('chargeIssues.fields.documentDate'), value: formatDate(chargeIssue.documentDate) },
+        { label: t('chargeIssues.fields.dueDate'), value: formatDate(chargeIssue.dueDate) },
         { label: t('chargeIssues.fields.status'), value: t(`chargeIssues.statuses.${chargeIssue.status}`) },
-        { label: t('chargeIssues.fields.totalAmount'), value: chargeIssue.totalAmount.toLocaleString() },
-        { label: t('chargeIssues.fields.activeTotalAmount'), value: chargeIssue.activeTotalAmount.toLocaleString() },
+        { label: t('chargeIssues.fields.totalAmount'), value: formatMoney(chargeIssue.totalAmount) },
+        { label: t('chargeIssues.fields.activeTotalAmount'), value: formatMoney(chargeIssue.activeTotalAmount) },
       ]
     : [];
 
@@ -122,8 +125,8 @@ export function ChargeIssueDetailPage() {
                 {chargeIssue.componentsFullInfo.map((component, index) => (
                   <tr key={index} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                     <td className="py-2 px-3">{component.title}</td>
-                    <td className="py-2 px-3">{component.effectiveAmount.toLocaleString()}</td>
-                    <td className="py-2 px-3">{component.issuedTotal.toLocaleString()}</td>
+                    <td className="py-2 px-3">{formatMoney(component.effectiveAmount)}</td>
+                    <td className="py-2 px-3">{formatMoney(component.issuedTotal)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -160,7 +163,7 @@ export function ChargeIssueDetailPage() {
                         <td className="py-2 px-3">{item?.buildingUnitTitle ?? item?.buildingSpaceTitle ?? '—'}</td>
                         <td className="py-2 px-3">{line.payerDisplayName}</td>
                         <td className="py-2 px-3">{line.componentTitle ?? t('chargeIssues.detail.rent')}</td>
-                        <td className="py-2 px-3">{line.amount.toLocaleString()}</td>
+                        <td className="py-2 px-3">{formatMoney(line.amount)}</td>
                       </tr>
                     );
                   })}
@@ -199,7 +202,7 @@ export function ChargeIssueDetailPage() {
                             <td className="py-2 px-3">{component.title}</td>
                             <td className="py-2 px-3">{component.costCategoryTitle}</td>
                             <td className="py-2 px-3">{component.fundTitle}</td>
-                            <td className="py-2 px-3">{component.issuedTotal.toLocaleString()}</td>
+                            <td className="py-2 px-3">{formatMoney(component.issuedTotal)}</td>
                             <td className="py-2 px-3">{component.itemCount}</td>
                           </tr>
                         ))}
@@ -227,8 +230,8 @@ export function ChargeIssueDetailPage() {
                           <tr key={rent.receivableId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                             <td className="py-2 px-3">{rent.buildingUnitTitle ?? rent.buildingSpaceTitle ?? '—'}</td>
                             <td className="py-2 px-3">{rent.partyDisplayName}</td>
-                            <td className="py-2 px-3">{rent.amount.toLocaleString()}</td>
-                            <td className="py-2 px-3">{rent.dueDate}</td>
+                            <td className="py-2 px-3">{formatMoney(rent.amount)}</td>
+                            <td className="py-2 px-3">{formatDate(rent.dueDate)}</td>
                           </tr>
                         ))}
                       </tbody>

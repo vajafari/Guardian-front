@@ -25,6 +25,7 @@ export type ServiceBillingTypeErrorCode =
   | 'title-must-be-unique'
   | 'cost-category-not-leaf'
   | 'not-found'
+  | 'load-failed'
   | 'network-error'
   | 'unknown';
 

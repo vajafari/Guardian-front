@@ -16,9 +16,14 @@ export interface LocationPayload {
   description: string | null;
   parentLocationId: string | null;
   isAutoSyncDisabled: boolean;
-  personLocations: [];
-  buildingUnitLocations: [];
-  buildingSpaceLocations: [];
+  personLocations: { personId: string; locationId: string }[];
+  buildingUnitLocations: { buildingUnitId: string; locationId: string }[];
+  buildingSpaceLocations: { buildingSpaceId: string; locationId: string }[];
+}
+
+export interface LocationPeopleChanges {
+  added: ReadonlySet<string>;
+  removed: ReadonlySet<string>;
 }
 
 export type LocationErrorCode =

@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteCar, mapCarGridRow, type CarGridRow } from '../api/carService';
+import { deleteCar, getCarById, mapCarGridRow, type CarGridRow } from '../api/carService';
 import { CAR_ENDPOINTS } from '../api/config';
 import { CarError, type Car, type CarFullInfo } from '../types/car';
 import { Alert, Button, Card } from '../components/ui';
 import { CarFormDialog } from '../components/CarFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { plateDisplayText } from '../utils/carPlate';
 
 function personDisplayName(row: { FirstName: string; LastName: string; PersonNumberOnDevice: number | null }): string {
   return [row.FirstName, row.LastName].filter(Boolean).join(' ') || String(row.PersonNumberOnDevice ?? '—');
@@ -32,13 +33,19 @@ export function CarsPage() {
     setIsFormOpen(true);
   };
 
-  const openEdit = (row: CarGridRow) => {
+  /** Loads the car first: the grid row has no park place groups, and saving would clear them. */
+  const openEdit = async (row: CarGridRow) => {
     setHasError(false);
-    const full = mapCarGridRow(row);
-    setEditingCar(full);
-    setEditingPersonId(full.personId);
-    setEditingPersonDisplayName(personDisplayName(row));
-    setIsFormOpen(true);
+    try {
+      const full = await getCarById(row.Id);
+      if (!full) throw new CarError('not-found');
+      setEditingCar(full);
+      setEditingPersonId(row.PersinId);
+      setEditingPersonDisplayName(personDisplayName(row));
+      setIsFormOpen(true);
+    } catch {
+      setHasError(true);
+    }
   };
 
   const confirmDelete = async () => {
@@ -82,6 +89,8 @@ export function CarsPage() {
             header: t('cars.fields.plateString'),
             sortable: true,
             filterOperator: 'like',
+            // A plate is stored in printed order ("12 ب 345 67"): kept left to right in RTL.
+            render: (row) => (row.PlateString ? <bdi dir="ltr">{plateDisplayText(row.PlateString)}</bdi> : '—'),
           },
           {
             propertyName: 'FirstName',
@@ -102,11 +111,14 @@ export function CarsPage() {
         ]}
         actions={(row) => (
           <>
-            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(row)} />
+            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} aria-label={t('cars.editTitle')} title={t('cars.editTitle')}
+              onClick={() => openEdit(row)} />
             <Button
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
+              aria-label={t('common.delete')}
+              title={t('common.delete')}
               onClick={() => setDeletingCar(mapCarGridRow(row))}
             />
           </>

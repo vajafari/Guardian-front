@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelServiceBilling } from '../api/serviceBillingService';
 import { ServiceBillingError, type ServiceBillingErrorCode } from '../types/serviceBilling';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface ServiceBillingCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function ServiceBillingCancelDialog({ isOpen, serviceBillingId, onClose, 
         <Input id="serviceBillingCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('serviceBillings.cancel.reversalDate')} htmlFor="serviceBillingReversalDate">
-        <Input id="serviceBillingReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="serviceBillingReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

@@ -11,7 +11,15 @@ import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { UnidentifiedDepositFullInfo } from '../types/unidentifiedDeposit';
 import { PartyPickerField } from './PartyPickerField';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { CheckTile, FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const PAYMENT_METHODS: ReceiptPaymentMethod[] = [1, 2, 3, 4];
 const RECEIPT_KINDS: ReceiptKind[] = [1, 2];
@@ -41,6 +49,7 @@ interface ReceiptFormDialogProps {
 
 export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [partyId, setPartyId] = useState('');
   const [receiptKind, setReceiptKind] = useState<ReceiptKind>(1);
@@ -72,7 +81,7 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
     setCashAccountId('');
     setPaymentMethod(3);
     setUnidentifiedDepositId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setAmount('');
     setDescription('');
     setAutoAllocate(true);
@@ -191,80 +200,106 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720}>
-      <h4 className="mb-4">{t('receipts.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000} title={t('receipts.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`receipts.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('receipts.saving') : t('receipts.save')} isSubmitting={isSubmitting}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('receipts.formSections.document')}>
+            <FormItem label={t('receipts.fields.accountingEntity')} htmlFor="receiptAccountingEntity">
+              <SearchableSelect
+                id="receiptAccountingEntity"
+                value={accountingEntityId}
+                onChange={(value) => setAccountingEntityId(value)}
+                required
+              >
+                <option value="">—</option>
+                {accountingEntities.map((entity) => (
+                  <option key={entity.id} value={entity.id}>
+                    {entity.title}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('receipts.fields.documentDate')} htmlFor="receiptDocumentDate">
+              <DateInput
+                id="receiptDocumentDate"
+                value={documentDate}
+                onChange={setDocumentDate}
+                required
+              />
+            </FormItem>
+            <FormItem label={t('receipts.fields.receiptKind')} htmlFor="receiptKind" className="@sm:col-span-2">
+              <div className="flex items-center gap-4 h-full">
+                {RECEIPT_KINDS.map((kind) => (
+                  <label key={kind} className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="receiptKind" checked={receiptKind === kind} onChange={() => handleReceiptKindChange(kind)} />
+                    {t(`receipts.receiptKinds.${kind}`)}
+                  </label>
+                ))}
+              </div>
+            </FormItem>
+            <FormItem label={t('receipts.fields.description')} htmlFor="receiptDescription" className="@sm:col-span-2">
+              <Input id="receiptDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`receipts.errors.${error}`)}
-            </Alert>
-          )}
+          <FormSection title={t('receipts.formSections.party')}>
+            <PartyPickerField isOpen={isOpen} onResolved={setPartyId} className="@sm:col-span-2" />
+          </FormSection>
+        </FormSectionColumn>
 
-          <FormItem label={t('receipts.fields.accountingEntity')} htmlFor="receiptAccountingEntity">
-            <select
-              id="receiptAccountingEntity"
-              className="input"
-              value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
-              required
-            >
-              <option value="">—</option>
-              {accountingEntities.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.title}
-                </option>
-              ))}
-            </select>
-          </FormItem>
-
-          <FormItem label={t('receipts.fields.receiptKind')} htmlFor="receiptKind">
-            <div className="flex items-center gap-4 h-full">
-              {RECEIPT_KINDS.map((kind) => (
-                <label key={kind} className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="receiptKind" checked={receiptKind === kind} onChange={() => handleReceiptKindChange(kind)} />
-                  {t(`receipts.receiptKinds.${kind}`)}
-                </label>
-              ))}
-            </div>
-          </FormItem>
-
-          <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
-
-          {isDepositIdentification && (
-            <FormItem label={t('receipts.depositPicker.label')} htmlFor="receiptUnidentifiedDeposit">
-              {unidentifiedDeposits.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">{t('receipts.depositPicker.noneAvailable')}</p>
-              ) : (
-                <select
-                  id="receiptUnidentifiedDeposit"
-                  className="input"
-                  value={unidentifiedDepositId}
-                  onChange={(event) => setUnidentifiedDepositId(event.target.value)}
+        <FormSectionColumn>
+          <FormSection title={isDepositIdentification ? t('receipts.formSections.deposit') : t('receipts.formSections.payment')}>
+            {isDepositIdentification ? (
+              <FormItem label={t('receipts.depositPicker.label')} htmlFor="receiptUnidentifiedDeposit" className="@sm:col-span-2">
+                {unidentifiedDeposits.length === 0 ? (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('receipts.depositPicker.noneAvailable')}</p>
+                ) : (
+                  <SearchableSelect
+                    id="receiptUnidentifiedDeposit"
+                    value={unidentifiedDepositId}
+                    onChange={(value) => setUnidentifiedDepositId(value)}
+                    required
+                  >
+                    <option value="">—</option>
+                    {unidentifiedDeposits.map((deposit) => (
+                      <option key={deposit.id} value={deposit.id}>
+                        {deposit.documentNumber} — {deposit.cashAccountTitle} — {formatMoney(deposit.amount)}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                )}
+              </FormItem>
+            ) : (
+              <FormItem label={t('receipts.fields.paymentMethod')} htmlFor="receiptPaymentMethod">
+                <SearchableSelect
+                  id="receiptPaymentMethod"
+                  value={paymentMethod}
+                  onChange={(nextValue) => setPaymentMethod(Number(nextValue) as ReceiptPaymentMethod)}
                   required
                 >
-                  <option value="">—</option>
-                  {unidentifiedDeposits.map((deposit) => (
-                    <option key={deposit.id} value={deposit.id}>
-                      {deposit.documentNumber} — {deposit.cashAccountTitle} — {deposit.amount.toLocaleString()}
+                  {PAYMENT_METHODS.map((method) => (
+                    <option key={method} value={method}>
+                      {t(`receipts.paymentMethods.${method}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
+              </FormItem>
+            )}
+            <FormItem label={t('receipts.fields.amount')} htmlFor="receiptAmount">
+              {isDepositIdentification ? (
+                <Input id="receiptAmount" value={selectedDeposit ? formatMoney(selectedDeposit.amount) : ''} disabled />
+              ) : (
+                <MoneyInput id="receiptAmount" min={1} value={amount} onValueChange={setAmount} required />
               )}
             </FormItem>
-          )}
-
-          {!isDepositIdentification && (
-          <>
-          <div className="grid grid-cols-2 gap-3">
-            {paymentMethod !== 4 && (
-              <FormItem label={t('receipts.fields.cashAccount')} htmlFor="receiptCashAccount">
-                <select
+            {!isDepositIdentification && paymentMethod !== 4 && (
+              <FormItem label={t('receipts.fields.cashAccount')} htmlFor="receiptCashAccount" className="@sm:col-span-2">
+                <SearchableSelect
                   id="receiptCashAccount"
-                  className="input"
                   value={cashAccountId}
-                  onChange={(event) => setCashAccountId(event.target.value)}
+                  onChange={(value) => setCashAccountId(value)}
                   disabled={!accountingEntityId}
                   required
                 >
@@ -274,29 +309,17 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                       {account.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
             )}
-            <FormItem label={t('receipts.fields.paymentMethod')} htmlFor="receiptPaymentMethod">
-              <select
-                id="receiptPaymentMethod"
-                className="input"
-                value={paymentMethod}
-                onChange={(event) => setPaymentMethod(Number(event.target.value) as ReceiptPaymentMethod)}
-                required
-              >
-                {PAYMENT_METHODS.map((method) => (
-                  <option key={method} value={method}>
-                    {t(`receipts.paymentMethods.${method}`)}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-          </div>
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
 
-          {paymentMethod === 4 && (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-              <h5 className="mb-2">{t('receipts.chequeLines.title')}</h5>
+      {!isDepositIdentification && paymentMethod === 4 && (
+        <FormSection title={t('receipts.chequeLines.title')}>
+          <div className="min-w-0 @sm:col-span-2">
+            <div className="overflow-x-auto">
               <table className="w-full text-sm mb-2">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
@@ -340,18 +363,16 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="date"
+                        <DateInput
                           value={line.dueDate}
-                          onChange={(event) => updateChequeLine(line.id, { dueDate: event.target.value })}
+                          onChange={(next) => updateChequeLine(line.id, { dueDate: next })}
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="number"
+                        <MoneyInput
                           min={1}
                           value={line.amount || ''}
-                          onChange={(event) => updateChequeLine(line.id, { amount: Number(event.target.value) })}
+                          onValueChange={(next) => updateChequeLine(line.id, { amount: Number(next) })}
                         />
                       </td>
                       <td className="py-1 px-2">
@@ -369,111 +390,75 @@ export function ReceiptFormDialog({ isOpen, onClose, onSaved }: ReceiptFormDialo
                   ))}
                 </tbody>
               </table>
-              <div className="flex items-center justify-between">
-                <Button type="button" size="sm" onClick={addChequeLine}>
-                  {t('receipts.chequeLines.addLine')}
-                </Button>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('receipts.chequeLines.total', { total: chequeTotal.toLocaleString() })}
-                </p>
-              </div>
             </div>
-          )}
-          </>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('receipts.fields.amount')} htmlFor="receiptAmount">
-              {isDepositIdentification ? (
-                <Input id="receiptAmount" value={selectedDeposit ? selectedDeposit.amount.toLocaleString() : ''} disabled />
-              ) : (
-                <Input id="receiptAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
-              )}
-            </FormItem>
-            <FormItem label={t('receipts.fields.documentDate')} htmlFor="receiptDocumentDate">
-              <Input
-                id="receiptDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-                required
-              />
-            </FormItem>
+            <div className="flex items-center justify-between">
+              <Button type="button" size="sm" onClick={addChequeLine}>
+                {t('receipts.chequeLines.addLine')}
+              </Button>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('receipts.chequeLines.total', { total: formatMoney(chequeTotal) })}
+              </p>
+            </div>
           </div>
+        </FormSection>
+      )}
 
-          <FormItem label={t('receipts.fields.description')} htmlFor="receiptDescription">
-            <Input id="receiptDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
+      {partyId && (
+        <FormSection title={t('receipts.formSections.allocation')}>
+          <CheckTile checked={autoAllocate} onChange={setAutoAllocate} className="@sm:col-span-2">
+            {t('receipts.allocation.autoAllocate')}
+          </CheckTile>
 
-          {partyId && (
-            <div className="mb-4">
-              <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mb-3">
-                <input
-                  type="checkbox"
-                  checked={autoAllocate}
-                  onChange={(event) => setAutoAllocate(event.target.checked)}
-                  className="accent-primary"
-                />
-                {t('receipts.allocation.autoAllocate')}
-              </label>
-
-              {!autoAllocate && (
-                <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-                  {openReceivables.length === 0 ? (
-                    <p className="text-sm text-gray-500 dark:text-gray-400">{t('receipts.allocation.noOpenReceivables')}</p>
-                  ) : (
-                    <>
-                      <table className="w-full text-sm mb-2">
-                        <thead>
-                          <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                            <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                              {t('receipts.allocation.receivableTitle')}
-                            </th>
-                            <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                              {t('receipts.allocation.dueDate')}
-                            </th>
-                            <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                              {t('receipts.allocation.openAmount')}
-                            </th>
-                            <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                              {t('receipts.allocation.allocateAmount')}
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {openReceivables.map((receivable) => (
-                            <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                              <td className="py-1 px-2">{receivable.title}</td>
-                              <td className="py-1 px-2">{receivable.dueDate}</td>
-                              <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
-                              <td className="py-1 px-2">
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  max={receivable.openAmount}
-                                  value={allocationAmounts[receivable.id] ?? ''}
-                                  onChange={(event) => handleAllocationAmountChange(receivable.id, event.target.value)}
-                                />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {t('receipts.allocation.allocatedTotal', { total: allocationTotal.toLocaleString() })}
-                      </p>
-                    </>
-                  )}
-                </div>
+          {!autoAllocate && (
+            <div className="min-w-0 overflow-x-auto @sm:col-span-2">
+              {openReceivables.length === 0 ? (
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('receipts.allocation.noOpenReceivables')}</p>
+              ) : (
+                <>
+                  <table className="w-full text-sm mb-2">
+                    <thead>
+                      <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                          {t('receipts.allocation.receivableTitle')}
+                        </th>
+                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                          {t('receipts.allocation.dueDate')}
+                        </th>
+                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                          {t('receipts.allocation.openAmount')}
+                        </th>
+                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                          {t('receipts.allocation.allocateAmount')}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {openReceivables.map((receivable) => (
+                        <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                          <td className="py-1 px-2">{receivable.title}</td>
+                          <td className="py-1 px-2">{formatDate(receivable.dueDate)}</td>
+                          <td className="py-1 px-2">{formatMoney(receivable.openAmount)}</td>
+                          <td className="py-1 px-2">
+                            <MoneyInput
+                              min={0}
+                              max={receivable.openAmount}
+                              value={allocationAmounts[receivable.id] ?? ''}
+                              onValueChange={(next) => handleAllocationAmountChange(receivable.id, next)}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('receipts.allocation.allocatedTotal', { total: formatMoney(allocationTotal) })}
+                  </p>
+                </>
               )}
             </div>
           )}
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('receipts.saving') : t('receipts.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+        </FormSection>
+      )}
+    </FormDialogFrame>
   );
 }

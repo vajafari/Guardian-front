@@ -10,20 +10,25 @@ export type IoType = 0 | 1 | 2 | 3;
  * option.
  */
 export type ModuleFlag = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256;
+export const DEVICE_MODULE_FLAGS: readonly ModuleFlag[] = [1, 2, 4, 8, 16, 32, 64, 256];
 
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;
 
-/** ProducerEnumeration. */
-export type Producer = 1 | 2 | 3 | 4 | 32;
+/** ProducerEnumeration: 1 ZK, 2 Suprema, 4 Virdi, 8 Timy, 16 Guardian. */
+export const DEVICE_PRODUCERS = [1, 2, 4, 8, 16] as const;
+export type Producer = typeof DEVICE_PRODUCERS[number];
+export const PRODUCER_SUPREMA: Producer = 2;
 export const PRODUCER_VIRDI: Producer = 4;
-export const PRODUCER_GUARDIAN: Producer = 32;
+export const PRODUCER_GUARDIAN: Producer = 16;
 
 /** Read-only catalog row from GET /api/core/DeviceType/GetAllDeviceTypes. */
 export interface DeviceType {
   id: string;
   title: string;
   producerNumber: Producer;
+  /** SdkVersionEnumeration: 2 only for Suprema's second SDK. */
+  sdkVersion: 1 | 2;
 }
 
 /** Row shape from GET /api/core/Device/GetById/{id} and the mapped grid row. */
@@ -76,13 +81,23 @@ export interface DevicePayload {
   deviceDescription: string | null;
 }
 
+export interface DeviceDraft {
+  payload: DevicePayload;
+  deviceTypeTitle: string;
+}
+
 export type DeviceErrorCode =
   | 'missing-fields'
   | 'number-invalid'
   | 'title-invalid'
   | 'ip-invalid'
   | 'tcp-port-invalid'
+  | 'connect-timeout-invalid'
+  | 'serial-number-too-long'
+  | 'device-password-too-long'
+  | 'description-too-long'
   | 'device-type-not-found'
+  | 'device-type-not-licensed'
   | 'not-found'
   | 'connection-mode-invalid'
   | 'serial-number-must-be-unique'

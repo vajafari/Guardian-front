@@ -15,6 +15,10 @@ import type { Building } from '../types/building';
 import type { UserGroup } from '../types/userGroup';
 import { Alert, Button, Card, FormContainer, FormItem, Input } from '../components/ui';
 import { MultiSelectDropdown } from '../components/MultiSelectDropdown';
+import { FormSection } from '../components/FormSection';
+import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
+import { MoneyInput } from '../components/MoneyInput';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 const MENU_BUNDLE_OPTIONS: FinMenuBundle[] = [1, 2, 3, 4];
@@ -119,14 +123,14 @@ export function FinSetupPage() {
       <h1 className="mb-4">{t('finSetup.title')}</h1>
 
       <form onSubmit={handleSubmit}>
-        <FormContainer>
+        <FormContainer className="space-y-4">
           {error && (
-            <Alert type="danger" className="mb-4">
+            <Alert type="danger">
               {t(`finSetup.errors.${error}`)}
             </Alert>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <FormSection title={t('finSetup.sections.accountingEntity')}>
             <FormItem label={t('finSetup.fields.title')} htmlFor="finSetupTitle">
               <Input id="finSetupTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
@@ -138,11 +142,10 @@ export function FinSetupPage() {
                 onChange={setBuildingIds}
               />
             </FormItem>
-          </div>
+          </FormSection>
 
-          <h5 className="mt-4 mb-2">{t('finSetup.sections.fiscalYear')}</h5>
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('finSetup.fields.fiscalYearTitle')} htmlFor="finSetupFiscalYearTitle">
+          <FormSection title={t('finSetup.sections.fiscalYear')}>
+            <FormItem label={t('finSetup.fields.fiscalYearTitle')} htmlFor="finSetupFiscalYearTitle" className="@sm:col-span-2">
               <Input
                 id="finSetupFiscalYearTitle"
                 value={fiscalYearTitle}
@@ -151,27 +154,24 @@ export function FinSetupPage() {
               />
             </FormItem>
             <FormItem label={t('finSetup.fields.fiscalYearStartDate')} htmlFor="finSetupFiscalYearStartDate">
-              <Input
+              <DateInput
                 id="finSetupFiscalYearStartDate"
-                type="date"
                 value={fiscalYearStartDate}
-                onChange={(event) => setFiscalYearStartDate(event.target.value)}
+                onChange={setFiscalYearStartDate}
                 required
               />
             </FormItem>
             <FormItem label={t('finSetup.fields.fiscalYearEndDate')} htmlFor="finSetupFiscalYearEndDate">
-              <Input
+              <DateInput
                 id="finSetupFiscalYearEndDate"
-                type="date"
                 value={fiscalYearEndDate}
-                onChange={(event) => setFiscalYearEndDate(event.target.value)}
+                onChange={setFiscalYearEndDate}
                 required
               />
             </FormItem>
-          </div>
+          </FormSection>
 
-          <h5 className="mt-4 mb-2">{t('finSetup.sections.bankAccount')}</h5>
-          <div className="grid grid-cols-4 gap-3">
+          <FormSection title={t('finSetup.sections.bankAccount')}>
             <FormItem label={t('finSetup.fields.bankAccountTitle')} htmlFor="finSetupBankAccountTitle">
               <Input
                 id="finSetupBankAccountTitle"
@@ -189,10 +189,9 @@ export function FinSetupPage() {
             <FormItem label={t('finSetup.fields.sheba')} htmlFor="finSetupSheba">
               <Input id="finSetupSheba" value={sheba} onChange={(event) => setSheba(event.target.value)} />
             </FormItem>
-          </div>
+          </FormSection>
 
-          <h5 className="mt-4 mb-2">{t('finSetup.sections.chargePlan')}</h5>
-          <div className="grid grid-cols-4 gap-3">
+          <FormSection title={t('finSetup.sections.chargePlan')}>
             <FormItem label={t('finSetup.fields.dueDay')} htmlFor="finSetupDueDay">
               <Input id="finSetupDueDay" type="number" min={1} max={29} value={dueDay} onChange={(event) => setDueDay(event.target.value)} required />
             </FormItem>
@@ -200,57 +199,59 @@ export function FinSetupPage() {
               <Input id="finSetupGraceDays" type="number" min={0} value={graceDays} onChange={(event) => setGraceDays(event.target.value)} />
             </FormItem>
             <FormItem label={t('finSetup.fields.lateFeeMode')} htmlFor="finSetupLateFeeMode">
-              <select
+              <SearchableSelect
                 id="finSetupLateFeeMode"
-                className="input"
                 value={lateFeeMode}
-                onChange={(event) => setLateFeeMode(Number(event.target.value) as LateFeeMode)}
-              >
+                onChange={(nextValue) => setLateFeeMode(Number(nextValue) as LateFeeMode)} allowEmpty={false}>
                 {LATE_FEE_MODE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`finSetup.lateFeeModes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             {lateFeeMode !== 0 && (
               <FormItem label={t('finSetup.fields.lateFeeRate')} htmlFor="finSetupLateFeeRate">
-                <Input
-                  id="finSetupLateFeeRate"
-                  type="number"
-                  min={0}
-                  step="any"
-                  value={lateFeeRate}
-                  onChange={(event) => setLateFeeRate(event.target.value)}
-                  required
-                />
+                {lateFeeMode === 2 ? (
+                  <MoneyInput
+                    id="finSetupLateFeeRate"
+                    min={0}
+                    maxFractionDigits={4}
+                    value={lateFeeRate}
+                    onValueChange={setLateFeeRate}
+                    required
+                  />
+                ) : (
+                  <Input
+                    id="finSetupLateFeeRate"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={lateFeeRate}
+                    onChange={(event) => setLateFeeRate(event.target.value)}
+                    required
+                  />
+                )}
               </FormItem>
             )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('finSetup.fields.monthlyChargeAmount')} htmlFor="finSetupMonthlyChargeAmount">
-              <Input
+              <MoneyInput
                 id="finSetupMonthlyChargeAmount"
-                type="number"
                 min={1}
-                step={1}
                 value={monthlyChargeAmount}
-                onChange={(event) => setMonthlyChargeAmount(event.target.value)}
+                onValueChange={setMonthlyChargeAmount}
                 required
               />
             </FormItem>
             <FormItem label={t('finSetup.fields.monthlyReserveAmount')} htmlFor="finSetupMonthlyReserveAmount">
-              <Input
+              <MoneyInput
                 id="finSetupMonthlyReserveAmount"
-                type="number"
                 min={0}
-                step={1}
                 value={monthlyReserveAmount}
-                onChange={(event) => setMonthlyReserveAmount(event.target.value)}
+                onValueChange={setMonthlyReserveAmount}
               />
             </FormItem>
-          </div>
+          </FormSection>
 
           <Button variant="solid" block type="submit" loading={isSubmitting}>
             {isSubmitting ? t('finSetup.saving') : t('finSetup.save')}
@@ -333,11 +334,10 @@ function ResidentUsersCard() {
               />
             </FormItem>
             <FormItem label={t('finSetup.residentUsers.userGroup')} htmlFor="finSetupResidentUserGroup">
-              <select
+              <SearchableSelect
                 id="finSetupResidentUserGroup"
-                className="input"
                 value={userGroupId}
-                onChange={(event) => setUserGroupId(event.target.value)}
+                onChange={(value) => setUserGroupId(value)}
                 required
               >
                 <option value="">—</option>
@@ -346,7 +346,7 @@ function ResidentUsersCard() {
                     {userGroup.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('finSetup.residentUsers.password')} htmlFor="finSetupResidentPassword">
               <Input
@@ -417,11 +417,10 @@ function MenuBundleCard() {
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('finSetup.menuBundle.userGroup')} htmlFor="finSetupBundleUserGroup">
-              <select
+              <SearchableSelect
                 id="finSetupBundleUserGroup"
-                className="input"
                 value={userGroupId}
-                onChange={(event) => setUserGroupId(event.target.value)}
+                onChange={(value) => setUserGroupId(value)}
                 required
               >
                 <option value="">—</option>
@@ -430,21 +429,19 @@ function MenuBundleCard() {
                     {userGroup.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('finSetup.menuBundle.bundle')} htmlFor="finSetupBundle">
-              <select
+              <SearchableSelect
                 id="finSetupBundle"
-                className="input"
                 value={bundle}
-                onChange={(event) => setBundle(Number(event.target.value) as FinMenuBundle)}
-              >
+                onChange={(nextValue) => setBundle(Number(nextValue) as FinMenuBundle)} allowEmpty={false}>
                 {MENU_BUNDLE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`finSetup.menuBundle.bundles.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">

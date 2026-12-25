@@ -3,22 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { saveEasyAccessPerson } from '../api/guardianControllerEasyAccessService';
 import { getAllAccessLevels } from '../api/guardianControllerAccessLevelService';
 import { getAllCalendars } from '../api/calendarService';
-import { searchPersonsByFullName } from '../api/personService';
 import { EasyAccessPersonError, type EasyAccessPersonErrorCode, type EasyAccessPersonFullInfo } from '../types/guardianControllerEasyAccess';
 import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel';
 import type { CalendarListItem } from '../types/calendar';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateTimeInput } from './DateInput';
+import { PersonPickerField } from './PersonPickerField';
+import { apiValueToLocalDateTime, localDateTimeToApi } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface EasyAccessPersonFormDialogProps {
   isOpen: boolean;
   easyAccess: EasyAccessPersonFullInfo | null;
   onClose: () => void;
   onSaved: () => void;
-}
-
-function toDatetimeLocal(iso: string | null): string {
-  return iso ? iso.slice(0, 16) : '';
 }
 
 export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSaved }: EasyAccessPersonFormDialogProps) {
@@ -33,7 +32,6 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
 
   const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
   const [calendars, setCalendars] = useState<CalendarListItem[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<EasyAccessPersonErrorCode | null>(null);
@@ -44,8 +42,8 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
     setPersonId(easyAccess?.personId ?? '');
     setAccessLevelId(easyAccess?.accessLevelId ?? '');
     setCalendarId(easyAccess?.calendarId ?? '');
-    setStartDateTime(toDatetimeLocal(easyAccess?.startDateTime ?? null));
-    setEndDateTime(toDatetimeLocal(easyAccess?.endDateTime ?? null));
+    setStartDateTime(apiValueToLocalDateTime(easyAccess?.startDateTime));
+    setEndDateTime(apiValueToLocalDateTime(easyAccess?.endDateTime));
     setAttendanceCount(easyAccess?.attendanceCount != null ? String(easyAccess.attendanceCount) : '');
     setDescription(easyAccess?.description ?? '');
     setError(null);
@@ -54,11 +52,10 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([getAllAccessLevels(), getAllCalendars(), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-        ([accessLevelsResult, calendarsResult, personsResult]) => {
+      Promise.all([getAllAccessLevels(), getAllCalendars()]).then(
+        ([accessLevelsResult, calendarsResult]) => {
           setAccessLevels(accessLevelsResult);
           setCalendars(calendarsResult);
-          setPersons(personsResult);
         },
       );
     }
@@ -77,8 +74,8 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
           personId,
           accessLevelId,
           calendarId: calendarId || null,
-          startDateTime: startDateTime || null,
-          endDateTime: endDateTime || null,
+          startDateTime: localDateTimeToApi(startDateTime) || null,
+          endDateTime: localDateTimeToApi(endDateTime) || null,
           attendanceCount: attendanceCount ? Number(attendanceCount) : null,
           description: description.trim() || null,
         },
@@ -95,7 +92,7 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('easyAccessPersons.editTitle') : t('easyAccessPersons.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('easyAccessPersons.editTitle'), easyAccess && `${easyAccess.firstName} ${easyAccess.lastName}`) : t('easyAccessPersons.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -106,35 +103,38 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('easyAccessPersons.fields.person')} htmlFor="easyAccessPersonPerson">
-              <select id="easyAccessPersonPerson" className="input" value={personId} onChange={(event) => setPersonId(event.target.value)} disabled={isEdit} required>
-                <option value="">—</option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {[person.firstName, person.lastName].filter(Boolean).join(' ')}
-                  </option>
-                ))}
-              </select>
+            <FormItem label={t('easyAccessPersons.fields.person')} htmlFor="easyAccessPersonPerson" className="col-span-2">
+              <PersonPickerField id="easyAccessPersonPerson" mode="single" required disabled={isEdit} title={t('easyAccessPersons.fields.person')}
+                profileKey="easy-access-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.accessLevel')} htmlFor="easyAccessPersonAccessLevel">
-              <select id="easyAccessPersonAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)} required>
+              <SearchableSelect
+                id="easyAccessPersonAccessLevel"
+                value={accessLevelId}
+                onChange={(value) => setAccessLevelId(value)}
+                required
+              >
                 <option value="">—</option>
                 {accessLevels.map((level) => (
                   <option key={level.id} value={level.id}>
                     {level.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.calendar')} htmlFor="easyAccessPersonCalendar">
-              <select id="easyAccessPersonCalendar" className="input" value={calendarId} onChange={(event) => setCalendarId(event.target.value)}>
+              <SearchableSelect
+                id="easyAccessPersonCalendar"
+                value={calendarId}
+                onChange={(value) => setCalendarId(value)}
+              >
                 <option value="">{t('easyAccessPersons.allHours')}</option>
                 {calendars.map((calendar) => (
                   <option key={calendar.id} value={calendar.id}>
                     {calendar.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.attendanceCount')} htmlFor="easyAccessPersonAttendanceCount">
               <Input
@@ -147,16 +147,15 @@ export function EasyAccessPersonFormDialog({ isOpen, easyAccess, onClose, onSave
               />
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.startDateTime')} htmlFor="easyAccessPersonStart">
-              <Input
+              <DateTimeInput
                 id="easyAccessPersonStart"
-                type="datetime-local"
                 value={startDateTime}
-                onChange={(event) => setStartDateTime(event.target.value)}
+                onChange={setStartDateTime}
                 placeholder={t('easyAccessPersons.fields.startDateTimeNow')}
               />
             </FormItem>
             <FormItem label={t('easyAccessPersons.fields.endDateTime')} htmlFor="easyAccessPersonEnd">
-              <Input id="easyAccessPersonEnd" type="datetime-local" value={endDateTime} onChange={(event) => setEndDateTime(event.target.value)} />
+              <DateTimeInput id="easyAccessPersonEnd" value={endDateTime} onChange={setEndDateTime} />
             </FormItem>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('easyAccessPersons.endOrAttendanceHint')}</p>

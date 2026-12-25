@@ -6,9 +6,12 @@ import { getReceiptById } from '../api/receiptService';
 import type { ReceiptFullInfo } from '../types/receipt';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ReceiptCancelDialog } from '../components/ReceiptCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function ReceiptDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [receipt, setReceipt] = useState<ReceiptFullInfo | null>(null);
@@ -41,10 +44,10 @@ export function ReceiptDetailPage() {
         { label: t('receipts.fields.party'), value: receipt.partyDisplayName ?? '—' },
         { label: t('receipts.fields.cashAccount'), value: receipt.cashAccountTitle ?? '—' },
         { label: t('receipts.fields.paymentMethod'), value: receipt.paymentMethod ? t(`receipts.paymentMethods.${receipt.paymentMethod}`) : '—' },
-        { label: t('receipts.fields.amount'), value: receipt.amount.toLocaleString() },
-        { label: t('receipts.fields.allocatedAmount'), value: receipt.allocatedAmount.toLocaleString() },
-        { label: t('receipts.fields.overpaymentAmount'), value: receipt.overpaymentAmount.toLocaleString() },
-        { label: t('receipts.fields.documentDate'), value: receipt.documentDate },
+        { label: t('receipts.fields.amount'), value: formatMoney(receipt.amount) },
+        { label: t('receipts.fields.allocatedAmount'), value: formatMoney(receipt.allocatedAmount) },
+        { label: t('receipts.fields.overpaymentAmount'), value: formatMoney(receipt.overpaymentAmount) },
+        { label: t('receipts.fields.documentDate'), value: formatDate(receipt.documentDate) },
         { label: t('receipts.fields.status'), value: t(`receipts.statuses.${receipt.status}`) },
         { label: t('receipts.fields.description'), value: receipt.description ?? '—' },
       ]
@@ -119,8 +122,8 @@ export function ReceiptDetailPage() {
                   {receipt.allocationsFullInfo.map((allocation) => (
                     <tr key={allocation.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{allocation.receivableTitle}</td>
-                      <td className="py-2 px-3">{allocation.receivableDueDate}</td>
-                      <td className="py-2 px-3">{allocation.amount.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatDate(allocation.receivableDueDate)}</td>
+                      <td className="py-2 px-3">{formatMoney(allocation.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -7,7 +7,12 @@ import { ChargePlanError, type ChargePlanFullInfo, type ChargePlanErrorCode } fr
 import type { LateFeeMode } from '../types/finSetup';
 import type { FinAccountingEntity, FinFund } from '../types/finReferenceData';
 import type { UserGroup } from '../types/userGroup';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { CheckTile, FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 const LATE_FEE_MODE_OPTIONS: LateFeeMode[] = [0, 1, 2];
 
@@ -106,36 +111,35 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720}>
-      <h4 className="mb-4">{isEdit ? t('chargePlans.editTitle') : t('chargePlans.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000}
+      title={isEdit ? withObjectName(t('chargePlans.editTitle'), chargePlan?.accountingEntityTitle) : t('chargePlans.addTitle')}
+      onSubmit={handleSubmit} error={error ? t(`chargePlans.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('chargePlans.saving') : t('chargePlans.save')} isSubmitting={isSubmitting}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('chargePlans.formSections.identity')}>
+            <FormItem label={t('chargePlans.fields.accountingEntity')} htmlFor="chargePlanAccountingEntity" className="@sm:col-span-2">
+              <SearchableSelect
+                id="chargePlanAccountingEntity"
+                value={accountingEntityId}
+                onChange={(value) => setAccountingEntityId(value)}
+                disabled={isEdit}
+                required
+              >
+                <option value="">—</option>
+                {accountingEntities.map((entity) => (
+                  <option key={entity.id} value={entity.id}>
+                    {entity.title}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('chargePlans.fields.description')} htmlFor="chargePlanDescription" className="@sm:col-span-2">
+              <Input id="chargePlanDescription" textArea className="min-h-16" rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`chargePlans.errors.${error}`)}
-            </Alert>
-          )}
-
-          <FormItem label={t('chargePlans.fields.accountingEntity')} htmlFor="chargePlanAccountingEntity">
-            <select
-              id="chargePlanAccountingEntity"
-              className="input"
-              value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
-              disabled={isEdit}
-              required
-            >
-              <option value="">—</option>
-              {accountingEntities.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.title}
-                </option>
-              ))}
-            </select>
-          </FormItem>
-
-          <div className="grid grid-cols-3 gap-3">
+          <FormSection title={t('chargePlans.formSections.schedule')}>
             <FormItem label={t('chargePlans.fields.dueDay')} htmlFor="chargePlanDueDay">
               <Input id="chargePlanDueDay" type="number" min={1} max={29} value={dueDay} onChange={(event) => setDueDay(event.target.value)} required />
             </FormItem>
@@ -143,44 +147,54 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
               <Input id="chargePlanGraceDays" type="number" min={0} value={graceDays} onChange={(event) => setGraceDays(event.target.value)} required />
             </FormItem>
             <FormItem label={t('chargePlans.fields.roundingUnit')} htmlFor="chargePlanRoundingUnit">
-              <Input
+              <MoneyInput
                 id="chargePlanRoundingUnit"
-                type="number"
                 min={1}
                 value={roundingUnit}
-                onChange={(event) => setRoundingUnit(event.target.value)}
+                onValueChange={setRoundingUnit}
                 required
               />
             </FormItem>
-          </div>
+          </FormSection>
+        </FormSectionColumn>
 
-          <div className="grid grid-cols-3 gap-3">
+        <FormSectionColumn>
+          <FormSection title={t('chargePlans.formSections.lateFee')}>
             <FormItem label={t('chargePlans.fields.lateFeeMode')} htmlFor="chargePlanLateFeeMode">
-              <select
+              <SearchableSelect
                 id="chargePlanLateFeeMode"
-                className="input"
                 value={lateFeeMode}
-                onChange={(event) => setLateFeeMode(Number(event.target.value) as LateFeeMode)}
-              >
+                onChange={(nextValue) => setLateFeeMode(Number(nextValue) as LateFeeMode)} allowEmpty={false}>
                 {LATE_FEE_MODE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`chargePlans.lateFeeModes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             {lateFeeMode !== 0 && (
               <>
                 <FormItem label={t('chargePlans.fields.lateFeeRate')} htmlFor="chargePlanLateFeeRate">
-                  <Input
-                    id="chargePlanLateFeeRate"
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={lateFeeRate}
-                    onChange={(event) => setLateFeeRate(event.target.value)}
-                    required
-                  />
+                  {lateFeeMode === 2 ? (
+                    <MoneyInput
+                      id="chargePlanLateFeeRate"
+                      min={0}
+                      maxFractionDigits={4}
+                      value={lateFeeRate}
+                      onValueChange={setLateFeeRate}
+                      required
+                    />
+                  ) : (
+                    <Input
+                      id="chargePlanLateFeeRate"
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={lateFeeRate}
+                      onChange={(event) => setLateFeeRate(event.target.value)}
+                      required
+                    />
+                  )}
                 </FormItem>
                 <FormItem label={t('chargePlans.fields.lateFeeCapPercent')} htmlFor="chargePlanLateFeeCapPercent">
                   <Input
@@ -193,15 +207,11 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
                 </FormItem>
               </>
             )}
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
             <FormItem label={t('chargePlans.fields.lateFeeFund')} htmlFor="chargePlanLateFeeFund">
-              <select
+              <SearchableSelect
                 id="chargePlanLateFeeFund"
-                className="input"
                 value={lateFeeFundId}
-                onChange={(event) => setLateFeeFundId(event.target.value)}
+                onChange={(value) => setLateFeeFundId(value)}
                 required
               >
                 <option value="">—</option>
@@ -210,14 +220,16 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
+          </FormSection>
+
+          <FormSection title={t('chargePlans.formSections.funds')}>
             <FormItem label={t('chargePlans.fields.rentIncomeFund')} htmlFor="chargePlanRentIncomeFund">
-              <select
+              <SearchableSelect
                 id="chargePlanRentIncomeFund"
-                className="input"
                 value={rentIncomeFundId}
-                onChange={(event) => setRentIncomeFundId(event.target.value)}
+                onChange={(value) => setRentIncomeFundId(value)}
                 required
               >
                 <option value="">—</option>
@@ -226,57 +238,42 @@ export function ChargePlanFormDialog({ isOpen, chargePlan, onClose, onSaved }: C
                     {fund.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargePlans.fields.fundWarningBalance')} htmlFor="chargePlanFundWarningBalance">
-              <Input
+              <MoneyInput
                 id="chargePlanFundWarningBalance"
-                type="number"
                 min={0}
                 value={fundWarningBalance}
-                onChange={(event) => setFundWarningBalance(event.target.value)}
+                onValueChange={setFundWarningBalance}
               />
             </FormItem>
-          </div>
+          </FormSection>
 
-          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none mb-3">
-            <input
-              type="checkbox"
-              checked={autoCreateResidentUser}
-              onChange={(event) => setAutoCreateResidentUser(event.target.checked)}
-              className="accent-primary"
-            />
-            {t('chargePlans.fields.autoCreateResidentUser')}
-          </label>
-
-          {autoCreateResidentUser && (
-            <FormItem label={t('chargePlans.fields.residentUserGroup')} htmlFor="chargePlanResidentUserGroup">
-              <select
-                id="chargePlanResidentUserGroup"
-                className="input"
-                value={residentUserGroupId}
-                onChange={(event) => setResidentUserGroupId(event.target.value)}
-                required
-              >
-                <option value="">—</option>
-                {userGroups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-          )}
-
-          <FormItem label={t('chargePlans.fields.description')} htmlFor="chargePlanDescription">
-            <Input id="chargePlanDescription" textArea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('chargePlans.saving') : t('chargePlans.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+          <FormSection title={t('chargePlans.formSections.residents')}>
+            <CheckTile checked={autoCreateResidentUser} onChange={setAutoCreateResidentUser} className="@sm:col-span-2">
+              {t('chargePlans.fields.autoCreateResidentUser')}
+            </CheckTile>
+            {autoCreateResidentUser && (
+              <FormItem label={t('chargePlans.fields.residentUserGroup')} htmlFor="chargePlanResidentUserGroup" className="@sm:col-span-2">
+                <SearchableSelect
+                  id="chargePlanResidentUserGroup"
+                  value={residentUserGroupId}
+                  onChange={(value) => setResidentUserGroupId(value)}
+                  required
+                >
+                  <option value="">—</option>
+                  {userGroups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.title}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+            )}
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+    </FormDialogFrame>
   );
 }

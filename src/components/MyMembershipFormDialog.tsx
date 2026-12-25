@@ -5,6 +5,9 @@ import { getMyContracts } from '../api/contractService';
 import { MembershipError, type MembershipErrorCode, type MembershipStatus, type MyMembershipSpace } from '../types/membership';
 import type { MyContract } from '../types/contract';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
 
 interface MyMembershipFormDialogProps {
   isOpen: boolean;
@@ -37,7 +40,7 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
   const selectedSpace = spaces.find((space) => space.buildingSpaceId === buildingSpaceId);
   const contractsOfBuilding = contracts.filter((contract) => contract.buildingId === selectedSpace?.buildingId && contract.buildingUnitId);
   const selectedContract = contracts.find((contract) => contract.id === contractId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,12 +75,11 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
         )}
         <div className="grid grid-cols-2 gap-3">
           <FormItem label={t('memberships.fields.space')} htmlFor="myMembershipSpace">
-            <select
+            <SearchableSelect
               id="myMembershipSpace"
-              className="input"
               value={buildingSpaceId}
-              onChange={(event) => {
-                setBuildingSpaceId(event.target.value);
+              onChange={(value) => {
+                setBuildingSpaceId(value);
                 setMembershipPlanId('');
                 setContractId('');
                 setPersonId('');
@@ -90,25 +92,29 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
                   {space.buildingSpaceTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('memberships.fields.plan')} htmlFor="myMembershipPlan">
-            <select id="myMembershipPlan" className="input" value={membershipPlanId} onChange={(event) => setMembershipPlanId(event.target.value)} required>
+            <SearchableSelect
+              id="myMembershipPlan"
+              value={membershipPlanId}
+              onChange={(value) => setMembershipPlanId(value)}
+              required
+            >
               <option value="">—</option>
               {(selectedSpace?.membershipPlans ?? []).map((plan) => (
                 <option key={plan.id} value={plan.id}>
                   {plan.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('memberships.fields.unit')} htmlFor="myMembershipUnit">
-            <select
+            <SearchableSelect
               id="myMembershipUnit"
-              className="input"
               value={contractId}
-              onChange={(event) => {
-                setContractId(event.target.value);
+              onChange={(value) => {
+                setContractId(value);
                 setPersonId('');
               }}
               required
@@ -119,20 +125,25 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
                   {contract.buildingUnitTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('memberships.fields.person')} htmlFor="myMembershipPerson">
-            <select id="myMembershipPerson" className="input" value={personId} onChange={(event) => setPersonId(event.target.value)} required>
+            <SearchableSelect
+              id="myMembershipPerson"
+              value={personId}
+              onChange={(value) => setPersonId(value)}
+              required
+            >
               <option value="">—</option>
               {(selectedContract?.contractPersonsFullInfo ?? []).map((person) => (
                 <option key={person.personId} value={person.personId}>
                   {[person.firstName, person.lastName].filter(Boolean).join(' ')}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
           <FormItem label={t('memberships.fields.startDate')} htmlFor="myMembershipStartDate">
-            <Input id="myMembershipStartDate" type="date" min={today} value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+            <DateInput id="myMembershipStartDate" min={today} value={startDate} onChange={setStartDate} required />
           </FormItem>
           <FormItem label={t('memberships.fields.description')} htmlFor="myMembershipDescription">
             <Input id="myMembershipDescription" value={description} onChange={(event) => setDescription(event.target.value)} />

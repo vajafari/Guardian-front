@@ -17,7 +17,15 @@ import type { CashAccount } from '../types/cashAccount';
 import type { ChequeFullInfo } from '../types/cheque';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { PartyPickerField } from './PartyPickerField';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const PAYMENT_METHODS: PartyPaymentMethod[] = [1, 2, 3];
 
@@ -47,6 +55,7 @@ interface PartyPaymentFormDialogProps {
 
 export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymentFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [partyId, setPartyId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PartyPaymentMethod>(1);
@@ -72,7 +81,7 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
     setPartyId('');
     setPaymentMethod(1);
     setCashAccountId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setAmount('');
     setDescription('');
     setIssuedCheques([createEmptyIssuedChequeRow()]);
@@ -189,75 +198,90 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720}>
-      <h4 className="mb-4">{t('partyPayments.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`partyPayments.errors.${error}`)}
-            </Alert>
-          )}
-
-          <FormItem label={t('partyPayments.fields.accountingEntity')} htmlFor="partyPaymentAccountingEntity">
-            <select
-              id="partyPaymentAccountingEntity"
-              className="input"
-              value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
-              required
-            >
-              <option value="">—</option>
-              {accountingEntities.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.title}
-                </option>
-              ))}
-            </select>
-          </FormItem>
-
-          <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
-
-          <FormItem label={t('partyPayments.fields.paymentMethod')} htmlFor="partyPaymentMethod">
-            <select
-              id="partyPaymentMethod"
-              className="input"
-              value={paymentMethod}
-              onChange={(event) => setPaymentMethod(Number(event.target.value) as PartyPaymentMethod)}
-              required
-            >
-              {PAYMENT_METHODS.map((method) => (
-                <option key={method} value={method}>
-                  {t(`partyPayments.paymentMethods.${method}`)}
-                </option>
-              ))}
-            </select>
-          </FormItem>
-
-          {paymentMethod === 1 && (
-            <FormItem label={t('partyPayments.fields.cashAccount')} htmlFor="partyPaymentCashAccount">
-              <select
-                id="partyPaymentCashAccount"
-                className="input"
-                value={cashAccountId}
-                onChange={(event) => setCashAccountId(event.target.value)}
-                disabled={!accountingEntityId}
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000} title={t('partyPayments.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`partyPayments.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('partyPayments.saving') : t('partyPayments.save')} isSubmitting={isSubmitting}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('partyPayments.formSections.document')}>
+            <FormItem label={t('partyPayments.fields.accountingEntity')} htmlFor="partyPaymentAccountingEntity">
+              <SearchableSelect
+                id="partyPaymentAccountingEntity"
+                value={accountingEntityId}
+                onChange={(value) => setAccountingEntityId(value)}
                 required
               >
                 <option value="">—</option>
-                {cashAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.title}
+                {accountingEntities.map((entity) => (
+                  <option key={entity.id} value={entity.id}>
+                    {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
-          )}
+            <FormItem label={t('partyPayments.fields.documentDate')} htmlFor="partyPaymentDocumentDate">
+              <DateInput
+                id="partyPaymentDocumentDate"
+                value={documentDate}
+                onChange={setDocumentDate}
+                required
+              />
+            </FormItem>
+            <FormItem label={t('partyPayments.fields.description')} htmlFor="partyPaymentDescription" className="@sm:col-span-2">
+              <Input id="partyPaymentDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
 
-          {paymentMethod === 2 && (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-              <h5 className="mb-2">{t('partyPayments.issuedCheques.title')}</h5>
+          <FormSection title={t('partyPayments.formSections.party')}>
+            <PartyPickerField isOpen={isOpen} onResolved={setPartyId} className="@sm:col-span-2" />
+          </FormSection>
+        </FormSectionColumn>
+
+        <FormSectionColumn>
+          <FormSection title={t('partyPayments.formSections.payment')}>
+            <FormItem label={t('partyPayments.fields.paymentMethod')} htmlFor="partyPaymentMethod">
+              <SearchableSelect
+                id="partyPaymentMethod"
+                value={paymentMethod}
+                onChange={(nextValue) => setPaymentMethod(Number(nextValue) as PartyPaymentMethod)}
+                required
+              >
+                {PAYMENT_METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {t(`partyPayments.paymentMethods.${method}`)}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('partyPayments.fields.amount')} htmlFor="partyPaymentAmount">
+              <MoneyInput id="partyPaymentAmount" min={1} value={amount} onValueChange={setAmount} required />
+            </FormItem>
+            {paymentMethod === 1 && (
+              <FormItem label={t('partyPayments.fields.cashAccount')} htmlFor="partyPaymentCashAccount" className="@sm:col-span-2">
+                <SearchableSelect
+                  id="partyPaymentCashAccount"
+                  value={cashAccountId}
+                  onChange={(value) => setCashAccountId(value)}
+                  disabled={!accountingEntityId}
+                  required
+                >
+                  <option value="">—</option>
+                  {cashAccounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.title}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+            )}
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+
+      {paymentMethod === 2 && (
+        <FormSection title={t('partyPayments.issuedCheques.title')}>
+          <div className="min-w-0 @sm:col-span-2">
+            <div className="overflow-x-auto">
               <table className="w-full text-sm mb-2">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
@@ -286,10 +310,9 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <select
-                          className="input"
+                        <SearchableSelect
                           value={line.cashAccountId}
-                          onChange={(event) => updateIssuedChequeLine(line.id, { cashAccountId: event.target.value })}
+                          onChange={(value) => updateIssuedChequeLine(line.id, { cashAccountId: value })}
                         >
                           <option value="">—</option>
                           {cashAccounts.map((account) => (
@@ -297,21 +320,19 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                               {account.title}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="date"
+                        <DateInput
                           value={line.dueDate}
-                          onChange={(event) => updateIssuedChequeLine(line.id, { dueDate: event.target.value })}
+                          onChange={(next) => updateIssuedChequeLine(line.id, { dueDate: next })}
                         />
                       </td>
                       <td className="py-1 px-2">
-                        <Input
-                          type="number"
+                        <MoneyInput
                           min={1}
                           value={line.amount || ''}
-                          onChange={(event) => updateIssuedChequeLine(line.id, { amount: Number(event.target.value) })}
+                          onValueChange={(next) => updateIssuedChequeLine(line.id, { amount: Number(next) })}
                         />
                       </td>
                       <td className="py-1 px-2">
@@ -329,138 +350,116 @@ export function PartyPaymentFormDialog({ isOpen, onClose, onSaved }: PartyPaymen
                   ))}
                 </tbody>
               </table>
-              <div className="flex items-center justify-between">
-                <Button type="button" size="sm" onClick={addIssuedChequeLine}>
-                  {t('partyPayments.issuedCheques.addLine')}
-                </Button>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('partyPayments.issuedCheques.total', { total: issuedChequeTotal.toLocaleString() })}
-                </p>
-              </div>
             </div>
-          )}
+            <div className="flex items-center justify-between">
+              <Button type="button" size="sm" onClick={addIssuedChequeLine}>
+                {t('partyPayments.issuedCheques.addLine')}
+              </Button>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('partyPayments.issuedCheques.total', { total: formatMoney(issuedChequeTotal) })}
+              </p>
+            </div>
+          </div>
+        </FormSection>
+      )}
 
-          {paymentMethod === 3 && (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-              <h5 className="mb-2">{t('partyPayments.endorsedCheques.title')}</h5>
-              {pendingReceivedCheques.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">{t('partyPayments.endorsedCheques.noneAvailable')}</p>
-              ) : (
-                <table className="w-full text-sm">
+      {paymentMethod === 3 && (
+        <FormSection title={t('partyPayments.endorsedCheques.title')}>
+          <div className="min-w-0 overflow-x-auto @sm:col-span-2">
+            {pendingReceivedCheques.length === 0 ? (
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('partyPayments.endorsedCheques.noneAvailable')}</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                    <th className="py-1 px-2 w-8"></th>
+                    <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                      {t('cheques.fields.chequeNumber')}
+                    </th>
+                    <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                      {t('partyPayments.endorsedCheques.originalParty')}
+                    </th>
+                    <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                      {t('cheques.fields.dueDate')}
+                    </th>
+                    <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                      {t('cheques.fields.amount')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingReceivedCheques.map((cheque) => (
+                    <tr key={cheque.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                      <td className="py-1 px-2">
+                        <input
+                          type="checkbox"
+                          checked={selectedEndorsedChequeIds.includes(cheque.id)}
+                          onChange={() => toggleEndorsedCheque(cheque.id)}
+                        />
+                      </td>
+                      <td className="py-1 px-2">{cheque.chequeNumber}</td>
+                      <td className="py-1 px-2">{cheque.partyDisplayName}</td>
+                      <td className="py-1 px-2">{formatDate(cheque.dueDate)}</td>
+                      <td className="py-1 px-2">{formatMoney(cheque.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </FormSection>
+      )}
+
+      {partyId && (
+        <FormSection title={t('partyPayments.settlements.title')}>
+          <div className="min-w-0 overflow-x-auto @sm:col-span-2">
+            {openInvoices.length === 0 ? (
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('partyPayments.settlements.noOpenInvoices')}</p>
+            ) : (
+              <>
+                <table className="w-full text-sm mb-2">
                   <thead>
                     <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                      <th className="py-1 px-2 w-8"></th>
                       <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('cheques.fields.chequeNumber')}
+                        {t('partyPayments.settlements.invoiceNumber')}
                       </th>
                       <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('partyPayments.endorsedCheques.originalParty')}
+                        {t('partyPayments.settlements.invoiceDate')}
                       </th>
                       <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('cheques.fields.dueDate')}
+                        {t('partyPayments.settlements.openAmount')}
                       </th>
                       <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('cheques.fields.amount')}
+                        {t('partyPayments.settlements.settleAmount')}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {pendingReceivedCheques.map((cheque) => (
-                      <tr key={cheque.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                    {openInvoices.map((invoice) => (
+                      <tr key={invoice.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                        <td className="py-1 px-2">{invoice.documentNumber}</td>
+                        <td className="py-1 px-2">{formatDate(invoice.documentDate)}</td>
+                        <td className="py-1 px-2">{formatMoney(invoice.openAmount)}</td>
                         <td className="py-1 px-2">
-                          <input
-                            type="checkbox"
-                            checked={selectedEndorsedChequeIds.includes(cheque.id)}
-                            onChange={() => toggleEndorsedCheque(cheque.id)}
+                          <MoneyInput
+                            min={0}
+                            max={invoice.openAmount}
+                            value={settlementAmounts[invoice.id] ?? ''}
+                            onValueChange={(next) => handleSettlementAmountChange(invoice.id, next)}
                           />
                         </td>
-                        <td className="py-1 px-2">{cheque.chequeNumber}</td>
-                        <td className="py-1 px-2">{cheque.partyDisplayName}</td>
-                        <td className="py-1 px-2">{cheque.dueDate}</td>
-                        <td className="py-1 px-2">{cheque.amount.toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              )}
-            </div>
-          )}
-
-          {partyId && (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-              <h5 className="mb-2">{t('partyPayments.settlements.title')}</h5>
-              {openInvoices.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">{t('partyPayments.settlements.noOpenInvoices')}</p>
-              ) : (
-                <>
-                  <table className="w-full text-sm mb-2">
-                    <thead>
-                      <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('partyPayments.settlements.invoiceNumber')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('partyPayments.settlements.invoiceDate')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('partyPayments.settlements.openAmount')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('partyPayments.settlements.settleAmount')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {openInvoices.map((invoice) => (
-                        <tr key={invoice.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <td className="py-1 px-2">{invoice.documentNumber}</td>
-                          <td className="py-1 px-2">{invoice.documentDate}</td>
-                          <td className="py-1 px-2">{invoice.openAmount.toLocaleString()}</td>
-                          <td className="py-1 px-2">
-                            <Input
-                              type="number"
-                              min={0}
-                              max={invoice.openAmount}
-                              value={settlementAmounts[invoice.id] ?? ''}
-                              onChange={(event) => handleSettlementAmountChange(invoice.id, event.target.value)}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {t('partyPayments.settlements.settledTotal', { total: settlementTotal.toLocaleString() })}
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('partyPayments.fields.amount')} htmlFor="partyPaymentAmount">
-              <Input id="partyPaymentAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('partyPayments.fields.documentDate')} htmlFor="partyPaymentDocumentDate">
-              <Input
-                id="partyPaymentDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-                required
-              />
-            </FormItem>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {t('partyPayments.settlements.settledTotal', { total: formatMoney(settlementTotal) })}
+                </p>
+              </>
+            )}
           </div>
-
-          <FormItem label={t('partyPayments.fields.description')} htmlFor="partyPaymentDescription">
-            <Input id="partyPaymentDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('partyPayments.saving') : t('partyPayments.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+        </FormSection>
+      )}
+    </FormDialogFrame>
   );
 }

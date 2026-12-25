@@ -1,14 +1,11 @@
-/**
- * GuardianControllerBoardModelEnumeration — only "GuardianC3" is defined server-side today
- * (GuardianControllerComponent's board-capacity dict has a single entry), so this frontend
- * treats every Device whose DeviceType has producerNumber === PRODUCER_GUARDIAN as that one
- * model. Door/Relay/IoPort/Wiegand numbers are all 1..Count on a given board.
- */
-export const GUARDIAN_C3_CAPACITY = {
+import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
+
+/** Default numbering in the standalone C3 forms. The designer uses the board model catalogue. */
+export const GUARDIAN_C3_CAPACITY: GuardianControllerBoardCapacity = {
   doorCount: 2,
-  relayCount: 3,
+  relayCount: 4,
   ioPortCount: 4,
-  wiegandCount: 2,
+  wiegandCount: 4,
 };
 
 /** No "first unused number" endpoint exists server-side for these port types — compute it from what's already on the board. */

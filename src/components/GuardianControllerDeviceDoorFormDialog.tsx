@@ -20,6 +20,8 @@ import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianCo
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface GuardianControllerDeviceDoorFormDialogProps {
   isOpen: boolean;
@@ -191,7 +193,7 @@ export function GuardianControllerDeviceDoorFormDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('guardianDoors.editTitle') : t('guardianDoors.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('guardianDoors.editTitle'), door?.title) : t('guardianDoors.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -209,26 +211,31 @@ export function GuardianControllerDeviceDoorFormDialog({
               <Input id="guardianDoorTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('guardianDoors.fields.readerDevice')} htmlFor="guardianDoorReader">
-              <select id="guardianDoorReader" className="input" value={readerDeviceId} onChange={(event) => setReaderDeviceId(event.target.value)} required>
+              <SearchableSelect
+                id="guardianDoorReader"
+                value={readerDeviceId}
+                onChange={(value) => setReaderDeviceId(value)}
+                required
+              >
                 <option value="">—</option>
                 {readerDeviceOptions.map((device) => (
                   <option key={device.id} value={device.id}>
                     {device.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('guardianDoors.fields.openDoorDelay')} htmlFor="guardianDoorOpenDelay">
               <Input id="guardianDoorOpenDelay" type="number" value={openDoorDelay} onChange={(event) => setOpenDoorDelay(event.target.value)} required />
             </FormItem>
             <FormItem label={t('guardianDoors.fields.doorType')} htmlFor="guardianDoorType">
-              <select id="guardianDoorType" className="input" value={doorType} onChange={(event) => setDoorType(Number(event.target.value) as GuardianDoorType)}>
+              <SearchableSelect id="guardianDoorType" value={doorType} onChange={(nextValue) => setDoorType(Number(nextValue) as GuardianDoorType)} allowEmpty={false}>
                 {DOOR_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`guardianDoors.doorTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('guardianDoors.fields.doorHeldTimeoutInSecond')} htmlFor="guardianDoorHeldTimeout">
               <Input
@@ -243,16 +250,14 @@ export function GuardianControllerDeviceDoorFormDialog({
           </div>
 
           <FormItem label={t('guardianDoors.fields.accessFeature')} htmlFor="guardianDoorAccessFeature" className="mt-3">
-            <select
+            <SearchableSelect
               id="guardianDoorAccessFeature"
-              className="input"
               value={doorAccessFeature}
-              onChange={(event) => setDoorAccessFeature(event.target.value as DoorAccessFeature)}
-            >
+              onChange={(nextValue) => setDoorAccessFeature(nextValue as DoorAccessFeature)} allowEmpty={false}>
               <option value="none">{t('guardianDoors.accessFeatures.none')}</option>
               <option value="calendar">{t('guardianDoors.accessFeatures.calendar')}</option>
               <option value="masterAccessPrimer">{t('guardianDoors.accessFeatures.masterAccessPrimer')}</option>
-            </select>
+            </SearchableSelect>
           </FormItem>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('guardianDoors.accessFeatureHint')}</p>
 
@@ -282,10 +287,9 @@ export function GuardianControllerDeviceDoorFormDialog({
                       {closeRows.map((row) => (
                         <tr key={row.rowId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                           <td className="py-1 px-2">
-                            <select
-                              className="input"
+                            <SearchableSelect
                               value={row.calendarId}
-                              onChange={(event) => updateCloseRow(row.rowId, { calendarId: event.target.value })}
+                              onChange={(value) => updateCloseRow(row.rowId, { calendarId: value })}
                             >
                               <option value="">—</option>
                               {generalCalendars.map((calendar) => (
@@ -293,13 +297,12 @@ export function GuardianControllerDeviceDoorFormDialog({
                                   {calendar.title}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                           <td className="py-1 px-2">
-                            <select
-                              className="input"
+                            <SearchableSelect
                               value={row.accessGroupId}
-                              onChange={(event) => updateCloseRow(row.rowId, { accessGroupId: event.target.value })}
+                              onChange={(value) => updateCloseRow(row.rowId, { accessGroupId: value })}
                             >
                               <option value="">—</option>
                               {accessGroups.map((group) => (
@@ -307,7 +310,7 @@ export function GuardianControllerDeviceDoorFormDialog({
                                   {group.title}
                                 </option>
                               ))}
-                            </select>
+                            </SearchableSelect>
                           </td>
                           <td className="py-1 px-2">
                             <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removeCloseRow(row.rowId)} />
@@ -328,18 +331,16 @@ export function GuardianControllerDeviceDoorFormDialog({
             <div className="mt-3 flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-3">
                 <FormItem label={t('guardianDoors.fields.masterAccessPrimerResetPeriod')} htmlFor="guardianDoorResetPeriod">
-                  <select
+                  <SearchableSelect
                     id="guardianDoorResetPeriod"
-                    className="input"
                     value={masterAccessPrimerResetPeriod}
-                    onChange={(event) => setMasterAccessPrimerResetPeriod(Number(event.target.value) as MasterAccessPrimerResetPeriod)}
-                  >
+                    onChange={(nextValue) => setMasterAccessPrimerResetPeriod(Number(nextValue) as MasterAccessPrimerResetPeriod)} allowEmpty={false}>
                     {RESET_PERIOD_OPTIONS.map((value) => (
                       <option key={value} value={value}>
                         {t(`guardianDoors.resetPeriods.${value}`)}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </FormItem>
 
                 {masterAccessPrimerResetPeriod !== RESET_PERIOD_NEVER && (

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelPayroll } from '../api/payrollService';
 import { PayrollError, type PayrollErrorCode } from '../types/payroll';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface PayrollCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function PayrollCancelDialog({ isOpen, payrollId, onClose, onCancelled }:
         <Input id="payrollCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('payrolls.cancel.reversalDate')} htmlFor="payrollReversalDate">
-        <Input id="payrollReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="payrollReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

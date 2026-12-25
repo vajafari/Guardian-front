@@ -12,7 +12,7 @@ export interface BuildingPayload {
   title: string;
 }
 
-export type BuildingErrorCode = 'missing-fields' | 'network-error' | 'unknown';
+export type BuildingErrorCode = 'missing-fields' | 'not-found' | 'in-use' | 'network-error' | 'unknown';
 
 export class BuildingError extends Error {
   code: BuildingErrorCode;

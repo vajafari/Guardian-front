@@ -1,8 +1,14 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { BUILDING_ENDPOINTS } from './config';
+import { extractErrorCodes } from './errorCodes';
 import { BuildingError, type BuildingPayload, type Building } from '../types/building';
+import { sortBuildings, sortBuildingTree } from '../utils/buildingOrder';
 import type { BuildingFullInfo } from '../types/buildingFloor';
+
+/** Delete of a building that still has floors, spaces, user groups or financial documents. */
+const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
+const BUILDING_STATUS_BUILDING_NOT_FOUND = 4500;
 
 function mapBuildingError(err: unknown): BuildingError {
   if (!(err instanceof AxiosError)) {
@@ -11,12 +17,19 @@ function mapBuildingError(err: unknown): BuildingError {
   if (!err.response) {
     return new BuildingError('network-error');
   }
+  const errorCodes = extractErrorCodes(err.response.data);
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_NOT_FOUND)) {
+    return new BuildingError('not-found');
+  }
+  if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
+    return new BuildingError('in-use');
+  }
   return new BuildingError('unknown');
 }
 
 export async function searchBuildings(): Promise<Building[]> {
   const { data } = await httpClient.post<Building[]>(BUILDING_ENDPOINTS.search, {});
-  return data;
+  return sortBuildings(data);
 }
 
 export async function addBuilding(payload: BuildingPayload): Promise<void> {
@@ -51,7 +64,7 @@ export async function deleteBuilding(id: string): Promise<void> {
   }
 }
 
-export async function getBuildingById(id: string): Promise<BuildingFullInfo | null> {
-  const { data } = await httpClient.get<BuildingFullInfo | null>(BUILDING_ENDPOINTS.getById(id));
-  return data ?? null;
+export async function getBuildingById(id: string, signal?: AbortSignal): Promise<BuildingFullInfo | null> {
+  const { data } = await httpClient.get<BuildingFullInfo | null>(BUILDING_ENDPOINTS.getById(id), { signal });
+  return data ? sortBuildingTree(data) : null;
 }

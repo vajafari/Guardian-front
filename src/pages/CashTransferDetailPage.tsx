@@ -6,9 +6,12 @@ import { getCashTransferById } from '../api/cashTransferService';
 import type { CashTransferFullInfo } from '../types/cashTransfer';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { CashTransferCancelDialog } from '../components/CashTransferCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function CashTransferDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [cashTransfer, setCashTransfer] = useState<CashTransferFullInfo | null>(null);
@@ -40,8 +43,8 @@ export function CashTransferDetailPage() {
         { label: t('cashTransfers.fields.accountingEntity'), value: cashTransfer.accountingEntityTitle },
         { label: t('cashTransfers.fields.source'), value: cashTransfer.sourceCashAccountTitle },
         { label: t('cashTransfers.fields.destination'), value: cashTransfer.destinationCashAccountTitle },
-        { label: t('cashTransfers.fields.amount'), value: cashTransfer.amount.toLocaleString() },
-        { label: t('cashTransfers.fields.documentDate'), value: cashTransfer.documentDate },
+        { label: t('cashTransfers.fields.amount'), value: formatMoney(cashTransfer.amount) },
+        { label: t('cashTransfers.fields.documentDate'), value: formatDate(cashTransfer.documentDate) },
         { label: t('cashTransfers.fields.status'), value: t(`cashTransfers.statuses.${cashTransfer.status}`) },
         { label: t('cashTransfers.fields.description'), value: cashTransfer.description ?? '—' },
       ]

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HiOutlineChevronDown, HiOutlineKey, HiOutlineLogout } from 'react-icons/hi';
+import { useNavigate } from 'react-router-dom';
+import { HiOutlineBell, HiOutlineChevronDown, HiOutlineKey, HiOutlineLogout } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
 import { Dropdown } from './ui';
 import { ThemeToggle } from './ThemeToggle';
@@ -10,6 +11,7 @@ import { ChangePasswordDialog } from './ChangePasswordDialog';
 export function UserMenu() {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   return (
@@ -32,6 +34,10 @@ export function UserMenu() {
           </div>
         </Dropdown.Item>
         <Dropdown.Item variant="divider" />
+        <Dropdown.Item eventKey="my-notification-settings" className="gap-2" onClick={() => navigate('/my-notification-settings')}>
+          <HiOutlineBell className="text-lg" />
+          <span>{t('notifications.mine')}</span>
+        </Dropdown.Item>
         <Dropdown.Item
           eventKey="change-password"
           className="gap-2"

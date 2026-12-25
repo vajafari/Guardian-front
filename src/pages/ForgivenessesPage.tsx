@@ -40,6 +40,7 @@ export function ForgivenessesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('forgivenesses.fields.documentDate'),
             sortable: true,
           },
@@ -57,7 +58,7 @@ export function ForgivenessesPage() {
             propertyName: 'Amount',
             header: t('forgivenesses.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

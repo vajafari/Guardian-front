@@ -6,7 +6,13 @@ import { searchCashAccountsByEntity } from '../api/cashAccountService';
 import { UnidentifiedDepositError, type UnidentifiedDepositErrorCode } from '../types/unidentifiedDeposit';
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection } from './FormSection';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 interface UnidentifiedDepositFormDialogProps {
   isOpen: boolean;
@@ -33,7 +39,7 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
     setAccountingEntityId('');
     setCashAccountId('');
     setAmount('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setBankReference('');
     setDescription('');
     setCashAccounts([]);
@@ -83,86 +89,66 @@ export function UnidentifiedDepositFormDialog({ isOpen, onClose, onSaved }: Unid
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={600}>
-      <h4 className="mb-4">{t('unidentifiedDeposits.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={640} title={t('unidentifiedDeposits.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`unidentifiedDeposits.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('unidentifiedDeposits.saving') : t('unidentifiedDeposits.save')} isSubmitting={isSubmitting}>
+      <FormSection title={t('unidentifiedDeposits.formSections.document')}>
+        <FormItem label={t('unidentifiedDeposits.fields.accountingEntity')} htmlFor="unidentifiedDepositAccountingEntity">
+          <SearchableSelect
+            id="unidentifiedDepositAccountingEntity"
+            value={accountingEntityId}
+            onChange={(value) => setAccountingEntityId(value)}
+            required
+          >
+            <option value="">—</option>
+            {accountingEntities.map((entity) => (
+              <option key={entity.id} value={entity.id}>
+                {entity.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('unidentifiedDeposits.fields.documentDate')} htmlFor="unidentifiedDepositDocumentDate">
+          <DateInput
+            id="unidentifiedDepositDocumentDate"
+            value={documentDate}
+            onChange={setDocumentDate}
+            required
+          />
+        </FormItem>
+        <FormItem label={t('unidentifiedDeposits.fields.description')} htmlFor="unidentifiedDepositDescription" className="@sm:col-span-2">
+          <Input id="unidentifiedDepositDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+        </FormItem>
+      </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`unidentifiedDeposits.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('unidentifiedDeposits.fields.accountingEntity')} htmlFor="unidentifiedDepositAccountingEntity">
-              <select
-                id="unidentifiedDepositAccountingEntity"
-                className="input"
-                value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
-                required
-              >
-                <option value="">—</option>
-                {accountingEntities.map((entity) => (
-                  <option key={entity.id} value={entity.id}>
-                    {entity.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('unidentifiedDeposits.fields.cashAccount')} htmlFor="unidentifiedDepositCashAccount">
-              <select
-                id="unidentifiedDepositCashAccount"
-                className="input"
-                value={cashAccountId}
-                onChange={(event) => setCashAccountId(event.target.value)}
-                disabled={!accountingEntityId}
-                required
-              >
-                <option value="">—</option>
-                {cashAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('unidentifiedDeposits.fields.amount')} htmlFor="unidentifiedDepositAmount">
-              <Input id="unidentifiedDepositAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('unidentifiedDeposits.fields.documentDate')} htmlFor="unidentifiedDepositDocumentDate">
-              <Input
-                id="unidentifiedDepositDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-                required
-              />
-            </FormItem>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('unidentifiedDeposits.fields.bankReference')} htmlFor="unidentifiedDepositBankReference">
-              <Input
-                id="unidentifiedDepositBankReference"
-                value={bankReference}
-                onChange={(event) => setBankReference(event.target.value)}
-              />
-            </FormItem>
-            <FormItem label={t('unidentifiedDeposits.fields.description')} htmlFor="unidentifiedDepositDescription">
-              <Input id="unidentifiedDepositDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-            </FormItem>
-          </div>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('unidentifiedDeposits.saving') : t('unidentifiedDeposits.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+      <FormSection title={t('unidentifiedDeposits.formSections.deposit')}>
+        <FormItem label={t('unidentifiedDeposits.fields.cashAccount')} htmlFor="unidentifiedDepositCashAccount">
+          <SearchableSelect
+            id="unidentifiedDepositCashAccount"
+            value={cashAccountId}
+            onChange={(value) => setCashAccountId(value)}
+            disabled={!accountingEntityId}
+            required
+          >
+            <option value="">—</option>
+            {cashAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('unidentifiedDeposits.fields.amount')} htmlFor="unidentifiedDepositAmount">
+          <MoneyInput id="unidentifiedDepositAmount" min={1} value={amount} onValueChange={setAmount} required />
+        </FormItem>
+        <FormItem label={t('unidentifiedDeposits.fields.bankReference')} htmlFor="unidentifiedDepositBankReference">
+          <Input
+            id="unidentifiedDepositBankReference"
+            value={bankReference}
+            onChange={(event) => setBankReference(event.target.value)}
+          />
+        </FormItem>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

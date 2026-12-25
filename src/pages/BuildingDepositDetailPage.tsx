@@ -8,9 +8,12 @@ import { Alert, Button, Card, Spinner } from '../components/ui';
 import { BuildingDepositFormDialog } from '../components/BuildingDepositFormDialog';
 import { BuildingDepositMovementFormDialog } from '../components/BuildingDepositMovementFormDialog';
 import { BuildingDepositMovementCancelDialog } from '../components/BuildingDepositMovementCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function BuildingDepositDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [buildingDeposit, setBuildingDeposit] = useState<BuildingDepositFullInfo | null>(null);
@@ -44,7 +47,7 @@ export function BuildingDepositDetailPage() {
         { label: t('buildingDeposits.fields.party'), value: buildingDeposit.partyDisplayName },
         { label: t('buildingDeposits.fields.target'), value: buildingDeposit.buildingUnitTitle ?? buildingDeposit.buildingSpaceTitle ?? '—' },
         { label: t('buildingDeposits.fields.depositKind'), value: t(`buildingDeposits.depositKinds.${buildingDeposit.depositKind}`) },
-        { label: t('buildingDeposits.fields.heldAmount'), value: buildingDeposit.heldAmount.toLocaleString() },
+        { label: t('buildingDeposits.fields.heldAmount'), value: formatMoney(buildingDeposit.heldAmount) },
         { label: t('buildingDeposits.fields.description'), value: buildingDeposit.description ?? '—' },
       ]
     : [];
@@ -127,8 +130,8 @@ export function BuildingDepositDetailPage() {
                     <tr key={movement.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{movement.documentNumber}</td>
                       <td className="py-2 px-3">{t(`buildingDeposits.movements.movementKinds.${movement.movementKind}`)}</td>
-                      <td className="py-2 px-3">{movement.documentDate}</td>
-                      <td className="py-2 px-3">{movement.amount.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatDate(movement.documentDate)}</td>
+                      <td className="py-2 px-3">{formatMoney(movement.amount)}</td>
                       <td className="py-2 px-3">{t(`buildingDeposits.movements.statuses.${movement.status}`)}</td>
                       <td className="py-2 px-3">
                         {movement.status === 2 && (

@@ -8,7 +8,15 @@ import { ChequeFateError, type ChequeFateErrorCode, type ChequeFateKind } from '
 import type { ChequeDirection, ChequeFullInfo, ChequeStatus } from '../types/cheque';
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const CHEQUE_DIRECTIONS: ChequeDirection[] = [1, 2];
 const ALL_FATE_KINDS: ChequeFateKind[] = [1, 2, 3, 4];
@@ -38,6 +46,7 @@ interface ChequeFateFormDialogProps {
 
 export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [chequeDirection, setChequeDirection] = useState<ChequeDirection>(1);
   const [fateKind, setFateKind] = useState<ChequeFateKind>(1);
@@ -61,7 +70,7 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
     setChequeDirection(1);
     setFateKind(1);
     setCashAccountId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setSelectedChequeIds([]);
     setClearedAmounts({});
@@ -141,35 +150,44 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720}>
-      <h4 className="mb-4">{t('chequeFates.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={900} title={t('chequeFates.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`chequeFates.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('chequeFates.saving') : t('chequeFates.save')} isSubmitting={isSubmitting}
+      submitDisabled={selectedChequeIds.length === 0}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('chequeFates.formSections.document')}>
+            <FormItem label={t('chequeFates.fields.accountingEntity')} htmlFor="chequeFateAccountingEntity">
+              <SearchableSelect
+                id="chequeFateAccountingEntity"
+                value={accountingEntityId}
+                onChange={(value) => setAccountingEntityId(value)}
+                required
+              >
+                <option value="">—</option>
+                {accountingEntities.map((entity) => (
+                  <option key={entity.id} value={entity.id}>
+                    {entity.title}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('chequeFates.fields.documentDate')} htmlFor="chequeFateDocumentDate">
+              <DateInput
+                id="chequeFateDocumentDate"
+                value={documentDate}
+                onChange={setDocumentDate}
+                required
+              />
+            </FormItem>
+            <FormItem label={t('chequeFates.fields.description')} htmlFor="chequeFateDescription" className="@sm:col-span-2">
+              <Input id="chequeFateDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`chequeFates.errors.${error}`)}
-            </Alert>
-          )}
-
-          <FormItem label={t('chequeFates.fields.accountingEntity')} htmlFor="chequeFateAccountingEntity">
-            <select
-              id="chequeFateAccountingEntity"
-              className="input"
-              value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
-              required
-            >
-              <option value="">—</option>
-              {accountingEntities.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.title}
-                </option>
-              ))}
-            </select>
-          </FormItem>
-
-          <div className="grid grid-cols-2 gap-3">
+        <FormSectionColumn>
+          <FormSection title={t('chequeFates.formSections.fate')}>
             <FormItem label={t('chequeFates.fields.chequeDirection')} htmlFor="chequeFateDirection">
               <div className="flex items-center gap-4 h-full">
                 {CHEQUE_DIRECTIONS.map((direction) => (
@@ -186,11 +204,10 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
               </div>
             </FormItem>
             <FormItem label={t('chequeFates.fields.fateKind')} htmlFor="chequeFateKind">
-              <select
+              <SearchableSelect
                 id="chequeFateKind"
-                className="input"
                 value={fateKind}
-                onChange={(event) => setFateKind(Number(event.target.value) as ChequeFateKind)}
+                onChange={(nextValue) => setFateKind(Number(nextValue) as ChequeFateKind)}
                 required
               >
                 {allowedFateKinds(chequeDirection).map((kind) => (
@@ -198,113 +215,92 @@ export function ChequeFateFormDialog({ isOpen, onClose, onSaved }: ChequeFateFor
                     {t(`chequeFates.fateKinds.${kind}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
-          </div>
+            {needsBankAccount && (
+              <FormItem label={t('chequeFates.fields.cashAccount')} htmlFor="chequeFateCashAccount" className="@sm:col-span-2">
+                <SearchableSelect
+                  id="chequeFateCashAccount"
+                  value={cashAccountId}
+                  onChange={(value) => setCashAccountId(value)}
+                  disabled={!accountingEntityId}
+                  required
+                >
+                  <option value="">—</option>
+                  {cashAccounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.title}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+            )}
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
 
-          {needsBankAccount && (
-            <FormItem label={t('chequeFates.fields.cashAccount')} htmlFor="chequeFateCashAccount">
-              <select
-                id="chequeFateCashAccount"
-                className="input"
-                value={cashAccountId}
-                onChange={(event) => setCashAccountId(event.target.value)}
-                disabled={!accountingEntityId}
-                required
-              >
-                <option value="">—</option>
-                {cashAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('chequeFates.fields.documentDate')} htmlFor="chequeFateDocumentDate">
-              <Input
-                id="chequeFateDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-                required
-              />
-            </FormItem>
-            <FormItem label={t('chequeFates.fields.description')} htmlFor="chequeFateDescription">
-              <Input id="chequeFateDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-            </FormItem>
-          </div>
-
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-            <h5 className="mb-2">{t('chequeFates.selectCheques')}</h5>
-            {eligibleCheques.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">{t('chequeFates.noEligibleCheques')}</p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                    <th className="py-1 px-2 w-8"></th>
+      <FormSection title={t('chequeFates.selectCheques')}>
+        <div className="min-w-0 overflow-x-auto @sm:col-span-2">
+          {eligibleCheques.length === 0 ? (
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('chequeFates.noEligibleCheques')}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                  <th className="py-1 px-2 w-8"></th>
+                  <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    {t('cheques.fields.chequeNumber')}
+                  </th>
+                  <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    {t('cheques.fields.party')}
+                  </th>
+                  <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    {t('cheques.fields.dueDate')}
+                  </th>
+                  <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                    {t('cheques.fields.amount')}
+                  </th>
+                  {fateKind === 2 && (
                     <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('cheques.fields.chequeNumber')}
+                      {t('chequeFates.partialClearAmount')}
                     </th>
-                    <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('cheques.fields.party')}
-                    </th>
-                    <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('cheques.fields.dueDate')}
-                    </th>
-                    <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('cheques.fields.amount')}
-                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {eligibleCheques.map((cheque) => (
+                  <tr key={cheque.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                    <td className="py-1 px-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedChequeIds.includes(cheque.id)}
+                        onChange={() => toggleCheque(cheque.id)}
+                      />
+                    </td>
+                    <td className="py-1 px-2">{cheque.chequeNumber}</td>
+                    <td className="py-1 px-2">{cheque.partyDisplayName}</td>
+                    <td className="py-1 px-2">{formatDate(cheque.dueDate)}</td>
+                    <td className="py-1 px-2">{formatMoney(cheque.amount)}</td>
                     {fateKind === 2 && (
-                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('chequeFates.partialClearAmount')}
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {eligibleCheques.map((cheque) => (
-                    <tr key={cheque.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-1 px-2">
-                        <input
-                          type="checkbox"
-                          checked={selectedChequeIds.includes(cheque.id)}
-                          onChange={() => toggleCheque(cheque.id)}
+                        <MoneyInput
+                          min={0}
+                          max={cheque.amount}
+                          disabled={!selectedChequeIds.includes(cheque.id)}
+                          value={clearedAmounts[cheque.id] ?? ''}
+                          onValueChange={(next) =>
+                            setClearedAmounts((current) => ({ ...current, [cheque.id]: next }))
+                          }
                         />
                       </td>
-                      <td className="py-1 px-2">{cheque.chequeNumber}</td>
-                      <td className="py-1 px-2">{cheque.partyDisplayName}</td>
-                      <td className="py-1 px-2">{cheque.dueDate}</td>
-                      <td className="py-1 px-2">{cheque.amount.toLocaleString()}</td>
-                      {fateKind === 2 && (
-                        <td className="py-1 px-2">
-                          <Input
-                            type="number"
-                            min={0}
-                            max={cheque.amount}
-                            disabled={!selectedChequeIds.includes(cheque.id)}
-                            value={clearedAmounts[cheque.id] ?? ''}
-                            onChange={(event) =>
-                              setClearedAmounts((current) => ({ ...current, [cheque.id]: event.target.value }))
-                            }
-                          />
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting} disabled={selectedChequeIds.length === 0}>
-            {isSubmitting ? t('chequeFates.saving') : t('chequeFates.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

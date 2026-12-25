@@ -1,24 +1,114 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { BUILDING_UNIT_ENDPOINTS } from './config';
-import { BuildingUnitError, type BuildingUnit, type BuildingUnitPayload } from '../types/buildingUnit';
+import { extractErrorCodes } from './errorCodes';
+import {
+  BuildingUnitError, type BuildingUnit, type BuildingUnitFullInfo, type BuildingUnitPayload, type UnitType,
+} from '../types/buildingUnit';
+import { sortUnits } from '../utils/buildingOrder';
+
+/** Delete of a unit still used by a contract, space, reservation, membership or financial document. */
+const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
+const BUILDING_STATUS_BUILDING_UNIT_NOT_FOUND = 4506;
+const BUILDING_STATUS_BUILDING_UNIT_TITLE_IS_NOT_VALID = 4507;
+const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
+/** Also returned when the elevator floor exists but is outside the current user's access. */
+const ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS = 33500;
+
+/**
+ * A row of GET /api/core/BuildingUnit/GridView: PascalCase, "" instead of null for empty text. It has the unit's own
+ * columns and the title and number of its floor and building, but not its location and elevator-floor maps.
+ */
+export interface BuildingUnitGridRow {
+  Id: string;
+  BuildingId: string;
+  BuildingTitle: string;
+  BuildingNumber: number;
+  BuildingFloorId: string;
+  FloorTitle: string;
+  FloorActualNumber: number;
+  Title: string;
+  Description: string;
+  TelephoneNumbers: string;
+  PostalCode: string;
+  IsEmpty: boolean;
+  UnitType: number;
+  BuildingArea: number;
+  ResidancePersons: number;
+}
+
+/** The maps stay empty: a form or dialog that needs them loads the unit with GetById. */
+export function mapBuildingUnitGridRow(row: BuildingUnitGridRow): BuildingUnitFullInfo {
+  return {
+    id: row.Id,
+    buildingFloorId: row.BuildingFloorId,
+    title: Number(row.Title),
+    description: row.Description || null,
+    telephoneNumbers: row.TelephoneNumbers || null,
+    postalCode: row.PostalCode || null,
+    isEmpty: row.IsEmpty,
+    unitType: row.UnitType as UnitType,
+    buildingArea: row.BuildingArea,
+    residancePersons: row.ResidancePersons,
+    buildingUnitLocations: [],
+    buildingUnitLocationsFullInfo: [],
+    buildingUnitElevatorFloors: [],
+    buildingUnitElevatorFloorsFullInfo: [],
+    buildingId: row.BuildingId,
+    buildingTitle: row.BuildingTitle,
+    buildingNumber: row.BuildingNumber,
+    floorTitle: row.FloorTitle,
+    floorActualNumber: row.FloorActualNumber,
+  };
+}
+
+/**
+ * GET /api/core/BuildingUnit/GetById/{id} — the unit with its location and elevator-floor maps.
+ * The units nested in BuildingFloor/GetById come without these maps, so a form must load the unit here before saving:
+ * Update replaces both maps with the lists it is sent.
+ */
+export async function getBuildingUnitById(id: string): Promise<BuildingUnit> {
+  try {
+    const { data } = await httpClient.get<BuildingUnit | null>(BUILDING_UNIT_ENDPOINTS.getById(id));
+    if (!data) throw new BuildingUnitError('not-found');
+    return data;
+  } catch (err) {
+    throw err instanceof BuildingUnitError ? err : mapBuildingUnitError(err, 'load-failed');
+  }
+}
 
 /** POST /api/core/BuildingUnit/Search — all units of a building, regardless of floor. */
 export async function searchBuildingUnitsByBuilding(buildingId: string): Promise<BuildingUnit[]> {
   const { data } = await httpClient.post<BuildingUnit[]>(BUILDING_UNIT_ENDPOINTS.search, {
     filter: { buildingIds: [buildingId] },
   });
-  return data;
+  return sortUnits(data);
 }
 
-function mapBuildingUnitError(err: unknown): BuildingUnitError {
+function mapBuildingUnitError(err: unknown, fallback: 'unknown' | 'load-failed' = 'unknown'): BuildingUnitError {
   if (!(err instanceof AxiosError)) {
     return new BuildingUnitError('unknown');
   }
   if (!err.response) {
     return new BuildingUnitError('network-error');
   }
-  return new BuildingUnitError('unknown');
+  const errorCodes = extractErrorCodes(err.response.data);
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_UNIT_NOT_FOUND)) {
+    return new BuildingUnitError('not-found');
+  }
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_UNIT_TITLE_IS_NOT_VALID)) {
+    return new BuildingUnitError('missing-fields');
+  }
+  if (errorCodes.includes(LOCATION_STATUS_LOCATION_NOT_FOUND)) {
+    return new BuildingUnitError('location-not-found');
+  }
+  if (errorCodes.includes(ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS)) {
+    return new BuildingUnitError('elevator-floor-not-found');
+  }
+  if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
+    return new BuildingUnitError('in-use');
+  }
+  return new BuildingUnitError(fallback);
 }
 
 export async function addBuildingUnit(payload: BuildingUnitPayload): Promise<void> {

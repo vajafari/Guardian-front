@@ -5,7 +5,7 @@ import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
 import { ElevatorError, type ElevatorErrorCode } from '../types/elevator';
 import type { BuildingUnit } from '../types/buildingUnit';
 import { Alert, Button, Dialog, FormContainer, FormItem } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
 
 interface ElevatorFloorBuildingUnitsDialogProps {
   isOpen: boolean;
@@ -27,8 +27,7 @@ export function ElevatorFloorBuildingUnitsDialog({
   onSaved,
 }: ElevatorFloorBuildingUnitsDialogProps) {
   const { t } = useTranslation();
-  const [units, setUnits] = useState<BuildingUnit[]>([]);
-  const [buildingUnitIds, setBuildingUnitIds] = useState<string[]>([]);
+  const [places, setPlaces] = useState<BuildingPlace[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ElevatorErrorCode | null>(null);
@@ -36,10 +35,15 @@ export function ElevatorFloorBuildingUnitsDialog({
   useEffect(() => {
     if (isOpen && elevatorFloorId) {
       setError(null);
-      setBuildingUnitIds(currentBuildingUnitIds);
+      // The current units by id until their titles are read.
+      setPlaces(currentBuildingUnitIds.map((id) => ({ id, label: '…' })));
       setIsLoading(true);
       searchBuildingUnitsByBuilding(buildingId)
-        .then(setUnits)
+        .then((units) => {
+          const titles = new Map(units.map((unit: BuildingUnit) => [unit.id, String(unit.title)]));
+          setPlaces(currentBuildingUnitIds.map((id) => ({ id, label: titles.get(id) ?? '…' })));
+        })
+        .catch(() => {})
         .finally(() => setIsLoading(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,7 +56,7 @@ export function ElevatorFloorBuildingUnitsDialog({
     setIsSubmitting(true);
 
     try {
-      await saveElevatorFloorBuildingUnits(elevatorFloorId, buildingUnitIds);
+      await saveElevatorFloorBuildingUnits(elevatorFloorId, places.map(({ id }) => id));
       onSaved();
       onClose();
     } catch (err) {
@@ -75,12 +79,9 @@ export function ElevatorFloorBuildingUnitsDialog({
           )}
 
           <FormItem label={t('elevators.floorBuildingUnits.units')} htmlFor="elevatorFloorBuildingUnits">
-            <MultiSelectDropdown
-              id="elevatorFloorBuildingUnits"
-              options={units.map((unit) => ({ value: unit.id, label: String(unit.title) }))}
-              selectedValues={buildingUnitIds}
-              onChange={setBuildingUnitIds}
-            />
+            <BuildingPlacePickerField id="elevatorFloorBuildingUnits" kind="unit" mode="multiple" buildingId={buildingId}
+              value={places} onChange={setPlaces} title={t('elevators.floorBuildingUnits.units')} profileKey="elevator-floor-unit-picker"
+              disabled={isLoading} />
           </FormItem>
 
           <Button variant="solid" block type="submit" loading={isSubmitting || isLoading} disabled={isLoading}>

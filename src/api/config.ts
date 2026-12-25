@@ -12,21 +12,59 @@ export const ACCOUNT_ENDPOINTS = {
   getCurrentUser: '/api/core/Account/GetCurrentUser',
 } as const;
 
+export const USER_PROFILE_ENDPOINTS = {
+  getAll: '/api/core/UserProfile/GetAll',
+  save: '/api/core/UserProfile/Save',
+} as const;
+
+export const NOTIFICATION_ENDPOINTS = {
+  getMySettings: '/api/core/Notification/GetMySettings',
+  saveMySettings: '/api/core/Notification/SaveMySettings',
+  unreadList: '/api/core/Notification/GetUnreadList',
+  unreadCount: '/api/core/Notification/GetUnreadCount',
+  markAsRead: '/api/core/Notification/MarkAsRead',
+} as const;
+
+export const NOTIFICATION_RULE_ENDPOINTS = {
+  definitions: '/api/core/EventNotificationRule/GetEventDefinitions',
+  getAll: '/api/core/EventNotificationRule/GetAll',
+  getById: (id: string) => `/api/core/EventNotificationRule/GetById/${id}`,
+  save: (editing: boolean) => `/api/core/EventNotificationRule/Save/${editing ? 1 : 0}`,
+  delete: (id: string) => `/api/core/EventNotificationRule/Delete/${id}`,
+} as const;
+
+export const NOTIFICATION_OPT_OUT_ENDPOINTS = {
+  grid: '/api/core/EventNotificationOptOut/GridViewData',
+  add: '/api/core/EventNotificationOptOut/Add',
+  delete: '/api/core/EventNotificationOptOut/Delete',
+} as const;
+
 export const CAPTCHA_ENDPOINTS = {
   image: '/api/Captcha/CaptchaImage',
 } as const;
 
+/** Anonymous: the licence settings of this installation, read once when the app starts. */
+export const GENERAL_INFO_ENDPOINTS = {
+  getApplicationInfo: '/api/core/GeneralInfo/GetApplicationInfo',
+} as const;
+
 export const PERSON_ENDPOINTS = {
   gridView: '/api/core/Person/GridViewPersonSummary',
-  gridExcel: '/api/core/Person/GridViewPersonSummaryExcel',
+  gridFullInfo: '/api/core/Person/GridViewPersonFullInfo',
+  gridFullInfoWithDevice: '/api/core/Person/GridViewPersonFullInfoWithDevice',
+  gridFullInfoWithDeviceExcel: '/api/core/Person/GridViewPersonFullInfoWithDeviceExcel',
+  gridFullInfoWithDeviceCsv: '/api/core/Person/GridViewPersonFullInfoWithDeviceCsv',
+  getSummaryByIds: '/api/core/Person/GetSummaryByIds',
   searchSummaryByFullName: (itemsPerPage: number, isActive: 0 | 1 | 2) =>
     `/api/core/Person/SearchSummaryByFullName/${itemsPerPage}/${isActive}`,
   add: '/api/core/Person/Add',
   update: '/api/core/Person/Update',
   getFirstUnusedPersonNumberOnDevice: '/api/core/Person/GetFirstUnusedPersonNumberOnDevice',
   getById: '/api/core/Person/GetById',
+  getImage: (personId: string) => `/api/core/Person/GetImage/${personId}`,
   activate: '/api/core/Person/PersonActivate',
   inactivate: '/api/core/Person/PersonInactive',
+  sync: (personId: string) => `/api/core/Communication/SyncPerson/${personId}`,
 } as const;
 
 export const FIELD_OF_STUDY_ENDPOINTS = {
@@ -68,6 +106,8 @@ export const BUILDING_FLOOR_ENDPOINTS = {
 } as const;
 
 export const BUILDING_UNIT_ENDPOINTS = {
+  gridView: '/api/core/BuildingUnit/GridView',
+  getById: (id: string) => `/api/core/BuildingUnit/GetById/${id}`,
   search: '/api/core/BuildingUnit/Search',
   add: '/api/core/BuildingUnit/Add',
   update: '/api/core/BuildingUnit/Update',
@@ -112,16 +152,38 @@ export const RSV_MEMBERSHIP_ENDPOINTS = {
   myCancel: '/api/rsv/Membership/MyCancel',
 } as const;
 
+export const SURVEY_ENDPOINTS = {
+  gridView: '/api/core/Survey/GridViewData',
+  getById: (id: string) => `/api/core/Survey/GetById/${id}`,
+  save: (editMode: 0 | 1) => `/api/core/Survey/Save/${editMode}`,
+  publish: (id: string) => `/api/core/Survey/Publish/${id}`,
+  close: (id: string) => `/api/core/Survey/Close/${id}`,
+  copy: (id: string) => `/api/core/Survey/Copy/${id}`,
+  delete: (id: string) => `/api/core/Survey/Delete/${id}`,
+  participationGridView: (surveyId: string) => `/api/core/Survey/ParticipationGridViewData/${surveyId}`,
+  participationGetById: (id: string) => `/api/core/Survey/ParticipationGetById/${id}`,
+  nonRespondentGridView: (surveyId: string) => `/api/core/Survey/NonRespondentGridViewData/${surveyId}`,
+  answersExcel: (surveyId: string) => `/api/core/Survey/AnswersExcel/${surveyId}`,
+  statistics: '/api/core/Survey/Statistics',
+  textAnswerGridView: (surveyId: string, questionId: string) => `/api/core/Survey/TextAnswerGridViewData/${surveyId}/${questionId}`,
+  mySearch: '/api/core/Survey/MySearch',
+  myGetForAnswer: (surveyId: string, placeId: string) => `/api/core/Survey/MyGetForAnswer/${surveyId}/${placeId}`,
+  myAnswer: '/api/core/Survey/MyAnswer',
+  myResult: (surveyId: string) => `/api/core/Survey/MyResult/${surveyId}`,
+} as const;
+
 export const BUILDING_SPACE_ENDPOINTS = {
   gridView: '/api/core/BuildingSpace/GridView',
   search: '/api/core/BuildingSpace/Search',
   add: '/api/core/BuildingSpace/Add',
   update: '/api/core/BuildingSpace/Update',
+  getById: (id: string) => `/api/core/BuildingSpace/GetById/${id}`,
   delete: (id: string) => `/api/core/BuildingSpace/Delete/${id}`,
 } as const;
 
 export const DEVICE_ENDPOINTS = {
   getFirstUnusedNumber: '/api/core/Device/GetFirstUnusedNumber',
+  getActiveProducer: '/api/core/Device/GetActiveProducer',
   gridView: '/api/core/Device/GridViewData',
   getById: (id: string) => `/api/core/Device/GetById/${id}`,
   save: (editMode: 0 | 1) => `/api/core/Device/Save/${editMode}`,
@@ -189,6 +251,7 @@ export const GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS = {
 } as const;
 
 export const GUARDIAN_CONTROLLER_BOARD_ENDPOINTS = {
+  getModels: '/api/core/GuardianControllerBoard/GetModels',
   sendHardwareConfig: (deviceId: string) => `/api/core/GuardianControllerBoard/SendHardwareConfig/${deviceId}`,
   fullSync: (deviceId: string) => `/api/core/GuardianControllerBoard/FullSync/${deviceId}`,
   openDoorPermanent: (doorId: string) => `/api/core/Communication/OpenDoorPermanentById/${doorId}`,
@@ -240,15 +303,14 @@ export const DEVICE_DOOR_BASE_ENDPOINTS = {
 export const ELEVATOR_ENDPOINTS = {
   gridView: '/api/core/Elevator/GridViewData',
   search: '/api/core/Elevator/Search',
+  searchFullInfo: '/api/core/Elevator/SearchFullInfo',
   save: (editMode: 0 | 1) => `/api/core/Elevator/Save/${editMode}`,
   delete: (id: string) => `/api/core/Elevator/Delete/${id}`,
   saveElevatorFloorPersons: '/api/core/Elevator/SaveElevatorFloorPersons',
   saveElevatorFloorBuildingUnits: '/api/core/Elevator/SaveElevatorFloorBuildingUnits',
   saveElevatorFloorBuildingSpaces: '/api/core/Elevator/SaveElevatorFloorBuildingSpaces',
-} as const;
-
-export const ELEVATOR_FLOOR_ENDPOINTS = {
-  searchFullInfo: '/api/core/ElevatorFloor/SearchFullInfo',
+  /** Person-centric full replacement of the person's manual elevator floors (keeps floors of elevators the user can't see). */
+  savePersonElevatorFloors: '/api/core/Elevator/SavePersonElevatorFloors',
 } as const;
 
 export const ELEVATOR_FLOOR_PERSON_ENDPOINTS = {
@@ -292,6 +354,18 @@ export const PERSON_LOCATION_ACCESS_REPORT_ENDPOINTS = {
   report: '/api/core/Person/LocationAccessReport',
 } as const;
 
+/** Temporary uploads: the answer is the temp path that a later save (e.g. Person/Update ImagePath) takes over. */
+export const UPLOAD_ENDPOINTS = {
+  image: '/api/core/Upload/Image',
+} as const;
+
+/** Tags and their values on entities (TagController); the entity type is EntityTypeEnumeration (1 = person). */
+export const TAG_ENDPOINTS = {
+  getByEntityType: (entityType: number) => `/api/core/Tag/GetByEntityType/${entityType}`,
+  getValues: (entityType: number, entityId: string) => `/api/core/Tag/GetTagValuesByEntityIdAndType/${entityType}/${entityId}`,
+  saveValues: (entityType: number) => `/api/core/Tag/SaveTagValue/${entityType}`,
+} as const;
+
 export const CAR_ENDPOINTS = {
   getById: (id: string) => `/api/core/Car/GetById/${id}`,
   getByPersonId: (personId: string) => `/api/core/Car/GetByPersonId/${personId}`,
@@ -311,6 +385,23 @@ export const CONTRACT_ENDPOINTS = {
   mySearch: '/api/core/Contract/MySearch',
 } as const;
 
+export const CONTRACT_PERSON_ENDPOINTS = {
+  search: '/api/core/ContractPerson/Search',
+} as const;
+
+export const PERSON_DEVICE_ENROLL_ENDPOINTS = {
+  getByPersonId: (personId: string) => `/api/core/PersonDeviceEnrollData/GetDeviceEnrollDataById/${personId}`,
+  getVisibleImages: (personId: string) => `/api/core/PersonDeviceEnrollData/GetVisibleImagesById/${personId}`,
+  /** The general row of one producer + SDK version (no device). */
+  saveGeneral: '/api/core/PersonDeviceEnrollData/SaveGeneral',
+  /** A row of one device. */
+  add: '/api/core/PersonDeviceEnrollData/Add',
+  update: '/api/core/PersonDeviceEnrollData/Update',
+  delete: (id: string) => `/api/core/PersonDeviceEnrollData/DeletePersonDeviceEnroll/${id}`,
+  /** One visible-light image (PersonTemplate); the images come from the devices, there is no add or edit. */
+  deleteVisibleImage: (id: string) => `/api/core/PersonDeviceEnrollData/DeleteVisibleImage/${id}`,
+} as const;
+
 export const CONTRACTOR_ENDPOINTS = {
   gridView: '/api/core/Contractor/GridViewData',
   getById: (id: string) => `/api/core/Contractor/GetById/${id}`,
@@ -320,6 +411,8 @@ export const CONTRACTOR_ENDPOINTS = {
 } as const;
 
 export const CONTRACTOR_CONTRACT_ENDPOINTS = {
+  gridView: '/api/core/ContractorContract/GridViewData',
+  getAllByContractorId: (contractorId: string) => `/api/core/ContractorContract/GetAllByContractorId/${contractorId}`,
   add: '/api/core/ContractorContract/Add',
   update: '/api/core/ContractorContract/Update',
   delete: (id: string) => `/api/core/ContractorContract/Delete/${id}`,
@@ -327,13 +420,14 @@ export const CONTRACTOR_CONTRACT_ENDPOINTS = {
 
 export const LOCATION_ENDPOINTS = {
   getAll: '/api/core/Location/GetAll',
+  getWithAccess: (id: string) => `/api/core/Location/GetById/${id}/1`,
   add: '/api/core/Location/Add',
   update: '/api/core/Location/Update',
 } as const;
 
 export const USER_GROUP_ENDPOINTS = {
   getAll: '/api/core/UserGroup/GetAll',
-  getById: (id: string) => `/api/core/UserGroup/GetById?Id=${id}&E=1&S=1&A=1&C=1&M=1&Ga=1`,
+  getById: (id: string) => `/api/core/UserGroup/GetById?Id=${id}&E=1&S=1&A=1&Af=1&C=1&M=1&Ga=1&Gaf=1`,
   add: '/api/core/UserGroup/Add',
   update: '/api/core/UserGroup/Save',
   delete: (id: string) => `/api/core/UserGroup/Delete/${id}`,
@@ -342,6 +436,7 @@ export const USER_GROUP_ENDPOINTS = {
 export const USER_ENDPOINTS = {
   gridView: '/api/core/Account/GridViewDataSummary',
   gridExcel: '/api/core/Account/GridViewDataSummaryExcel',
+  gridCsv: '/api/core/Account/GridViewDataSummaryCsv',
   save: (forceLogoutOnUserChange: 0 | 1) => `/api/core/Account/Save/${forceLogoutOnUserChange}`,
   delete: (id: string) => `/api/core/Account/Delete/${id}`,
 } as const;
@@ -393,6 +488,7 @@ export const CHARGE_DISCOUNT_ENDPOINTS = {
 
 export const SERVICE_BILLING_TYPE_ENDPOINTS = {
   gridView: '/api/fin/ServiceBillingType/GridView',
+  getById: (id: string) => `/api/fin/ServiceBillingType/GetById/${id}`,
   search: '/api/fin/ServiceBillingType/Search',
   add: '/api/fin/ServiceBillingType/Add',
   update: '/api/fin/ServiceBillingType/Update',
@@ -429,6 +525,7 @@ export const LATE_FEE_RUN_ENDPOINTS = {
 
 export const CASH_ACCOUNT_ENDPOINTS = {
   gridView: '/api/fin/CashAccount/GridView',
+  getById: (id: string) => `/api/fin/CashAccount/GetById/${id}`,
   search: '/api/fin/CashAccount/Search',
   add: '/api/fin/CashAccount/Add',
   update: '/api/fin/CashAccount/Update',
@@ -448,6 +545,7 @@ export const RECEIVABLE_ENDPOINTS = {
 
 export const CHEQUE_ENDPOINTS = {
   gridView: '/api/fin/Cheque/GridView',
+  getById: (id: string) => `/api/fin/Cheque/GetById/${id}`,
   search: '/api/fin/Cheque/Search',
   searchFullInfo: '/api/fin/Cheque/SearchFullInfo',
   add: '/api/fin/Cheque/Add',

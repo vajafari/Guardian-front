@@ -51,6 +51,7 @@ export function ChargeIssuesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('chargeIssues.fields.documentDate'),
             sortable: true,
           },
@@ -58,7 +59,7 @@ export function ChargeIssuesPage() {
             propertyName: 'ActiveTotalAmount',
             header: t('chargeIssues.fields.activeTotalAmount'),
             sortable: true,
-            render: (row) => row.ActiveTotalAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

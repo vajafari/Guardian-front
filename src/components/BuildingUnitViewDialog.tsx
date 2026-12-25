@@ -1,42 +1,95 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { BuildingUnit } from '../types/buildingUnit';
-import { Dialog } from './ui';
+import { getBuildingUnitById } from '../api/buildingUnitService';
+import {
+  BuildingUnitError, type BuildingUnit, type BuildingUnitErrorCode, type BuildingUnitFullInfo,
+} from '../types/buildingUnit';
+import { Alert, Dialog } from './ui';
+import { MappedAccessFields } from './MappedAccessFields';
+import { BuildingUnitSpaces } from './BuildingUnitSpaces';
 
 interface BuildingUnitViewDialogProps {
   isOpen: boolean;
-  unit: BuildingUnit | null;
+  /** A row of the units grid (`BuildingUnitFullInfo`) also shows the unit's building and floor. */
+  unit: BuildingUnit | BuildingUnitFullInfo | null;
   onClose: () => void;
 }
 
 export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitViewDialogProps) {
   const { t } = useTranslation();
+  // The units of a floor list come without their location and elevator-floor maps; GetById has them.
+  // The result is kept with the unit it was loaded for, so another unit never shows it.
+  const [loaded, setLoaded] = useState<{ source: BuildingUnit; details?: BuildingUnit; error?: BuildingUnitErrorCode } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !unit) return;
+    let isCurrent = true;
+    getBuildingUnitById(unit.id)
+      .then((details) => isCurrent && setLoaded({ source: unit, details }))
+      .catch((err) => isCurrent && setLoaded({ source: unit, error: err instanceof BuildingUnitError ? err.code : 'load-failed' }));
+    return () => {
+      isCurrent = false;
+    };
+  }, [isOpen, unit]);
 
   if (!unit) {
     return null;
   }
 
+  const current = loaded?.source === unit ? loaded : null;
+  const details = current?.details ?? null;
+  const loadError = current?.error ?? null;
+  const shown = details ?? unit;
+  const spaces = details?.spacesFullInfo ?? [];
   const fields: Array<{ label: string; value: string }> = [
-    { label: t('buildingUnits.fields.title'), value: String(unit.title) },
-    { label: t('buildingUnits.fields.unitType'), value: t(`buildingUnits.unitTypes.${unit.unitType}`) },
-    { label: t('buildingUnits.fields.buildingArea'), value: String(unit.buildingArea) },
-    { label: t('buildingUnits.fields.residancePersons'), value: String(unit.residancePersons) },
-    { label: t('buildingUnits.fields.telephoneNumbers'), value: unit.telephoneNumbers ?? '—' },
-    { label: t('buildingUnits.fields.postalCode'), value: unit.postalCode ?? '—' },
-    { label: t('buildingUnits.fields.isEmpty'), value: unit.isEmpty ? t('persons.detail.yes') : t('persons.detail.no') },
-    { label: t('buildingUnits.fields.description'), value: unit.description ?? '—' },
+    ...('floorTitle' in unit ? [
+      { label: t('buildingUnits.fields.building'), value: unit.buildingTitle || '—' },
+      { label: t('buildingUnits.fields.buildingFloor'), value: unit.floorTitle || '—' },
+    ] : []),
+    { label: t('buildingUnits.fields.title'), value: String(shown.title) },
+    { label: t('buildingUnits.fields.unitType'), value: t(`buildingUnits.unitTypes.${shown.unitType}`) },
+    { label: t('buildingUnits.fields.buildingArea'), value: String(shown.buildingArea) },
+    { label: t('buildingUnits.fields.residancePersons'), value: String(shown.residancePersons) },
+    { label: t('buildingUnits.fields.telephoneNumbers'), value: shown.telephoneNumbers || '—' },
+    { label: t('buildingUnits.fields.postalCode'), value: shown.postalCode || '—' },
+    { label: t('buildingUnits.fields.isEmpty'), value: shown.isEmpty ? t('persons.detail.yes') : t('persons.detail.no') },
+    { label: t('buildingUnits.fields.description'), value: shown.description || '—' },
   ];
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={480}>
-      <h4 className="mb-4">{t('buildingUnits.viewTitle')}</h4>
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}
+      contentClassName="my-4 flex max-h-[calc(100dvh-2rem)] flex-col sm:my-6 sm:max-h-[calc(100dvh-3rem)]">
+      <h4 className="mb-4 shrink-0">{t('buildingUnits.viewTitle')}</h4>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-        {fields.map((field) => (
-          <div key={field.label}>
-            <div className="text-xs text-gray-500 dark:text-gray-400">{field.label}</div>
-            <div className="text-sm">{field.value}</div>
-          </div>
-        ))}
+      {/* The unit's spaces can make the dialog long: its body scrolls, the heading stays. */}
+      <div className="min-h-0 flex-1 overflow-y-auto pe-1">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+          {fields.map((field) => (
+            <div key={field.label} className="min-w-0">
+              <dt className="text-xs text-gray-500 dark:text-gray-400">{field.label}</dt>
+              <dd className="text-sm [overflow-wrap:anywhere]">{field.value}</dd>
+            </div>
+          ))}
+
+          <MappedAccessFields
+            locationsLabel={t('buildingUnits.fields.locations')}
+            elevatorFloorsLabel={t('buildingUnits.fields.elevatorFloors')}
+            locations={details?.buildingUnitLocationsFullInfo ?? null}
+            elevatorFloors={details?.buildingUnitElevatorFloorsFullInfo ?? null}
+            failed={Boolean(loadError)}
+          />
+        </dl>
+
+        {spaces.length > 0 && (
+          <section className="mt-6">
+            <h5 className="mb-3">{t('buildingUnits.spaces.title')}</h5>
+            <BuildingUnitSpaces spaces={spaces} />
+          </section>
+        )}
+
+        {loadError && (
+          <Alert type="danger" className="mt-4">{t(`buildingUnits.errors.${loadError}`)}</Alert>
+        )}
       </div>
     </Dialog>
   );

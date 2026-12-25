@@ -40,6 +40,7 @@ export function CashTransfersPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('cashTransfers.fields.documentDate'),
             sortable: true,
           },
@@ -57,7 +58,7 @@ export function CashTransfersPage() {
             propertyName: 'Amount',
             header: t('cashTransfers.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { saveFieldOfStudy } from '../api/fieldOfStudyAdminService';
 import { FieldOfStudyError, type FieldOfStudy, type FieldOfStudyErrorCode } from '../types/fieldOfStudy';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
 
 interface FieldOfStudyFormDialogProps {
   isOpen: boolean;
@@ -55,7 +56,7 @@ export function FieldOfStudyFormDialog({ isOpen, fieldOfStudy, onClose, onSaved 
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={480}>
-      <h4 className="mb-4">{isEdit ? t('fieldOfStudies.editTitle') : t('fieldOfStudies.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('fieldOfStudies.editTitle'), fieldOfStudy?.title) : t('fieldOfStudies.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

@@ -7,6 +7,9 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { StatementGridRow, StatementSummary } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 export function MyStatementReportPage() {
   const { t } = useTranslation();
@@ -47,11 +50,10 @@ export function MyStatementReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="myStatementAccountingEntity">
-          <select
+          <SearchableSelect
             id="myStatementAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -59,13 +61,13 @@ export function MyStatementReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="myStatementDateFrom">
-          <input id="myStatementDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="myStatementDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="myStatementDateTo">
-          <input id="myStatementDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="myStatementDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -85,7 +87,7 @@ export function MyStatementReportPage() {
           ).map(([key, value]) => (
             <div key={key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
               <div className="text-xs text-gray-500 dark:text-gray-400">{t(`finReports.statement.summary.${key}`)}</div>
-              <div className="text-lg font-semibold mt-1">{value.toLocaleString()}</div>
+              <div className="text-lg font-semibold mt-1">{formatMoney(value)}</div>
             </div>
           ))}
         </div>
@@ -98,19 +100,19 @@ export function MyStatementReportPage() {
           emptyText={t('finReports.statement.empty')}
           extraParams={extraParams}
           columns={[
-            { propertyName: 'EntryDate', header: t('finReports.statement.fields.entryDate') },
+            { propertyName: 'EntryDate', dataType: 'date', header: t('finReports.statement.fields.entryDate') },
             { propertyName: 'SourceDocumentNumber', header: t('finReports.statement.fields.sourceDocument') },
             { propertyName: 'RowGroup', header: t('finReports.statement.fields.rowGroup'), render: (row) => t(`finReports.statement.rowGroups.${row.RowGroup}`) },
             { propertyName: 'Description', header: t('finReports.statement.fields.description') },
-            { propertyName: 'Debit', header: t('finReports.statement.fields.debit'), render: (row) => row.Debit.toLocaleString() },
-            { propertyName: 'Credit', header: t('finReports.statement.fields.credit'), render: (row) => row.Credit.toLocaleString() },
-            { propertyName: 'Balance', header: t('finReports.statement.fields.balance'), render: (row) => row.Balance.toLocaleString() },
+            { propertyName: 'Debit', header: t('finReports.statement.fields.debit'), dataType: 'money' },
+            { propertyName: 'Credit', header: t('finReports.statement.fields.credit'), dataType: 'money' },
+            { propertyName: 'Balance', header: t('finReports.statement.fields.balance'), dataType: 'money' },
             ...(hasDepositRows
               ? [
                   {
                     propertyName: 'DepositBalance',
                     header: t('finReports.statement.fields.depositBalance'),
-                    render: (row: StatementGridRow) => row.DepositBalance.toLocaleString(),
+                    dataType: 'money' as const,
                   },
                 ]
               : []),

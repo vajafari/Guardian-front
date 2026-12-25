@@ -22,7 +22,6 @@ export interface ElevatorGridRow {
   BuildingId: string;
   FloorCount: number;
   LocationId: string;
-  ValidFloorsInJsonFormat: string;
   BuildingTitle: string;
   LocationNumber: number;
   LocationTitle: string;
@@ -32,16 +31,6 @@ function emptyToNull(value: string): string | null {
   return value === '' ? null : value;
 }
 
-function parseValidFloors(json: string): number[] {
-  if (!json) return [];
-  try {
-    const parsed = JSON.parse(json);
-    return Array.isArray(parsed) ? parsed.filter((v): v is number => typeof v === 'number') : [];
-  } catch {
-    return [];
-  }
-}
-
 export function mapElevatorGridRow(row: ElevatorGridRow): ElevatorFullInfo {
   return {
     id: row.Id,
@@ -49,7 +38,6 @@ export function mapElevatorGridRow(row: ElevatorGridRow): ElevatorFullInfo {
     buildingId: row.BuildingId,
     floorCount: row.FloorCount,
     locationId: row.LocationId,
-    validFloors: parseValidFloors(row.ValidFloorsInJsonFormat),
     elevatorFloors: [],
     buildingTitle: row.BuildingTitle,
     locationNumber: row.LocationNumber,
@@ -89,6 +77,26 @@ function mapElevatorError(err: unknown): ElevatorError {
 /** POST /api/core/Elevator/Search with IncludeElevatorFloors — used for the detail/edit load. */
 export async function getElevatorById(id: string): Promise<Elevator | null> {
   const { data } = await httpClient.post<Elevator[]>(ELEVATOR_ENDPOINTS.search, {
+    filter: { ids: [id] },
+    includeElevatorFloors: true,
+  });
+  return data[0] ?? null;
+}
+
+/** POST /api/core/Elevator/SearchFullInfo with IncludeElevatorFloors — every elevator the user can see, for picking a unit's floors. */
+export async function searchAllElevatorsWithFloors(): Promise<ElevatorFullInfo[]> {
+  const { data } = await httpClient.post<ElevatorFullInfo[]>(ELEVATOR_ENDPOINTS.searchFullInfo, {
+    includeElevatorFloors: true,
+  });
+  return data;
+}
+
+/**
+ * POST /api/core/Elevator/SearchFullInfo with IncludeElevatorFloors — the elevator with its building and location titles.
+ * Needs only the elevator menu, unlike Building/Search (buildings menu), so view-only elevator users can open the detail page.
+ */
+export async function getElevatorFullInfoById(id: string): Promise<ElevatorFullInfo | null> {
+  const { data } = await httpClient.post<ElevatorFullInfo[]>(ELEVATOR_ENDPOINTS.searchFullInfo, {
     filter: { ids: [id] },
     includeElevatorFloors: true,
   });
@@ -144,6 +152,18 @@ export async function saveElevatorFloorBuildingUnits(elevatorFloorId: string, bu
 export async function saveElevatorFloorBuildingSpaces(elevatorFloorId: string, buildingSpaceIds: string[]): Promise<void> {
   try {
     await httpClient.post(ELEVATOR_ENDPOINTS.saveElevatorFloorBuildingSpaces, { elevatorFloorId, buildingSpaceIds });
+  } catch (err) {
+    throw mapElevatorError(err);
+  }
+}
+
+/**
+ * Person-centric full replacement of the elevator floors given to one person by hand. Floors of elevators the user cannot
+ * see are kept by the backend. Returns the device results (published centrally by httpClient).
+ */
+export async function savePersonElevatorFloors(personId: string, elevatorFloorIds: string[], description: string | null): Promise<void> {
+  try {
+    await httpClient.post(ELEVATOR_ENDPOINTS.savePersonElevatorFloors, { personId, elevatorFloorIds, description });
   } catch (err) {
     throw mapElevatorError(err);
   }

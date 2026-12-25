@@ -31,8 +31,11 @@ npm run lint       # oxlint (.oxlintrc.json: react, typescript, oxc plugins)
 ```
 
 - No test runner in this repo, and none is wanted for now — do not add tests or a test setup unless the user asks.
-  But every change must be verified live by Claude itself — see "Verify every change yourself" below.
+  But every change must be verified live by Claude itself — see "Verify every change yourself" below (the change and its
+  dependencies after every change; big, general test runs only when the user asks).
 - `.env` (git-ignored, copy from `.env.example`): `VITE_API_BASE_URL=https://localhost:44318`. Restart Vite after changing it.
+  Date handling reads two more (see "Dates and times" below): `VITE_SERVER_TIME_ZONE` (default `Asia/Tehran`) and
+  `VITE_API_ACCEPTS_UTC` (default `false`).
 - Dev server must be **https**: the captcha cookie `cidcn` (`SameSite=None; Secure`) needs same scheme as the backend. Backend CORS
   (`Guardian.Api/appsettings.Development.json` → `CorsSettings.AllowedOrigins`) allows `https://localhost:5173` and `:5174`;
   a different host/port must be added there. Requests are credentialed where the captcha is involved.
@@ -61,22 +64,102 @@ api/          one *Service.ts per backend controller/area + shared plumbing
   errorCodes.ts       extractErrorCodes(data) → number[]
   gridViewProtocol.ts encoder for the backend MDS GridView query (C/S/P/I params, α β ¤ delimiters, operator codes)
   deviceResultsBus.ts pub/sub for DtoPersonAndDeviceOperationResult[] responses
+  uploadService.ts    uploadImage(file) → temp path (Upload/Image) that a later save sends as `imagePath`
 components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDialog.tsx, <Entity>CancelDialog.tsx, ...)
-  ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...)
-  GridView*.tsx       the shared server-side data grid (see below)
-  DashboardLayout.tsx Header + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess> + DeviceResultsDialog
-  SideMenu.tsx        grouped, collapsible, resizable sidebar (MENU_GROUPS), filtered by menu access
-  ConfirmDialog, MultiSelectDropdown, PartyPickerField, GuardedButton, RequireMenuAccess, DeviceResultsDialog, ...
-context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess)
-data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (menu-code catalog mirroring backend
-              UserMenuCodeConstants), operationResultMessages.ts (device/communication result code → Persian text), timeZones.ts
-hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync)
+  ui/                 UI kit ported from the purchased "Ecme" template (Button, Card, Dialog, Form, Input, Menu, Dropdown, ...).
+                      **Every control of a form has one height** (user rule): a drop-down's button (`SearchableSelect`, `MultiSelectDropdown`,
+                      `NativeSelect`) takes the height class of a text box from `ui/hooks/useControlSize` (`useControlHeightClass`: its own size,
+                      else the input group's, the `FormContainer size`, the app's), so they match in a normal and in a small form; only a
+                      compact caller overrides it through `buttonClassName` (the date picker's month / year, a plate part). Never give a drop-down a
+                      height by hand.
+  GridView*.tsx       the shared server-side data grid (see below); GridViewSearchBox = the toolbar search box (searches on Enter)
+  DashboardLayout.tsx Header (with side-menu toggle) + SideMenu + <RequireMenuAccess><Outlet/></RequireMenuAccess>
+                      + DeviceResultsDialog; full-height layout, only <main> scrolls
+  SideMenu.tsx        grouped, collapsible, resizable, hideable sidebar (MENU_GROUPS), filtered by menu access
+  Shared widgets: ConfirmDialog, SearchableSelect (**every drop-down whose list comes from the database**: buildings, floors,
+                  units, locations, accounts, funds, devices, user groups, ...; a button like the other fields that opens a list
+                  always with a search box, however short the list (`utils/searchText` matching), keyboard, a tick on the chosen item, «— هیچ‌کدام —»
+                  first when optional, a hidden input for `required`; written like a native select — `<option>` children,
+                  `onChange(value)` — or with `options`; fixed short lists (enums) stay a native `<select>`, written as `NativeSelect`: a `<select>` with the look and height of the form's text boxes), MultiSelectDropdown (several records of a
+                  short list — doors, calendars, cars, …; the look of SearchableSelect: the button names the chosen ones, the list always
+                  has a search box, `utils/searchText`),
+                  **One model for every chooser (user rule)**: records chosen on a grid use `PickerField` (the card field: icon, the choice —
+                  title + second line, or a count and removable chips —, «انتخاب از جدول» / «تغییر», red when required and empty) and
+                  `PickerDialog` (the frame: 1280 wide, title + hint, the grid with `PickerSelectedOnly` in its toolbar, footer with what
+                  is chosen and «انصراف» / «تایید»); trees and flat record lists to tick use `CheckTree` (titled frame, one toolbar row —
+                  `TreeSearchBox` always at the start (named by `searchLabel`, «جست‌وجو در مناطق» on location trees), `LocationTreeExpandButtons` at the end —, checkboxes, «N مورد انتخاب شده»,
+                  `readOnly` still browses; a non-selectable heading node's checkbox chooses / clears its children). Never build a
+                  chooser of DB records another way.
+                  CheckTree, LocationTreeSelect (CheckTree over the location hierarchy), BuildingTree (building → floor → unit tree with
+                  edit/delete on every row — buildings, floors, units and spaces (a space opens the space form; after its save every
+                  building the tree has read is read again, as the space may have moved) — and expand/collapse all; no row has a
+                  details button or opens details on a click (user decision: the tree already shows them); a floor row adds a unit or a space — the space form opens on that building
+                  and floor through `presetBuildingId` / `presetBuildingFloorId`; the spaces are in the tree too: one a unit owns is
+                  under that unit (its row — like a building's or a floor's — opens and closes with a click and says «N فضا»), any other under its floor, as «title (type)» with the icon of
+                  its type (`utils/spaceTypeIcon`); the search box above it, `TreeSearchBox`, filters buildings / floors / units / spaces
+                  in the browser — a building is read with `Building/GetById` when it is opened or searched, once — through
+                  `utils/buildingTreeView`; the locations page has the same box), BuildingUnitSpaces (read-only cards of the spaces
+                  a unit owns, grouped; the unit form's «فضاهای واحد» tab and a section of the unit view dialog),
+                  DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
+                  MoneyInput (the box of an amount of money, grouped by thousands as it is typed — **every money field uses it**, see «Money»),
+                  ElevatorFloorChecklist (CheckTree: each elevator heads its floors),
+                  FormSection (titled two-column fieldset of a form; `FormSectionColumns` / `FormSectionColumn` set two sections side by
+                  side in a wide dialog, `CheckTile` is the boxed checkbox of a form), FormDialogFrame (the frame of a form dialog made of
+                  sections: pinned title, pinned error alert, the sections scrolling between them, pinned save button — every finance
+                  form uses it), FormTabList / FormTabPanel (form dialog tabs, with
+                  hooks/useFormTabs: opens the tab of the first invalid field), MappedAccessFields (read-only locations +
+                  elevator floors of a unit or space in a details <dl>),
+                  PartyPickerField, PersonPickerField / PersonPickerDialog (choosing people on the full person grid, single or multiple:
+                  **every place that chooses people uses it, never a drop-down**; it opens with the current choice ticked, in add and edit
+                  mode alike), LocationPeopleDialog (staged people of a location, in the PickerDialog frame),
+                  ParkPlaceGroupPickerDialog (multi-select grid of park place groups, the car form's «گروه‌های جای پارک»),
+                  BuildingPlacePickerField (units or spaces of a building chosen on their page's grid: single — the contract form's
+                  subject, `exclusiveOnly` — or multiple — an elevator floor's units / spaces; columns from `utils/buildingUnitGrid` /
+                  `utils/buildingSpaceGrid`, shared with the units and spaces pages),
+                  CarPlateInput (a plate typed in parts by plate type, with utils/carPlate: layouts, compose/parse,
+                  validation, plateDisplayText for showing a plate in printed order),
+                  GuardedButton, RequireMenuAccess, DeviceResultsDialog, DeviceResultsTable (per-device sync outcomes table,
+                  shared by DeviceResultsDialog and PersonSyncDialog),
+                  NotificationBell (header: unread system message count, a panel with the newest six, mark one / all read,
+                  «دیدن همه» → `/my-notifications`; it uses the raw kit button, since marking one's own messages read must not hang on
+                  the current page's menu grants)
+  Person*Tab.tsx      the tabs of EditPersonPage: PersonPhotoField, PersonDeviceTab (+ PersonDeviceEnrollDialog: general
+                      settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonLocationsTab, PersonCarsTab,
+                      PersonTagsTab, PersonContractsTab, PersonElevatorFloorsTab
+  Contractor*.tsx     the contractor form's parts: ContractorContractsTab, ContractorPersonsTab (+ ContractorPersonAssignDialog: people chosen
+                      on the person grid + a contract, saved one by one with `setPersonContractorContract`), ContractorContractFormDialog
+context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
+              GridProfileProvider (+ gridProfileContext) — the user's saved grid layouts, mounted in ProtectedRoute,
+              ApplicationInfoProvider (+ applicationInfoContext, useApplicationInfo) — licence info from the anonymous
+              GeneralInfo/GetApplicationInfo (modules, Suprema SDKs, counts), shown on `/about` (footer link),
+              UnreadNotificationsProvider (+ unreadNotificationsContext, useUnreadNotifications) — the unread system message
+              count, mounted in DashboardLayout; the backend has no push channel for notifications, so it asks every minute while
+              the tab is in front and again on coming back to it (`hooks/useUnreadNotificationList` loads the list for the bell and the page)
+data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
+              UserMenuCodeConstants; isActiveMenuGrant; the permission list of the user-group form is built from it, and its first
+              two sections «اطلاعات پایه» and «ساختمان و ملک» mirror the side menu's groups of the same names — when a menu
+              moves in `SideMenu.tsx`, move its catalog row too; a page that shares an existing code, such as the units page on
+              code 4, is named in that row's title), operationResultMessages.ts (device/communication result code → Persian
+              text), timeZones.ts
+hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
+              useFormTabs, useProducerLabel (device producer + Suprema SDK → label),
+              useTreeExpansion (open/closed nodes of a tree with a search box: the browsed tree and, apart, the found tree — a
+              search starts afresh with each change of its text, so "collapse all" before a search never hides its matches)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
 styles/       theme.css (CSS-variable color tokens), components.css (@apply classes for kit + grid), fonts.css (IRANSans for fa)
 types/        one file per entity: payload/DTO interfaces, status unions, and a typed <Entity>Error class
-utils/        gridViewFilters, reportExport (openPrintView, downloadBlob), calendarTime, reservationConflicts, board capacity
+utils/        gridViewFilters, gridProfile (read/write column layout in the profile JSON), localGridView (client-side
+              filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
+              locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
+              calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
+              money (`formatMoney` for every shown amount; the parsing `MoneyInput` is built on),
+              searchText (Persian/Arabic-tolerant matching for client-side search boxes — letter variants and Persian/Arabic digits),
+              elevatorFloorGroups,
+              buildingOrder (buildings alphabetical, floors by floor number, units by number — applied in the building / floor /
+              unit services, so every screen shows the same order), objectTitle (`withObjectName(heading, name)`: the heading
+              of every edit dialog / page is "ویرایش X - <name of the edited object>"; use it in each new edit form)
 ```
 
 Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
@@ -84,8 +167,35 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 
 ## Module map (what exists)
 
-- **Personnel**: Person (list/detail/edit page, activate/inactivate dialogs; gender mandatory), FieldOfStudy, Position.
-- **Property**: Building → Floor → Unit, BuildingSpace (+ reservation/membership settings dialog), Contract, Contractor (+ contracts), Location.
+- **Personnel**: Person (list with device columns and a sync-to-devices button, activate/inactivate dialogs, gender mandatory;
+  `/persons/:id` redirects to the edit page, read-only for view-only users; adding a person uses the same page at `/persons/new`
+  (no add dialog), with every tab usable before the first save. Its tabs: personal info + photo (identity beside registration, the notes
+  under registration), contact details, device profile,
+  locations (direct + other access), cars, tags, contracts, elevator floors — the last three only with their own menu), FieldOfStudy, Position,
+  Contractor (add/edit form, a 1120 px dialog, in three tabs: «مشخصات» — sections «مشخصات پیمانکار» (title on its own row, the
+  contractor-type drop-down, economic code, subject, «فعال») and «دورهٔ همکاری» beside «اطلاعات تماس» and «توضیحات», no scroll bar on a
+  1366×650 screen — with the contractor-type drop-down — `ContactorType`, the backend's spelling,
+  15 types —, «قراردادها» (the contractor's contracts on the contract grid: add / edit / delete) and «افراد» (everyone under one of
+  its contracts, with the contract of each: add on the person grid + a contract, change the contract, take out; only for users who
+  also have the persons menu). A new contractor stays open after its first save, as its edit form, so the tabs can be used;
+  `/contractors/:id` shows the same two grids) — the side-menu group «اطلاعات پایه» holds persons, contractors, fields of
+  study and positions.
+- **Property**: Building → Floor → Unit (buildings page shows a `BuildingTree`; the tree's floor row adds a unit or a space),
+  BuildingUnit page `/building-units` (server GridView `BuildingUnit/GridView` with building, floor, unit number, type, area,
+  residents, vacancy; add / view / edit / delete; the unit dialog has a «جایگاه» tab (building + floor, required) only when it
+  opens without a floor, i.e. here — the placement is read-only on edit because `BuildingUnit/Update` never changes the floor;
+  units have no menu code of their own, they share code 4 with buildings, floors, spaces and contracts), BuildingSpace
+  (+ reservation/membership settings dialog; the dialog has four tabs: details, placement, access, elevator floors; a parking gets the
+  entrances, the parking and the elevators of its building, a storage room the entrances and the elevators — `utils/spaceDefaultAccess`
+  (`SPACE_DEFAULT_ACCESS` lists the types with a rule) fills a new space's access tabs as soon as its building (and floor, for the elevator
+  floors) is chosen and follows building/floor/type until the user changes the access by hand; for an existing space the note
+  `SpaceDefaultAccessNote` above the access tabs has a button that adds the default to what it has; while the lists it is made from are
+  still loading the access controls are `inert` and the save waits, and a list that could not be read is named in the note instead of being
+  reported as «not found». Locations have no kind or building:
+  the building's zones are the location titled like the building and everything under it (else the locations whose title holds the building's
+  name as whole words), entrances/parking are told by «ورودی» / «پارکینگ» in the title, the elevators by `Elevator.BuildingId` (their zone and the floor stops at the space's floor)), Contract,
+  Location (hierarchical list with a search box over title / number / description, full edit page `/locations/:id/edit` with staged people assignment). The side-menu group
+  «ساختمان و ملک» holds buildings, units, spaces, locations, elevators, cabinet rooms and contracts.
 - **Hardware & access**: Device (+ doors), Camera, CabinetRoom/Cabinet, Elevator (floors → persons/units/spaces), Calendar,
   CalendarTemplate, Guardian controller board: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form,
   Easy Access (person, car), hardware-config/full-sync, permanent door commands.
@@ -95,7 +205,10 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   cash accounts, cash/fund transfer, receipt, building deposit (+movements), unidentified deposit, forgiveness, cheque + cheque fate,
   party payment, expense invoice, payroll, journal entry viewer, all FinReport screens.
 - **Users**: UserGroup (access type, relations, per-menu permissions), User, change password, forced password change on login.
-- Not built (deliberate): MapSchematic, notifications UI, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
+- **Notifications & surveys**: header bell + «اعلان‌های من» `/my-notifications` (the user's unread system messages; open to every
+  signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs under
+  `/settings/notifications`; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
+- Not built (deliberate): MapSchematic, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
   Full list of gaps and scope cuts: `TODO.md` §2. fin design notes: `FIN_MODULE_PLAN.md`. UAT scenarios: `UAT_TEST_SCENARIOS.md`.
 
 ## Patterns to follow (reuse these — don't invent new ones)
@@ -112,33 +225,106 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 `<GridView>` with `ref` for `reload()`, row actions as `variant="plain" size="xs"` icon buttons, `<XxxFormDialog>` for add/edit,
 `<ConfirmDialog>` for delete.
 
+**Full edit page instead of a dialog** when the form is large or has its own sub-editors (`EditPersonPage`, `EditLocationPage`):
+route `/<entities>/:id/edit`, the form itself in a component (`LocationForm`), back navigation keeps the list's router `state`.
+A page reachable by view-only users renders read-only: `readOnly = !canEdit(menuCodesForPath('/<entities>'))` from `useMenuAccess`.
+
+**A tabbed page form whose tabs hold grids or dialogs** (`EditPersonPage`): only the panels with plain fields sit inside
+`<form id="…">`; panels with a GridView or a dialog stay outside it (a portal's submit bubbles to the ancestor form in React),
+and the sticky save button points at the form with `form="…"`. Fields saved with the parent (photo, locations, tags, floors) mark
+their tab with " •" while unsaved; tabs of other modules (cars, contracts) save on their own and check their own `canEdit`.
+
+**Staged child assignments** (`LocationPeopleDialog` → `LocationPeopleChanges { added, removed }`): the picker dialog only collects
+changes; they are sent together with the parent's save (`updateLocation(payload, peopleChanges)`), not on their own.
+The new-person page does the same for the tabs that otherwise save at once: `PersonDeviceTab` / `PersonCarsTab` /
+`PersonContractsTab` with `personId={null}` keep their rows in `pending…` props (their dialogs take a `save` callback instead of
+calling the API; a contract names the new person as `NEW_PERSON_ID`), and «ذخیره» sends them after `Person/Add`. A part that fails
+is reported per part and the page goes on as the new person's edit page (router state `saveErrors`), so a second save does not
+add the person twice.
+
 **Form dialog** (`FieldOfStudyFormDialog.tsx`): `Dialog` + `<form onSubmit>` + `FormContainer`/`FormItem`/`Input`, reset state in a
 `useEffect` on `isOpen`, `isSubmitting` → `Button loading`, error shown as `<Alert type="danger">{t('<module>.errors.<code>')}</Alert>`,
 `onSaved()` then `onClose()`.
+
+**Form dialog made of sections** (every fin form: `ReceiptFormDialog`, `ChargeIssueFormDialog`, `PayrollFormDialog`, ...): `FormDialogFrame`
+instead of the bare `Dialog` — the title, the error alert and the save button are pinned and only the sections scroll, so a tall form
+never pushes «ذخیره» out of reach on a 1366×650 laptop screen — with the fields grouped in titled `FormSection`s: first «مشخصات سند»
+(accounting entity, date, description — the description spans the row with `@sm:col-span-2`), then the party (`PartyPickerField`,
+titled by its role: «دریافت از», «پرداخت به»), then the domain parts (period, method and amount, options); a table is a section titled
+by its own key (`lines.title`, `settlements.title`). Dialogs of 900–1000 px put two columns of sections side by side
+(`FormSectionColumns` / `FormSectionColumn`, from 768 px of dialog width; one column on a phone), so most forms fit at 1366×650 without
+a scroll bar. A form whose one part is a table of rows (`CalendarTemplateFormDialog`, `CalendarFormDialog`) passes `bodyScrolls={false}`: the body does not
+scroll, the table's own box (`min-h-0 flex-1 overflow-auto`, sticky header row) does, and the fields above, the «add row» button and
+«ذخیره» stay in place; adding a row scrolls to it. A form saved after a preview (charge issue, late-fee run) passes `submitDisabled={!preview}` and drops the preview when
+any field changes. An edit dialog whose record comes from a partial GridView row (`CashAccountsPage`, `ServiceBillingTypesPage`,
+`ChequesPage`) reads the whole record by id first (`getCashAccountById`, `getServiceBillingTypeById`, `getChequeById`), keeps its
+sections disabled while it loads and names a failed read in the pinned alert (`<module>.errors.load-failed`) — see the gotcha below.
+New section titles go to `<module>.formSections.*` in all three locales.
 
 **fin "posted documents"** (Receipt, ChargeIssue, CashTransfer, ...): double-entry, not CRUD — `Add` posts and creates a journal
 entry, there is **no Update**, and `Cancel` (with a required reason) reverses it. Shape: list page + read-only `/:id` detail page +
 "new document" form dialog + `<Entity>CancelDialog`.
 
-**GridView** (`components/GridView.tsx`, being actively reworked on branch `improve-grid-view`): server-side paging/sort/filter
-against backend `GridViewData`-style endpoints. Props: `dataUrl`, `columns` (`propertyName` = backend PascalCase name, `sortable`,
-`filterOperator` or `filter: {type: text|number|date|numberRange|dateRange|select|multiSelect...}`, `render`, `headerGroup`),
-`rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection`, `exports` (Excel/PDF),
-`cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`, `preferencesKey`. Column order/visibility/page size/sort
-persist per user in `localStorage` (`guardian.gridView.<userId>.<key>`). Filter values may not contain `α β ¤ =`.
+**GridView** (`components/GridView.tsx`) — use it for every list; don't build ad-hoc tables.
+- Server mode: paging/sort/filter against backend `GridViewData`-style endpoints (`dataUrl`).
+- Local mode: pass `localRows` (+ `onLocalRefresh`) and the same filters/sort/Excel run in the browser (`utils/localGridView.ts`);
+  used for in-memory lists such as the rows of a picker dialog.
+- Props: `columns` (`propertyName` = backend PascalCase name, `sortable`, `filterOperator` or
+  `filter: {type: text|number|date|numberRange|dateRange|dateTimeRange|select|multiSelect}`, `render`, `headerGroup`),
+  `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection` (`mode: 'single'` draws radios and a row click chooses; `onChange(keys, added)` also gets the rows just ticked), `exports` (Excel/PDF; without `url`
+  in local mode the Excel is built client-side), `cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`,
+  `preferencesKey`, `profileKey`.
+- Layout persistence: with `profileKey="<grid-state-key>"` the column order/visibility is saved in the signed-in user's profile on the
+  backend (`UserProfile/GetAll` / `UserProfile/Save`, setting code 1 = grid view settings, JSON shape:
+  `gridViewSettings.<key>.columns[{columnPropNames, isVisible, sortNumber}]`) through `GridProfileProvider`, debounced, with
+  load/save error alerts and retry. Without `profileKey` it falls back to `localStorage` (`guardian.gridView.<userId>.<key>`).
+  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `location-people-full-info`, `location-people-members`, `car-park-place-group-picker`,
+  and per person picker `<key>-full-info` / `<key>-summary` (`user-group-people`, `car-person-picker`, `access-group-people`, ...).
+- Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
+  `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
+- Filter values may not contain `α β ¤ =`.
+- **A list column is filtered by several values** (user rule, every grid): a column that shows an enum or another short list is
+  `filter: { type: 'multiSelect', options }` — `GridViewMultiSelectFilter`: the field names the chosen values (with a count) and opens a
+  floating list of checkboxes (never narrower than 240 px, labels wrap; a search box from 6 options; «پاک کردن»; the field's X;
+  applies at once like the other non-text filters). It sends one `contain` condition with a comma list (server `IN`, local grid
+  `split(',')`), so an option's value must not hold a comma. A yes/no column stays `type: 'select'` (a native drop-down, as wide as
+  a list filter) and so does a column whose values are free-text titles (`ParkingTitle` of the park place group picker). Playwright's
+  `selectOption` does not work on a multi-select filter: checks use `multiselect-filter-helpers.mjs`.
+- **A text filter searches on Enter** (user rule, every grid): a column with `filterOperator` or `filter: {type: 'text'}` (name,
+  person number, title, ...) keeps what is typed and sends a request only when Enter is pressed in its field (`submitFilters`;
+  choosing another operator of that filter searches at once with the typed text) — fewer queries to the database. While typed
+  text is not searched the Excel/CSV buttons stay disabled. Every other filter (list, date, date range, number) still applies
+  after a 400 ms pause. A toolbar search box of a grid (persons page, person picker, location people) is the shared
+  `GridViewSearchBox` and follows the same rule: keep the typed text and the searched text (`appliedQuery`) apart and set the
+  second one in `onSearch`; never search on `onChange`/a timer.
+- Exports (user rule, every grid): each grid offers **Excel and CSV**, and a file holds every row of the current filter and sort
+  (all pages). GridView adds both on its own: without a grid-specific `exports` entry for a format it reads all rows from
+  `dataUrl` page by page (local mode: the filtered rows) and builds the file from the visible columns as shown
+  (`gridExportValue`: the column's `render` text, dates in the UI calendar; CSV is UTF-8 with BOM). An `exports` entry with a
+  backend `url` (persons, users: `…Excel` / `…Csv` with `includeVisibleColumns`) replaces the built-in one of its format. When
+  adding or changing a grid, check both files.
 
 **Device-sync results**: saves that touch person access (person, device, contract, location, elevator, cabinet, board, reservation,
 membership, ...) return `DtoPersonAndDeviceOperationResult[]`. `httpClient` detects that shape and `DeviceResultsDialog` shows it
-centrally — pages do nothing extra. Result-code texts are in `data/operationResultMessages.ts`.
+centrally — pages do nothing extra. Result-code texts are in `data/operationResultMessages.ts`. A call whose own dialog shows the
+results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in the axios config, so the central dialog stays closed.
 
 **Permissions** (details in `TODO.md` §2 "Menu permissions"):
 - `MenuAccessProvider` loads `Account/GetCurrentUser` once per session (JWT is encrypted; claims can't be read client-side).
   Unrestricted if `isSystemAdmin` or group access type Admin; otherwise a page is visible if the group has any of its menu codes.
+  Only grants that pass `isActiveMenuGrant` count (a code in `USER_GROUP_MENU_CATALOG` with access type 1 = view or 2 = edit), so a
+  new menu code must be added to `data/userGroupMenus.ts` as well, or it is ignored (and not offered in the user-group form).
 - **Every new route needs a rule in `data/menuAccess.ts`** (codes from the backend controller's `[AuthorizeRoles]`), plus a sidebar
   entry in `SideMenu.tsx` `MENU_GROUPS`, plus the `menu.*` i18n key. Without a rule the page is open to everyone.
+  **The user-group form's permission list follows the sidebar**: whenever a menu moves to another sidebar group or a new menu
+  appears, edit `data/userGroupMenus.ts` in the same change (a moved menu → its row goes to the section named like the new sidebar
+  group; a new menu code → a new row there; a new page on an existing code → name it in that code's row title) and check the list
+  with `user-group-menus.mjs`.
 - `Button` exported from `components/ui` is actually `GuardedButton`: a button whose `icon` is `HiOutlinePlus / Pencil / Trash / Ban /
-  X / Check / Upload` is hidden for view-only users. **Every write button must carry one of those icons**; don't use those icons on
-  read-only buttons. The raw kit button is `components/ui/Button`.
+  X / Check / Upload / DocumentDuplicate` (copy, e.g. a survey) or `MdOutlinePunchClock` (attendance device: send a person to the
+  devices) is hidden for view-only users.
+  **Every write button must carry one of those icons**; don't use those icons on read-only buttons. The raw kit button is
+  `components/ui/Button`.
 - The kit `Button` with `disabled` only fades (class), it does not set the native `disabled` attribute.
 
 **i18n / RTL**:
@@ -147,9 +333,52 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
   use the project's established Persian terminology (see recent commit "Standardize Persian terminology for people").
 - Layout uses logical properties / `rtl:` variants, never hard `left`/`right`. Dark mode via `dark:` utilities and CSS variables in
   `theme.css`; use the theme color tokens (`primary`, `error`, `gray-*`, ...) rather than raw colors.
-- Dates are native `<input type="date" | "datetime-local" | "time">` values sent as ISO strings; no Jalali picker library.
+
+**Dates and times** (`utils/dateTime.ts`, all via `Intl` — no date library):
+- Shown in the language's calendar: fa → Solar Hijri (`persian`), ar → Umm al-Qura (`islamic-umalqura`), en → Gregorian.
+  The backend only knows Gregorian.
+- API values: a value with `Z`/offset is an instant; one with a time but no zone is server wall time (`VITE_SERVER_TIME_ZONE`, the
+  current backend returns these); one without a time is a calendar date and is never shifted. Instants are sent as UTC (`Z`) when
+  `VITE_API_ACCEPTS_UTC=true`, otherwise as server wall time.
+- Know the backend type before choosing the field: `DateOnly` (and `DateTime` with `[DateOnlyColumn]`, or one the controller turns
+  into a date such as `PersonActivateModel`) → `DateInput`; a real instant (`DateTime` such as Easy Access `StartDateTime`) →
+  `DateTimeInput` (`apiValueToLocalDateTime` on load, `localDateTimeToApi` on save). Both hold `yyyy-MM-dd` / `yyyy-MM-ddTHH:mm`
+  in state, type or pick, and report invalid / out-of-range input through native validity. `<input type="time">` stays native.
+- A "date time" text is shown in an LTR isolate (`isolateLtr`), so fa/ar read date first, then time: `useDateFormat().formatDateTime`
+  and GridView `dateTime` cells do it; a date-time `DateInput` is `dir="ltr"` (right-aligned in RTL). Keep isolates out of inputs/Excel.
+- Display with `useDateFormat()` (`formatDate`, `formatDateTime`, `formatTime`); defaults with `todayIsoDate()`, loads with
+  `apiValueToIsoDate()` — never `new Date().toISOString().slice(0, 10)` (that is the UTC day).
+- GridView: give date columns `dataType: 'date' | 'dateTime'` — cells, local filters and Excel then format them. A `dateRange`
+  filter on a `dateTime` column covers whole local days; use `dateTimeRange` when the time matters. Range filters are one field
+  that opens a small from/to popover (`GridViewDateRangeFilter`), applied only on submit. In a `dateTimeRange` each end has its own
+  date field and time field; a chosen start date starts at 00:00 and an end date at 23:59 until another time is typed.
+- **A grid date filter follows the column's SQL type** (user rule, everywhere): check the table/view column in the DB
+  (`INFORMATION_SCHEMA.COLUMNS`) — `date` → `dateRange` (from/to date only); `datetime` / `datetime2` → `dateTimeRange`
+  (from/to date and time). Don't guess from the column name or the DTO.
+
+**Money** (`utils/money.ts`, `components/MoneyInput.tsx`) — user rule: every amount of money, in a grid, a table, a detail page, a
+report or a text box, shows its digits grouped by thousands («1,234,567»). Only money: never counts, areas, percentages,
+coefficients, days or a share.
+- Display: `formatMoney(value)` ('—' for an empty value) — never `toLocaleString()` or a bare `{row.amount}`. The group mark is a
+  plain "," and the digits stay ASCII in every language: IRANSans FaNum draws them as Persian digits in fa, and a copied amount
+  still pastes into a spreadsheet as a number.
+- Typing: `MoneyInput` (`onValueChange(plain)`; `min` / `max` become native validity with the `money.min` / `money.max` texts, `required`
+  works as usual). State and payload stay plain numbers (`Number(value)`). It understands Persian/Arabic digits and pasted group
+  marks, drops a pasted fraction of a whole-amount box (`1500000.00` → 1500000, never ×100), keeps the caret among the digits, and
+  Backspace/Delete next to a comma removes the digit beside it. `maxFractionDigits` only for a rate that has a fraction.
+- Grid: a money column is `dataType: 'money'` (not a `render` with `toLocaleString`): the cell is grouped and Excel/CSV get the
+  number itself, so a spreadsheet can add the column up.
+- Every DB money column is `decimal(18,0)` (whole amounts), except `ContractPaymentDetail.Amount` (18,3, whole in practice) and
+  `ChargePlan.LateFeeRate` (18,4: a percent per month in mode 1 — a plain number box — and an amount per day in mode 2 — a
+  `MoneyInput` with 4 fraction digits). Not money, so plain `type="number"`: `dueDay`, `graceDays`, `lateFeeCapPercent`, charge
+  coefficients, `ContractPerson.ShareAmount`, areas, counts, durations.
 
 ## Backend contract gotchas
+
+- `ElevatorFloor/SearchFullInfo` takes a filter only (no include flags), so its floors never carry their units / spaces; the
+  elevator page reads its floors through `Elevator/SearchFullInfo` with `includeElevatorFloorsFullInfo` and the unit / space
+  FullInfo flags (`searchElevatorFloorsByElevator`). The floor's «manage units / spaces» dialogs save a full replacement of
+  those lists, so they must start from them.
 
 - Errors come as `{ errorCodes: number[], additionalInfo, stackTrace }`, usually HTTP **500** (also login failures and model-state
   validation). Never rely on status codes alone. `1039` invalid credentials, `1009` expired, `1051` must change password.
@@ -162,16 +391,61 @@ centrally — pages do nothing extra. Result-code texts are in `data/operationRe
 - `Person/SearchSummaryByFullName` `q` must be base64-encoded (`encodeSearchQuery()` in `personService.ts`); empty `q` = no filter.
 - Report Print/Excel endpoints need the bearer token: fetch via `httpClient` (`responseType: 'text' | 'blob'`) and use
   `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
-- Guardian board = a `Device` (producer 32, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
+- Guardian board = a `Device` (producer 16, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
 - Pending reservations/memberships can only be created through the resident `My*` endpoints.
+- Units nested in `BuildingFloor/GetById` / `Building/GetById` and the `BuildingSpace` GridView rows come **without** their
+  location and elevator-floor maps, while `BuildingUnit/Update` / `BuildingSpace/Update` replace both maps with the lists they are
+  sent. The unit and space dialogs therefore load the record with `GetById` and block Save until it has loaded. Check for the same
+  trap before editing any parent with child maps.
+  Same for cars: the `Car` GridView row has no park place groups and `UpdatePersonCar` replaces them, so the cars page opens the
+  edit form with `getCarById` (`Car/GetById` sends the groups in `carParkPlaceGroupsFullInfo`, not `carParkPlaceGroups`).
+- `Person/Add` ignores the id it is sent and answers with the device results only: `addPerson` reads the new id back from the
+  person summary grid by the (unique) person number on device. `BuildingUnit/Add` and `BuildingSpace/Add` (their repositories'
+  `InsertAsync`) also give the row their own new id, so a check script finds a record it added by its number, not by the id it sent.
+- A person's only link to a contractor is `Person.ContractorContractId` (nullable, FK without cascade): there is no person→contractor
+  column and no contractor person list (`DtoContractor` carries none; its `IncludePersons…` flags are dead), so people are always put
+  under one of the contractor's contracts. `setPersonContractorContract` reads the person, sends it all back with the new contract
+  (type «پرسنل پیمانکار» = 2), `syncWithDevices: false` (nothing goes to the devices, the answer has no device results),
+  `updateLocations: false` and no photo change. Deleting a contract with people fails in the database (error 10 → `in-use`).
+  `Contractor/Add` ignores the id it is sent and the `Contracts` list and answers nothing: `addContractor` reads the new contractor
+  back from the grid by its title. `Contractor/GridViewData` sorts/filters the raw `ContactorType` (the backend's spelling) and
+  `Person/GridViewPersonFullInfo` filters the raw `ContractorContractId` (`contain` + a comma list of ids) — both work only because
+  the MDS helper falls back to the property name when the alias dictionary lacks it.
+- `CashAccount/Update`, `ServiceBillingType/Update` and `Cheque/Update` replace every field the request leaves out with null, while the
+  GridView rows of those pages lack some of them (bank name, sheba, card number, description, sayad id, issue date, ...): an edit dialog
+  that started from the row wiped them on save (found live, fixed). The three edit dialogs read the record with `GetById` first, like
+  the unit / space / car dialogs; check the same trap before editing any fin record from a grid row.
+- `FiscalPeriod/Search` answers the months in no order: `searchFiscalPeriods` sorts them by `periodNumber`, so the month drop-downs
+  (charge issue, payroll) run from the first month to the last.
+- A dialog's Escape key goes through the dialog's own key handler, so it does nothing once the focus has left the dialog — for example
+  after a «تغییر» button that removes itself (the building deposit form's party and target); the close button still works.
+- A user's saved grid layout (`readGridColumnLayout`) hides every column it does not list, so a column added to a grid later (the persons
+  grid's «پیمانکار» = `ContractorTitle`, from `Person/GridViewPersonFullInfo[WithDevice]`) is hidden until the column chooser turns it on.
+- `Building/GetById` carries the spaces: on the building (`spacesFullInfo`, all of them), on each floor (every space on that floor, owned or not)
+  and on each unit (the ones it owns, which may be on another floor such as a parking floor), without their location and elevator-floor maps
+  (`BuildingSpace/GetById` has those). `BuildingUnit/GetById` has the unit's `spacesFullInfo` too.
+- `BuildingUnit/GridView` rows carry the building and floor columns (`BuildingTitle`, `FloorTitle`, `FloorActualNumber`, …) only
+  through `SelectFullInfoWithPaging`; the first version of `BuildingUnitRepository.SearchGridAsync` used `SelectWithPaging` and
+  left them empty (fixed in the backend — a Guardian.Api that is older than that fix shows empty building/floor cells).
+- A user group that still has menu grants (or users, persons, buildings, locations, contractors, accesses, charge plans) cannot be
+  deleted: `UserGroup/Delete` answers 1062 (`has-related-data`). A check script that makes a group clears its grants first.
 - Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
   maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
   `TODO.md` §3 / `BACKEND_HANDOFF.md`.
 
 ## Verify every change yourself (required)
 
-The user expects Claude to test new or changed code itself, on every aspect, against the real Backend, before reporting it done.
+The user expects Claude to test new or changed code itself, against the real Backend, before reporting it done.
 "It builds" is not verification. Do not hand untested code back and do not ask the user to try it.
+
+**What to test — the change and its dependencies; big tests only on request.**
+- **After every change**: test exactly what was changed, on all its aspects (steps 1–7 below, applied to that change), and its
+  dependencies — the code and pages that use or share what was changed (a shared component, service function, type, i18n key
+  or backend endpoint), checked where they use it.
+- **Big, general tests** — rerunning whole check suites of other areas, broad regression runs over the app, long test scripts
+  beyond the change — **only when the user asks for them**. Asking to commit is not such a request.
+- In the report, list what was tested (aspects and dependencies) and name any wider area that was not run, so the user can ask
+  for a big test.
 
 1. `npm run build` and `npm run lint` pass.
 2. Backend running (see Commands; start/rebuild it yourself if it is down or the change needs backend code). Check the endpoints the
@@ -184,27 +458,100 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
      `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
      re-write browser setup/login in each script.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
+   - Existing checks (run in full for a big test, when the user asks; for a single change run at most the one that covers exactly
+     the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
+     `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
+     `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors and locations), `building-tree.mjs` (buildings tree:
+     expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form's four tabs
+     — details, placement, access, elevator floors —, locations and elevator floors, view dialog, permissions; also the unit/person
+     forms that share FormSection/FormTabs), `building-units-page.mjs` (the `/building-units` grid: columns, default and clicked
+     sorts, filters, paging, Excel/CSV, view / add with the placement tab / edit / delete incl. the in-use refusal, load
+     failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
+     mirror the side menu, all 60 codes once, add / edit round trip of grants, en/ar layout),
+     `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
+     tab: parking / entry / notes sections, «فعال» on the details tab, save and edit round trip, en/ar/390 px), `car-park-place-groups.mjs` (the car form's
+     park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all
+     pages, rendered values, local grid, backend exports), `person-add.mjs` (adding a person on `/persons/new`: every tab
+     filled before the save, duplicate number, a part failing after the save, view-only), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
+     view-only and mixed-permission users), `person-picker.mjs` (choosing people on the grid: single/multiple, reopen ticked,
+     car type rules, user/access group, reservation, report, summary grid without the persons menu; helpers in
+     `person-picker-helpers.mjs`), `grid-text-filter-enter.mjs` (text filters and the person search boxes search on Enter, one
+     request each; list filters still apply by themselves; operator change, invalid text, clear, local grid, picker, location
+     people, cars), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters), `person-contact-tab.mjs` (the person page's
+     «اطلاعات تماس» tab and the notes under registration), `location-tree-search-row.mjs` (the location tree's search box and expand
+     buttons on one row: person page, space form, en/ar/390 px),
+     `building-tree-spaces-search.mjs` (the spaces in the buildings tree under their unit / floor, icons, the search box, add-space refresh, a building
+     that fails while searching, a change made while searching, en/ar/360 px, view-only user), `locations-search.mjs` (the locations search box; the view-only user `pw_view_5` comes from `setup-permission-users.mjs 5`),
+     `space-default-access.mjs` (default access of parking / storage spaces: new, changed by hand, existing, other type, en/ar/360 px, a user without
+     the elevators menu, a failed locations list, a slow elevators list), `unit-spaces-tab.mjs` (the persons grid's contractor column, the unit form's «فضاهای واحد» tab and the view dialog, the spaces grid's filters on every column),
+     `building-tree-add-space.mjs` (add unit / add space on the tree's floor rows, preset building and floor, the bigger unit and
+     space dialogs, narrow screens, permissions with the `pw_check_view_4` / `pw_check_edit_4` / `pw_check_none` users),
+     `building-tree-space-actions.mjs` (edit / delete on the tree's space rows: edit keeps the location map, a space moved to another
+     floor / out of «without a floor» / to the other building, delete with cancel and the space errors, no details anywhere in the
+     tree, en/ar/360 px, `pw_check_view_4` / `pw_check_edit_4`),
+     `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
+     `elevator-floor-order.mjs`, `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
+     `device-type-order.mjs`, `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
+     `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
+     `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, a person's local «مناطق» grid; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
+     `calendar-template-form.mjs` (the calendar template form and the calendar form: only the rows scroll at 1366×650 — title, fields, «افزودن بازه» and «ذخیره» stay in view —, a row added is in view, deleting rows down to none, a space template, the pool's 12 rows, en dark / ar / 390 px; and the drop-down height = text box height in those forms, the reservations toolbar and the car form; nothing is saved),
+     `contractor-form.mjs` (the contractor form: type drop-down, contracts tab, people tab, detail page, delete refusals, en/dark/ar/narrow,
+     permissions — it creates the `pw_ctrf_*` users itself and needs `GUARDIAN_UI_TEST_PASSWORD`),
+     `contractor-details-tab.mjs` (the contractor form's «مشخصات» tab: its four sections, two columns, no scroll bar at 1366×650,
+     en/ar/390 px), `contract-target-picker.mjs` (the contract form's building drop-down and unit / space grid picker: add with a unit, edit to a
+     space, reopen ticked, cancel/Escape, building or kind change clears, required, en/ar/390 px),
+     `contract-single-principal.mjs` (one «طرف اصلی» in a rent or owner-use contract, backend 4624: the role leaves the list once
+     there is a principal, the hint, the share box only for ownership principals, two principals turned into a rent are stopped
+     before the request, the 4624 text, a real rent save and edit, a real purchase with 3 + 3 dang, en dark/ar/390 px; contracts
+     numbered «PW-SP-…», removed before and after; `GUARDIAN_UI_DB` names the database, default Guardian),
+     `searchable-select-forms.mjs` (the database drop-down: search with letter variants, count, nothing found, keyboard, «none»,
+     required in a dialog, RTL alignment, en dark/ar/390 px), `pickers-unified.mjs` (one model for every chooser: an elevator floor's
+     units / spaces on the grid picker, the user-group form's trees and people field, the unit form's elevator-floor tree, a
+     read-only tree, the multi drop-down, one dialog frame, en/ar), `fin-forms.mjs` (the finance forms in titled sections, fa at
+     1366×650: headings, sections and field labels in order, the pinned save button, an empty form is not sent, a real save confirmed in
+     the DB, the edit-by-id load of cash accounts / billing types / cheques with a slow and a failed read, the preview-then-save forms,
+     the months in order; stages by name, helpers in `fin-forms-helpers.mjs`), `fin-forms-languages.mjs` (the same forms in en/dark
+     and ar, fa light/dark at 390 px, and the users `pw_fin_view` / `pw_fin_edit` / `pw_fin_none`, which it creates itself and which
+     need `GUARDIAN_UI_TEST_PASSWORD`), `money-format.mjs` (money grouped by thousands: the amount box typed / pasted / caret / min /
+     required and the numbers it sends — reservation settings, membership plans, the contract instalments —, the finance grids, detail
+     pages and the charge plan boxes, the plain reservation / membership tables fed with mocked rows, Excel / CSV holding numbers,
+     en dark / ar / 390 px, and view-only / edit / no-menu users — the `permissions` stage needs `GUARDIAN_UI_TEST_PASSWORD` and the
+     users of `setup-permission-users.mjs 4 8008`; stages by name; the finance part reads the «PW» data `fin-forms.mjs` leaves).
+     A check that works a database drop-down uses the helpers of
+     `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
+     `selectOption` only works on a native select.
+     Permission users come from `setup-permission-users.mjs <menuCode>` (`pw_view_<code>`, `pw_edit_<code>`, `pw_none`).
+   - sqlcmd prints some Persian `nvarchar` columns as `?`; read titles for assertions from the API instead.
    - Credentials come from env vars `GUARDIAN_UI_USER` / `GUARDIAN_UI_PASSWORD` (optional `GUARDIAN_UI_URL`, default
      `https://localhost:5173`) — never write them into a committed file. Ask the user if they are not known in the session.
    - Write a check script per change in `tools/ui-check/` (as a file, not a bash heredoc). Screenshots go to
      `tools/ui-check/out/` (git-ignored) — open them and look at them. Wait for the relevant API response
      (`page.waitForResponse`) before reading a grid; it renders a placeholder row first. Navigate with `waitUntil: 'commit'`.
    - The dev server must be running (`npm run dev`, in the background) and the page opened on `https://localhost:5173`
-     (that origin is in the backend's CORS list; `127.0.0.1` is not).
+     (that origin is in the backend's CORS list; `127.0.0.1` is not). A dev server that someone else started can miss a file change
+     and keep serving a stale module (found live: a `ReferenceError: MoneyInput is not defined` for an import that was on disk):
+     `touch` the changed files and compare `curl -sk https://localhost:5173/src/<file>` with the source before trusting a failure.
 4. Cover all sides of the change, not just the happy path:
    - add / edit / delete / cancel flows, and that the grid and detail pages show the new state after reload;
    - validation and every backend error code mapped in the service → the right translated message;
    - permissions: a full admin, a view-only user (write buttons hidden) and a user without the menu (page hidden, "no access" card);
      create such user groups/users in the UI or SQL when missing;
    - fa (RTL) and en (LTR) layout, light and dark mode, empty state, long texts;
-   - neighbouring pages/features that share the changed code (e.g. every page using `GridView` when the grid changes);
+   - the dependencies: pages/features that share the changed code (e.g. every page using `GridView` when the grid changes);
    - device-sync results dialog when the save touches person access.
 5. Check the database with `sqlcmd -S . -U sa -P master -d Guardian -C -Q "..."` to confirm what was actually saved (and
    `GuardianLog` for backend errors / stack traces).
 6. Whatever cannot be exercised here (real hardware at 192.168.1.210, captcha solved by a human, ...) — say so explicitly in the
    report and record it in `TODO.md` §2 "Not live-verified".
-7. Report what was tested and the results, including failures found and fixed. Leave test data in the dev DB clearly named
-   (e.g. a `PW …`-style prefix) and mention it.
+7. Report what was tested and the results, including failures found and fixed.
+8. **Clean up after every request (user rule).** Once the request is done, delete the test data you put in the dev DB (the `PW …`
+   rows your check scripts and fixtures created, the users/groups they made — finance documents are posted and cannot be deleted
+   from the app, so remove them with SQL in FK order, children first) and the temp files you no longer need (scratchpad scripts and
+   logs, `tools/ui-check/out/` screenshots, `dist/`, exported files). Keep only what the user asked you to add (e.g. the permission
+   users/groups and the `sample_*` seed); if you are unsure whether a row was asked for, leave it and ask. Say in the report what
+   was removed. `tools/ui-check/cleanup-pw-data.sql` does the DB part for every row marked «PW» (it follows the foreign keys, deals with
+   the `core.Person` delete that SQL Server cannot plan, and has a dry-run mode — see its header); uploaded test images are then
+   removed from the backend's attachments and Temp folders. Add a line to that script when a check starts to create a new kind of «PW …» record.
 
 ## Working rules
 
@@ -214,4 +561,7 @@ The user expects Claude to test new or changed code itself, on every aspect, aga
 - Keep `TODO.md` current when a module's state or a known gap changes (it holds state, not history; history is `git log`).
 - Git: commit only when asked, one commit per piece of work; main branch is `master`. Never add the untracked
   `تغییرات شاخهٔ Reserve(2).html` reference file, never commit `.env`.
+  **The text of every commit is in Persian and lists everything done in that piece of work** (user rule): a short title line, then a
+  bullet list of each change (code, check scripts, i18n, docs) and what was verified; pass it with `git commit -F <utf-8 file>`.
+- After every request: delete the test data you inserted and the temp files you no longer need (Verify step 8).
 - After a change: `npm run build` and `npm run lint` must pass.

@@ -51,6 +51,22 @@ export async function searchServiceBillingTypesByEntity(accountingEntityId: stri
   return data;
 }
 
+/**
+ * GET /api/fin/ServiceBillingType/GetById — the whole record. A grid row has no description, and Update replaces it with
+ * what it is sent, so the edit dialog starts from this.
+ */
+export async function getServiceBillingTypeById(id: string): Promise<ServiceBillingType> {
+  try {
+    const { data } = await httpClient.get<ServiceBillingType | null>(SERVICE_BILLING_TYPE_ENDPOINTS.getById(id));
+    if (!data) throw new ServiceBillingTypeError('not-found');
+    return data;
+  } catch (err) {
+    if (err instanceof ServiceBillingTypeError) throw err;
+    const mapped = mapServiceBillingTypeError(err);
+    throw mapped.code === 'unknown' ? new ServiceBillingTypeError('load-failed') : mapped;
+  }
+}
+
 export async function saveServiceBillingType(payload: ServiceBillingTypePayload, isEdit: boolean): Promise<void> {
   if (!payload.accountingEntityId || !payload.title.trim() || !payload.fundId) {
     throw new ServiceBillingTypeError('missing-fields');

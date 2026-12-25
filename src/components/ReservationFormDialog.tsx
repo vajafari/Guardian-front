@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { addReservation, searchReservationSlots } from '../api/reservationService';
 import { searchBuildingSpaces } from '../api/buildingSpaceService';
 import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
-import { searchPersonsByFullName } from '../api/personService';
 import { ReservationError, type ReservationErrorCode, type ReservationSlot } from '../types/reservation';
 import type { PersonAndDeviceOperationResult } from '../types/guardianControllerBoard';
 import type { BuildingSpace } from '../types/buildingSpace';
 import type { BuildingUnit } from '../types/buildingUnit';
-import type { PersonSummary } from '../types/person';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { FormItem, Input } from './ui';
+import { PersonPickerField } from './PersonPickerField';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
+import { DateInput } from './DateInput';
+import { ReservationDialog, ReservationFormLayout } from './ReservationFormLayout';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ReservationFormDialogProps {
   isOpen: boolean;
@@ -22,7 +23,6 @@ interface ReservationFormDialogProps {
 function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogProps, 'isOpen'>) {
   const { t } = useTranslation();
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [units, setUnits] = useState<BuildingUnit[]>([]);
   const [slots, setSlots] = useState<ReservationSlot[]>([]);
 
@@ -39,12 +39,9 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
   const [error, setError] = useState<ReservationErrorCode | null>(null);
 
   useEffect(() => {
-    Promise.all([searchBuildingSpaces({ spaceNatures: [2], isActive: true }), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-      ([spacesResult, personsResult]) => {
-        setSpaces(spacesResult.filter((space) => space.isReservable));
-        setPersons(personsResult);
-      },
-    );
+    searchBuildingSpaces({ spaceNatures: [2], isActive: true }).then((spacesResult) => {
+      setSpaces(spacesResult.filter((space) => space.isReservable));
+    });
   }, []);
 
   const selectedSpace = spaces.find((space) => space.id === buildingSpaceId);
@@ -106,92 +103,90 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
   };
 
   return (
-    <>
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`reservations.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('reservations.fields.space')} htmlFor="reservationSpace">
-              <select id="reservationSpace" className="input" value={buildingSpaceId} onChange={(event) => handleSpaceChange(event.target.value)} required>
-                <option value="">—</option>
-                {spaces.map((space) => (
-                  <option key={space.id} value={space.id}>
-                    {space.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('reservations.fields.date')} htmlFor="reservationDate">
-              <Input id="reservationDate" type="date" value={date} onChange={(event) => handleDateChange(event.target.value)} required />
-            </FormItem>
-          </div>
-
+    <ReservationFormLayout
+      onSubmit={handleSubmit}
+      onClose={onClose}
+      isSubmitting={isSubmitting}
+      error={error ? t(`reservations.errors.${error}`) : undefined}
+      hint={t('reservations.managerHint')}
+      submitLabel={t('reservations.save')}
+      schedule={(
+        <>
+          <FormItem label={t('reservations.fields.space')} htmlFor="reservationSpace" asterisk>
+            <SearchableSelect
+              id="reservationSpace"
+              value={buildingSpaceId}
+              onChange={(value) => handleSpaceChange(value)}
+              required
+            >
+              <option value="">—</option>
+              {spaces.map((space) => (
+                <option key={space.id} value={space.id}>
+                  {space.title}
+                </option>
+              ))}
+            </SearchableSelect>
+          </FormItem>
+          <FormItem label={t('reservations.fields.date')} htmlFor="reservationDate" asterisk>
+            <DateInput id="reservationDate" value={date} onChange={handleDateChange} required />
+          </FormItem>
           {buildingSpaceId && date && (
-            <div className="mt-3">
-              <div className="text-sm font-semibold mb-2">{t('reservations.fields.slots')}</div>
+            <div className="@sm:col-span-2" role="group" aria-label={t('reservations.fields.slots')}>
+              <p className="mb-2 text-sm font-semibold">{t('reservations.fields.slots')}</p>
               <ReservationSlotPicker slots={slots} selectedStart={startDateTime} onSelect={setStartDateTime} />
             </div>
           )}
-
-          <div className="grid grid-cols-2 gap-3 mt-3">
-            <FormItem label={t('reservations.fields.slotCount')} htmlFor="reservationSlotCount">
-              <Input id="reservationSlotCount" type="number" min={1} value={slotCount} onChange={(event) => setSlotCount(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('reservations.fields.unit')} htmlFor="reservationUnit">
-              <select id="reservationUnit" className="input" value={buildingUnitId} onChange={(event) => setBuildingUnitId(event.target.value)} required>
-                <option value="">—</option>
-                {units.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('reservations.fields.reserver')} htmlFor="reservationReserver">
-              <select id="reservationReserver" className="input" value={reserverPersonId} onChange={(event) => setReserverPersonId(event.target.value)} required>
-                <option value="">—</option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {[person.firstName, person.lastName].filter(Boolean).join(' ')}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('reservations.fields.companions')} htmlFor="reservationCompanions">
-              <MultiSelectDropdown
-                id="reservationCompanions"
-                options={persons.filter((person) => person.id !== reserverPersonId).map((person) => ({ value: person.id, label: [person.firstName, person.lastName].filter(Boolean).join(' ') }))}
-                selectedValues={personIds}
-                onChange={setPersonIds}
-              />
-            </FormItem>
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('reservations.managerHint')}</p>
-
-          <FormItem label={t('reservations.fields.description')} htmlFor="reservationDescription" className="mt-3">
-            <Input id="reservationDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+          <FormItem label={t('reservations.fields.slotCount')} htmlFor="reservationSlotCount" asterisk>
+            <Input id="reservationSlotCount" type="number" min={1} value={slotCount} onChange={(event) => setSlotCount(event.target.value)} required />
           </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
-            {t('reservations.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </>
+        </>
+      )}
+      participants={(
+        <>
+          <FormItem label={t('reservations.fields.unit')} htmlFor="reservationUnit" asterisk>
+            <SearchableSelect
+              id="reservationUnit"
+              value={buildingUnitId}
+              onChange={(value) => setBuildingUnitId(value)}
+              required
+            >
+              <option value="">—</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.title}
+                </option>
+              ))}
+            </SearchableSelect>
+          </FormItem>
+          <FormItem label={t('reservations.fields.reserver')} htmlFor="reservationReserver" asterisk>
+            <PersonPickerField id="reservationReserver" mode="single" required title={t('reservations.fields.reserver')}
+              profileKey="reservation-reserver" value={reserverPersonId ? [reserverPersonId] : []}
+              onChange={(ids) => {
+                setReserverPersonId(ids[0] ?? '');
+                setPersonIds((current) => current.filter((id) => id !== ids[0]));
+              }} />
+          </FormItem>
+          <FormItem label={t('reservations.fields.companions')} htmlFor="reservationCompanions" className="@sm:col-span-2">
+            <PersonPickerField id="reservationCompanions" mode="multiple" title={t('reservations.fields.companions')}
+              profileKey="reservation-companions" value={personIds} onChange={setPersonIds}
+              disabledIds={reserverPersonId ? [reserverPersonId] : []} />
+          </FormItem>
+        </>
+      )}
+      notes={(
+        <FormItem label={t('reservations.fields.description')} htmlFor="reservationDescription">
+          <Input id="reservationDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+        </FormItem>
+      )}
+    />
   );
 }
 
 export function ReservationFormDialog({ isOpen, onClose, onSaved }: ReservationFormDialogProps) {
   const { t } = useTranslation();
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}>
-      <h4 className="mb-4">{t('reservations.addTitle')}</h4>
-      {isOpen && <ReservationFormBody onClose={onClose} onSaved={onSaved} />}
-    </Dialog>
+    <ReservationDialog isOpen={isOpen} onClose={onClose} title={t('reservations.addTitle')}>
+      <ReservationFormBody onClose={onClose} onSaved={onSaved} />
+    </ReservationDialog>
   );
 }

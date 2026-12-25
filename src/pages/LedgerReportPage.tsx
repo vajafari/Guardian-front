@@ -6,6 +6,8 @@ import type { FinAccount, FinAccountingEntity } from '../types/finReferenceData'
 import type { LedgerRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function LedgerReportPage() {
   const { t } = useTranslation();
@@ -35,11 +37,10 @@ export function LedgerReportPage() {
 
       <div className="grid grid-cols-4 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="ledgerAccountingEntity">
-          <select
+          <SearchableSelect
             id="ledgerAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -47,23 +48,27 @@ export function LedgerReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.ledger.fields.account')} htmlFor="ledgerAccount">
-          <select id="ledgerAccount" className="input" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+          <SearchableSelect
+            id="ledgerAccount"
+            value={accountId}
+            onChange={(value) => setAccountId(value)}
+          >
             <option value="">—</option>
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>
                 {account.code} — {account.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.ledger.fields.dateFrom')} htmlFor="ledgerDateFrom">
-          <input id="ledgerDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="ledgerDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.ledger.fields.dateTo')} htmlFor="ledgerDateTo">
-          <input id="ledgerDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="ledgerDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -74,7 +79,7 @@ export function LedgerReportPage() {
           emptyText={t('finReports.ledger.empty')}
           extraParams={extraParams}
           columns={[
-            { propertyName: 'EntryDate', header: t('finReports.ledger.fields.entryDate') },
+            { propertyName: 'EntryDate', dataType: 'date', header: t('finReports.ledger.fields.entryDate') },
             { propertyName: 'SourceDocumentNumber', header: t('finReports.ledger.fields.sourceDocument') },
             { propertyName: 'Description', header: t('finReports.ledger.fields.description') },
             { propertyName: 'PartyDisplayName', header: t('finReports.ledger.fields.party'), render: (row) => row.PartyDisplayName || '—' },
@@ -83,9 +88,9 @@ export function LedgerReportPage() {
               header: t('finReports.ledger.fields.target'),
               render: (row) => row.BuildingUnitTitle || row.BuildingSpaceTitle || '—',
             },
-            { propertyName: 'Debit', header: t('finReports.ledger.fields.debit'), render: (row) => row.Debit.toLocaleString() },
-            { propertyName: 'Credit', header: t('finReports.ledger.fields.credit'), render: (row) => row.Credit.toLocaleString() },
-            { propertyName: 'Balance', header: t('finReports.ledger.fields.balance'), render: (row) => row.Balance.toLocaleString() },
+            { propertyName: 'Debit', header: t('finReports.ledger.fields.debit'), dataType: 'money' },
+            { propertyName: 'Credit', header: t('finReports.ledger.fields.credit'), dataType: 'money' },
+            { propertyName: 'Balance', header: t('finReports.ledger.fields.balance'), dataType: 'money' },
           ]}
         />
       ) : (

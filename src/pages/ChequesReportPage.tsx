@@ -8,6 +8,9 @@ import type { PartyFullInfo } from '../types/party';
 import type { ChequeReportRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
+import { NativeSelect } from '../components/NativeSelect';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const CHEQUE_STATUSES = [1, 2, 3, 4, 5, 6] as const;
 
@@ -48,11 +51,10 @@ export function ChequesReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="chequesReportAccountingEntity">
-          <select
+          <SearchableSelect
             id="chequesReportAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -60,24 +62,28 @@ export function ChequesReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('cheques.fields.chequeDirection')} htmlFor="chequesReportDirection">
-          <select id="chequesReportDirection" className="input" value={chequeDirection} onChange={(event) => setChequeDirection(event.target.value)}>
+          <NativeSelect id="chequesReportDirection" value={chequeDirection} onChange={(event) => setChequeDirection(event.target.value)}>
             <option value="">—</option>
             <option value="1">{t('cheques.directions.1')}</option>
             <option value="2">{t('cheques.directions.2')}</option>
-          </select>
+          </NativeSelect>
         </FormItem>
         <FormItem label={t('finReports.chequesReport.fields.party')} htmlFor="chequesReportParty">
-          <select id="chequesReportParty" className="input" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
+          <SearchableSelect
+            id="chequesReportParty"
+            value={partyId}
+            onChange={(value) => setPartyId(value)}
+          >
             <option value="">—</option>
             {parties.map((party) => (
               <option key={party.id} value={party.id}>
                 {party.displayName}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
       </div>
 
@@ -92,10 +98,10 @@ export function ChequesReportPage() {
           />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="chequesReportDateFrom">
-          <input id="chequesReportDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="chequesReportDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="chequesReportDateTo">
-          <input id="chequesReportDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="chequesReportDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -121,10 +127,10 @@ export function ChequesReportPage() {
               { propertyName: 'ChequeNumber', header: t('cheques.fields.chequeNumber') },
               { propertyName: 'PartyDisplayName', header: t('finReports.chequesReport.fields.party') },
               { propertyName: 'BankName', header: t('cheques.fields.bankName'), render: (row) => row.BankName ?? '—' },
-              { propertyName: 'DueDate', header: t('cheques.fields.dueDate') },
+              { propertyName: 'DueDate', dataType: 'date', header: t('cheques.fields.dueDate') },
               { propertyName: 'DaysToDue', header: t('finReports.chequesReport.fields.daysToDue') },
-              { propertyName: 'Amount', header: t('cheques.fields.amount'), render: (row) => row.Amount.toLocaleString() },
-              { propertyName: 'ClearedAmount', header: t('finReports.chequesReport.fields.clearedAmount'), render: (row) => row.ClearedAmount?.toLocaleString() ?? '—' },
+              { propertyName: 'Amount', header: t('cheques.fields.amount'), dataType: 'money' },
+              { propertyName: 'ClearedAmount', header: t('finReports.chequesReport.fields.clearedAmount'), dataType: 'money' },
               { propertyName: 'Status', header: t('cheques.fields.status'), render: (row) => t(`cheques.chequeStatuses.${row.Status}`) },
               { propertyName: 'SourceDocumentNumber', header: t('finReports.chequesReport.fields.sourceDocument') },
             ]}

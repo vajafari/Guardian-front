@@ -1,0 +1,46 @@
+import { DEVICE_MODULE_FLAGS, DEVICE_PRODUCERS, PRODUCER_SUPREMA, type DeviceType } from './device';
+
+/**
+ * The licence settings of this installation (GeneralInfo/GetApplicationInfo, backend ApplicationEmbeddedInfo).
+ * Read once when the app starts, without a token.
+ */
+export interface ApplicationInfo {
+  /** ModuleEnumeration flags: the licensed modules. */
+  modules: number;
+  serialNumber: number;
+  customerName: string | null;
+  /** Last day of the licence (a date without time); null = the licence does not end. */
+  expireDate: string | null;
+  /** Most persons the licence allows. */
+  personCount: number;
+  /** Most active devices the licence allows. */
+  deviceCount: number;
+  /** Most devices, active and inactive together, the licence allows. */
+  totalDeviceCount: number;
+  /** Licensed Suprema SDK versions (SdkVersionEnumeration: 1, 2). */
+  supremaProducerVersions: number[];
+  /** AccountingModeEnumeration: 1 simple, 2 advanced. */
+  accountingMode: number;
+  /** ProducerEnumeration flags of the licensed device producers; absent while the backend does not send it. */
+  activeProducers?: number;
+}
+
+/** ModuleEnumeration flags, in the order they are listed; labels in applicationInfo.modules.<flag>. */
+export const APPLICATION_MODULES = DEVICE_MODULE_FLAGS;
+
+/** ProducerEnumeration flags; labels in applicationInfo.producers.<flag>. */
+export const APPLICATION_PRODUCERS = DEVICE_PRODUCERS;
+
+export function hasFlag(flags: number, flag: number): boolean {
+  return (flags & flag) === flag;
+}
+
+export function matchesDeviceLicence(
+  type: Pick<DeviceType, 'producerNumber' | 'sdkVersion'>,
+  activeProducers: number | null,
+  supremaVersions?: readonly number[],
+): boolean {
+  if (!DEVICE_PRODUCERS.includes(type.producerNumber)) return false;
+  if (activeProducers !== null && !hasFlag(activeProducers, type.producerNumber)) return false;
+  return type.producerNumber !== PRODUCER_SUPREMA || supremaVersions === undefined || supremaVersions.includes(type.sdkVersion);
+}

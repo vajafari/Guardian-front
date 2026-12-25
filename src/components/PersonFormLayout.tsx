@@ -1,27 +1,15 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button } from './ui';
-
-export function PersonFormSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="@container min-w-0">
-      <fieldset className="min-w-0 rounded-xl border border-gray-200 px-4 pb-4 dark:border-gray-700">
-        <legend className="px-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</legend>
-        <div className="grid min-w-0 gap-x-5 gap-y-4 pt-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
-          {children}
-        </div>
-      </fieldset>
-    </div>
-  );
-}
 
 interface PersonFormActionsProps {
   isSubmitting: boolean;
   onCancel: () => void;
   error?: string;
+  /** Id of the form the save button submits, when the actions sit outside it. */
+  formId?: string;
 }
 
-export function PersonFormActions({ isSubmitting, onCancel, error }: PersonFormActionsProps) {
+export function PersonFormActions({ isSubmitting, onCancel, error, formId }: PersonFormActionsProps) {
   const { t } = useTranslation();
 
   return (
@@ -35,7 +23,7 @@ export function PersonFormActions({ isSubmitting, onCancel, error }: PersonFormA
         <Button type="button" disabled={isSubmitting} onClick={onCancel}>
           {t('common.cancel')}
         </Button>
-        <Button variant="solid" type="submit" loading={isSubmitting}>
+        <Button variant="solid" type="submit" form={formId} loading={isSubmitting}>
           {t(isSubmitting ? 'persons.saving' : 'persons.save')}
         </Button>
       </div>

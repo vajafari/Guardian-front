@@ -1,13 +1,20 @@
-import { useEffect, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useId, useImperativeHandle, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiChevronUp, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineRefresh } from 'react-icons/hi';
 import { HiArrowsUpDown, HiOutlineArrowDownTray, HiOutlineFunnel, HiOutlineTableCells, HiOutlineXMark } from 'react-icons/hi2';
 import { httpClient } from '../api/httpClient';
 import { getStoredUser } from '../api/tokenStorage';
 import { buildConditionString, buildGridViewQueryParams, type GridViewFilterGroup, type GridViewSortValue } from '../api/gridViewProtocol';
+import { GridProfileContext } from '../context/gridProfileContext';
 import type { GridViewColumn, GridViewResponse, GridViewRow } from '../types/gridView';
+import { isolateLtr, todayIsoDate } from '../utils/dateTime';
 import { downloadBlob } from '../utils/reportExport';
-import { getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, type GridViewFilterDraft } from '../utils/gridViewFilters';
+import { readGridColumnLayout, type GridColumnLayout } from '../utils/gridProfile';
+import { gridCellValue, localGridCsv, localGridExcel, queryLocalGrid } from '../utils/localGridView';
+import {
+  getGridViewColumnFilter, getGridViewFilterConditions, getGridViewFilterError, isSameFilterDraft, isTextFilterColumn,
+  type GridViewFilterDraft,
+} from '../utils/gridViewFilters';
 import { GridViewCellMenu, type GridViewCellMenuItem } from './GridViewCellMenu';
 import { GridViewColumnSettings, type GridViewColumnPreferences } from './GridViewColumnSettings';
 import { GridViewFilter } from './GridViewFilter';
@@ -19,14 +26,16 @@ export interface GridViewHandle {
 
 interface GridViewSelection<TRow extends object> {
   selectedKeys: ReadonlySet<string>;
-  onChange: (keys: ReadonlySet<string>) => void;
+  /** `added`: the rows (of the current page) that were just ticked, for a picker that needs more than the key. */
+  onChange: (keys: ReadonlySet<string>, added: TRow[]) => void;
+  /** single: a radio per row, and a click on a row chooses it too. */
   mode?: 'single' | 'multiple';
   isSelectable?: (row: TRow) => boolean;
 }
 
 interface GridViewExport {
-  format: 'excel' | 'pdf';
-  url: string;
+  format: 'excel' | 'csv' | 'pdf';
+  url?: string;
   filename: string;
   method?: 'get' | 'post';
   includeVisibleColumns?: boolean;
@@ -36,6 +45,8 @@ interface GridViewExport {
 
 export interface GridViewProps<TRow extends object> {
   dataUrl: string;
+  localRows?: readonly TRow[];
+  onLocalRefresh?: () => void;
   method?: 'get' | 'post';
   columns: GridViewColumn<TRow>[];
   rowKey: (row: TRow) => string;
@@ -56,10 +67,21 @@ export interface GridViewProps<TRow extends object> {
   autoRefreshMs?: number;
   /** Override the per-user endpoint key when two views share an endpoint. */
   preferencesKey?: string;
+  /** Persist column layout in the signed-in user's profile under this state key. */
+  profileKey?: string;
   ref?: Ref<GridViewHandle>;
 }
 
 const FILTER_DEBOUNCE_MS = 400;
+/** Rows per request when an export reads every row of the current filter from the grid's own endpoint. */
+const EXPORT_PAGE_SIZE = 2000;
+const BUILT_IN_EXPORT_FORMATS = ['excel', 'csv'] as const;
+
+/** A file name for a built-in export: the grid's endpoint (or local key) and today's date. */
+function exportFileName(dataUrl: string, format: 'excel' | 'csv') {
+  const name = dataUrl.replace(/^\/api\/[a-z]+\//u, '').replace(/\/GridViewData$/u, '').replaceAll('/', '-') || 'grid';
+  return `${name}-${todayIsoDate()}.${format === 'excel' ? 'xml' : 'csv'}`;
+}
 const DEFAULT_PAGE_SIZES = [10, 15, 20, 50, 100];
 const EMPTY_FILTERS: Record<string, GridViewFilterDraft> = {};
 const EMPTY_PREFERENCES: GridViewColumnPreferences = { order: [], hidden: [] };
@@ -110,14 +132,54 @@ function getHeaderGroups<TRow extends object>(columns: GridViewColumn<TRow>[]) {
 }
 
 export function GridView<TRow extends object = GridViewRow>(props: GridViewProps<TRow>) {
-  const storageKey = getStorageKey(props.preferencesKey ?? props.dataUrl);
-  return <GridViewContent key={`${props.dataUrl}:${storageKey ?? ''}`} {...props} storageKey={storageKey} />;
+  const { t } = useTranslation();
+  const sessionProfile = useContext(GridProfileContext);
+  const { profileKey } = props;
+  const gridProfile = profileKey ? sessionProfile : null;
+  const storageKey = getStorageKey(props.preferencesKey ?? profileKey ?? props.dataUrl);
+  if (gridProfile && gridProfile.profile === undefined) {
+    return <div className="flex justify-center py-4" aria-busy="true"><Spinner size={24} /></div>;
+  }
+  const names = props.columns.map(({ propertyName }) => propertyName);
+  const columnLayout = profileKey && gridProfile?.profile ? {
+    value: readGridColumnLayout(gridProfile.profile, profileKey, names),
+    onChange: (layout: GridColumnLayout) => gridProfile.updateLayout(profileKey, names, layout),
+  } : undefined;
+
+  return (
+    <>
+      {gridProfile && (gridProfile.profile === null || gridProfile.saveFailed) && (
+        <Alert type="danger" className="mb-3">
+          <div className="flex items-center justify-between gap-3" role="alert">
+            {t(gridProfile.saveFailed ? 'gridView.layoutSaveError' : 'gridView.layoutLoadError')}
+            <Button type="button" size="xs" onClick={gridProfile.saveFailed ? gridProfile.retrySave : gridProfile.retryLoad}>
+              {t('gridView.retry')}
+            </Button>
+          </div>
+        </Alert>
+      )}
+      <GridViewContent key={`${props.dataUrl}:${storageKey ?? ''}`} {...props} storageKey={storageKey} columnLayout={columnLayout} />
+    </>
+  );
+}
+
+interface GridViewContentProps<TRow extends object> extends GridViewProps<TRow> {
+  storageKey?: string;
+  columnLayout?: { value?: GridColumnLayout; onChange: (layout: GridColumnLayout) => void };
 }
 
 function GridViewContent<TRow extends object>({
-  dataUrl, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
-  externalFilters = [], defaultSort = [], toolbar, selection, exports = [], cellMenu, autoRefreshMs, ref, storageKey,
-}: GridViewProps<TRow> & { storageKey?: string }) {
+  dataUrl, localRows, onLocalRefresh, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
+  externalFilters = [], defaultSort = [], toolbar, selection, exports: ownExports = [], cellMenu, autoRefreshMs, ref, storageKey, columnLayout,
+}: GridViewContentProps<TRow>) {
+  const radioName = useId();
+  // Every grid exports Excel and CSV: a grid's own export of a format (a backend file) is used, else the grid builds the file
+  // from every row of the current filter and sort, with the visible columns as shown.
+  const exports: GridViewExport[] = [
+    ...ownExports,
+    ...BUILT_IN_EXPORT_FORMATS.filter((format) => !ownExports.some((option) => option.format === format))
+      .map((format) => ({ format, filename: exportFileName(dataUrl, format) })),
+  ];
   const { t, i18n } = useTranslation();
   const [filterDrafts, setFilterDrafts] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
@@ -129,14 +191,19 @@ function GridViewContent<TRow extends object>({
   const [actionError, setActionError] = useState<'exportError' | 'copyError'>();
   const [menu, setMenu] = useState<{ x: number; y: number; text: string; items: GridViewCellMenuItem[]; key: number }>();
   const downloadRequest = useRef<AbortController | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  const orderedColumns = getColumnOrder(columns, preferences.order);
-  const shownColumns = orderedColumns.filter((column) => !preferences.hidden.includes(column.propertyName));
+  const layout = columnLayout?.value ?? preferences;
+  const orderedColumns = getColumnOrder(columns, layout.order);
+  const shownColumns = orderedColumns.filter((column) => !layout.hidden.includes(column.propertyName));
   const visibleColumns = shownColumns.length ? shownColumns : orderedColumns;
   const sort = preferences.sort?.filter((item) => columns.some((column) => column.sortable && column.propertyName === item.propertyName))
     ?? defaultSort;
   const pageSize = preferences.pageSize ?? itemsPerPage;
   const draftError = columns.some((column) => getGridViewFilterError(column, filterDrafts[column.propertyName]));
+  // Typed in a text field and not searched yet (Enter), or waiting for the short pause of another filter.
+  const hasPendingFilters = Object.keys(filterDrafts).some((name) => !isSameFilterDraft(filterDrafts[name], appliedFilters[name]));
+  const textFilterNames = columns.filter(isTextFilterColumn).map(({ propertyName }) => propertyName).join(',');
   const activeFilters = columns.flatMap((column) => getGridViewFilterConditions(column, appliedFilters[column.propertyName]));
   const hasDrafts = Object.values(filterDrafts).some((draft) => draft.values.some(Boolean) || draft.operator);
   const hasInvalidExternalFilter = externalFilters.some((group) => {
@@ -152,24 +219,50 @@ function GridViewContent<TRow extends object>({
   const criteria = JSON.stringify([method, query, packedParams]);
   const requestedPage = navigation.criteria === criteria ? navigation.page : 1;
   const paramsKey = JSON.stringify({ ...query, P: requestedPage, Pa: packedParams });
+  const isLocal = localRows !== undefined;
+  const filteredLocalRows = localRows && !hasInvalidExternalFilter
+    ? queryLocalGrid(localRows, [...externalFilters, ...activeFilters], sort, i18n.resolvedLanguage)
+    : undefined;
   const data = result?.key === paramsKey && !hasInvalidExternalFilter ? result.data : undefined;
-  const isLoading = !hasInvalidExternalFilter && (result?.key !== paramsKey || result.version !== reloadCounter);
-  const hasError = !isLoading && data === null;
-  const rows = data?.rows ?? [];
-  const totalRows = data?.totalRows ?? 0;
+  const isLoading = !isLocal && !hasInvalidExternalFilter && (result?.key !== paramsKey || result.version !== reloadCounter);
+  const hasError = !isLocal && !isLoading && data === null;
+  const totalRows = filteredLocalRows?.length ?? data?.totalRows ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
-  const page = data?.currentPage ?? requestedPage;
+  const page = isLocal ? Math.min(requestedPage, totalPages) : data?.currentPage ?? requestedPage;
+  const rows = filteredLocalRows?.slice((page - 1) * pageSize, page * pageSize) ?? data?.rows ?? [];
   const isRtl = i18n.dir() === 'rtl';
   const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage);
+  // A date-time cell reads date first, then time, in right-to-left languages too (Excel gets the plain text).
+  const cellText = (column: GridViewColumn<TRow>, row: TRow) => {
+    const text = String(gridCellValue(column, row, i18n.resolvedLanguage) ?? '—');
+    return column.dataType === 'dateTime' ? isolateLtr(text) : text;
+  };
 
+  // The empty / loading message stays in the visible part of a wide table: it is as wide as the scroll box shows.
   useEffect(() => {
-    if (draftError || filterDrafts === appliedFilters) return;
-    const timer = setTimeout(() => setAppliedFilters(filterDrafts), FILTER_DEBOUNCE_MS);
+    const box = scrollRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => box.style.setProperty('--grid-view-visible-width', `${box.clientWidth}px`));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  // A filter typed in a text field is searched when Enter is pressed (submitFilters), so a search costs one query and not one
+  // per character; the other filters (dates, numbers, lists) apply after a short pause.
+  useEffect(() => {
+    if (draftError) return;
+    const textNames = new Set(textFilterNames.split(','));
+    const names = Object.keys(filterDrafts)
+      .filter((name) => !textNames.has(name) && !isSameFilterDraft(filterDrafts[name], appliedFilters[name]));
+    if (!names.length) return;
+    const timer = setTimeout(() => {
+      setAppliedFilters((applied) => ({ ...applied, ...Object.fromEntries(names.map((name) => [name, filterDrafts[name]])) }));
+    }, FILTER_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [filterDrafts, appliedFilters, draftError]);
+  }, [filterDrafts, appliedFilters, draftError, textFilterNames]);
 
   useEffect(() => {
-    if (hasInvalidExternalFilter) return;
+    if (isLocal || hasInvalidExternalFilter) return;
     const controller = new AbortController();
     const params = JSON.parse(paramsKey);
     const request = method === 'post'
@@ -184,7 +277,7 @@ function GridViewContent<TRow extends object>({
       if (!controller.signal.aborted) setResult({ key: paramsKey, version: reloadCounter, data: null });
     });
     return () => controller.abort();
-  }, [dataUrl, hasInvalidExternalFilter, method, paramsKey, reloadCounter]);
+  }, [dataUrl, hasInvalidExternalFilter, isLocal, method, paramsKey, reloadCounter]);
 
   useEffect(() => {
     if (!storageKey) return;
@@ -196,15 +289,18 @@ function GridViewContent<TRow extends object>({
   }, [preferences, storageKey]);
 
   useEffect(() => {
-    if (!autoRefreshMs || autoRefreshMs < 1 || isLoading || hasInvalidExternalFilter) return;
+    if (isLocal || !autoRefreshMs || autoRefreshMs < 1 || isLoading || hasInvalidExternalFilter) return;
     const timer = setTimeout(() => setReloadCounter((count) => count + 1), autoRefreshMs);
     return () => clearTimeout(timer);
-  }, [autoRefreshMs, isLoading, hasInvalidExternalFilter, reloadCounter]);
+  }, [autoRefreshMs, isLoading, hasInvalidExternalFilter, isLocal, reloadCounter]);
 
   useEffect(() => () => downloadRequest.current?.abort(), []);
 
-  const reload = () => setReloadCounter((count) => count + 1);
-  useImperativeHandle(ref, () => ({ reload: () => setReloadCounter((count) => count + 1) }), []);
+  const reload = () => {
+    if (isLocal) onLocalRefresh?.();
+    else setReloadCounter((count) => count + 1);
+  };
+  useImperativeHandle(ref, () => ({ reload }));
 
   const setPage = (nextPage: number) => {
     if (!Number.isFinite(nextPage)) return;
@@ -231,13 +327,25 @@ function GridViewContent<TRow extends object>({
     setAppliedFilters(EMPTY_FILTERS);
   };
 
+  /** Searches with everything typed in the filter row: Enter in a text filter, or a new operator of one (`changed`). */
+  const submitFilters = (changed?: { propertyName: string; value: GridViewFilterDraft }) => {
+    const next = changed ? { ...filterDrafts, [changed.propertyName]: changed.value } : filterDrafts;
+    setFilterDrafts(next);
+    if (!columns.some((column) => getGridViewFilterError(column, next[column.propertyName]))) setAppliedFilters(next);
+  };
+
+  const updateColumnLayout = (next: GridColumnLayout) => {
+    if (columnLayout) columnLayout.onChange(next);
+    else setPreferences((current) => ({ ...current, ...next }));
+  };
+
   const toggleColumn = (propertyName: string) => {
     const hidden = orderedColumns.filter((column) => !visibleColumns.includes(column)).map((column) => column.propertyName);
     if (!hidden.includes(propertyName) && visibleColumns.length <= 1) return;
-    setPreferences((current) => ({
-      ...current,
+    updateColumnLayout({
+      order: layout.order,
       hidden: hidden.includes(propertyName) ? hidden.filter((key) => key !== propertyName) : [...hidden, propertyName],
-    }));
+    });
   };
 
   const moveColumn = (propertyName: string, targetIndex: number) => {
@@ -246,7 +354,21 @@ function GridViewContent<TRow extends object>({
     if (from < 0 || targetIndex < 0 || targetIndex >= keys.length || from === targetIndex) return;
     keys.splice(from, 1);
     keys.splice(targetIndex, 0, propertyName);
-    setPreferences((current) => ({ ...current, order: keys }));
+    updateColumnLayout({ order: keys, hidden: layout.hidden });
+  };
+
+  /** Every row of the current filter and sort, read from the grid's endpoint page by page. */
+  const readAllRows = async (signal: AbortSignal) => {
+    const all: TRow[] = [];
+    for (let pageNumber = 1; ; pageNumber += 1) {
+      const params = { ...JSON.parse(paramsKey), P: pageNumber, I: EXPORT_PAGE_SIZE };
+      const { data: loaded } = await (method === 'post'
+        ? httpClient.post<GridViewResponse<TRow>>(dataUrl, params, { signal })
+        : httpClient.get<GridViewResponse<TRow>>(dataUrl, { params, signal }));
+      if (!Array.isArray(loaded?.rows)) throw new Error('Invalid grid response');
+      all.push(...loaded.rows);
+      if (loaded.rows.length < EXPORT_PAGE_SIZE || all.length >= loaded.totalRows) return all;
+    }
   };
 
   const exportRows = async (option: GridViewExport, selectedOnly = false) => {
@@ -256,6 +378,16 @@ function GridViewContent<TRow extends object>({
     setExporting(selectedOnly ? `${option.format}-selected` : option.format);
     setActionError(undefined);
     try {
+      if (!option.url && (option.format === 'excel' || option.format === 'csv')) {
+        const exportData = localRows
+          ? (selectedOnly ? localRows.filter((row) => selection?.selectedKeys.has(rowKey(row))) : filteredLocalRows ?? [])
+          : await readAllRows(controller.signal);
+        if (controller.signal.aborted) return;
+        const build = option.format === 'csv' ? localGridCsv : localGridExcel;
+        downloadBlob(build(exportData, visibleColumns, i18n.resolvedLanguage), option.filename);
+        return;
+      }
+      if (!option.url) throw new Error('Missing grid export URL');
       const filters = option.includeVisibleColumns
         ? { Cols: visibleColumns.map((column) => column.propertyName).join(',') }
         : {};
@@ -289,7 +421,7 @@ function GridViewContent<TRow extends object>({
       if (checked) next.add(key);
       else next.delete(key);
     }
-    selection.onChange(next);
+    selection.onChange(next, checked ? rows.filter((row) => keys.includes(rowKey(row))) : []);
   };
 
   const openCellMenu = (event: MouseEvent<HTMLTableCellElement>, row: TRow, propertyName: string) => {
@@ -307,8 +439,10 @@ function GridViewContent<TRow extends object>({
 
   const hasFilters = visibleColumns.some(getGridViewColumnFilter);
   const hasGroups = visibleColumns.some((column) => column.headerGroup);
-  const colspan = visibleColumns.length + Number(Boolean(selection)) + Number(Boolean(actions));
-  const showActions = Boolean(toolbar || exports.length || hasDrafts || selection?.selectedKeys.size);
+  // The fixed end column holds the row actions and, in the filter row, the button that clears every column filter.
+  const hasEndColumn = Boolean(actions) || hasFilters;
+  const colspan = visibleColumns.length + Number(Boolean(selection)) + Number(hasEndColumn);
+  const showActions = Boolean(toolbar || exports.length || selection?.selectedKeys.size);
 
   return (
     <div className="grid-view">
@@ -316,17 +450,11 @@ function GridViewContent<TRow extends object>({
         {showActions && (
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {toolbar}
-            {hasDrafts && (
-              <button type="button" className="grid-view-control grid-view-control-accent" onClick={clearFilters}>
-                <HiOutlineFunnel aria-hidden="true" />
-                {t('gridView.clearFilters')}
-              </button>
-            )}
             {selection && selection.selectedKeys.size > 0 && (
               <div className="grid-view-selection">
                 <span>{t('gridView.selectionCount', { count: selection.selectedKeys.size })}</span>
                 <button type="button" aria-label={t('gridView.clearSelection')} title={t('gridView.clearSelection')}
-                  onClick={() => selection.onChange(new Set())}>
+                  onClick={() => selection.onChange(new Set(), [])}>
                   <HiOutlineXMark aria-hidden="true" />
                 </button>
               </div>
@@ -335,7 +463,7 @@ function GridViewContent<TRow extends object>({
               const label = t(`gridView.export.${option.format}`);
               return [
                 <button key={option.format} type="button" className="grid-view-control"
-                  disabled={Boolean(exporting) || totalRows === 0 || isLoading || draftError || filterDrafts !== appliedFilters}
+                  disabled={Boolean(exporting) || totalRows === 0 || isLoading || draftError || hasPendingFilters}
                   onClick={() => void exportRows(option)}>
                   {exporting === option.format ? <Spinner size={15} /> : <HiOutlineArrowDownTray aria-hidden="true" />}
                   {label}
@@ -361,7 +489,7 @@ function GridViewContent<TRow extends object>({
             <GridViewColumnSettings columns={orderedColumns}
               hidden={orderedColumns.filter((column) => !visibleColumns.includes(column)).map((column) => column.propertyName)}
               onVisibilityChange={toggleColumn} onMove={moveColumn}
-              onReset={() => setPreferences((current) => ({ ...current, hidden: [], order: [] }))} />
+              onReset={() => updateColumnLayout({ hidden: [], order: [] })} />
           )}
         </div>
       </div>
@@ -373,7 +501,7 @@ function GridViewContent<TRow extends object>({
           </div>
         </Alert>
       )}
-      <div className="grid-view-scroll" aria-busy={isLoading}>
+      <div ref={scrollRef} className="grid-view-scroll" aria-busy={isLoading}>
         <table className="grid-view-table">
           <thead>
             {hasGroups && (
@@ -384,7 +512,7 @@ function GridViewContent<TRow extends object>({
                     {group.label}
                   </th>
                 ))}
-                {actions && <th />}
+                {hasEndColumn && <th className="grid-view-row-actions" />}
               </tr>
             )}
             <tr className="grid-view-headings">
@@ -418,7 +546,7 @@ function GridViewContent<TRow extends object>({
                   </th>
                 );
               })}
-              {actions && <th scope="col" />}
+              {hasEndColumn && <th scope="col" className="grid-view-row-actions" />}
             </tr>
             {hasFilters && (
               <tr className="grid-view-filters">
@@ -426,10 +554,16 @@ function GridViewContent<TRow extends object>({
                 {visibleColumns.map((column) => (
                   <td key={column.propertyName}>
                     <GridViewFilter column={column} value={filterDrafts[column.propertyName]}
-                      onChange={(value) => setFilterDrafts((drafts) => ({ ...drafts, [column.propertyName]: value }))} />
+                      onChange={(value) => setFilterDrafts((drafts) => ({ ...drafts, [column.propertyName]: value }))}
+                      onSubmit={(value) => submitFilters(value && { propertyName: column.propertyName, value })} />
                   </td>
                 ))}
-                {actions && <td />}
+                <td className="grid-view-row-actions">
+                  <button type="button" className={`grid-view-control grid-view-control-icon ${hasDrafts ? 'grid-view-control-accent' : ''}`}
+                    aria-label={t('gridView.clearFilters')} title={t('gridView.clearFilters')} disabled={!hasDrafts} onClick={clearFilters}>
+                    <HiOutlineFunnel aria-hidden="true" />
+                  </button>
+                </td>
               </tr>
             )}
           </thead>
@@ -437,7 +571,7 @@ function GridViewContent<TRow extends object>({
             {isLoading && rows.length === 0 && (
               <tr><td colSpan={colspan}><div className="grid-view-state"><Spinner size={24} /></div></td></tr>
             )}
-            {!isLoading && data && rows.length === 0 && (
+            {!isLoading && (data || filteredLocalRows) && rows.length === 0 && (
               <tr><td colSpan={colspan}>
                 <div className="grid-view-state">
                   <span className="grid-view-empty-icon"><HiOutlineTableCells aria-hidden="true" /></span>
@@ -453,25 +587,31 @@ function GridViewContent<TRow extends object>({
                   onKeyDown={(event) => {
                     if (onRowClick && event.target === event.currentTarget && event.key === 'Enter') onRowClick(row);
                   }}
-                  onClick={() => onRowClick?.(row)} onDoubleClick={() => onRowDoubleClick?.(row)}
-                  className={`grid-view-row ${onRowClick || onRowDoubleClick ? 'cursor-pointer' : ''}`}
+                  onClick={() => {
+                    if (selection?.mode === 'single' && canSelect(row) && !isLoading) changeSelection([key], true);
+                    onRowClick?.(row);
+                  }}
+                  onDoubleClick={() => onRowDoubleClick?.(row)}
+                  className={`grid-view-row ${onRowClick || onRowDoubleClick || selection?.mode === 'single' ? 'cursor-pointer' : ''}`}
                   data-selected={selected}>
                   {selection && (
                     <td className="grid-view-checkbox-cell" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-                      <input className="grid-view-checkbox" type="checkbox" checked={selected} disabled={!canSelect(row) || isLoading}
+                      <input className="grid-view-checkbox" type={isMultiSelect ? 'checkbox' : 'radio'} name={isMultiSelect ? undefined : radioName}
+                        checked={selected} disabled={!canSelect(row) || isLoading}
                         aria-label={t('gridView.selectRow', { row: key })}
                         onChange={(event) => changeSelection([key], event.target.checked)} />
                     </td>
                   )}
                   {visibleColumns.map((column) => (
-                    <td key={column.propertyName} className={column.className}
+                    <td key={column.propertyName}
+                      className={column.dataType ? `whitespace-nowrap tabular-nums ${column.className ?? ''}`.trim() : column.className}
                       onContextMenu={cellMenu ? (event) => openCellMenu(event, row, column.propertyName) : undefined}>
-                      {column.render ? column.render(row) : String((row as GridViewRow)[column.propertyName] ?? '—')}
+                      {column.render ? column.render(row) : cellText(column, row)}
                     </td>
                   ))}
-                  {actions && (
+                  {hasEndColumn && (
                     <td className="grid-view-row-actions" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1">{actions(row)}</div>
+                      {actions && <div className="flex items-center justify-end gap-1">{actions(row)}</div>}
                     </td>
                   )}
                 </tr>

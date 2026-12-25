@@ -6,6 +6,9 @@ import type { FinAccountingEntity, FinFund } from '../types/finReferenceData';
 import type { ExpenseGroupByMode, ExpenseGroupRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
+import { NativeSelect } from '../components/NativeSelect';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const GROUP_BY_MODES: ExpenseGroupByMode[] = [1, 2, 3, 4];
 
@@ -38,11 +41,10 @@ export function ExpensesByGroupReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="expenseGroupAccountingEntity">
-          <select
+          <SearchableSelect
             id="expenseGroupAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -50,35 +52,39 @@ export function ExpensesByGroupReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.expenseGroup.fields.groupBy')} htmlFor="expenseGroupGroupBy">
-          <select id="expenseGroupGroupBy" className="input" value={groupBy} onChange={(event) => setGroupBy(Number(event.target.value) as ExpenseGroupByMode)}>
+          <NativeSelect id="expenseGroupGroupBy" value={groupBy} onChange={(event) => setGroupBy(Number(event.target.value) as ExpenseGroupByMode)}>
             {GROUP_BY_MODES.map((mode) => (
               <option key={mode} value={mode}>
                 {t(`finReports.expenseGroup.groupByModes.${mode}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </FormItem>
         <FormItem label={t('finReports.expenseGroup.fields.fund')} htmlFor="expenseGroupFund">
-          <select id="expenseGroupFund" className="input" value={fundId} onChange={(event) => setFundId(event.target.value)}>
+          <SearchableSelect
+            id="expenseGroupFund"
+            value={fundId}
+            onChange={(value) => setFundId(value)}
+          >
             <option value="">—</option>
             {funds.map((fund) => (
               <option key={fund.id} value={fund.id}>
                 {fund.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="expenseGroupDateFrom">
-          <input id="expenseGroupDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="expenseGroupDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="expenseGroupDateTo">
-          <input id="expenseGroupDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="expenseGroupDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -90,8 +96,8 @@ export function ExpensesByGroupReportPage() {
           extraParams={extraParams}
           columns={[
             { propertyName: 'GroupTitle', header: t('finReports.expenseGroup.fields.group') },
-            { propertyName: 'GroupStartDate', header: t('finReports.expenseGroup.fields.groupStartDate'), render: (row) => row.GroupStartDate ?? '—' },
-            { propertyName: 'Amount', header: t('finReports.expenseGroup.fields.amount'), render: (row) => row.Amount.toLocaleString() },
+            { propertyName: 'GroupStartDate', dataType: 'date', header: t('finReports.expenseGroup.fields.groupStartDate') },
+            { propertyName: 'Amount', header: t('finReports.expenseGroup.fields.amount'), dataType: 'money' },
             { propertyName: 'LineCount', header: t('finReports.expenseGroup.fields.lineCount') },
           ]}
         />

@@ -1,4 +1,4 @@
-/** Nested inside GET /api/core/Contractor/GetById/{id}'s contractsFullInfo. */
+/** A contract of a contractor: nested in GET /api/core/Contractor/GetById/{id}'s contractsFullInfo, or read from the contract grid. */
 export interface ContractorContract {
   id: string;
   contractorId: string;
@@ -22,7 +22,14 @@ export interface ContractorContractPayload {
   isActive: boolean;
 }
 
-export type ContractorContractErrorCode = 'missing-fields' | 'network-error' | 'unknown';
+export type ContractorContractErrorCode =
+  | 'missing-fields'
+  | 'not-found'
+  | 'end-before-start'
+  | 'number-duplicate'
+  | 'in-use'
+  | 'network-error'
+  | 'unknown';
 
 export class ContractorContractError extends Error {
   code: ContractorContractErrorCode;

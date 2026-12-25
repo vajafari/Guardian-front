@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelReceipt } from '../api/receiptService';
 import { ReceiptError, type ReceiptErrorCode } from '../types/receipt';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface ReceiptCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function ReceiptCancelDialog({ isOpen, receiptId, onClose, onCancelled }:
         <Input id="receiptCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('receipts.cancel.reversalDate')} htmlFor="receiptReversalDate">
-        <Input id="receiptReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="receiptReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

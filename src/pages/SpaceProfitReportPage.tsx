@@ -6,6 +6,8 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { SpaceProfitRow } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function SpaceProfitReportPage() {
   const { t } = useTranslation();
@@ -30,11 +32,10 @@ export function SpaceProfitReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="spaceProfitAccountingEntity">
-          <select
+          <SearchableSelect
             id="spaceProfitAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -42,13 +43,13 @@ export function SpaceProfitReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="spaceProfitDateFrom">
-          <input id="spaceProfitDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="spaceProfitDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="spaceProfitDateTo">
-          <input id="spaceProfitDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="spaceProfitDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -60,9 +61,9 @@ export function SpaceProfitReportPage() {
           extraParams={extraParams}
           columns={[
             { propertyName: 'BuildingSpaceTitle', header: t('finReports.spaceProfit.fields.space') },
-            { propertyName: 'IncomeAmount', header: t('finReports.spaceProfit.fields.income'), render: (row) => row.IncomeAmount.toLocaleString() },
-            { propertyName: 'ExpenseAmount', header: t('finReports.spaceProfit.fields.expense'), render: (row) => row.ExpenseAmount.toLocaleString() },
-            { propertyName: 'NetAmount', header: t('finReports.spaceProfit.fields.net'), render: (row) => row.NetAmount.toLocaleString() },
+            { propertyName: 'IncomeAmount', header: t('finReports.spaceProfit.fields.income'), dataType: 'money' },
+            { propertyName: 'ExpenseAmount', header: t('finReports.spaceProfit.fields.expense'), dataType: 'money' },
+            { propertyName: 'NetAmount', header: t('finReports.spaceProfit.fields.net'), dataType: 'money' },
           ]}
         />
       ) : (

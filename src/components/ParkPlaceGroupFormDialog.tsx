@@ -5,6 +5,8 @@ import { listParkings } from '../api/parkingService';
 import { ParkPlaceGroupError, type ParkPlaceGroup, type ParkPlaceGroupErrorCode } from '../types/parkPlaceGroup';
 import type { Parking } from '../types/parking';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface ParkPlaceGroupFormDialogProps {
   isOpen: boolean;
@@ -71,7 +73,7 @@ export function ParkPlaceGroupFormDialog({ isOpen, parkPlaceGroup, onClose, onSa
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={480}>
-      <h4 className="mb-4">{isEdit ? t('parkPlaceGroups.editTitle') : t('parkPlaceGroups.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('parkPlaceGroups.editTitle'), parkPlaceGroup?.title) : t('parkPlaceGroups.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -82,11 +84,10 @@ export function ParkPlaceGroupFormDialog({ isOpen, parkPlaceGroup, onClose, onSa
           )}
 
           <FormItem label={t('parkPlaceGroups.fields.parking')} htmlFor="parkPlaceGroupParking">
-            <select
+            <SearchableSelect
               id="parkPlaceGroupParking"
-              className="input"
               value={parkingId}
-              onChange={(event) => setParkingId(event.target.value)}
+              onChange={(value) => setParkingId(value)}
               required
             >
               <option value="">—</option>
@@ -95,7 +96,7 @@ export function ParkPlaceGroupFormDialog({ isOpen, parkPlaceGroup, onClose, onSa
                   {parking.title}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
 
           <FormItem label={t('parkPlaceGroups.fields.title')} htmlFor="parkPlaceGroupTitle">

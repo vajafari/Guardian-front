@@ -9,16 +9,17 @@ import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel
 import type { CalendarListItem } from '../types/calendar';
 import type { CarFullInfo } from '../types/car';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateTimeInput } from './DateInput';
+import { apiValueToLocalDateTime, isolateLtr, localDateTimeToApi } from '../utils/dateTime';
+import { plateDisplayText } from '../utils/carPlate';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface EasyAccessCarFormDialogProps {
   isOpen: boolean;
   easyAccess: EasyAccessCarFullInfo | null;
   onClose: () => void;
   onSaved: () => void;
-}
-
-function toDatetimeLocal(iso: string | null): string {
-  return iso ? iso.slice(0, 16) : '';
 }
 
 export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }: EasyAccessCarFormDialogProps) {
@@ -44,8 +45,8 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
     setCarId(easyAccess?.carId ?? '');
     setAccessLevelId(easyAccess?.accessLevelId ?? '');
     setCalendarId(easyAccess?.calendarId ?? '');
-    setStartDateTime(toDatetimeLocal(easyAccess?.startDateTime ?? null));
-    setEndDateTime(toDatetimeLocal(easyAccess?.endDateTime ?? null));
+    setStartDateTime(apiValueToLocalDateTime(easyAccess?.startDateTime));
+    setEndDateTime(apiValueToLocalDateTime(easyAccess?.endDateTime));
     setAttendanceCount(easyAccess?.attendanceCount != null ? String(easyAccess.attendanceCount) : '');
     setDescription(easyAccess?.description ?? '');
     setError(null);
@@ -75,8 +76,8 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
           carId,
           accessLevelId,
           calendarId: calendarId || null,
-          startDateTime: startDateTime || null,
-          endDateTime: endDateTime || null,
+          startDateTime: localDateTimeToApi(startDateTime) || null,
+          endDateTime: localDateTimeToApi(endDateTime) || null,
           attendanceCount: attendanceCount ? Number(attendanceCount) : null,
           description: description.trim() || null,
         },
@@ -93,7 +94,7 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('easyAccessCars.editTitle') : t('easyAccessCars.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('easyAccessCars.editTitle'), easyAccess?.carTitle) : t('easyAccessCars.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -105,34 +106,49 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('easyAccessCars.fields.car')} htmlFor="easyAccessCarCar">
-              <select id="easyAccessCarCar" className="input" value={carId} onChange={(event) => setCarId(event.target.value)} disabled={isEdit} required>
+              <SearchableSelect
+                id="easyAccessCarCar"
+                value={carId}
+                onChange={(value) => setCarId(value)}
+                disabled={isEdit}
+                required
+              >
                 <option value="">—</option>
                 {cars.map((car) => (
                   <option key={car.id} value={car.id}>
-                    {car.title} — {car.plateString}
+                    {car.title} — {isolateLtr(plateDisplayText(car.plateString))}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.accessLevel')} htmlFor="easyAccessCarAccessLevel">
-              <select id="easyAccessCarAccessLevel" className="input" value={accessLevelId} onChange={(event) => setAccessLevelId(event.target.value)} required>
+              <SearchableSelect
+                id="easyAccessCarAccessLevel"
+                value={accessLevelId}
+                onChange={(value) => setAccessLevelId(value)}
+                required
+              >
                 <option value="">—</option>
                 {accessLevels.map((level) => (
                   <option key={level.id} value={level.id}>
                     {level.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.calendar')} htmlFor="easyAccessCarCalendar">
-              <select id="easyAccessCarCalendar" className="input" value={calendarId} onChange={(event) => setCalendarId(event.target.value)}>
+              <SearchableSelect
+                id="easyAccessCarCalendar"
+                value={calendarId}
+                onChange={(value) => setCalendarId(value)}
+              >
                 <option value="">{t('easyAccessCars.allHours')}</option>
                 {calendars.map((calendar) => (
                   <option key={calendar.id} value={calendar.id}>
                     {calendar.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.attendanceCount')} htmlFor="easyAccessCarAttendanceCount">
               <Input
@@ -145,16 +161,15 @@ export function EasyAccessCarFormDialog({ isOpen, easyAccess, onClose, onSaved }
               />
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.startDateTime')} htmlFor="easyAccessCarStart">
-              <Input
+              <DateTimeInput
                 id="easyAccessCarStart"
-                type="datetime-local"
                 value={startDateTime}
-                onChange={(event) => setStartDateTime(event.target.value)}
+                onChange={setStartDateTime}
                 placeholder={t('easyAccessCars.fields.startDateTimeNow')}
               />
             </FormItem>
             <FormItem label={t('easyAccessCars.fields.endDateTime')} htmlFor="easyAccessCarEnd">
-              <Input id="easyAccessCarEnd" type="datetime-local" value={endDateTime} onChange={(event) => setEndDateTime(event.target.value)} />
+              <DateTimeInput id="easyAccessCarEnd" value={endDateTime} onChange={setEndDateTime} />
             </FormItem>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('easyAccessCars.endOrAttendanceHint')}</p>

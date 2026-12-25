@@ -6,7 +6,13 @@ import { searchCashAccountsByEntity } from '../api/cashAccountService';
 import { CashTransferError, type CashTransferErrorCode } from '../types/cashTransfer';
 import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection } from './FormSection';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
+import { MoneyInput } from './MoneyInput';
 
 interface CashTransferFormDialogProps {
   isOpen: boolean;
@@ -34,7 +40,7 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
     setSourceCashAccountId('');
     setDestinationCashAccountId('');
     setAmount('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setCashAccounts([]);
     setError(null);
@@ -93,95 +99,75 @@ export function CashTransferFormDialog({ isOpen, onClose, onSaved }: CashTransfe
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={600}>
-      <h4 className="mb-4">{t('cashTransfers.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={640} title={t('cashTransfers.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`cashTransfers.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('cashTransfers.saving') : t('cashTransfers.save')} isSubmitting={isSubmitting}>
+      <FormSection title={t('cashTransfers.formSections.document')}>
+        <FormItem label={t('cashTransfers.fields.accountingEntity')} htmlFor="cashTransferAccountingEntity">
+          <SearchableSelect
+            id="cashTransferAccountingEntity"
+            value={accountingEntityId}
+            onChange={(value) => setAccountingEntityId(value)}
+            required
+          >
+            <option value="">—</option>
+            {accountingEntities.map((entity) => (
+              <option key={entity.id} value={entity.id}>
+                {entity.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('cashTransfers.fields.documentDate')} htmlFor="cashTransferDocumentDate">
+          <DateInput
+            id="cashTransferDocumentDate"
+            value={documentDate}
+            onChange={setDocumentDate}
+            required
+          />
+        </FormItem>
+        <FormItem label={t('cashTransfers.fields.description')} htmlFor="cashTransferDescription" className="@sm:col-span-2">
+          <Input id="cashTransferDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+        </FormItem>
+      </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`cashTransfers.errors.${error}`)}
-            </Alert>
-          )}
-
-          <FormItem label={t('cashTransfers.fields.accountingEntity')} htmlFor="cashTransferAccountingEntity">
-            <select
-              id="cashTransferAccountingEntity"
-              className="input"
-              value={accountingEntityId}
-              onChange={(event) => setAccountingEntityId(event.target.value)}
-              required
-            >
-              <option value="">—</option>
-              {accountingEntities.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.title}
-                </option>
-              ))}
-            </select>
-          </FormItem>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('cashTransfers.fields.source')} htmlFor="cashTransferSource">
-              <select
-                id="cashTransferSource"
-                className="input"
-                value={sourceCashAccountId}
-                onChange={(event) => handleSourceChange(event.target.value)}
-                disabled={!accountingEntityId}
-                required
-              >
-                <option value="">—</option>
-                {cashAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('cashTransfers.fields.destination')} htmlFor="cashTransferDestination">
-              <select
-                id="cashTransferDestination"
-                className="input"
-                value={destinationCashAccountId}
-                onChange={(event) => setDestinationCashAccountId(event.target.value)}
-                disabled={!sourceCashAccountId}
-                required
-              >
-                <option value="">—</option>
-                {destinationOptions.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('cashTransfers.fields.amount')} htmlFor="cashTransferAmount">
-              <Input id="cashTransferAmount" type="number" min={1} value={amount} onChange={(event) => setAmount(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('cashTransfers.fields.documentDate')} htmlFor="cashTransferDocumentDate">
-              <Input
-                id="cashTransferDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-                required
-              />
-            </FormItem>
-          </div>
-
-          <FormItem label={t('cashTransfers.fields.description')} htmlFor="cashTransferDescription">
-            <Input id="cashTransferDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('cashTransfers.saving') : t('cashTransfers.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+      <FormSection title={t('cashTransfers.formSections.transfer')}>
+        <FormItem label={t('cashTransfers.fields.source')} htmlFor="cashTransferSource">
+          <SearchableSelect
+            id="cashTransferSource"
+            value={sourceCashAccountId}
+            onChange={(value) => handleSourceChange(value)}
+            disabled={!accountingEntityId}
+            required
+          >
+            <option value="">—</option>
+            {cashAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('cashTransfers.fields.destination')} htmlFor="cashTransferDestination">
+          <SearchableSelect
+            id="cashTransferDestination"
+            value={destinationCashAccountId}
+            onChange={(value) => setDestinationCashAccountId(value)}
+            disabled={!sourceCashAccountId}
+            required
+          >
+            <option value="">—</option>
+            {destinationOptions.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('cashTransfers.fields.amount')} htmlFor="cashTransferAmount">
+          <MoneyInput id="cashTransferAmount" min={1} value={amount} onValueChange={setAmount} required />
+        </FormItem>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

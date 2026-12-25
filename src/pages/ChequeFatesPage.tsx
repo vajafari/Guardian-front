@@ -55,6 +55,7 @@ export function ChequeFatesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('chequeFates.fields.documentDate'),
             sortable: true,
           },
@@ -62,7 +63,7 @@ export function ChequeFatesPage() {
             propertyName: 'TotalAmount',
             header: t('chequeFates.fields.totalAmount'),
             sortable: true,
-            render: (row) => row.TotalAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

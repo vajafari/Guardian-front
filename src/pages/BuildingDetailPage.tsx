@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { getBuildingById } from '../api/buildingService';
 import { deleteBuildingFloor } from '../api/buildingFloorService';
-import type { BuildingFloor, BuildingFullInfo } from '../types/buildingFloor';
+import { BuildingFloorError, type BuildingFloor, type BuildingFullInfo } from '../types/buildingFloor';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { BuildingFloorFormDialog } from '../components/BuildingFloorFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -20,6 +20,7 @@ export function BuildingDetailPage() {
   const [editingFloor, setEditingFloor] = useState<BuildingFloor | null>(null);
   const [deletingFloor, setDeletingFloor] = useState<BuildingFloor | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = async () => {
     if (!id) return;
@@ -50,15 +51,21 @@ export function BuildingDetailPage() {
     setIsFormOpen(true);
   };
 
+  const closeDelete = () => {
+    setDeletingFloor(null);
+    setDeleteError(null);
+  };
+
   const confirmDelete = async () => {
     if (!deletingFloor) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteBuildingFloor(deletingFloor.id);
       setDeletingFloor(null);
       load();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(t(`buildingFloors.errors.${err instanceof BuildingFloorError ? err.code : 'unknown'}`));
     } finally {
       setIsDeleting(false);
     }
@@ -143,6 +150,7 @@ export function BuildingDetailPage() {
                             icon={<HiOutlineTrash />}
                             onClick={(event) => {
                               event.stopPropagation();
+                              setDeleteError(null);
                               setDeletingFloor(floor);
                             }}
                           />
@@ -166,9 +174,10 @@ export function BuildingDetailPage() {
           <ConfirmDialog
             isOpen={!!deletingFloor}
             message={t('buildingFloors.deleteConfirm', { title: deletingFloor?.title })}
+            error={deleteError}
             isConfirming={isDeleting}
             onConfirm={confirmDelete}
-            onClose={() => setDeletingFloor(null)}
+            onClose={closeDelete}
           />
         </>
       )}

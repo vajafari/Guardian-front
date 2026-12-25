@@ -9,6 +9,8 @@ import { WiegandError, type Wiegand, type WiegandDataType, type WiegandErrorCode
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface WiegandFormDialogProps {
   isOpen: boolean;
@@ -109,7 +111,7 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
-      <h4 className="mb-4">{isEdit ? t('wiegands.editTitle') : t('wiegands.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('wiegands.editTitle'), wiegand?.title) : t('wiegands.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -121,24 +123,36 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('wiegands.fields.board')} htmlFor="wiegandDevice">
-              <select id="wiegandDevice" className="input" value={deviceId} onChange={(event) => handleDeviceChange(event.target.value)} disabled={isEdit} required>
+              <SearchableSelect
+                id="wiegandDevice"
+                value={deviceId}
+                onChange={(value) => handleDeviceChange(value)}
+                disabled={isEdit}
+                required
+              >
                 <option value="">—</option>
                 {boards.map((board) => (
                   <option key={board.id} value={board.id}>
                     {board.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('wiegands.fields.door')} htmlFor="wiegandDoor">
-              <select id="wiegandDoor" className="input" value={doorId} onChange={(event) => setDoorId(event.target.value)} disabled={!deviceId} required>
+              <SearchableSelect
+                id="wiegandDoor"
+                value={doorId}
+                onChange={(value) => setDoorId(value)}
+                disabled={!deviceId}
+                required
+              >
                 <option value="">—</option>
                 {doors.map((door) => (
                   <option key={door.id} value={door.id}>
                     {door.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('wiegands.fields.wiegandNumber')} htmlFor="wiegandNumber">
               <Input id="wiegandNumber" type="number" value={wiegandNumber} onChange={(event) => setWiegandNumber(event.target.value)} disabled={isEdit} required />
@@ -147,18 +161,16 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
               <Input id="wiegandTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('wiegands.fields.wiegandDataType')} htmlFor="wiegandDataType">
-              <select
+              <SearchableSelect
                 id="wiegandDataType"
-                className="input"
                 value={wiegandDataType}
-                onChange={(event) => setWiegandDataType(Number(event.target.value) as WiegandDataType)}
-              >
+                onChange={(nextValue) => setWiegandDataType(Number(nextValue) as WiegandDataType)} allowEmpty={false}>
                 {WIEGAND_DATA_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`wiegands.dataTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

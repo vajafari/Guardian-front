@@ -20,14 +20,14 @@ export function JournalEntriesPage() {
         onRowClick={(row) => navigate(`/fin/journal-entries/${row.Id}`)}
         columns={[
           { propertyName: 'EntryNumber', header: t('journalEntries.fields.entryNumber'), sortable: true, render: (row) => row.EntryNumber ?? '—' },
-          { propertyName: 'EntryDate', header: t('journalEntries.fields.entryDate'), sortable: true },
+          { propertyName: 'EntryDate', dataType: 'date', header: t('journalEntries.fields.entryDate'), sortable: true },
           { propertyName: 'AccountingEntityTitle', header: t('journalEntries.fields.accountingEntity'), sortable: true, filterOperator: 'like' },
           { propertyName: 'FiscalYearTitle', header: t('journalEntries.fields.fiscalYear'), sortable: true, filterOperator: 'like' },
           { propertyName: 'EntryKind', header: t('journalEntries.fields.entryKind'), render: (row) => t(`journalEntries.kinds.${row.EntryKind}`) },
           { propertyName: 'Status', header: t('journalEntries.fields.status'), render: (row) => t(`journalEntries.statuses.${row.Status}`) },
           { propertyName: 'Description', header: t('journalEntries.fields.description'), filterOperator: 'like' },
-          { propertyName: 'TotalDebit', header: t('journalEntries.fields.totalDebit'), render: (row) => row.TotalDebit.toLocaleString() },
-          { propertyName: 'TotalCredit', header: t('journalEntries.fields.totalCredit'), render: (row) => row.TotalCredit.toLocaleString() },
+          { propertyName: 'TotalDebit', header: t('journalEntries.fields.totalDebit'), dataType: 'money' },
+          { propertyName: 'TotalCredit', header: t('journalEntries.fields.totalCredit'), dataType: 'money' },
           { propertyName: 'LineCount', header: t('journalEntries.fields.lineCount') },
         ]}
       />

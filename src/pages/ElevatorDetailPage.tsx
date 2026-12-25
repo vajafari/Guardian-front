@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlineUserGroup, HiOutlineOfficeBuilding, HiOutlineCube } from 'react-icons/hi';
-import { getElevatorById } from '../api/elevatorService';
+import { getElevatorFullInfoById } from '../api/elevatorService';
 import { searchElevatorFloorsByElevator } from '../api/elevatorFloorService';
-import { searchBuildings } from '../api/buildingService';
-import { listLocations } from '../api/locationService';
-import type { Elevator, ElevatorFloorFullInfo } from '../types/elevator';
+import type { ElevatorFloorFullInfo, ElevatorFullInfo } from '../types/elevator';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ElevatorFormDialog } from '../components/ElevatorFormDialog';
 import { ElevatorFloorPersonsDialog } from '../components/ElevatorFloorPersonsDialog';
@@ -17,10 +15,8 @@ export function ElevatorDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const [elevator, setElevator] = useState<Elevator | null>(null);
+  const [elevator, setElevator] = useState<ElevatorFullInfo | null>(null);
   const [floors, setFloors] = useState<ElevatorFloorFullInfo[]>([]);
-  const [buildingTitle, setBuildingTitle] = useState('—');
-  const [locationTitle, setLocationTitle] = useState('—');
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -33,16 +29,9 @@ export function ElevatorDetailPage() {
     setIsLoading(true);
     setHasError(false);
     try {
-      const [elevatorResult, floorsResult, buildings, locations] = await Promise.all([
-        getElevatorById(id),
-        searchElevatorFloorsByElevator(id),
-        searchBuildings(),
-        listLocations(),
-      ]);
+      const [elevatorResult, floorsResult] = await Promise.all([getElevatorFullInfoById(id), searchElevatorFloorsByElevator(id)]);
       setElevator(elevatorResult);
       setFloors(floorsResult);
-      setBuildingTitle(buildings.find((b) => b.id === elevatorResult?.buildingId)?.title ?? '—');
-      setLocationTitle(locations.find((l) => l.id === elevatorResult?.locationId)?.title ?? '—');
     } catch {
       setHasError(true);
     } finally {
@@ -58,9 +47,8 @@ export function ElevatorDetailPage() {
   const infoFields: Array<{ label: string; value: string }> = elevator
     ? [
         { label: t('elevators.fields.floorCount'), value: String(elevator.floorCount) },
-        { label: t('elevators.fields.building'), value: buildingTitle },
-        { label: t('elevators.fields.location'), value: locationTitle },
-        { label: t('elevators.fields.validFloors'), value: elevator.validFloors.join(', ') || '—' },
+        { label: t('elevators.fields.building'), value: elevator.buildingTitle || '—' },
+        { label: t('elevators.fields.location'), value: elevator.locationTitle || '—' },
       ]
     : [];
 

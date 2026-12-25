@@ -8,6 +8,7 @@ import { Alert, Button, Card } from '../components/ui';
 import { EasyAccessCarFormDialog } from '../components/EasyAccessCarFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { plateDisplayText } from '../utils/carPlate';
 
 export function EasyAccessCarsPage() {
   const { t } = useTranslation();
@@ -68,11 +69,11 @@ export function EasyAccessCarsPage() {
         emptyText={t('easyAccessCars.empty')}
         columns={[
           { propertyName: 'CarTitle', header: t('easyAccessCars.fields.car'), sortable: true },
-          { propertyName: 'PlateString', header: t('easyAccessCars.fields.plate') },
+          { propertyName: 'PlateString', header: t('easyAccessCars.fields.plate'), render: (row) => (row.PlateString ? <bdi dir="ltr">{plateDisplayText(row.PlateString)}</bdi> : '—'), },
           { propertyName: 'AccessLevelTitle', header: t('easyAccessCars.fields.accessLevel'), sortable: true },
           { propertyName: 'CalendarTitle', header: t('easyAccessCars.fields.calendar'), render: (row) => row.CalendarTitle ?? t('easyAccessCars.allHours') },
-          { propertyName: 'StartDateTime', header: t('easyAccessCars.fields.startDateTime'), sortable: true },
-          { propertyName: 'EndDateTime', header: t('easyAccessCars.fields.endDateTime'), sortable: true, render: (row) => row.EndDateTime ?? '—' },
+          { propertyName: 'StartDateTime', dataType: 'dateTime', header: t('easyAccessCars.fields.startDateTime'), sortable: true },
+          { propertyName: 'EndDateTime', dataType: 'dateTime', header: t('easyAccessCars.fields.endDateTime'), sortable: true },
           { propertyName: 'AttendanceCount', header: t('easyAccessCars.fields.attendanceCount'), render: (row) => row.AttendanceCount ?? '—' },
         ]}
         actions={(row) => (

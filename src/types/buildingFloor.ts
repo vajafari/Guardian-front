@@ -1,5 +1,5 @@
 import type { Building } from './building';
-import type { BuildingUnit } from './buildingUnit';
+import type { BuildingUnit, BuildingUnitSpace } from './buildingUnit';
 
 /** Nested inside GET /api/core/Building/GetById/{id}'s floorsFullInfo. */
 export interface BuildingFloor {
@@ -12,7 +12,9 @@ export interface BuildingFloor {
 
 /** GET /api/core/Building/GetById/{id} response. */
 export interface BuildingFullInfo extends Building {
-  floorsFullInfo: BuildingFloor[];
+  floorsFullInfo: BuildingFloorFullInfo[];
+  /** Every space of the building, with or without a floor and an owner unit. */
+  spacesFullInfo?: BuildingUnitSpace[];
 }
 
 /** GET /api/core/BuildingFloor/GetById/{id} response. */
@@ -20,6 +22,8 @@ export interface BuildingFloorFullInfo extends BuildingFloor {
   buildingNumber: number;
   buildingTitle: string;
   unitsFullInfo: BuildingUnit[];
+  /** The spaces on this floor, those a unit owns included. */
+  spacesFullInfo?: BuildingUnitSpace[];
 }
 
 /** POST /api/core/BuildingFloor/Add and /Update body. */
@@ -31,7 +35,7 @@ export interface BuildingFloorPayload {
   floorHardwareNumber: number;
 }
 
-export type BuildingFloorErrorCode = 'missing-fields' | 'network-error' | 'unknown';
+export type BuildingFloorErrorCode = 'missing-fields' | 'not-found' | 'in-use' | 'network-error' | 'unknown';
 
 export class BuildingFloorError extends Error {
   code: BuildingFloorErrorCode;

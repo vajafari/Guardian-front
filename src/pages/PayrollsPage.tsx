@@ -56,17 +56,17 @@ export function PayrollsPage() {
           {
             propertyName: 'TotalSalary',
             header: t('payrolls.fields.salary'),
-            render: (row) => row.TotalSalary.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'TotalInsurance',
             header: t('payrolls.fields.insurance'),
-            render: (row) => row.TotalInsurance.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'TotalBonusAccrual',
             header: t('payrolls.fields.bonusAccrual'),
-            render: (row) => row.TotalBonusAccrual.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

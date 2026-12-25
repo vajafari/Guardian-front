@@ -98,13 +98,14 @@ export function ContractsPage() {
           },
           {
             propertyName: 'StartDate',
+            dataType: 'date',
             header: t('contracts.fields.startDate'),
             sortable: true,
           },
           {
             propertyName: 'EndDate',
+            dataType: 'date',
             header: t('contracts.fields.endDate'),
-            render: (row) => row.EndDate || '—',
           },
           {
             propertyName: 'ContractPersonCount',

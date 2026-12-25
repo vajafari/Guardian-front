@@ -6,6 +6,9 @@ import type { FinAccountingEntity } from '../types/finReferenceData';
 import type { DebtorGridRow, DebtorMode } from '../types/finReport';
 import { Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
+import { NativeSelect } from '../components/NativeSelect';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const DEBTOR_MODES: DebtorMode[] = [1, 2, 3];
 
@@ -32,11 +35,10 @@ export function DebtorsReportPage() {
 
       <div className="grid grid-cols-3 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="debtorsReportAccountingEntity">
-          <select
+          <SearchableSelect
             id="debtorsReportAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -44,12 +46,12 @@ export function DebtorsReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.debtors.fields.debtorMode')} htmlFor="debtorsReportMode">
-          <select
+          <NativeSelect
             id="debtorsReportMode"
-            className="input"
+           
             value={debtorMode}
             onChange={(event) => setDebtorMode(Number(event.target.value) as DebtorMode)}
           >
@@ -58,15 +60,13 @@ export function DebtorsReportPage() {
                 {t(`finReports.debtors.debtorModes.${mode}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </FormItem>
         <FormItem label={t('finReports.debtors.fields.asOfDate')} htmlFor="debtorsReportAsOfDate">
-          <input
+          <DateInput
             id="debtorsReportAsOfDate"
-            type="date"
-            className="input"
             value={asOfDate}
-            onChange={(event) => setAsOfDate(event.target.value)}
+            onChange={setAsOfDate}
           />
         </FormItem>
       </div>
@@ -90,17 +90,17 @@ export function DebtorsReportPage() {
             {
               propertyName: 'OpenAmount',
               header: t('finReports.debtors.fields.openAmount'),
-              render: (row) => row.OpenAmount.toLocaleString(),
+              dataType: 'money',
             },
             {
               propertyName: 'OverdueAmount',
               header: t('finReports.debtors.fields.overdueAmount'),
-              render: (row) => row.OverdueAmount.toLocaleString(),
+              dataType: 'money',
             },
             {
               propertyName: 'OldestDueDate',
+              dataType: 'date',
               header: t('finReports.debtors.fields.oldestDueDate'),
-              render: (row) => row.OldestDueDate ?? '—',
             },
             {
               propertyName: 'OpenChargeMonths',

@@ -40,6 +40,7 @@ export function ExpenseInvoicesPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('expenseInvoices.fields.documentDate'),
             sortable: true,
           },
@@ -57,12 +58,12 @@ export function ExpenseInvoicesPage() {
             propertyName: 'TotalAmount',
             header: t('expenseInvoices.fields.totalAmount'),
             sortable: true,
-            render: (row) => row.TotalAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'OpenAmount',
             header: t('expenseInvoices.fields.openAmount'),
-            render: (row) => row.OpenAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

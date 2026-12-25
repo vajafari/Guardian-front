@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { HiOutlineArrowLeft, HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlineChip, HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { getDeviceById, listAllDevices } from '../api/deviceService';
 import { deleteDeviceDoorBase, searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { listDeviceTypes } from '../api/deviceTypeService';
+import { getGuardianControllerBoardModels } from '../api/guardianControllerBoardService';
 import { deleteGuardianControllerDeviceDoor, getGuardianControllerDeviceDoorById } from '../api/guardianControllerDeviceDoorService';
-import { PRODUCER_GUARDIAN, type DeviceFullInfo, type DeviceType } from '../types/device';
+import { DEVICE_MODULE_FLAGS, PRODUCER_GUARDIAN, type DeviceFullInfo, type DeviceType } from '../types/device';
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import type { GuardianControllerDeviceDoor } from '../types/guardianControllerDeviceDoor';
 import { Alert, Button, Card, Spinner } from '../components/ui';
@@ -25,6 +26,7 @@ export function DeviceDetailPage() {
   const [doors, setDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
   const [readerDeviceOptions, setReaderDeviceOptions] = useState<DeviceFullInfo[]>([]);
   const [deviceTypes, setDeviceTypes] = useState<DeviceType[]>([]);
+  const [boardModelIds, setBoardModelIds] = useState<Set<string> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -41,16 +43,18 @@ export function DeviceDetailPage() {
     setIsLoading(true);
     setHasError(false);
     try {
-      const [deviceResult, doorsResult, allDevices, deviceTypesResult] = await Promise.all([
+      const [deviceResult, doorsResult, allDevices, deviceTypesResult, boardModels] = await Promise.all([
         getDeviceById(id),
         searchDeviceDoorsByDevice(id),
         listAllDevices(),
         listDeviceTypes(),
+        getGuardianControllerBoardModels().catch(() => null),
       ]);
       setDevice(deviceResult);
       setDoors(doorsResult);
       setReaderDeviceOptions(allDevices.filter((candidate) => candidate.id !== id));
       setDeviceTypes(deviceTypesResult);
+      setBoardModelIds(boardModels && new Set(boardModels.map((model) => model.deviceTypeId)));
     } catch {
       setHasError(true);
     } finally {
@@ -59,6 +63,7 @@ export function DeviceDetailPage() {
   };
 
   const isGuardianBoard = device ? deviceTypes.find((type) => type.id === device.deviceTypeId)?.producerNumber === PRODUCER_GUARDIAN : false;
+  const canDesignBoard = device ? boardModelIds?.has(device.deviceTypeId) ?? isGuardianBoard : false;
 
   useEffect(() => {
     load();
@@ -111,16 +116,41 @@ export function DeviceDetailPage() {
     }
   };
 
-  const infoFields: Array<{ label: string; value: string }> = device
+  const infoSections: Array<{ key: string; fields: { label: string; value: string; wide?: boolean }[] }> = device
     ? [
-        { label: t('devices.fields.deviceNumber'), value: String(device.deviceNumber) },
-        { label: t('devices.fields.deviceType'), value: device.deviceTypeTitle },
-        { label: t('devices.fields.location'), value: device.locationTitle },
-        { label: t('devices.fields.connectionMode'), value: t(`devices.connectionModes.${device.connectionMode}`) },
-        { label: t('devices.fields.deviceIp'), value: device.deviceIp ?? '—' },
-        { label: t('devices.fields.tcpPort'), value: String(device.tcpPort) },
-        { label: t('devices.fields.serialNumber'), value: device.serialNumber ?? '—' },
-        { label: t('devices.fields.isActive'), value: device.isActive ? t('persons.detail.yes') : t('persons.detail.no') },
+        {
+          key: 'identity',
+          fields: [
+            { label: t('devices.fields.deviceNumber'), value: String(device.deviceNumber) },
+            { label: t('devices.fields.deviceType'), value: device.deviceTypeTitle },
+            { label: t('devices.fields.location'), value: device.locationTitle },
+            { label: t('devices.fields.serialNumber'), value: device.serialNumber ?? '—' },
+            { label: t('devices.fields.isActive'), value: device.isActive ? t('persons.detail.yes') : t('persons.detail.no') },
+            { label: t('devices.fields.deviceDescription'), value: device.deviceDescription ?? '—', wide: true },
+          ],
+        },
+        {
+          key: 'connection',
+          fields: [
+            { label: t('devices.fields.connectionMode'), value: t(`devices.connectionModes.${device.connectionMode}`) },
+            { label: t('devices.fields.deviceIp'), value: device.deviceIp ?? '—' },
+            { label: t('devices.fields.tcpPort'), value: String(device.tcpPort) },
+            { label: t('devices.fields.connectTimeout'), value: String(device.connectTimeout) },
+          ],
+        },
+        {
+          key: 'configuration',
+          fields: [
+            { label: t('devices.fields.ioType'), value: t(`devices.ioTypes.${device.ioType}`, { defaultValue: String(device.ioType) }) },
+            { label: t('devices.fields.timeZone'), value: t(`devices.timeZones.${device.timeZone}`, { defaultValue: String(device.timeZone) }) },
+            {
+              label: t('devices.fields.moduleId'),
+              value: DEVICE_MODULE_FLAGS.filter((flag) => (device.moduleId & flag) === flag)
+                .map((flag) => t(`devices.moduleFlags.${flag}`)).join(' · ') || '—',
+              wide: true,
+            },
+          ],
+        },
       ]
     : [];
 
@@ -157,16 +187,34 @@ export function DeviceDetailPage() {
         <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('devices.detail.notFound')}</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 mb-6">
-            {infoFields.map((field) => (
-              <div key={field.label}>
-                <div className="text-xs text-gray-500 dark:text-gray-400">{field.label}</div>
-                <div className="text-sm">{field.value}</div>
-              </div>
+          <div className="mb-6 grid gap-4 xl:grid-cols-3">
+            {infoSections.map(({ key, fields }) => (
+              <section key={key} aria-labelledby={`device-section-${key}`}
+                className="min-w-0 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                <h2 id={`device-section-${key}`} className="mb-3 text-base font-semibold">{t(`devices.sections.${key}`)}</h2>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {fields.map(({ label, value, wide }) => (
+                    <div key={label} className={wide ? 'col-span-2 min-w-0' : 'min-w-0'}>
+                      <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
+                      <dd className="whitespace-pre-line text-sm [overflow-wrap:anywhere]"><bdi>{value || '—'}</bdi></dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             ))}
           </div>
 
-          {isGuardianBoard && <GuardianControllerBoardActions deviceId={device.id} />}
+          {(canDesignBoard || isGuardianBoard) && (
+            <div className="mb-4">
+              {canDesignBoard && (
+                <Button variant="solid" size="sm" className="mb-3" icon={<HiOutlineChip />}
+                  onClick={() => navigate(`/devices/board-designer/${device.id}`, { state: { fromDevice: true } })}>
+                  {t('boardDesigner.title')}
+                </Button>
+              )}
+              {isGuardianBoard && <GuardianControllerBoardActions deviceId={device.id} />}
+            </div>
+          )}
 
           <div className="flex items-center justify-between mb-3 mt-4">
             <h4>{t('deviceDoors.title')}</h4>

@@ -13,7 +13,37 @@
     "no": "No",
     "selectedCount": "{{count}} selected"
   },
+  "datePicker": {
+    "openCalendar": "Open calendar",
+    "chooseDate": "Choose date",
+    "chooseDateTime": "Choose date and time",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "month": "Month",
+    "year": "Year",
+    "time": "Time",
+    "today": "Today",
+    "now": "Now",
+    "clear": "Clear",
+    "done": "Done",
+    "datePlaceholder": "yyyy/mm/dd",
+    "dateTimePlaceholder": "yyyy/mm/dd hh:mm",
+    "invalidDate": "Enter a valid date as year/month/day.",
+    "invalidDateTime": "Enter a valid date and time as year/month/day hour:minute.",
+    "beforeMin": "The date can't be before {{date}}.",
+    "afterMax": "The date can't be after {{date}}."
+  },
+  "money": {
+    "min": "The amount must not be less than {{min}}.",
+    "max": "The amount must not be more than {{max}}."
+  },
   "gridView": {
+    "rangeStartTime": "{{column}} start time",
+    "rangeEndTime": "{{column}} end time",
+    "layoutLoadError": "Could not load column settings from your profile.",
+    "layoutSaveError": "Could not save column settings to your profile.",
     "loadError": "Couldn't load data. Try again.",
     "retry": "Retry",
     "previous": "Previous",
@@ -33,6 +63,7 @@
     "filterOperator": "Filter match for {{column}}",
     "rangeStart": "From {{column}}",
     "rangeEnd": "To {{column}}",
+    "applyFilter": "Apply",
     "allValues": "All",
     "invalidFilter": "The filter contains a character the grid cannot search.",
     "invalidRange": "The start must come before or match the end.",
@@ -52,6 +83,7 @@
     "exportError": "Couldn't download the export.",
     "exportSelected": "{{format}} for selected rows",
     "export": {
+      "csv": "CSV",
       "excel": "Excel",
       "pdf": "PDF"
     },
@@ -123,9 +155,16 @@
     "captchaUnavailable": "Security code could not be loaded"
   },
   "menu": {
+    "openMainMenu": "Open main menu",
+    "closeMainMenu": "Close main menu",
     "groupTitle": "Main Menu",
     "resize": "Resize side menu",
-    "personnelGroup": "Personnel",
+    "search": "Search menu",
+    "clearSearch": "Clear search",
+    "searchResults": "Search results",
+    "noResults": "No matching items",
+    "resultsCount": "Results: {{total}}",
+    "baseInfoGroup": "Base information",
     "propertyGroup": "Property",
     "hardwareGroup": "Hardware & access",
     "finGroup": "Financial",
@@ -133,9 +172,11 @@
     "dashboard": "Dashboard",
     "persons": "Personnel",
     "buildings": "Buildings",
+    "buildingUnits": "Units",
     "buildingSpaces": "Building spaces",
     "contracts": "Contracts",
     "devices": "Devices",
+    "boardDesigner": "Visual board designer",
     "cameras": "Cameras",
     "fieldOfStudies": "Fields of study",
     "positions": "Positions",
@@ -200,14 +241,82 @@
     "reservationGroup": "Space reservations & memberships",
     "reservations": "Reservations",
     "memberships": "Memberships",
+    "reservationSettings": "Reservation settings",
+    "membershipSettings": "Membership settings",
     "myReservations": "My reservations",
-    "myMemberships": "My memberships"
+    "myMemberships": "My memberships",
+    "surveyGroup": "Surveys",
+    "surveys": "Surveys",
+    "mySurveys": "My surveys"
   },
   "dashboard": {
     "welcome": "Welcome",
-    "description": "This is the main dashboard page."
+    "description": "This is the main dashboard page.",
+    "surveyCardTitle_one": "{{count}} survey is waiting for your answer",
+    "surveyCardTitle_other": "{{count}} surveys are waiting for your answer",
+    "surveyCardText": "Your opinion matters to the building management. This reminder stays here until you answer.",
+    "surveyCardButton": "View and answer"
+  },
+  "personPicker": {
+    "none": "None chosen",
+    "required": "Choose a person from the grid.",
+    "singleHint": "Choose one person (double-click a row to choose and confirm).",
+    "multipleHint": "Tick the people you want; people already chosen are shown ticked.",
+    "number": "Person no. {{number}}"
+  },
+  "picker": {
+    "open": "Choose from table",
+    "change": "Change",
+    "selectedOnly": "Selected only",
+    "chosen": "Chosen: “{{name}}”",
+    "clear": "Clear “{{name}}”",
+    "remove": "Remove “{{name}}”",
+    "close": "Close"
+  },
+  "checkTree": {
+    "search": "Search the list",
+    "clearSearch": "Clear search",
+    "noMatch": "Nothing matches this search."
+  },
+  "searchableSelect": {
+    "placeholder": "Select",
+    "none": "— None —",
+    "search": "Search the list…",
+    "noMatch": "Nothing found.",
+    "required": "Select an item from the list.",
+    "clearSearch": "Clear search",
+    "matchCount": "{{count}} found",
+    "more": "{{count}} more items; refine the search to see them."
+  },
+  "buildingPlacePicker": {
+    "unitTitle": "Choose a unit",
+    "spaceTitle": "Choose a space",
+    "unitHint": "Choose one of this building's units (a double click on a row chooses and confirms).",
+    "spaceHint": "Choose one of this building's exclusive spaces (a double click on a row chooses and confirms).",
+    "unitEmpty": "This building has no units.",
+    "spaceEmpty": "This building has no exclusive spaces.",
+    "unitNone": "No unit chosen",
+    "spaceNone": "No space chosen",
+    "chooseBuildingFirst": "Choose the building first",
+    "unitRequired": "Choose a unit from the table.",
+    "spaceRequired": "Choose a space from the table.",
+    "unitMultipleHint": "Tick the units you want; units already chosen open ticked.",
+    "spaceMultipleHint": "Tick the spaces you want; spaces already chosen open ticked."
   },
   "persons": {
+    "newPerson": "New person",
+    "deviceColumns": {
+      "FingerPrintCount": "Fingerprint count",
+      "HasFace": "Face enrolled",
+      "HasVisible": "Visible-light face enrolled",
+      "HasPalm": "Palm enrolled",
+      "HasIris": "Iris enrolled",
+      "HasPersonalImage": "Has person photo",
+      "InactiveDescription": "Reason for deactivation",
+      "InsertedAt": "Created at",
+      "UpdatedAt": "Updated at",
+      "PersonTemplates": "Enrollment templates count"
+    },
     "title": "Personnel",
     "searchPlaceholder": "Search by name...",
     "activeOnly": "Active only",
@@ -219,14 +328,64 @@
     "addButton": "Add person",
     "addTitle": "Add person",
     "editTitle": "Edit person",
+    "viewTitle": "View person",
+    "actions": {
+      "edit": "Edit {{name}}",
+      "view": "View {{name}}",
+      "inactivate": "Deactivate {{name}}",
+      "activate": "Activate {{name}}",
+      "sync": "Sync {{name}} with the devices"
+    },
+    "sync": {
+      "title": "Sync {{name}} with the devices",
+      "running": "Syncing with the devices…",
+      "noResults": "Nothing was synced to any device: either automatic sync is turned off in the system settings, or this person has no access to a location with an active device."
+    },
     "save": "Save",
     "saving": "Saving...",
-    "personTypeOption": "Type {{value}}",
+    "personTypes": {
+      "1": "Staff",
+      "2": "Contractor staff",
+      "3": "Resident",
+      "4": "Non-resident"
+    },
     "formSections": {
       "identity": "Identity",
       "registration": "Registration and access",
       "contact": "Contact details",
       "notes": "Notes"
+    },
+    "photo": {
+      "choose": "Choose photo",
+      "replace": "Change photo",
+      "remove": "Remove photo",
+      "none": "No photo",
+      "alt": "Photo of {{name}}",
+      "hint": "PNG, JPG or GIF, up to 2 MB. Saved with “Save”.",
+      "errors": {
+        "invalid-type": "This file is not an image. Choose a PNG, JPG or GIF file.",
+        "too-large": "The photo is larger than 2 MB.",
+        "upload-failed": "Uploading the photo failed. Try again.",
+        "load-failed": "Could not load the person's photo."
+      }
+    },
+    "tags": {
+      "hint": "Turn on the tags this person needs and enter their values. Changes are saved with “Save”.",
+      "empty": "No active tags are defined for people.",
+      "enable": "Tag “{{title}}”",
+      "valueOf": "Value of tag “{{title}}”",
+      "inactive": "Inactive",
+      "checked": "Yes",
+      "errors": {
+        "tag-not-found": "One of the tags no longer exists. Open the page again.",
+        "value-required": "Enter a value for every tag that is on.",
+        "not-found": "The person was not found or you have no access to it.",
+        "forbidden": "You are not allowed to edit people's tags.",
+        "network-error": "Could not reach the server.",
+        "unknown": "Saving the tags failed.",
+        "load": "Could not load the person's tags."
+      },
+      "unsaved": "Tag changes are not saved yet; «Save» stores them."
     },
     "genders": {
       "1": "Male",
@@ -251,9 +410,19 @@
       "isActive": "Active"
     },
     "errors": {
+      "number-duplicate": "This person number is already used by another person",
+      "number-invalid": "The person number must be a number above zero",
+      "national-id-duplicate": "This national ID is already used by another person",
+      "national-id-invalid": "The national ID is not valid",
+      "unique-code-required": "A national ID or another identification code is required",
+      "email-invalid": "The email is not valid",
       "missing-fields": "First name, last name, and gender are required",
+      "not-found": "The person wasn't found or you don't have access to them",
+      "end-before-start": "The end date must be after the person's start date",
+      "status-already-changed": "This person's status has already been changed; close this window and refresh the list",
       "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
+      "unknown": "Something went wrong",
+      "image-invalid": "The uploaded photo was not found or is not valid. Choose the photo again and save"
     },
     "detail": {
       "title": "Person details",
@@ -268,6 +437,7 @@
       "birthday": "Birthday",
       "fieldOfStudy": "Field of study",
       "position": "Position",
+      "contractor": "Contractor",
       "yes": "Yes",
       "no": "No",
       "emergencyContacts": "Emergency contacts",
@@ -283,9 +453,265 @@
       "title": "Deactivate",
       "reason": "Reason",
       "submit": "Deactivate"
+    },
+    "tabs": {
+      "personal": "Personal info",
+      "contact": "Contact details",
+      "device": "Device profile",
+      "locations": "Locations",
+      "cars": "Cars",
+      "tags": "Tags",
+      "contracts": "Contracts",
+      "elevatorFloors": "Elevator floors"
+    },
+    "partialSave": {
+      "device": "The person was saved, but the device settings «{{name}}» were not: {{reason}}",
+      "car": "The person was saved, but the car «{{name}}» was not: {{reason}}",
+      "contract": "The person was saved, but the contract «{{name}}» was not: {{reason}}",
+      "idNotFound": "The person was added, but its id could not be read and the other parts were not saved. Open the person from the persons list to complete it.",
+      "tags": "The person was saved, but the tags were not: {{reason}}",
+      "elevatorFloors": "The person was saved, but the elevator floors were not: {{reason}}"
+    },
+    "cars": {
+      "pendingHint": "This person's cars are saved with «Save», after the person.",
+      "loadError": "Could not load the person's cars.",
+      "hint": "This person's cars. Each change is saved at once.",
+      "hintReadOnly": "This person's cars.",
+      "add": "Add car",
+      "empty": "No car is registered for this person.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "activate": "Activate"
+    },
+    "contracts": {
+      "pendingHint": "This person's contracts are saved with «Save», after the person; the person is their principal.",
+      "loadError": "Could not load the person's contracts.",
+      "hint": "Contracts this person has a role in. Each change is saved at once.",
+      "hintReadOnly": "Contracts this person has a role in.",
+      "empty": "This person is not in any contract.",
+      "role": "Person's role",
+      "edit": "Edit contract"
+    },
+    "elevatorFloors": {
+      "label": "Allowed floors",
+      "hint": "Floors given to this person directly; floors that come through a contract are not listed. «Save» stores the changes.",
+      "hintReadOnly": "Floors given to this person directly; floors that come through a contract are not listed.",
+      "unsaved": "Floor changes are not saved yet; «Save» stores them.",
+      "empty": "No elevator is defined.",
+      "loadError": "Could not load the person's elevator floors.",
+      "elevatorsLoadError": "Could not load the elevator list; only the person's current floors are shown."
+    },
+    "locations": {
+      "otherAfterSave": "Access from other sources is shown once the person is saved.",
+      "directTitle": "Direct locations",
+      "directHint": "Locations given to this person directly. «Save» stores the changes.",
+      "directHintReadOnly": "Locations given to this person directly.",
+      "unsaved": "Location changes are not saved yet; «Save» stores them.",
+      "loadError": "Could not load the locations.",
+      "noLocations": "No location is defined.",
+      "otherTitle": "Access by other means",
+      "otherHint": "Locations this person reaches through a contract, an elevator floor or a cabinet. This list is for searching only; change it where it comes from.",
+      "otherNoAccess": "Seeing this list needs access to the «Location access report».",
+      "otherLoadError": "Could not load the person's other access.",
+      "otherEmpty": "This person reaches no location by other means.",
+      "columns": {
+        "locationNumber": "Location number",
+        "locationTitle": "Location",
+        "source": "Access source",
+        "contract": "Contract",
+        "start": "Contract start",
+        "end": "Contract end"
+      },
+      "treeLabel": "Choose locations"
+    },
+    "device": {
+      "pendingHint": "Used on every device of that maker. The settings are saved with «Save», after the person, and synced to the devices.",
+      "generalTitle": "General settings per producer",
+      "generalHint": "Used on every device of that producer. Each change is saved at once and synced to the devices. Visible-light (face) images are taken by the devices; here they can only be viewed and deleted.",
+      "specificTitle": "Settings of one device",
+      "specificHint": "For a device that must work differently: each field filled here replaces the producer setting on that device; empty fields come from the general setting.",
+      "specificEmpty": "No device has its own setting.",
+      "addSpecific": "Add device setting",
+      "noProducers": "No device producer is active in the system.",
+      "defined": "Defined",
+      "notDefined": "Not defined",
+      "define": "Define",
+      "edit": "Edit",
+      "withSdk": "{{name}} (SDK {{version}})",
+      "generalDialogTitle": "{{producer}} general settings",
+      "generalDialogHint": "Used on every device of this producer, except the fields a device's own setting changes.",
+      "deviceAddTitle": "Add device setting",
+      "deviceEditTitle": "Edit device setting",
+      "deviceDialogHint": "Used on this device only. A field left empty comes from the producer's general setting.",
+      "defaultChoice": "Device default",
+      "inheritChoice": "As the general setting",
+      "fields": {
+        "device": "Device",
+        "producer": "Producer",
+        "verificationStyle": "Verification method",
+        "privilege": "Role on device",
+        "rfCardNumber": "Card number",
+        "devicePassword": "Device password"
+      },
+      "columns": {
+        "deviceNumber": "Device number",
+        "device": "Device"
+      },
+      "passwordSet": "Set",
+      "unknownDevice": "Unknown device (no access)",
+      "noFreeDevice": "Every device already has its own setting.",
+      "save": "Save",
+      "saving": "Saving…",
+      "and": " and ",
+      "or": " or ",
+      "virdiHint": "With «together» on, every chosen method is needed; otherwise one of them is enough.",
+      "virdiFlags": {
+        "1": "All chosen methods together",
+        "2": "Fingerprint",
+        "4": "Card",
+        "8": "Password",
+        "16": "Face",
+        "32": "Iris"
+      },
+      "deleteGeneralConfirm": "Delete the «{{name}}» general settings of this person?",
+      "deleteSpecificConfirm": "Delete the setting of device «{{name}}» for this person?",
+      "loadError": "Could not load the person's device profile.",
+      "imagesTitle": "Visible-light image (face)",
+      "imagesLoadError": "Could not load the visible-light images.",
+      "imageAlt": "{{producer}} visible-light image",
+      "errors": {
+        "producer-not-licensed": "This producer or SDK version is not active in the system licence.",
+        "producer-invalid": "The producer or SDK version is not valid.",
+        "verification-style-invalid": "The verification method is not valid for this producer.",
+        "privilege-invalid": "The role on device is not valid for this producer.",
+        "device-required": "Choose a device.",
+        "device-not-allowed": "A general setting must not have a device.",
+        "device-not-found": "Device not found or you have no access to it.",
+        "person-not-found": "Person not found or you have no access to them.",
+        "forbidden": "You may not change people's device profiles.",
+        "network-error": "Could not reach the server.",
+        "unknown": "Saving failed."
+      },
+      "verificationStyles": {
+        "zk": {
+          "0": "Group",
+          "128": "Fingerprint or password or card",
+          "129": "Fingerprint",
+          "130": "PIN",
+          "131": "Password",
+          "132": "Card",
+          "133": "Fingerprint or password",
+          "134": "Fingerprint or card",
+          "135": "Card or password",
+          "136": "PIN and fingerprint",
+          "137": "Fingerprint and password or card",
+          "138": "Fingerprint and card",
+          "139": "Password and card",
+          "140": "Fingerprint, password and card",
+          "141": "PIN, fingerprint and password",
+          "142": "Fingerprint and card or PIN",
+          "143": "Face",
+          "144": "Face and fingerprint",
+          "145": "Face and password",
+          "146": "Face and card",
+          "147": "Face, fingerprint and card",
+          "148": "Face, fingerprint and password",
+          "300": "Palm",
+          "301": "Palm and card",
+          "302": "Palm and face",
+          "303": "Palm and fingerprint",
+          "304": "Palm, fingerprint and face"
+        },
+        "suprema1": {
+          "0": "Disabled",
+          "1": "Fingerprint",
+          "2": "Fingerprint and password",
+          "3": "Fingerprint or password",
+          "4": "Password",
+          "5": "Card"
+        },
+        "suprema2": {
+          "0": "Biometric only",
+          "1": "Biometric and password",
+          "2": "Card",
+          "3": "Card and biometric",
+          "4": "Card and password",
+          "5": "Card and biometric or password",
+          "6": "Card, biometric and password",
+          "7": "ID and biometric",
+          "8": "ID and password",
+          "9": "ID and biometric or password",
+          "10": "ID, biometric and password",
+          "512": "Biometric or password",
+          "513": "Biometric or card",
+          "514": "Biometric, card or password",
+          "515": "Device setting",
+          "516": "Disabled"
+        },
+        "timy": {
+          "0": "Group"
+        }
+      },
+      "privileges": {
+        "zk": {
+          "0": "Normal user",
+          "2": "User manager",
+          "14": "Super administrator"
+        },
+        "suprema1": {
+          "0": "User",
+          "1": "Administrator"
+        },
+        "suprema2": {
+          "0": "User",
+          "1": "Administrator",
+          "2": "Configuration",
+          "3": "User management"
+        },
+        "virdi": {
+          "0": "User",
+          "1": "Administrator"
+        },
+        "timy": {
+          "0": "User",
+          "1": "Administrator",
+          "2": "User management",
+          "3": "Settings management"
+        }
+      },
+      "imageForAll": "All producers",
+      "deleteImage": "Delete the {{producer}} visible-light image",
+      "deleteImageConfirm": "Delete the «{{producer}}» visible-light image of this person? It was taken by a device and only comes back by enrolling on a device again."
     }
   },
   "buildings": {
+    "tree": {
+      "addFloorTo": "Add floor to {{title}}",
+      "addUnitTo": "Add unit to {{title}}",
+      "addSpaceTo": "Add space to {{title}}",
+      "expand": "Expand {{title}}",
+      "collapse": "Collapse {{title}}",
+      "buildingNumber": "Building #{{number}}",
+      "floorNumber": "Floor {{number}}",
+      "unitNumber": "Unit {{number}}",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "editFloor": "Edit floor {{title}}",
+      "deleteFloor": "Delete floor {{title}}",
+      "editUnit": "Edit unit {{number}}",
+      "deleteUnit": "Delete unit {{number}}",
+      "editSpace": "Edit space {{title}}",
+      "deleteSpace": "Delete space {{title}}",
+      "searchLabel": "Search buildings, floors, units and spaces",
+      "clearSearch": "Clear search",
+      "noMatches": "Nothing matches this search.",
+      "spaceCount": "{{count}} space(s)",
+      "spaceLabel": "{{title}} ({{type}})",
+      "inactiveSpace": "Inactive",
+      "spacesWithoutFloor": "Spaces without a floor"
+    },
     "title": "Buildings",
     "addButton": "Add building",
     "addTitle": "Add building",
@@ -302,6 +728,8 @@
     },
     "errors": {
       "missing-fields": "Building number and title are required",
+      "not-found": "The building wasn't found or you don't have access to it",
+      "in-use": "This building has floors, spaces, user groups or financial documents, so it can't be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -328,6 +756,8 @@
     },
     "errors": {
       "missing-fields": "Title is required",
+      "not-found": "The floor wasn't found or you don't have access to it",
+      "in-use": "This floor has units or spaces, so it can't be deleted. Delete its units and spaces first",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -343,11 +773,38 @@
     "addTitle": "Add unit",
     "editTitle": "Edit unit",
     "viewTitle": "Unit details",
+    "formSections": {
+      "details": "Unit details",
+      "placement": "Placement",
+      "contact": "Contact information",
+      "access": "Access",
+      "elevatorFloors": "Elevator floors",
+      "spaces": "Unit spaces"
+    },
+    "spaces": {
+      "title": "Spaces owned by this unit",
+      "summary": "This unit owns {{count}} space(s). They are shown here for reference only; edit them on the “Building spaces” page.",
+      "empty": "This unit owns no spaces.",
+      "inactive": "Inactive",
+      "accessLoadError": "This space's locations and elevator floors could not be loaded.",
+      "groups": {
+        "general": "General",
+        "placement": "Placement",
+        "capacity": "Capacity and charge",
+        "access": "Access",
+        "description": "Description"
+      }
+    },
+    "placementLocked": "A unit's placement can't be changed after it is saved.",
     "save": "Save",
     "saving": "Saving...",
     "empty": "No units found",
+    "elevatorFloorsEmpty": "No elevator is defined",
+    "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this unit are shown",
     "deleteConfirm": "Delete unit \"{{title}}\"?",
     "fields": {
+      "building": "Building",
+      "buildingFloor": "Floor",
       "title": "Unit #",
       "unitType": "Unit type",
       "telephoneNumbers": "Telephone numbers",
@@ -356,7 +813,8 @@
       "isEmpty": "Vacant",
       "buildingArea": "Area (m²)",
       "residancePersons": "Residents",
-      "locations": "Access-control locations"
+      "locations": "Access-control locations",
+      "elevatorFloors": "Allowed elevator floors"
     },
     "unitTypes": {
       "1": "Residential",
@@ -367,6 +825,11 @@
     },
     "errors": {
       "missing-fields": "Unit # and area are required",
+      "not-found": "The unit wasn't found or you don't have access to it",
+      "location-not-found": "One of the selected locations wasn't found",
+      "elevator-floor-not-found": "One of the selected elevator floors wasn't found or you don't have access to it",
+      "load-failed": "Couldn't load the unit. Close this window and open it again",
+      "in-use": "This unit is used by a contract, space, reservation, membership or financial document, so it can't be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
@@ -376,6 +839,7 @@
     "addButton": "Add space",
     "addTitle": "Add space",
     "editTitle": "Edit space",
+    "viewTitle": "Space details",
     "save": "Save",
     "saving": "Saving...",
     "empty": "No spaces found",
@@ -383,6 +847,32 @@
     "retry": "Retry",
     "deleteConfirm": "Delete space \"{{title}}\"?",
     "ownedByBuilding": "Owned by the building",
+    "elevatorFloorsEmpty": "No elevator is defined",
+    "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this space are shown",
+    "defaultAccess": {
+      "title": "Default access of a {{type}}",
+      "parts": {
+        "entrances": "entrances",
+        "parking": "parking",
+        "elevators": "elevators"
+      },
+      "rule": "The {{parts}} of building “{{building}}”",
+      "noBuilding": "Choose the building on the “{{tab}}” tab to set the default access.",
+      "applied": "Applied in this form (zones: {{locations}}, elevator floors: {{floors}}). It follows the building, floor and space type until you change the access by hand.",
+      "available": "The space’s current access is left as it is; the button below adds the default access to it.",
+      "apply": "Add the default access",
+      "allGiven": "All the default access is already given.",
+      "missing": "Not found for this building: {{parts}}. A zone is recognised by a title that has “ورودی” (entrance) or “پارکینگ” (parking) and the building’s name.",
+      "noFloor": "The space has no floor chosen, so no elevator floors are added.",
+      "unreadable": "The {{parts}} could not be read, so they are not in the default access."
+    },
+    "formSections": {
+      "details": "Space details",
+      "placement": "Placement and ownership",
+      "reservation": "Reservation and membership",
+      "access": "Access",
+      "elevatorFloors": "Elevator floors"
+    },
     "fields": {
       "building": "Building",
       "buildingFloor": "Floor",
@@ -396,6 +886,8 @@
       "isChargeable": "Chargeable",
       "isReservable": "Reservable",
       "location": "Access control location",
+      "locations": "Access-control locations",
+      "elevatorFloors": "Allowed elevator floors",
       "isActive": "Active",
       "description": "Description",
       "isMembershipEnabled": "Membership enabled",
@@ -436,6 +928,9 @@
       "reservable-only-for-shared": "Reservable is only allowed for a shared space",
       "area-invalid": "Area is not valid",
       "capacity-invalid": "Capacity is not valid",
+      "location-not-found": "One of the selected locations wasn't found",
+      "elevator-floor-not-found": "One of the selected elevator floors wasn't found or you don't have access to it",
+      "load-failed": "Couldn't load the space. Close this window and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong",
       "membership-only-for-shared": "Membership is only allowed for shared spaces",
@@ -453,12 +948,26 @@
     "editTitle": "Edit contractor",
     "save": "Save",
     "saving": "Saving...",
+    "close": "Close",
+    "saveFirst": "Save the contractor's details first to add contracts and personnel.",
+    "createdNotice": "The contractor is saved. You can now add its contracts and personnel in the next tabs.",
+    "formTabs": {
+      "details": "Details",
+      "contracts": "Contracts",
+      "persons": "Personnel"
+    },
+    "formSections": {
+      "identity": "Contractor details",
+      "contact": "Contact details",
+      "term": "Cooperation period",
+      "notes": "Notes"
+    },
     "empty": "No contractors found",
-    "loadError": "Couldn't load contractors. Try again.",
     "retry": "Retry",
     "deleteConfirm": "Delete contractor \"{{title}}\"?",
     "fields": {
       "title": "Title",
+      "contactorType": "Contractor type",
       "phoneNumber": "Phone number",
       "address": "Address",
       "subjectOfActivity": "Subject of activity",
@@ -466,10 +975,34 @@
       "startDate": "Start date",
       "endDate": "End date",
       "description": "Description",
-      "isActive": "Active"
+      "isActive": "Active",
+      "contractCount": "Contracts",
+      "personCount": "Personnel"
+    },
+    "contactorTypes": {
+      "1": "General",
+      "2": "Cleaning",
+      "3": "Security and guarding",
+      "4": "Mechanical facilities",
+      "5": "Electrical facilities",
+      "6": "Elevators and escalators",
+      "7": "Fire safety",
+      "8": "Landscaping and gardening",
+      "9": "Pool and sports facilities",
+      "10": "Building repair and renovation",
+      "11": "Pest control",
+      "12": "Waste collection",
+      "13": "Network, CCTV and smart systems",
+      "14": "Supplies and materials",
+      "15": "Other"
     },
     "errors": {
       "missing-fields": "Title is required",
+      "not-found": "Contractor not found, or you have no access to it",
+      "end-before-start": "The start date cannot be after the end date",
+      "type-invalid": "The contractor type is not valid",
+      "has-contracts": "This contractor has contracts and cannot be deleted; delete its contracts first",
+      "in-use": "This contractor is used elsewhere (for example in the access of a user group) and cannot be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -477,6 +1010,26 @@
       "back": "Back",
       "loadError": "Couldn't load this contractor. Try again.",
       "notFound": "Contractor not found"
+    },
+    "persons": {
+      "addButton": "Add person",
+      "addTitle": "Add personnel to a contract",
+      "changeTitle": "Edit person's contract",
+      "contract": "Contract",
+      "chooseContract": "Choose a contract",
+      "inactiveContract": "inactive",
+      "people": "Personnel",
+      "assignHint": "The people go under the chosen contract and their type becomes “Contractor staff”. A person who is under another contract is moved to this one.",
+      "save": "Save",
+      "saving": "Saving...",
+      "failed": "These people could not be saved:",
+      "position": "Position",
+      "hint": "People working under this contractor's contracts; each person is linked to the contractor through a contract.",
+      "noContracts": "This contractor has no contract yet. People are registered under a contractor's contract; add a contract in the “Contracts” tab first.",
+      "empty": "No one is under this contractor's contracts",
+      "loadError": "Couldn't load the contractor's contracts.",
+      "remove": "Remove from contract",
+      "removeConfirm": "Remove “{{name}}” from contract “{{contract}}”?"
     }
   },
   "contractorContracts": {
@@ -494,21 +1047,55 @@
       "startDate": "Start date",
       "endDate": "End date",
       "description": "Description",
-      "isActive": "Active"
+      "isActive": "Active",
+      "personCount": "Personnel"
     },
     "errors": {
       "missing-fields": "Title and contract # are required",
+      "not-found": "Contract not found, or you have no access to it",
+      "end-before-start": "The start date cannot be after the end date",
+      "number-duplicate": "This contract # is already used by another contract",
+      "in-use": "People are under this contract, so it cannot be deleted; remove them from the contract first",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
   },
   "locations": {
+    "people": {
+      "editButton": "Edit people",
+      "viewButton": "View people",
+      "title": "People in {{title}}",
+      "source": "Access source",
+      "direct": "Direct",
+      "contract": "Contract",
+      "directAndContract": "Direct and contract",
+      "openPerson": "Open person record",
+      "empty": "No matching people found in this location.",
+      "loadError": "Could not load the people list.",
+      "selectionHint": "Select people for direct access. Confirm your selection here, then save the location to apply it.",
+      "pending": "People changes are pending save."
+    },
     "title": "Locations",
     "addButton": "Add location",
     "addTitle": "Add location",
+    "addChild": "Add sublocation",
+    "addChildTo": "Add a sublocation to {{title}}",
+    "editLocation": "Edit location {{title}}",
+    "viewLocation": "View location {{title}}",
+    "viewTitle": "View location",
+    "back": "Back to locations",
+    "notFound": "Location not found.",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "expandBranch": "Expand {{title}}",
+    "collapseBranch": "Collapse {{title}}",
+    "currentParent": "Current parent location",
     "editTitle": "Edit location",
     "save": "Save",
     "saving": "Saving...",
+    "searchLabel": "Search locations",
+    "clearSearch": "Clear search",
+    "noMatches": "No location matches this search.",
     "empty": "No locations found",
     "loadError": "Couldn't load locations. Try again.",
     "retry": "Retry",
@@ -528,6 +1115,16 @@
     }
   },
   "userGroups": {
+    "locationTree": {
+      "toggleBranch": "Double-click or press Shift+Enter to toggle this location and all its sublocations."
+    },
+    "accessOptionsLoadError": "Some access options could not be loaded.",
+    "noAccessOptions": "No options found.",
+    "tabs": {
+      "overview": "Group details",
+      "access": "Access",
+      "menus": "Menus"
+    },
     "title": "User groups",
     "addButton": "Add user group",
     "addTitle": "Add user group",
@@ -606,6 +1203,16 @@
     }
   },
   "contracts": {
+    "formTabs": {
+      "details": "Details",
+      "people": "People",
+      "installments": "Installments"
+    },
+    "formSections": {
+      "identity": "Contract details",
+      "term": "Contract term",
+      "targetKind": "Subject type"
+    },
     "title": "Contracts",
     "addButton": "Add contract",
     "addTitle": "Add contract",
@@ -665,6 +1272,8 @@
       "6": "Annual"
     },
     "contractPersons": {
+      "singlePrincipalHint": "A usage contract has only one principal; the other residents are Family members or Cohabitants",
+      "empty": "No people have been added to the contract.",
       "title": "Contract people",
       "selectPerson": "Select person",
       "person": "Person",
@@ -672,6 +1281,7 @@
       "shareAmount": "Share amount"
     },
     "contractPaymentDetails": {
+      "empty": "No installments have been added to the contract.",
       "title": "Payment details",
       "paymentType": "Payment type",
       "paymentPeriod": "Payment period",
@@ -703,11 +1313,22 @@
       "usage-period-overlap": "Another usage contract (rent or owner use) is already registered for this property in this period",
       "type-invalid": "Contract type is not valid",
       "target-space-must-be-exclusive": "Only an exclusive space can be contracted; a shared space can't",
+      "usage-contract-single-principal": "A usage contract (rent or owner use) has only one principal; add the other residents as Family member or Cohabitant",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
-    }
+    },
+    "searchBuilding": "Search buildings…"
   },
   "devices": {
+    "deviceLicenceUnavailable": "The list of licensed producers could not be loaded.",
+    "noLicensedDeviceTypes": "No device types are enabled by this licence.",
+    "moduleLicenceUnavailable": "The list of licensed modules could not be loaded.",
+    "noLicensedDeviceModules": "No modules are available to select under this licence.",
+    "sections": {
+      "identity": "Device details",
+      "connection": "Connection and network",
+      "configuration": "Device configuration"
+    },
     "title": "Devices",
     "addButton": "Add device",
     "addTitle": "Add device",
@@ -801,9 +1422,14 @@
       "missing-fields": "Device #, device type, location and title are required",
       "number-invalid": "Device # is not valid",
       "title-invalid": "Title is not valid",
-      "ip-invalid": "IP address is not valid",
-      "tcp-port-invalid": "TCP port is not valid",
+      "ip-invalid": "Enter an IPv4 address with four parts between 0 and 255, for example 192.168.1.201.",
+      "tcp-port-invalid": "The TCP port must be an integer from 1 to 65534.",
+      "connect-timeout-invalid": "The connection timeout must be a nonnegative integer.",
+      "serial-number-too-long": "The serial number can have at most 200 characters.",
+      "device-password-too-long": "The device password can have at most 200 characters.",
+      "description-too-long": "The device description can have at most 4000 characters.",
       "device-type-not-found": "Device type not found in the database",
+      "device-type-not-licensed": "The selected device type is not enabled by this licence.",
       "not-found": "Device not found or you're not authorized to access it",
       "connection-mode-invalid": "Connection mode is not valid",
       "serial-number-must-be-unique": "This serial number is already used by another active device",
@@ -819,6 +1445,12 @@
     }
   },
   "cameras": {
+    "formSections": {
+      "identity": "Camera details",
+      "connection": "Connection and network",
+      "authentication": "Authentication",
+      "configuration": "Camera configuration"
+    },
     "title": "Cameras",
     "addButton": "Add camera",
     "addTitle": "Add camera",
@@ -1058,11 +1690,11 @@
     },
     "plateTypes": {
       "0": "National",
-      "1": "Free format",
+      "1": "Free text",
       "2": "Motorcycle",
-      "3": "Temporary access",
+      "3": "Temporary passage",
       "4": "Free zone",
-      "5": "Historical",
+      "5": "Historic",
       "6": "Diplomatic",
       "7": "Protocol"
     },
@@ -1072,11 +1704,68 @@
       "tag-number-must-be-unique": "This tag number is already in use",
       "plate-string-must-be-unique": "This plate number is already in use",
       "car-type-invalid": "Invalid car type",
+      "car-type-cannot-change": "The type of a saved car cannot be changed",
       "plate-type-invalid": "Invalid plate type",
       "start-date-after-end-date": "Start date must be before end date",
       "not-found": "Car not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "parkPlaceGroupPicker": {
+      "none": "No group selected",
+      "hint": "Tick the car's park place groups; groups already chosen open ticked."
+    },
+    "formSections": {
+      "details": "Car details",
+      "car": "Owner and car",
+      "plate": "Plate",
+      "traffic": "Traffic and parking",
+      "parking": "Parking",
+      "entry": "Entry",
+      "notes": "Notes"
+    },
+    "plate": {
+      "iran": "Iran",
+      "historic": "Historic",
+      "protocol": "Protocol",
+      "disabledLetter": "disabled and veterans",
+      "savedAs": "Saved as:",
+      "freeFormatHint": "A free-text plate is saved and compared with the plate reader exactly as typed (up to 20 characters).",
+      "unreadable": "The saved plate «{{plate}}» does not fit this plate type. Type it again in parts or choose «Free text».",
+      "parts": {
+        "series": "First two digits",
+        "letter": "Letter",
+        "serial": "Middle three digits",
+        "province": "Province code",
+        "city": "City code",
+        "number": "Number",
+        "zone": "Free zone",
+        "text": "Plate"
+      },
+      "errors": {
+        "required": "Enter the plate's «{{part}}».",
+        "length": "The plate's «{{part}}» must be {{length}} digits.",
+        "leading-zero": "The plate's «{{part}}» cannot start with zero.",
+        "choice": "Choose the plate's «{{part}}» from the list."
+      },
+      "zones": {
+        "0": "Kish",
+        "1": "Qeshm",
+        "2": "Arvand",
+        "3": "Chabahar",
+        "4": "Anzali",
+        "5": "Aras",
+        "6": "Maku"
+      },
+      "hints": {
+        "0": "Two digits, a letter, three digits and the two-digit province code, e.g. 12 B 345 Iran 67.",
+        "2": "Three-digit city code (top row) and five-digit number (bottom row).",
+        "3": "Like a national plate with the letter «گ»; the date under the province code is not part of the number.",
+        "4": "The free zone and a five-digit number.",
+        "5": "The five-digit number of the historic plate.",
+        "6": "Two digits, D (diplomat) or S (embassy service), three digits and a two-digit code.",
+        "7": "The four-digit number of the protocol plate."
+      }
     }
   },
   "attendanceReports": {
@@ -1130,7 +1819,7 @@
       "person": "Person",
       "location": "Location",
       "source": "Access source",
-      "window": "Time window"
+      "window": "Contract period"
     },
     "sources": {
       "1": "Manual",
@@ -1163,6 +1852,7 @@
       "monthlyReserveAmount": "Monthly reserve amount"
     },
     "sections": {
+      "accountingEntity": "Accounting entity",
       "fiscalYear": "Fiscal year",
       "bankAccount": "Bank account",
       "chargePlan": "Charge plan"
@@ -1284,6 +1974,11 @@
       "unitOrSpace": "Unit / space",
       "payer": "Payer",
       "rent": "Rent"
+    },
+    "formSections": {
+      "document": "Document",
+      "period": "Fiscal period",
+      "options": "Issue options"
     }
   },
   "chargePlans": {
@@ -1383,6 +2078,14 @@
         "not-found": "Component not found or you're not authorized to access it",
         "network-error": "Couldn't reach the server. Check your connection and try again",
         "unknown": "Something went wrong"
+      },
+      "formSections": {
+        "identity": "Component",
+        "target": "Applies to",
+        "calculation": "Calculation",
+        "accounting": "Accounting",
+        "validity": "Validity period",
+        "notes": "Notes"
       }
     },
     "coefficients": {
@@ -1437,7 +2140,18 @@
         "not-found": "Discount not found or you're not authorized to access it",
         "network-error": "Couldn't reach the server. Check your connection and try again",
         "unknown": "Something went wrong"
+      },
+      "formSections": {
+        "target": "Discount target",
+        "discount": "Discount"
       }
+    },
+    "formSections": {
+      "identity": "Plan",
+      "schedule": "Due date and rounding",
+      "lateFee": "Late fee",
+      "funds": "Funds",
+      "residents": "Resident sign-in"
     }
   },
   "serviceBillingTypes": {
@@ -1464,8 +2178,13 @@
       "title-must-be-unique": "This title is already used by another type in this accounting entity",
       "cost-category-not-leaf": "Cost category must be a leaf category (no sub-categories)",
       "not-found": "Service billing type not found or you're not authorized to access it",
+      "load-failed": "The service billing type could not be loaded. Close the dialog and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "formSections": {
+      "identity": "Service type",
+      "accounting": "Accounting"
     }
   },
   "cashAccounts": {
@@ -1506,8 +2225,14 @@
       "type-can-not-be-changed": "This account's type can't be changed — it's already used in a journal entry",
       "in-use": "This account is already used in a journal entry or cheque and can't be deleted",
       "not-found": "Cash account not found or you're not authorized to access it",
+      "load-failed": "The cash account could not be loaded. Close the dialog and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "formSections": {
+      "identity": "Account",
+      "bank": "Bank details",
+      "custodian": "Custodian"
     }
   },
   "serviceBillings": {
@@ -1577,6 +2302,13 @@
       "back": "Back",
       "loadError": "Couldn't load this service billing. Try again.",
       "notFound": "Service billing not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Billed to",
+      "target": "Related unit or space",
+      "service": "Service and amount",
+      "accounting": "Accounting"
     }
   },
   "party": {
@@ -1650,6 +2382,9 @@
       "unitOrSpace": "Unit / space",
       "party": "Party",
       "feePeriod": "Fee period"
+    },
+    "formSections": {
+      "run": "Run"
     }
   },
   "receipts": {
@@ -1733,6 +2468,13 @@
       "loadError": "Couldn't load this receipt. Try again.",
       "notFound": "Receipt not found",
       "allocations": "Allocations"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Received from",
+      "payment": "Receipt method and amount",
+      "deposit": "Deposit to identify",
+      "allocation": "Allocation to receivables"
     }
   },
   "cheques": {
@@ -1781,8 +2523,15 @@
       "locked-fields-in-use": "The amount and party can't be changed once a cheque is used in a journal entry",
       "in-use": "This cheque is already used in a journal entry and can't be deleted",
       "not-found": "Cheque not found or you're not authorized to access it",
+      "load-failed": "The cheque could not be loaded. Close the dialog and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
+    },
+    "formSections": {
+      "identity": "Cheque",
+      "amount": "Amount and dates",
+      "partyReceived": "Received from",
+      "partyIssued": "Paid to"
     }
   },
   "chequeFates": {
@@ -1846,6 +2595,10 @@
       "loadError": "Couldn't load this cheque fate. Try again.",
       "notFound": "Cheque fate not found",
       "items": "Cheques"
+    },
+    "formSections": {
+      "document": "Document",
+      "fate": "Cheque outcome"
     }
   },
   "partyPayments": {
@@ -1925,6 +2678,11 @@
       "notFound": "Payment not found",
       "cheques": "Cheques",
       "settlements": "Settled invoices"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Paid to",
+      "payment": "Payment method and amount"
     }
   },
   "expenseInvoices": {
@@ -1992,6 +2750,11 @@
       "settlements": "Settlements",
       "settlementPayment": "Payment #",
       "settlementDate": "Date"
+    },
+    "formSections": {
+      "document": "Invoice",
+      "party": "Vendor / contractor",
+      "payment": "Payment"
     }
   },
   "cashTransfers": {
@@ -2036,6 +2799,10 @@
       "back": "Back",
       "loadError": "Couldn't load this transfer. Try again.",
       "notFound": "Transfer not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "transfer": "Transfer"
     }
   },
   "fundTransfers": {
@@ -2080,6 +2847,10 @@
       "back": "Back",
       "loadError": "Couldn't load this transfer. Try again.",
       "notFound": "Transfer not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "transfer": "Transfer between funds"
     }
   },
   "buildingDeposits": {
@@ -2183,7 +2954,15 @@
         "cancel-reason-required": "A cancellation reason is required",
         "network-error": "Couldn't reach the server. Check your connection and try again",
         "unknown": "Something went wrong"
+      },
+      "formSections": {
+        "movement": "Movement",
+        "payment": "Amount and account"
       }
+    },
+    "formSections": {
+      "identity": "Deposit",
+      "target": "Deposit target"
     }
   },
   "unidentifiedDeposits": {
@@ -2235,6 +3014,10 @@
       "back": "Back",
       "loadError": "Couldn't load this deposit. Try again.",
       "notFound": "Deposit not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "deposit": "Deposit"
     }
   },
   "payrolls": {
@@ -2295,6 +3078,10 @@
       "back": "Back",
       "loadError": "Couldn't load this payroll. Try again.",
       "notFound": "Payroll not found"
+    },
+    "formSections": {
+      "document": "Document",
+      "period": "Period and costing"
     }
   },
   "journalEntries": {
@@ -2623,6 +3410,76 @@
       "unknown": "Something went wrong"
     }
   },
+  "boardDesigner": {
+    "title": "Visual board designer",
+    "addBoard": "Add new board",
+    "editBoard": "Edit board details",
+    "addReader": "Add new reader",
+    "editReader": "Edit reader {{title}}",
+    "useDevice": "Add to design",
+    "chooseBoard": "Select a board to open its design.",
+    "noBoards": "No Guardian boards are registered in Devices.",
+    "noModels": "No board models are registered in the server catalogue.",
+    "boardNotFound": "The requested Guardian board was not found.",
+    "backToBoards": "Back to boards",
+    "backToDevice": "Back to device details",
+    "equipment": "Equipment",
+    "settings": "Settings",
+    "canvas": "Board wiring canvas",
+    "zoom": "Canvas zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Current zoom {{zoom}}, reset to actual size",
+    "kinds": {
+      "board": "Board",
+      "door": "Door",
+      "wiegand": "Wiegand",
+      "relay": "Relay",
+      "gpio": "GPIO",
+      "lock": "Lock",
+      "contact": "Door contact",
+      "exitButton": "Exit button"
+    },
+    "dropBoard": "Drag the board here or select it from Equipment.",
+    "chooseSocket": "Select the other connector to finish the connection.",
+    "connectHint": "Drop a connector onto an item or another connector. You can also select the two connectors in order.",
+    "selectItem": "Select an item to edit its settings.",
+    "terminal": "Board terminal",
+    "unconnected": "Disconnected",
+    "chooseReader": "Select a reader device",
+    "currentReader": "Current reader device",
+    "doorSocket": "Door connection for {{title}}",
+    "deviceSocket": "Board connection for {{title}}",
+    "assignSocket": "Door assignment for {{title}}",
+    "editDoorLink": "Edit door link for {{title}}",
+    "editTerminalLink": "Edit board link for {{title}}",
+    "assignDoorNumber": "Assign a free door number before connecting equipment to this door.",
+    "unassignedEquipment": "Items without a door number or terminal stay on this canvas as drafts ({{count}}).",
+    "saveRemovedDoors": "Save the removed doors before reusing their numbers.",
+    "fixedTerminal": "A saved port keeps its channel. Remove it and add a new port to use a different channel.",
+    "occupied": "That channel is already in use.",
+    "incompatible": "These connectors are incompatible.",
+    "detachFirst": "Disconnect or remove the equipment linked to this door first.",
+    "titleRequired": "Enter a title for the selected item.",
+    "titleTooLong": "The item title can have at most 200 characters.",
+    "descriptionTooLong": "The item description can have at most 4000 characters.",
+    "terminalRequired": "Connect the selected equipment to a free board terminal.",
+    "readerRequired": "Select a reader device for the selected door.",
+    "doorRequired": "Connect the selected equipment to a door.",
+    "duplicateRole": "This door already has equipment of the same kind and role.",
+    "invalidTime": "Enter a valid opening delay.",
+    "saved": "Board configuration saved.",
+    "layoutStorageError": "Board configuration saved. The browser could not store the canvas positions.",
+    "loadError": "Could not load the board configuration.",
+    "saveError": "The server could not save this change.",
+    "failedItem": "{{title}} — {{detail}}",
+    "partialSave": "Some changes were saved. {{title}} — {{detail}}. You can correct the remaining changes and save again.",
+    "removalCount_one": "{{count}} item will be deleted on save.",
+    "removalCount_other": "{{count}} items will be deleted on save.",
+    "confirmRemoval": "Save the board configuration and delete the marked items?",
+    "discard": "Discard the unsaved changes and go back?",
+    "discardButton": "Discard changes"
+  },
   "guardianDoors": {
     "addTitle": "Add controller board door",
     "editTitle": "Edit controller board door",
@@ -2694,6 +3551,13 @@
     }
   },
   "accessGroups": {
+    "tabs": {
+      "identity": "Group details",
+      "rules": "Access rules",
+      "members": "Members"
+    },
+    "identitySection": "Basic information",
+    "chooseCars": "Choose cars",
     "title": "Controller board access groups",
     "addButton": "New group",
     "addTitle": "Add access group",
@@ -2900,6 +3764,10 @@
       "loadError": "Couldn't load this forgiveness. Try again.",
       "notFound": "Forgiveness not found",
       "lines": "Forgiven charges"
+    },
+    "formSections": {
+      "document": "Document",
+      "party": "Debtor"
     }
   },
   "finReports": {
@@ -3205,6 +4073,14 @@
     }
   },
   "elevators": {
+    "formSections": {
+      "details": "Details",
+      "identity": "Elevator details",
+      "access": "Access control",
+      "floorSettings": "Floor settings"
+    },
+    "searchLocation": "Search locations",
+    "chooseOption": "Select an option",
     "title": "Elevators",
     "addButton": "Add elevator",
     "addTitle": "Add elevator",
@@ -3212,6 +4088,7 @@
     "save": "Save",
     "saving": "Saving...",
     "empty": "No elevators found",
+    "floorsEmpty": "This elevator has no floors",
     "loadError": "Couldn't load elevators. Try again.",
     "retry": "Retry",
     "deleteConfirm": "Delete elevator \"{{title}}\"?",
@@ -3219,8 +4096,7 @@
       "building": "Building",
       "location": "Access control location",
       "floorCount": "Floor count",
-      "title": "Title",
-      "validFloors": "Valid floors (comma-separated)"
+      "title": "Title"
     },
     "floors": {
       "title": "Floors",
@@ -3263,9 +4139,60 @@
     }
   },
   "footer": {
-    "copyright": "© {{year}} Guardian — All rights reserved."
+    "copyright": "© {{year}} Guardian — All rights reserved.",
+    "aboutTitle": "System and licence information"
+  },
+  "applicationInfo": {
+    "title": "System information",
+    "loadError": "Could not load the system information.",
+    "retry": "Try again",
+    "sections": {
+      "licence": "Licence",
+      "limits": "Licence limits",
+      "modules": "Modules",
+      "producers": "Device producers"
+    },
+    "fields": {
+      "customerName": "Customer name",
+      "serialNumber": "Serial number",
+      "expireDate": "Licence end date",
+      "accountingMode": "Accounting mode",
+      "personCount": "Maximum number of people",
+      "deviceCount": "Maximum number of active devices",
+      "totalDeviceCount": "Maximum number of all devices (active and inactive)",
+      "supremaVersions": "Suprema SDK versions"
+    },
+    "noExpireDate": "No end date",
+    "accountingModes": {
+      "1": "Simple",
+      "2": "Advanced"
+    },
+    "modules": {
+      "1": "Base",
+      "2": "Accounting",
+      "4": "Payment",
+      "8": "Visitors",
+      "16": "Elevator",
+      "32": "Cabinet",
+      "64": "Report maker",
+      "256": "Parking"
+    },
+    "producers": {
+      "1": "ZK",
+      "2": "Suprema",
+      "4": "Virdi",
+      "8": "Timy",
+      "16": "Guardian"
+    },
+    "producersUnknown": "The server did not send the licensed producers.",
+    "supremaVersion": "Version {{version}}",
+    "listSeparator": ", ",
+    "licensed": "licensed",
+    "notLicensed": "not licensed"
   },
   "rsvSettings": {
+    "space": "Space",
+    "chooseSpace": "Select a space",
     "title": "Reservation & membership settings",
     "loading": "Loading...",
     "loadError": "Could not load the settings",
@@ -3280,6 +4207,12 @@
     "noAccountingEntity": "The building of this space has no accounting entity; prices and deposits cannot be saved without one.",
     "reservation": {
       "tab": "Reservation",
+      "sections": {
+        "slots": "Time slots",
+        "rules": "Deadlines and limits",
+        "billing": "Pricing and deposit"
+      },
+      "noSpaces": "No reservable spaces found.",
       "slotType": "Slot type",
       "slotTypes": {
         "1": "Minutes",
@@ -3298,6 +4231,11 @@
     },
     "membership": {
       "tab": "Membership",
+      "sections": {
+        "rules": "Membership rules",
+        "billing": "Billing"
+      },
+      "noSpaces": "No spaces with membership enabled found.",
       "maxActiveMemberCount": "Max active members",
       "plans": "Plans",
       "addPlan": "Add plan",
@@ -3331,7 +4269,122 @@
       "unknown": "Something went wrong"
     }
   },
+  "notifications": {
+    "chooseEvent": "Select an event",
+    "allEvents": "All events",
+    "people": "People",
+    "personNumber": "Person number",
+    "optOutAdd": "Turn off notifications for people",
+    "optOutRemove": "Remove opt-outs",
+    "optOutRemoveConfirm": "Remove the notification opt-outs for {{count}} selected rows?",
+    "optOutUnavailable": "This event cannot be configured for all selected people.",
+    "optOutEmpty": "No notification opt-outs have been recorded.",
+    "optOutDate": "Turned off at",
+    "adminTitle": "Notifications",
+    "addRule": "Add rule",
+    "editRule": "Edit rule",
+    "deleteRule": "Delete rule",
+    "deleteRuleConfirm": "Delete this rule? Previous notifications will remain.",
+    "addForEvent": "Add rule for {{event}}",
+    "noRules": "This event has no rules.",
+    "peopleSearch": "Search people by name",
+    "loading": "Loading…",
+    "noMatches": "No matches found.",
+    "unnamedPerson": "Name unavailable",
+    "allScopes": "All",
+    "existingScope": "Saved scope",
+    "scopeUnavailable": "The scope list is unavailable.",
+    "insertToken": "Insert {{field}} into {{target}}",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "active": "Active",
+    "inactive": "Inactive",
+    "peopleCount": "{{count}} visible recipients",
+    "timingSummary": "Offset {{offset}} days · repeat every {{every}} days · {{total}} occurrences",
+    "digestSummary": "Daily digest at {{hour}}:00",
+    "tabs": {
+      "rules": "Notification rules",
+      "optOut": "People with notifications turned off",
+      "general": "Details and scope",
+      "recipients": "Recipients",
+      "message": "Message template",
+      "timing": "Scheduling"
+    },
+    "fields": {
+      "event": "Event",
+      "channel": "Channel",
+      "active": "Rule is active",
+      "accountingEntityId": "Accounting entity",
+      "buildingId": "Building",
+      "selectedPeople": "Rule recipients",
+      "eventRecipients": "Event recipients",
+      "titleTemplate": "Title template",
+      "bodyTemplate": "Body template",
+      "daysOffset": "Offset from target date (days)",
+      "repeatEveryDays": "Repeat interval (days)",
+      "maxRepeats": "Maximum occurrences",
+      "dailyDigest": "Daily digest",
+      "digestHour": "Digest hour"
+    },
+    "mine": "My notification settings",
+    "mineHint": "Turning off an event stops future notifications for it on every channel.",
+    "mineEmpty": "No notifications are configured for you.",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "retry": "Retry",
+    "loadError": "Could not load notifications.",
+    "refreshError": "Changes were saved. The list could not be refreshed.",
+    "staleRefreshError": "Available events changed and the list could not be refreshed.",
+    "inbox": {
+      "title": "My notifications",
+      "panelTitle": "Unread notifications",
+      "bellLabel": "Notifications: {{value}} unread",
+      "hint": "Your unread system messages, newest first. Marking a message as read also removes it from the bell at the top of the page.",
+      "unreadCount_one": "{{value}} unread notification",
+      "unreadCount_other": "{{value}} unread notifications",
+      "allRead": "All notifications are read.",
+      "markRead": "Mark as read",
+      "markReadOf": "Mark as read: {{title}}",
+      "markAllRead": "Mark all as read",
+      "read": "Read",
+      "markError": "Could not mark the notification as read. Try again.",
+      "refreshError": "Could not refresh the notification list.",
+      "empty": "You have no unread notifications.",
+      "emptyHint": "New system messages appear here and on the bell at the top of the page.",
+      "more_one": "and {{value}} more",
+      "more_other": "and {{value}} more",
+      "viewAll": "View all"
+    },
+    "channels": {
+      "1": "System message",
+      "2": "SMS",
+      "3": "Email"
+    },
+    "errors": {
+      "6001": "The person could not be found or is outside your access.",
+      "24018": "This event can no longer be configured for one or more people. Review the current list.",
+      "24019": "One or more opt-outs changed or are outside your access. The list was refreshed.",
+      "4500": "The building could not be found or is outside your access.",
+      "24002": "The notification channel is invalid.",
+      "24004": "The event is invalid.",
+      "24010": "The rule could not be found.",
+      "24011": "The scope does not match the event.",
+      "24012": "The schedule or digest hour is invalid.",
+      "24013": "An active rule must have a recipient.",
+      "24014": "This event does not have default recipients.",
+      "24015": "A saved rule's event cannot be changed.",
+      "24016": "The title template is empty, too long or invalid.",
+      "24017": "The body template is empty or invalid.",
+      "unknown": "The operation failed.",
+      "network": "Could not connect to the server.",
+      "forbidden": "You do not have permission for this action."
+    }
+  },
   "reservations": {
+    "formSections": {
+      "schedule": "Space and schedule",
+      "participants": "Unit and participants"
+    },
     "title": "Space reservations",
     "addButton": "New reservation",
     "addTitle": "Add reservation (manager)",
@@ -3513,6 +4566,328 @@
     "cancelled": "Membership cancelled",
     "cancelHint": "Cancelling is only possible before the start day.",
     "remaining": "left"
+  },
+  "surveys": {
+    "title": "Surveys",
+    "subtitle": "Design, publish and follow up surveys of residents and owners",
+    "addButton": "New survey",
+    "empty": "No survey has been created yet.",
+    "loadError": "The survey could not be loaded.",
+    "retry": "Try again",
+    "back": "Back to surveys",
+    "closedEarly": "Closed",
+    "percent": "{{value}}%",
+    "states": {
+      "1": "Draft",
+      "2": "Not started",
+      "3": "Running",
+      "4": "Ended"
+    },
+    "basis": {
+      "1": "Residents",
+      "2": "Owners"
+    },
+    "basisHints": {
+      "1": "For each unit or shop, the tenant or the owner who uses it answers (the principal of the rent or owner-use contract).",
+      "2": "For each unit or shop, the owner answers (the principal of the purchase or key-money contract)."
+    },
+    "audienceKinds": {
+      "1": "Residential units only",
+      "2": "Commercial units and shops only",
+      "3": "Residential and commercial"
+    },
+    "placeKinds": {
+      "1": "Residential",
+      "2": "Commercial"
+    },
+    "columns": {
+      "title": "Title",
+      "buildings": "Buildings",
+      "basis": "Respondents",
+      "startDate": "Start day",
+      "endDate": "End day",
+      "state": "State",
+      "anonymous": "Anonymous",
+      "eligible": "Target units",
+      "participants": "Answered",
+      "participation": "Participation"
+    },
+    "actions": {
+      "edit": "Edit",
+      "view": "View",
+      "participants": "Participants",
+      "statistics": "Statistics and results",
+      "publish": "Publish",
+      "close": "Close early",
+      "copy": "Copy",
+      "delete": "Delete"
+    },
+    "confirms": {
+      "publishTitle": "Publish survey",
+      "publish": "Publish the survey «{{title}}»? Its audience sees it from the start day, and after the first answer its questions and audience can no longer change.",
+      "publishFromForm": "Save the changes and publish the survey? Its audience sees it from the start day, and after the first answer its questions and audience can no longer change.",
+      "publishButton": "Publish",
+      "closeTitle": "Close survey early",
+      "close": "Close the survey «{{title}}» now? Its end day becomes today and no more answers are accepted. This cannot be undone.",
+      "closeButton": "Close",
+      "deleteTitle": "Delete survey",
+      "delete": "Delete the survey «{{title}}»?",
+      "deleteButton": "Delete"
+    },
+    "feedback": {
+      "publish": "The survey «{{title}}» was published.",
+      "close": "The survey «{{title}}» was closed.",
+      "delete": "The survey «{{title}}» was deleted.",
+      "copied": "A draft copy of «{{title}}» was created. Check its days and audience, then publish it.",
+      "saved": "The survey was saved.",
+      "savedAndPublished": "The survey was saved and published.",
+      "savedNotPublished": "The survey was saved but not published: {{reason}}"
+    },
+    "form": {
+      "newTitle": "New survey",
+      "editTitle": "Edit survey",
+      "viewTitle": "View survey",
+      "sections": {
+        "details": "Details",
+        "audience": "Audience",
+        "questions": "Questions"
+      },
+      "title": "Title",
+      "description": "Description for respondents",
+      "descriptionHint": "For example the purpose of the survey and how its result will be used",
+      "startDate": "Start day",
+      "endDate": "End day",
+      "closedEndHint": "The survey is closed; its end day does not change.",
+      "anonymous": "Anonymous",
+      "resultVisible": "Show the result to participants",
+      "anonymousHint": "Answers are kept without names: it is known which unit answered, but not what it answered. Statistics of a group where fewer than {{count}} units answered are not shown either.",
+      "namedHint": "The management sees the answer of each unit with the name of the person who answered.",
+      "respondentBasis": "Who answers",
+      "buildings": "Buildings",
+      "audienceMode": "Audience in these buildings",
+      "audienceModes": {
+        "all": "All units",
+        "places": "Only these units"
+      },
+      "audienceModeHints": {
+        "all": "Every residential or commercial unit of the selected buildings",
+        "places": "Only the units and shops you choose in one building"
+      },
+      "audienceKind": "Kind of units",
+      "units": "Units",
+      "shops": "Shops",
+      "unitsPickerTitle": "Choose the target units",
+      "shopsPickerTitle": "Choose the target shops",
+      "voteRule": {
+        "1": "Each unit or shop has one vote, given by the principal of its rent or owner-use contract. A unit without such a contract during these days is not in the audience.",
+        "2": "Each unit or shop has one vote, given by its owner (the principal of the purchase or key-money contract). With several owners, the first answer is the unit's answer."
+      },
+      "questionCount": "{{count}} of {{max}} questions",
+      "noQuestions": "No questions yet. Add questions with the buttons below.",
+      "addQuestion": "Add a question:",
+      "maxQuestions": "At most {{count}} questions are allowed.",
+      "questionNumber": "Question {{number}}",
+      "questionType": "Question type",
+      "questionTypes": {
+        "1": "Yes / No",
+        "2": "Single choice",
+        "3": "Multiple choice",
+        "4": "Rating 1 to 5",
+        "5": "Text answer"
+      },
+      "typeHints": {
+        "1": "The respondent chooses «Yes» or «No».",
+        "4": "The respondent gives 1 to 5 stars.",
+        "5": "The respondent writes up to 2000 characters."
+      },
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "removeQuestion": "Remove question",
+      "questionTitle": "Question",
+      "questionDescription": "Description",
+      "questionDescriptionHint": "Optional: a short hint under the question",
+      "required": "Answer required",
+      "options": "Options",
+      "optionNumber": "Option {{number}}",
+      "addOption": "Add option",
+      "removeOption": "Remove option",
+      "minSelection": "Minimum choices",
+      "maxSelection": "Maximum choices",
+      "questionTitleRequired": "Write the question.",
+      "optionCount": "A choice question needs {{min}} to {{max}} options.",
+      "optionTitleRequired": "Write the text of every option.",
+      "optionDuplicate": "Options must not repeat.",
+      "selectionRange": "The minimum and maximum choices must be numbers from 1 to {{count}}, and the minimum must not exceed the maximum.",
+      "titleRequired": "Write the title of the survey.",
+      "datesRequired": "Choose the start day and the end day.",
+      "placesRequired": "Choose at least one unit or shop.",
+      "questionsHaveErrors": "Some questions have problems; see the message under each question.",
+      "lockedHint_one": "{{count}} unit has answered this survey. Now only the title, the description, the end day and the result visibility can change.",
+      "lockedHint_other": "{{count}} units have answered this survey. Now only the title, the description, the end day and the result visibility can change.",
+      "save": "Save",
+      "saveAndPublish": "Save and publish",
+      "preview": "Preview",
+      "previewTitle": "Preview of the answer form",
+      "previewHint": "The form as a respondent sees it. Answers here are not saved.",
+      "untitled": "(untitled)"
+    },
+    "participants": {
+      "title": "Participants",
+      "exportAnswers": "Excel of all answers",
+      "summary": "{{count}} of {{total}} units answered ({{percent}}%)",
+      "buildings": "Buildings: {{titles}}",
+      "anonymousNote": "This survey is anonymous: it is known which unit answered, but the answers of no unit are shown on their own.",
+      "tabs": {
+        "answered": "Answered",
+        "notAnswered": "Not answered"
+      },
+      "answeredEmpty": "No unit has answered yet.",
+      "notAnsweredEmpty": "Every target unit has answered.",
+      "notAnsweredHint": "The units and shops that have not answered yet, with the name and mobile number of the contract principal, for a reminder. A unit «without a user» cannot sign in and answer.",
+      "columns": {
+        "building": "Building",
+        "floor": "Floor",
+        "place": "Unit or shop",
+        "placeKind": "Kind",
+        "firstName": "Respondent first name",
+        "lastName": "Respondent last name",
+        "answeredAt": "Answered at",
+        "principals": "Contract principal",
+        "phones": "Mobile number",
+        "hasUser": "Has a user"
+      },
+      "noUser": "No user",
+      "showAnswers": "Show answers",
+      "sheetTitle": "Answers of this unit"
+    },
+    "statistics": {
+      "title": "Statistics and results",
+      "print": "Print",
+      "period": "From {{start}} to {{end}}",
+      "anonymous": "Anonymous",
+      "building": "Building",
+      "allBuildings": "All buildings",
+      "placeKind": "Kind of unit",
+      "allPlaces": "Residential and commercial",
+      "participation": "Participation",
+      "participantsOfEligible": "{{count}} of {{total}} units",
+      "participants": "Answered",
+      "placesAnswered": "units or shops",
+      "eligible": "Target units",
+      "eligibleHint": "Units that can answer",
+      "noUser": "Without a user",
+      "noUserHint": "Units with no user to sign in and answer",
+      "time": "Time",
+      "timeLine": "Time left: {{value}}",
+      "daysValue_one": "{{count}} day left",
+      "daysValue_other": "{{count}} days left",
+      "lastDay": "Last day",
+      "startsIn_one": "Starts in {{count}} day",
+      "startsIn_other": "Starts in {{count}} days",
+      "ended": "Ended",
+      "daily": "Answers over time",
+      "showTable": "Table",
+      "showChart": "Chart",
+      "day": "Day",
+      "dayAnswers": "Answers that day",
+      "totalAnswers": "Total answers",
+      "chartLabel": "Chart of total answers over {{days}} days; {{total}} answers at the end",
+      "tooltipDay": "Answers this day: {{count}}",
+      "tooltipTotal": "Total so far: {{count}}",
+      "notStartedYet": "The survey has not started yet.",
+      "hiddenShort": "Not shown, to keep answers anonymous.",
+      "hiddenSmallGroup": "This survey is anonymous and fewer than {{count}} units answered with this filter; the statistics are not shown so that nobody's answer can be recognized. Choose a wider filter.",
+      "noAnswersYet": "No answer has been recorded yet.",
+      "noAnswers": "No answers.",
+      "answeredCount_one": "{{count}} answer",
+      "answeredCount_other": "{{count}} answers",
+      "countAndPercent": "{{count}} ({{percent}}%)",
+      "averageOutOf": "Average out of {{max}}",
+      "ratingLabel": "{{value}} stars",
+      "multiNote": "Each respondent could choose several options, so the percentages may add up to more than 100.",
+      "textAnswerCount_one": "{{count}} text answer",
+      "textAnswerCount_other": "{{count}} text answers",
+      "showTextAnswers": "Show answers",
+      "textAnswersTitle": "Text answers",
+      "textAnswer": "Answer",
+      "noTextAnswers": "No text answers."
+    },
+    "errors": {
+      "not-found": "The survey was not found, or you have no access to it.",
+      "invalid": "The survey data is not valid.",
+      "building-required": "Choose at least one building.",
+      "end-before-start": "The end day must not be before the start day.",
+      "places-need-one-building": "For «Only these units» choose exactly one building.",
+      "place-invalid": "One of the chosen units or shops is not in this building, or is not a residential or commercial unit.",
+      "too-many-questions": "At most 50 questions are allowed.",
+      "question-invalid": "One of the questions is not valid.",
+      "options-invalid": "The options of one of the questions are not valid.",
+      "selection-count-invalid": "The minimum and maximum choices of one of the questions are not valid.",
+      "locked-by-answers": "This survey has answers; only the title, the description, the end day and the result visibility can change.",
+      "has-answers": "A survey with answers cannot be deleted.",
+      "not-draft": "Only a draft survey can be published.",
+      "no-question": "A survey without questions cannot be published.",
+      "end-passed": "The end day has passed; choose today or a later day.",
+      "not-running": "This survey is not running now.",
+      "place-cannot-answer": "You cannot answer for this unit.",
+      "already-answered": "This survey has already been answered for this unit.",
+      "answer-does-not-fit": "The answers do not fit the questions of the survey. Open the page again.",
+      "required-not-answered": "Answer every required question.",
+      "selection-out-of-range": "The number of chosen options in one of the questions is not allowed.",
+      "text-too-long": "A text answer can be at most 2000 characters.",
+      "result-not-visible": "The result of this survey is not shown to participants.",
+      "unknown-building": "The chosen building was not found.",
+      "validation": "The sent data is not valid.",
+      "network-error": "The server could not be reached.",
+      "unknown": "An unknown error occurred."
+    }
+  },
+  "mySurveys": {
+    "title": "My surveys",
+    "subtitle": "Surveys of the units and shops where you live or that you own",
+    "loadError": "The surveys could not be loaded.",
+    "empty": "There is no survey for you.",
+    "waiting_one": "{{count}} survey is waiting for your answer.",
+    "waiting_other": "{{count}} surveys are waiting for your answer.",
+    "period": "From {{start}} to {{end}}",
+    "anonymousBadge": "Anonymous",
+    "answeredByMe": "You answered on {{date}}.",
+    "answeredByOther": "{{name}} answered for this unit on {{date}}.",
+    "someoneElse": "Another person of this unit",
+    "missed": "This survey ended without an answer from this unit.",
+    "startsOn": "You can answer from {{date}}.",
+    "result": "Result",
+    "answer": "Answer",
+    "back": "Back to my surveys",
+    "resultTitle": "Survey result",
+    "textAnswersHidden": "Text answers are seen only by the building management.",
+    "form": {
+      "title": "Answer the survey",
+      "forPlace": "Answering for: {{place}}",
+      "anonymousNotice": "This survey is anonymous: your answer is kept without your name.",
+      "namedNotice": "The building management sees your answer with your name.",
+      "required": "required",
+      "requiredMissing": "Answer this question.",
+      "selectExactly": "Choose exactly {{count}} options.",
+      "selectBetween": "Choose {{min}} to {{max}} options.",
+      "clearChoice": "Clear choice",
+      "rating1": "Very bad",
+      "rating2": "Bad",
+      "rating3": "Average",
+      "rating4": "Good",
+      "rating5": "Excellent",
+      "ratingHint": "Tap one of the stars.",
+      "noText": "Nothing was written.",
+      "anonymousTextWarning": "If staying anonymous matters to you, do not write your name or unit number.",
+      "charCount": "{{count}} / {{max}}",
+      "fixErrors": "Answer the questions marked in red.",
+      "finalHint": "An answer cannot change once sent.",
+      "submit": "Send answer",
+      "confirmTitle": "Send the final answer",
+      "confirmMessage": "Send the answers? After that the answer of this unit cannot change, and the other people of the unit cannot answer either.",
+      "confirmButton": "Send",
+      "sent": "Your answer to «{{title}}» was recorded. Thank you."
+    }
   },
   "deviceResults": {
     "title": "Device sync result",

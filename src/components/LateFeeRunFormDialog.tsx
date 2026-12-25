@@ -4,7 +4,12 @@ import { addLateFeeRun, previewLateFeeRun } from '../api/lateFeeRunService';
 import { searchAccountingEntities } from '../api/finReferenceDataService';
 import { LateFeeRunError, type LateFeeRunErrorCode, type LateFeeRunPreview } from '../types/lateFeeRun';
 import type { FinAccountingEntity } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection } from './FormSection';
+import { DateInput } from './DateInput';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 interface LateFeeRunFormDialogProps {
   isOpen: boolean;
@@ -79,62 +84,53 @@ export function LateFeeRunFormDialog({ isOpen, onClose, onIssued }: LateFeeRunFo
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={560}>
-      <h4 className="mb-4">{t('lateFeeRuns.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={640} title={t('lateFeeRuns.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`lateFeeRuns.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('lateFeeRuns.saving') : t('lateFeeRuns.runButton')} isSubmitting={isSubmitting} submitDisabled={!preview}>
+      <FormSection title={t('lateFeeRuns.formSections.run')}>
+        <FormItem label={t('lateFeeRuns.fields.accountingEntity')} htmlFor="lateFeeRunAccountingEntity">
+          <SearchableSelect
+            id="lateFeeRunAccountingEntity"
+            value={accountingEntityId}
+            onChange={(value) => {
+              setAccountingEntityId(value);
+              invalidatePreview();
+            }}
+            required
+          >
+            <option value="">—</option>
+            {accountingEntities.map((entity) => (
+              <option key={entity.id} value={entity.id}>
+                {entity.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('lateFeeRuns.fields.documentDate')} htmlFor="lateFeeRunDocumentDate">
+          <DateInput
+            id="lateFeeRunDocumentDate"
+            value={documentDate}
+            onChange={(next) => {
+              setDocumentDate(next);
+              invalidatePreview();
+            }}
+            required
+          />
+        </FormItem>
+        <FormItem label={t('lateFeeRuns.fields.description')} htmlFor="lateFeeRunDescription" className="@sm:col-span-2">
+          <Input
+            id="lateFeeRunDescription"
+            value={description}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              invalidatePreview();
+            }}
+          />
+        </FormItem>
+      </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`lateFeeRuns.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('lateFeeRuns.fields.accountingEntity')} htmlFor="lateFeeRunAccountingEntity">
-              <select
-                id="lateFeeRunAccountingEntity"
-                className="input"
-                value={accountingEntityId}
-                onChange={(event) => {
-                  setAccountingEntityId(event.target.value);
-                  invalidatePreview();
-                }}
-                required
-              >
-                <option value="">—</option>
-                {accountingEntities.map((entity) => (
-                  <option key={entity.id} value={entity.id}>
-                    {entity.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('lateFeeRuns.fields.documentDate')} htmlFor="lateFeeRunDocumentDate">
-              <Input
-                id="lateFeeRunDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => {
-                  setDocumentDate(event.target.value);
-                  invalidatePreview();
-                }}
-                required
-              />
-            </FormItem>
-          </div>
-
-          <FormItem label={t('lateFeeRuns.fields.description')} htmlFor="lateFeeRunDescription">
-            <Input
-              id="lateFeeRunDescription"
-              value={description}
-              onChange={(event) => {
-                setDescription(event.target.value);
-                invalidatePreview();
-              }}
-            />
-          </FormItem>
-
+      <FormSection title={t('lateFeeRuns.preview.title')}>
+        <div className="@sm:col-span-2">
           <Button
             type="button"
             variant="default"
@@ -142,25 +138,16 @@ export function LateFeeRunFormDialog({ isOpen, onClose, onIssued }: LateFeeRunFo
             loading={isPreviewing}
             disabled={!accountingEntityId || !documentDate}
             onClick={handlePreview}
-            className="mb-4"
           >
             {isPreviewing ? t('lateFeeRuns.previewing') : t('lateFeeRuns.previewButton')}
           </Button>
-
           {preview && (
-            <div className="mb-4 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-              <h5 className="mb-2">{t('lateFeeRuns.preview.title')}</h5>
-              <p className="text-sm">
-                {t('lateFeeRuns.preview.summary', { count: preview.feeCount, total: preview.feeTotal.toLocaleString() })}
-              </p>
-            </div>
+            <p className="mt-3 text-sm">
+              {t('lateFeeRuns.preview.summary', { count: preview.feeCount, total: formatMoney(preview.feeTotal) })}
+            </p>
           )}
-
-          <Button variant="solid" block type="submit" loading={isSubmitting} disabled={!preview}>
-            {isSubmitting ? t('lateFeeRuns.saving') : t('lateFeeRuns.runButton')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+        </div>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

@@ -6,9 +6,12 @@ import { getExpenseInvoiceById } from '../api/expenseInvoiceService';
 import type { ExpenseInvoiceFullInfo } from '../types/expenseInvoice';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { ExpenseInvoiceCancelDialog } from '../components/ExpenseInvoiceCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function ExpenseInvoiceDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [expenseInvoice, setExpenseInvoice] = useState<ExpenseInvoiceFullInfo | null>(null);
@@ -41,11 +44,11 @@ export function ExpenseInvoiceDetailPage() {
         { label: t('expenseInvoices.fields.party'), value: expenseInvoice.partyDisplayName },
         { label: t('expenseInvoices.fields.partyInvoiceNumber'), value: expenseInvoice.partyInvoiceNumber ?? '—' },
         { label: t('expenseInvoices.fields.building'), value: expenseInvoice.buildingTitle ?? '—' },
-        { label: t('expenseInvoices.fields.totalAmount'), value: expenseInvoice.totalAmount.toLocaleString() },
-        { label: t('expenseInvoices.fields.paidAmount'), value: expenseInvoice.paidAmount.toLocaleString() },
-        { label: t('expenseInvoices.fields.settledAmount'), value: expenseInvoice.settledAmount.toLocaleString() },
-        { label: t('expenseInvoices.fields.openAmount'), value: expenseInvoice.openAmount.toLocaleString() },
-        { label: t('expenseInvoices.fields.documentDate'), value: expenseInvoice.documentDate },
+        { label: t('expenseInvoices.fields.totalAmount'), value: formatMoney(expenseInvoice.totalAmount) },
+        { label: t('expenseInvoices.fields.paidAmount'), value: formatMoney(expenseInvoice.paidAmount) },
+        { label: t('expenseInvoices.fields.settledAmount'), value: formatMoney(expenseInvoice.settledAmount) },
+        { label: t('expenseInvoices.fields.openAmount'), value: formatMoney(expenseInvoice.openAmount) },
+        { label: t('expenseInvoices.fields.documentDate'), value: formatDate(expenseInvoice.documentDate) },
         { label: t('expenseInvoices.fields.status'), value: t(`expenseInvoices.statuses.${expenseInvoice.status}`) },
         { label: t('expenseInvoices.fields.description'), value: expenseInvoice.description ?? '—' },
       ]
@@ -124,7 +127,7 @@ export function ExpenseInvoiceDetailPage() {
                         <td className="py-2 px-3">{item.costCategoryTitle}</td>
                         <td className="py-2 px-3">{item.fundTitle}</td>
                         <td className="py-2 px-3">{item.buildingSpaceTitle ?? '—'}</td>
-                        <td className="py-2 px-3">{item.amount.toLocaleString()}</td>
+                        <td className="py-2 px-3">{formatMoney(item.amount)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -155,8 +158,8 @@ export function ExpenseInvoiceDetailPage() {
                     {expenseInvoice.settlementsFullInfo.map((settlement) => (
                       <tr key={settlement.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-2 px-3">{settlement.partyPaymentNumber ?? '—'}</td>
-                        <td className="py-2 px-3">{settlement.settlementDate}</td>
-                        <td className="py-2 px-3">{settlement.amount.toLocaleString()}</td>
+                        <td className="py-2 px-3">{formatDate(settlement.settlementDate)}</td>
+                        <td className="py-2 px-3">{formatMoney(settlement.amount)}</td>
                       </tr>
                     ))}
                   </tbody>

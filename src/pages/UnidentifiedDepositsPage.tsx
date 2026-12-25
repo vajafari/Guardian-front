@@ -40,6 +40,7 @@ export function UnidentifiedDepositsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('unidentifiedDeposits.fields.documentDate'),
             sortable: true,
           },
@@ -52,7 +53,7 @@ export function UnidentifiedDepositsPage() {
             propertyName: 'Amount',
             header: t('unidentifiedDeposits.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'IdentifiedByReceiptId',

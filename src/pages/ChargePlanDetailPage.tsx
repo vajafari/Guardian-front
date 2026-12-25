@@ -17,6 +17,7 @@ import { ChargeComponentFormDialog } from '../components/ChargeComponentFormDial
 import { ChargeCoefficientsDialog } from '../components/ChargeCoefficientsDialog';
 import { ChargeDiscountFormDialog } from '../components/ChargeDiscountFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { formatMoney } from '../utils/money';
 
 export function ChargePlanDetailPage() {
   const { t } = useTranslation();
@@ -136,7 +137,7 @@ export function ChargePlanDetailPage() {
         { label: t('chargePlans.fields.lateFeeMode'), value: t(`chargePlans.lateFeeModes.${chargePlan.lateFeeMode}`) },
         { label: t('chargePlans.fields.lateFeeFund'), value: chargePlan.lateFeeFundTitle },
         { label: t('chargePlans.fields.rentIncomeFund'), value: chargePlan.rentIncomeFundTitle },
-        { label: t('chargePlans.fields.roundingUnit'), value: String(chargePlan.roundingUnit) },
+        { label: t('chargePlans.fields.roundingUnit'), value: formatMoney(chargePlan.roundingUnit) },
         {
           label: t('chargePlans.fields.autoCreateResidentUser'),
           value: chargePlan.autoCreateResidentUser ? t('persons.detail.yes') : t('persons.detail.no'),
@@ -229,7 +230,7 @@ export function ChargePlanDetailPage() {
                     >
                       <td className="py-2 px-3">{component.title}</td>
                       <td className="py-2 px-3">{t(`chargePlans.components.modelKinds.${component.modelKind}`)}</td>
-                      <td className="py-2 px-3">{component.amount != null ? component.amount.toLocaleString() : '—'}</td>
+                      <td className="py-2 px-3">{formatMoney(component.amount)}</td>
                       <td className="py-2 px-3">{t(`chargePlans.components.splitMethods.${component.splitMethod}`)}</td>
                       <td className="py-2 px-3">{t(`chargePlans.components.payerKinds.${component.payerKind}`)}</td>
                       <td className="py-2 px-3">{component.isActive ? t('persons.detail.yes') : t('persons.detail.no')}</td>

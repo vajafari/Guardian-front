@@ -40,6 +40,7 @@ export function ReceiptsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('receipts.fields.documentDate'),
             sortable: true,
           },
@@ -57,17 +58,17 @@ export function ReceiptsPage() {
             propertyName: 'Amount',
             header: t('receipts.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'AllocatedAmount',
             header: t('receipts.fields.allocatedAmount'),
-            render: (row) => row.AllocatedAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'OverpaymentAmount',
             header: t('receipts.fields.overpaymentAmount'),
-            render: (row) => row.OverpaymentAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

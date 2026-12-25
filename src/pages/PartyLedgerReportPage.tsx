@@ -9,6 +9,9 @@ import type { PartyFullInfo } from '../types/party';
 import type { PartyLedgerRow, PartyLedgerSummary } from '../types/finReport';
 import { Alert, Card, FormItem } from '../components/ui';
 import { GridView } from '../components/GridView';
+import { DateInput } from '../components/DateInput';
+import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 export function PartyLedgerReportPage() {
   const { t } = useTranslation();
@@ -52,11 +55,10 @@ export function PartyLedgerReportPage() {
 
       <div className="grid grid-cols-4 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="partyLedgerAccountingEntity">
-          <select
+          <SearchableSelect
             id="partyLedgerAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => setAccountingEntityId(event.target.value)}
+            onChange={(value) => setAccountingEntityId(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -64,23 +66,27 @@ export function PartyLedgerReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.partyLedger.fields.party')} htmlFor="partyLedgerParty">
-          <select id="partyLedgerParty" className="input" value={partyId} onChange={(event) => setPartyId(event.target.value)}>
+          <SearchableSelect
+            id="partyLedgerParty"
+            value={partyId}
+            onChange={(value) => setPartyId(value)}
+          >
             <option value="">—</option>
             {parties.map((party) => (
               <option key={party.id} value={party.id}>
                 {party.displayName}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateFrom')} htmlFor="partyLedgerDateFrom">
-          <input id="partyLedgerDateFrom" type="date" className="input" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+          <DateInput id="partyLedgerDateFrom" value={dateFrom} onChange={setDateFrom} />
         </FormItem>
         <FormItem label={t('finReports.statement.fields.dateTo')} htmlFor="partyLedgerDateTo">
-          <input id="partyLedgerDateTo" type="date" className="input" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+          <DateInput id="partyLedgerDateTo" value={dateTo} onChange={setDateTo} />
         </FormItem>
       </div>
 
@@ -103,7 +109,7 @@ export function PartyLedgerReportPage() {
             ).map(([key, value]) => (
               <div key={key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
                 <div className="text-xs text-gray-500 dark:text-gray-400">{t(`finReports.partyLedger.summary.${key}`)}</div>
-                <div className="text-lg font-semibold mt-1">{value.toLocaleString()}</div>
+                <div className="text-lg font-semibold mt-1">{formatMoney(value)}</div>
               </div>
             ))}
           </div>
@@ -115,7 +121,7 @@ export function PartyLedgerReportPage() {
                 {summary.openInvoices.map((invoice) => (
                   <li key={invoice.id} className="flex items-center justify-between text-gray-600 dark:text-gray-300">
                     <span>{invoice.documentNumber}</span>
-                    <span>{invoice.openAmount.toLocaleString()}</span>
+                    <span>{formatMoney(invoice.openAmount)}</span>
                   </li>
                 ))}
               </ul>
@@ -129,7 +135,7 @@ export function PartyLedgerReportPage() {
                 {summary.unsettledPayments.map((payment) => (
                   <li key={payment.id} className="flex items-center justify-between text-gray-600 dark:text-gray-300">
                     <span>{payment.documentNumber}</span>
-                    <span>{payment.unsettledAmount.toLocaleString()}</span>
+                    <span>{formatMoney(payment.unsettledAmount)}</span>
                   </li>
                 ))}
               </ul>
@@ -143,7 +149,7 @@ export function PartyLedgerReportPage() {
                 {summary.pendingCheques.map((cheque) => (
                   <li key={cheque.id} className="flex items-center justify-between text-gray-600 dark:text-gray-300">
                     <span>{cheque.chequeNumber}</span>
-                    <span>{cheque.amount.toLocaleString()}</span>
+                    <span>{formatMoney(cheque.amount)}</span>
                   </li>
                 ))}
               </ul>
@@ -159,13 +165,13 @@ export function PartyLedgerReportPage() {
           emptyText={t('finReports.partyLedger.empty')}
           extraParams={extraParams}
           columns={[
-            { propertyName: 'EntryDate', header: t('finReports.statement.fields.entryDate') },
+            { propertyName: 'EntryDate', dataType: 'date', header: t('finReports.statement.fields.entryDate') },
             { propertyName: 'SourceDocumentNumber', header: t('finReports.statement.fields.sourceDocument') },
             { propertyName: 'AccountTitle', header: t('finReports.partyLedger.fields.account') },
             { propertyName: 'Description', header: t('finReports.statement.fields.description') },
-            { propertyName: 'Debit', header: t('finReports.statement.fields.debit'), render: (row) => row.Debit.toLocaleString() },
-            { propertyName: 'Credit', header: t('finReports.statement.fields.credit'), render: (row) => row.Credit.toLocaleString() },
-            { propertyName: 'Balance', header: t('finReports.statement.fields.balance'), render: (row) => row.Balance.toLocaleString() },
+            { propertyName: 'Debit', header: t('finReports.statement.fields.debit'), dataType: 'money' },
+            { propertyName: 'Credit', header: t('finReports.statement.fields.credit'), dataType: 'money' },
+            { propertyName: 'Balance', header: t('finReports.statement.fields.balance'), dataType: 'money' },
           ]}
         />
       ) : (

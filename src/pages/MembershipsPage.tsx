@@ -8,6 +8,10 @@ import type { PersonAndDeviceOperationResult } from '../types/guardianController
 import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { MembershipFormDialog } from '../components/MembershipFormDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { NativeSelect } from '../components/NativeSelect';
+import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 const STATUSES: MembershipStatus[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -15,6 +19,7 @@ type ReasonAction = { kind: 'reject' | 'cancel'; membership: MembershipFullInfo 
 
 export function MembershipsPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [rows, setRows] = useState<MembershipFullInfo[]>([]);
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
   const [spaceFilter, setSpaceFilter] = useState('');
@@ -107,22 +112,25 @@ export function MembershipsPage() {
       </div>
 
       <div className="flex gap-3 mb-4">
-        <select className="input" value={spaceFilter} onChange={(event) => setSpaceFilter(event.target.value)}>
+        <SearchableSelect
+          value={spaceFilter}
+          onChange={(value) => setSpaceFilter(value)}
+        >
           <option value="">{t('memberships.allSpaces')}</option>
           {spaces.map((space) => (
             <option key={space.id} value={space.id}>
               {space.title}
             </option>
           ))}
-        </select>
-        <select className="input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        </SearchableSelect>
+        <NativeSelect value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
           <option value="">{t('memberships.allStatuses')}</option>
           {STATUSES.map((status) => (
             <option key={status} value={status}>
               {t(`memberships.statuses.${status}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {feedback && (
@@ -159,12 +167,12 @@ export function MembershipsPage() {
                   <td className="py-2 px-3">{row.membershipPlanTitle}</td>
                   <td className="py-2 px-3">{row.personFullName}</td>
                   <td className="py-2 px-3">{row.buildingUnitTitle}</td>
-                  <td className="py-2 px-3">{row.startDate}</td>
-                  <td className="py-2 px-3">{row.endDate ?? '—'}</td>
+                  <td className="py-2 px-3">{formatDate(row.startDate)}</td>
+                  <td className="py-2 px-3">{formatDate(row.endDate)}</td>
                   <td className="py-2 px-3">
                     {row.trafficCount === null ? '—' : `${row.usedTrafficCount ?? 0} / ${row.trafficCount}`}
                   </td>
-                  <td className="py-2 px-3">{row.price}</td>
+                  <td className="py-2 px-3">{formatMoney(row.price)}</td>
                   <td className="py-2 px-3">{t(`memberships.statuses.${row.status}`)}</td>
                   <td className="py-2 px-3">{t(`memberships.sources.${row.requestSource}`)}</td>
                   <td className="py-2 px-3 text-end">

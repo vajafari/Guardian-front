@@ -71,7 +71,10 @@ export function UsersPage() {
         rowKey={(row) => row.Id}
         emptyText={t('users.empty')}
         selection={{ selectedKeys, onChange: setSelectedKeys }}
-        exports={[{ format: 'excel', url: USER_ENDPOINTS.gridExcel, filename: 'users.xlsx', includeVisibleColumns: true, selectedBy: 'Id' }]}
+        exports={[
+          { format: 'excel', url: USER_ENDPOINTS.gridExcel, filename: 'users.xlsx', includeVisibleColumns: true, selectedBy: 'Id' },
+          { format: 'csv', url: USER_ENDPOINTS.gridCsv, filename: 'users.csv', includeVisibleColumns: true, selectedBy: 'Id' },
+        ]}
         cellMenu
         columns={[
           {

@@ -62,10 +62,11 @@ export async function getIoPortsByDevice(deviceId: string): Promise<IoPortFullIn
   return data;
 }
 
-export async function saveIoPort(payload: IoPortSavePayload, isEdit: boolean): Promise<void> {
+export async function saveIoPort(payload: IoPortSavePayload, isEdit: boolean): Promise<string | undefined> {
   if (!payload.title.trim()) throw new IoPortError('title-invalid');
   try {
-    await httpClient.post(GUARDIAN_CONTROLLER_IO_PORT_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    const { data } = await httpClient.post<{ id: string }>(GUARDIAN_CONTROLLER_IO_PORT_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    return data?.id;
   } catch (err) {
     throw mapIoPortError(err);
   }
@@ -116,10 +117,11 @@ export async function getRelaysByDevice(deviceId: string): Promise<RelayFullInfo
   return data;
 }
 
-export async function saveRelay(payload: RelaySavePayload, isEdit: boolean): Promise<void> {
+export async function saveRelay(payload: RelaySavePayload, isEdit: boolean): Promise<string | undefined> {
   if (!payload.title.trim() || !payload.doorId) throw new RelayError('door-required');
   try {
-    await httpClient.post(GUARDIAN_CONTROLLER_RELAY_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    const { data } = await httpClient.post<{ id: string }>(GUARDIAN_CONTROLLER_RELAY_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    return data?.id;
   } catch (err) {
     throw mapRelayError(err);
   }
@@ -168,10 +170,11 @@ export async function getWiegandsByDevice(deviceId: string): Promise<WiegandFull
   return data;
 }
 
-export async function saveWiegand(payload: WiegandSavePayload, isEdit: boolean): Promise<void> {
+export async function saveWiegand(payload: WiegandSavePayload, isEdit: boolean): Promise<string | undefined> {
   if (!payload.title.trim() || !payload.doorId) throw new WiegandError('door-required');
   try {
-    await httpClient.post(GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    const { data } = await httpClient.post<{ id: string }>(GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS.save(isEdit ? 1 : 0), payload);
+    return data?.id;
   } catch (err) {
     throw mapWiegandError(err);
   }

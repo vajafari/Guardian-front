@@ -8,17 +8,18 @@ import type { PersonAndDeviceOperationResult } from '../types/guardianController
 import type { BuildingSpace } from '../types/buildingSpace';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { ReservationFormDialog } from '../components/ReservationFormDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { NativeSelect } from '../components/NativeSelect';
+import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 const STATUSES: ReservationStatus[] = [1, 2, 3, 4, 5, 6];
-
-function formatDateTime(value: string): string {
-  return value.slice(0, 16).replace('T', ' ');
-}
 
 type ReasonAction = { kind: 'reject' | 'cancel'; reservation: ReservationFullInfo };
 
 export function ReservationsPage() {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
   const [rows, setRows] = useState<ReservationFullInfo[]>([]);
   const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
   const [spaceFilter, setSpaceFilter] = useState('');
@@ -111,22 +112,25 @@ export function ReservationsPage() {
       </div>
 
       <div className="flex gap-3 mb-4">
-        <select className="input" value={spaceFilter} onChange={(event) => setSpaceFilter(event.target.value)}>
+        <SearchableSelect
+          value={spaceFilter}
+          onChange={(value) => setSpaceFilter(value)}
+        >
           <option value="">{t('reservations.allSpaces')}</option>
           {spaces.map((space) => (
             <option key={space.id} value={space.id}>
               {space.title}
             </option>
           ))}
-        </select>
-        <select className="input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        </SearchableSelect>
+        <NativeSelect value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
           <option value="">{t('reservations.allStatuses')}</option>
           {STATUSES.map((status) => (
             <option key={status} value={status}>
               {t(`reservations.statuses.${status}`)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {feedback && (
@@ -165,7 +169,7 @@ export function ReservationsPage() {
                   <td className="py-2 px-3">{formatDateTime(row.startDateTime)}</td>
                   <td className="py-2 px-3">{formatDateTime(row.endDateTime)}</td>
                   <td className="py-2 px-3">{row.slotCount}</td>
-                  <td className="py-2 px-3">{row.amount}</td>
+                  <td className="py-2 px-3">{formatMoney(row.amount)}</td>
                   <td className="py-2 px-3">{t(`reservations.statuses.${row.status}`)}</td>
                   <td className="py-2 px-3">{t(`reservations.sources.${row.requestSource}`)}</td>
                   <td className="py-2 px-3 text-end">

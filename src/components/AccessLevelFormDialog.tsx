@@ -9,6 +9,7 @@ import { AccessLevelError, type AccessLevelErrorCode, type AccessLevelFullInfo }
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { withObjectName } from '../utils/objectTitle';
 
 interface AccessLevelFormDialogProps {
   isOpen: boolean;
@@ -87,7 +88,7 @@ export function AccessLevelFormDialog({ isOpen, accessLevel, onClose, onSaved }:
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}>
-      <h4 className="mb-4">{isEdit ? t('accessLevels.editTitle') : t('accessLevels.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('accessLevels.editTitle'), accessLevel?.title) : t('accessLevels.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>

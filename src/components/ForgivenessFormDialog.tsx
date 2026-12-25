@@ -6,7 +6,15 @@ import { searchOpenReceivablesByParty, type ReceivableSummary } from '../api/rec
 import { ForgivenessError, type ForgivenessErrorCode, type ForgivenessKind } from '../types/forgiveness';
 import type { FinAccountingEntity } from '../types/finReferenceData';
 import { PartyPickerField } from './PartyPickerField';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection } from './FormSection';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 const FORGIVENESS_KINDS: ForgivenessKind[] = [1, 2];
 
@@ -18,6 +26,7 @@ interface ForgivenessFormDialogProps {
 
 export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [forgivenessKind, setForgivenessKind] = useState<ForgivenessKind>(1);
   const [partyId, setPartyId] = useState('');
@@ -35,7 +44,7 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
     setAccountingEntityId('');
     setForgivenessKind(1);
     setPartyId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setAllocationAmounts({});
     setOpenReceivables([]);
@@ -93,124 +102,106 @@ export function ForgivenessFormDialog({ isOpen, onClose, onSaved }: ForgivenessF
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720}>
-      <h4 className="mb-4">{t('forgivenesses.addTitle')}</h4>
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={800} title={t('forgivenesses.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`forgivenesses.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('forgivenesses.saving') : t('forgivenesses.save')} isSubmitting={isSubmitting}>
+      <FormSection title={t('forgivenesses.formSections.document')}>
+        <FormItem label={t('forgivenesses.fields.accountingEntity')} htmlFor="forgivenessAccountingEntity">
+          <SearchableSelect
+            id="forgivenessAccountingEntity"
+            value={accountingEntityId}
+            onChange={(value) => setAccountingEntityId(value)}
+            required
+          >
+            <option value="">—</option>
+            {accountingEntities.map((entity) => (
+              <option key={entity.id} value={entity.id}>
+                {entity.title}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('forgivenesses.fields.forgivenessKind')} htmlFor="forgivenessKind">
+          <SearchableSelect
+            id="forgivenessKind"
+            value={forgivenessKind}
+            onChange={(nextValue) => setForgivenessKind(Number(nextValue) as ForgivenessKind)}
+            required
+          >
+            {FORGIVENESS_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`forgivenesses.forgivenessKinds.${kind}`)}
+              </option>
+            ))}
+          </SearchableSelect>
+        </FormItem>
+        <FormItem label={t('forgivenesses.fields.documentDate')} htmlFor="forgivenessDocumentDate">
+          <DateInput
+            id="forgivenessDocumentDate"
+            value={documentDate}
+            onChange={setDocumentDate}
+            required
+          />
+        </FormItem>
+        <FormItem label={t('forgivenesses.fields.description')} htmlFor="forgivenessDescription">
+          <Input id="forgivenessDescription" value={description} onChange={(event) => setDescription(event.target.value)} required />
+        </FormItem>
+      </FormSection>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`forgivenesses.errors.${error}`)}
-            </Alert>
-          )}
+      <FormSection title={t('forgivenesses.formSections.party')}>
+        <PartyPickerField isOpen={isOpen} onResolved={setPartyId} className="@sm:col-span-2" />
+      </FormSection>
 
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('forgivenesses.fields.accountingEntity')} htmlFor="forgivenessAccountingEntity">
-              <select
-                id="forgivenessAccountingEntity"
-                className="input"
-                value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
-                required
-              >
-                <option value="">—</option>
-                {accountingEntities.map((entity) => (
-                  <option key={entity.id} value={entity.id}>
-                    {entity.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('forgivenesses.fields.forgivenessKind')} htmlFor="forgivenessKind">
-              <select
-                id="forgivenessKind"
-                className="input"
-                value={forgivenessKind}
-                onChange={(event) => setForgivenessKind(Number(event.target.value) as ForgivenessKind)}
-                required
-              >
-                {FORGIVENESS_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {t(`forgivenesses.forgivenessKinds.${kind}`)}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-          </div>
-
-          <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
-
-          {partyId && (
-            <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-              <h5 className="mb-2">{t('forgivenesses.allocation.title')}</h5>
-              {openReceivables.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">{t('forgivenesses.allocation.noOpenReceivables')}</p>
-              ) : (
-                <>
-                  <table className="w-full text-sm mb-2">
-                    <thead>
-                      <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('forgivenesses.allocation.receivableTitle')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('forgivenesses.allocation.dueDate')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('forgivenesses.allocation.openAmount')}
-                        </th>
-                        <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                          {t('forgivenesses.allocation.forgiveAmount')}
-                        </th>
+      {partyId && (
+        <FormSection title={t('forgivenesses.allocation.title')}>
+          <div className="min-w-0 overflow-x-auto @sm:col-span-2">
+            {openReceivables.length === 0 ? (
+              <p className="text-sm text-gray-500 dark:text-gray-400">{t('forgivenesses.allocation.noOpenReceivables')}</p>
+            ) : (
+              <>
+                <table className="w-full text-sm mb-2">
+                  <thead>
+                    <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        {t('forgivenesses.allocation.receivableTitle')}
+                      </th>
+                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        {t('forgivenesses.allocation.dueDate')}
+                      </th>
+                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        {t('forgivenesses.allocation.openAmount')}
+                      </th>
+                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                        {t('forgivenesses.allocation.forgiveAmount')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {openReceivables.map((receivable) => (
+                      <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                        <td className="py-1 px-2">{receivable.title}</td>
+                        <td className="py-1 px-2">{formatDate(receivable.dueDate)}</td>
+                        <td className="py-1 px-2">{formatMoney(receivable.openAmount)}</td>
+                        <td className="py-1 px-2">
+                          <MoneyInput
+                            min={0}
+                            max={receivable.openAmount}
+                            value={allocationAmounts[receivable.id] ?? ''}
+                            onValueChange={(next) => handleAllocationAmountChange(receivable.id, next)}
+                          />
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {openReceivables.map((receivable) => (
-                        <tr key={receivable.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <td className="py-1 px-2">{receivable.title}</td>
-                          <td className="py-1 px-2">{receivable.dueDate}</td>
-                          <td className="py-1 px-2">{receivable.openAmount.toLocaleString()}</td>
-                          <td className="py-1 px-2">
-                            <Input
-                              type="number"
-                              min={0}
-                              max={receivable.openAmount}
-                              value={allocationAmounts[receivable.id] ?? ''}
-                              onChange={(event) => handleAllocationAmountChange(receivable.id, event.target.value)}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {t('forgivenesses.allocation.forgivenTotal', { total: allocationTotal.toLocaleString() })}
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('forgivenesses.fields.documentDate')} htmlFor="forgivenessDocumentDate">
-              <Input
-                id="forgivenessDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-                required
-              />
-            </FormItem>
-            <FormItem label={t('forgivenesses.fields.description')} htmlFor="forgivenessDescription">
-              <Input id="forgivenessDescription" value={description} onChange={(event) => setDescription(event.target.value)} required />
-            </FormItem>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {t('forgivenesses.allocation.forgivenTotal', { total: formatMoney(allocationTotal) })}
+                </p>
+              </>
+            )}
           </div>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('forgivenesses.saving') : t('forgivenesses.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+        </FormSection>
+      )}
+    </FormDialogFrame>
   );
 }

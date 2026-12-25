@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteContractor, mapContractorGridRow, type ContractorGridRow } from '../api/contractorService';
 import { CONTRACTOR_ENDPOINTS } from '../api/config';
-import type { Contractor } from '../types/contractor';
-import { Alert, Button, Card } from '../components/ui';
+import { CONTACTOR_TYPE_OPTIONS, ContractorError, type Contractor } from '../types/contractor';
+import type { GridViewColumn } from '../types/gridView';
+import { Button, Card } from '../components/ui';
 import { ContractorFormDialog } from '../components/ContractorFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
@@ -18,7 +19,7 @@ export function ContractorsPage() {
   const [editingContractor, setEditingContractor] = useState<Contractor | null>(null);
   const [deletingContractor, setDeletingContractor] = useState<Contractor | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const openAdd = () => {
     setEditingContractor(null);
@@ -31,18 +32,33 @@ export function ContractorsPage() {
   };
 
   const confirmDelete = async () => {
-    if (!deletingContractor) return;
+    if (!deletingContractor || isDeleting) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteContractor(deletingContractor.id);
       setDeletingContractor(null);
       gridRef.current?.reload();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(t(`contractors.errors.${err instanceof ContractorError ? err.code : 'unknown'}`));
     } finally {
       setIsDeleting(false);
     }
   };
+
+  const columns = useMemo<GridViewColumn<ContractorGridRow>[]>(() => [
+    { propertyName: 'Title', header: t('contractors.fields.title'), sortable: true, filterOperator: 'like' },
+    {
+      propertyName: 'ContactorType', header: t('contractors.fields.contactorType'), sortable: true,
+      filter: { type: 'multiSelect', options: CONTACTOR_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`contractors.contactorTypes.${value}`) })) },
+      render: (row) => t(`contractors.contactorTypes.${row.ContactorType}`, { defaultValue: String(row.ContactorType) }),
+    },
+    { propertyName: 'SubjectOfActivity', header: t('contractors.fields.subjectOfActivity'), sortable: true, filterOperator: 'like', render: (row) => row.SubjectOfActivity || '—' },
+    { propertyName: 'PhoneNumber', header: t('contractors.fields.phoneNumber'), filterOperator: 'like', render: (row) => row.PhoneNumber || '—' },
+    { propertyName: 'ContractCount', header: t('contractors.fields.contractCount'), sortable: true, className: 'tabular-nums' },
+    { propertyName: 'PersonCount', header: t('contractors.fields.personCount'), sortable: true, className: 'tabular-nums' },
+    { propertyName: 'IsActive', header: t('contractors.fields.isActive'), sortable: true, render: (row) => (row.IsActive ? t('common.yes') : t('common.no')) },
+  ], [t]);
 
   return (
     <Card>
@@ -59,33 +75,7 @@ export function ContractorsPage() {
         rowKey={(row) => row.Id}
         emptyText={t('contractors.empty')}
         onRowClick={(row) => navigate(`/contractors/${row.Id}`)}
-        columns={[
-          {
-            propertyName: 'Title',
-            header: t('contractors.fields.title'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            propertyName: 'SubjectOfActivity',
-            header: t('contractors.fields.subjectOfActivity'),
-            sortable: true,
-            filterOperator: 'like',
-            render: (row) => row.SubjectOfActivity || '—',
-          },
-          {
-            propertyName: 'PhoneNumber',
-            header: t('contractors.fields.phoneNumber'),
-            filterOperator: 'like',
-            render: (row) => row.PhoneNumber || '—',
-          },
-          {
-            propertyName: 'IsActive',
-            header: t('contractors.fields.isActive'),
-            sortable: true,
-            render: (row) => (row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')),
-          },
-        ]}
+        columns={columns}
         actions={(row) => (
           <>
             <Button
@@ -98,28 +88,24 @@ export function ContractorsPage() {
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
-              onClick={() => setDeletingContractor(mapContractorGridRow(row))}
+              onClick={() => { setDeleteError(null); setDeletingContractor(mapContractorGridRow(row)); }}
             />
           </>
         )}
       />
-
-      {hasError && (
-        <Alert type="danger" className="mt-2">
-          {t('contractors.loadError')}
-        </Alert>
-      )}
 
       <ContractorFormDialog
         isOpen={isFormOpen}
         contractor={editingContractor}
         onClose={() => setIsFormOpen(false)}
         onSaved={() => gridRef.current?.reload()}
+        onRelatedChanged={() => gridRef.current?.reload()}
       />
 
       <ConfirmDialog
         isOpen={!!deletingContractor}
         message={t('contractors.deleteConfirm', { title: deletingContractor?.title })}
+        error={deleteError}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
         onClose={() => setDeletingContractor(null)}

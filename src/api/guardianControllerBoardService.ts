@@ -4,6 +4,7 @@ import { GUARDIAN_CONTROLLER_BOARD_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
 import {
   GuardianControllerBoardError,
+  type GuardianControllerBoardModel,
   type PersonAndDeviceOperationResult,
 } from '../types/guardianControllerBoard';
 
@@ -11,6 +12,11 @@ const COMMUNICATION_STATUS_SYNC_IS_NOT_ACTIVE = 23010;
 const GUARDIAN_CONTROLLER_STATUS_DOOR_MAIN_LOCK_RELAY_IS_REQUIRED = 36080;
 const GUARDIAN_CONTROLLER_STATUS_DOOR_BOARD_SETTINGS_ARE_REQUIRED = 36236;
 const COMMUNICATION_STATUS_NOT_SUPPORT = 10000005;
+
+export async function getGuardianControllerBoardModels(): Promise<GuardianControllerBoardModel[]> {
+  const { data } = await httpClient.get<GuardianControllerBoardModel[]>(GUARDIAN_CONTROLLER_BOARD_ENDPOINTS.getModels);
+  return data;
+}
 
 function mapGuardianControllerBoardError(err: unknown): GuardianControllerBoardError {
   if (!(err instanceof AxiosError)) return new GuardianControllerBoardError('unknown');

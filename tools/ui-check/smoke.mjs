@@ -6,7 +6,7 @@ const { page, apiLog, shot, close } = await openSession();
 try {
   await shot('dashboard');
   // Wait for the grid's own request, not just for a <tr>: the table renders a placeholder row before the data arrives.
-  const gridResponse = page.waitForResponse((response) => response.url().includes('/Person/GridViewPersonSummary'));
+  const gridResponse = page.waitForResponse((response) => response.url().includes('/Person/GridViewPersonFullInfoWithDevice'));
   await page.goto(`${BASE_URL}/persons`, { waitUntil: 'commit' });
   await gridResponse;
   await page.waitForTimeout(500);

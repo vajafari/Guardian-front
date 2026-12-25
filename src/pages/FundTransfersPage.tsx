@@ -40,6 +40,7 @@ export function FundTransfersPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('fundTransfers.fields.documentDate'),
             sortable: true,
           },
@@ -57,7 +58,7 @@ export function FundTransfersPage() {
             propertyName: 'Amount',
             header: t('fundTransfers.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

@@ -4,7 +4,13 @@ import { addChargeIssue, previewChargeIssue } from '../api/chargeIssueService';
 import { searchAccountingEntities, searchFiscalPeriods, searchFiscalYears } from '../api/finReferenceDataService';
 import { ChargeIssueError, type ChargeIssueErrorCode, type ChargeIssuePreview } from '../types/chargeIssue';
 import type { FinAccountingEntity, FinFiscalPeriod, FinFiscalYear } from '../types/finReferenceData';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { CheckTile, FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
+import { DateInput } from './DateInput';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 interface ChargeIssueFormDialogProps {
   isOpen: boolean;
@@ -14,6 +20,7 @@ interface ChargeIssueFormDialogProps {
 
 export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssueFormDialogProps) {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [fiscalYearId, setFiscalYearId] = useState('');
   const [fiscalPeriodId, setFiscalPeriodId] = useState('');
@@ -118,25 +125,18 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={720}>
-      <h4 className="mb-4">{t('chargeIssues.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`chargeIssues.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-3 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={900} title={t('chargeIssues.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`chargeIssues.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('chargeIssues.saving') : t('chargeIssues.issueButton')} isSubmitting={isSubmitting} submitDisabled={!preview}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('chargeIssues.formSections.document')}>
             <FormItem label={t('chargeIssues.fields.accountingEntity')} htmlFor="chargeIssueAccountingEntity">
-              <select
+              <SearchableSelect
                 id="chargeIssueAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => {
-                  setAccountingEntityId(event.target.value);
+                onChange={(value) => {
+                  setAccountingEntityId(value);
                   invalidatePreview();
                 }}
                 required
@@ -147,15 +147,37 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
-            <FormItem label={t('chargeIssues.fields.fiscalYear')} htmlFor="chargeIssueFiscalYear">
-              <select
-                id="chargeIssueFiscalYear"
-                className="input"
-                value={fiscalYearId}
+            <FormItem label={t('chargeIssues.fields.documentDate')} htmlFor="chargeIssueDocumentDate">
+              <DateInput
+                id="chargeIssueDocumentDate"
+                value={documentDate}
+                onChange={(next) => {
+                  setDocumentDate(next);
+                  invalidatePreview();
+                }}
+              />
+            </FormItem>
+            <FormItem label={t('chargeIssues.fields.description')} htmlFor="chargeIssueDescription" className="@sm:col-span-2">
+              <Input
+                id="chargeIssueDescription"
+                value={description}
                 onChange={(event) => {
-                  setFiscalYearId(event.target.value);
+                  setDescription(event.target.value);
+                  invalidatePreview();
+                }}
+              />
+            </FormItem>
+          </FormSection>
+
+          <FormSection title={t('chargeIssues.formSections.period')}>
+            <FormItem label={t('chargeIssues.fields.fiscalYear')} htmlFor="chargeIssueFiscalYear">
+              <SearchableSelect
+                id="chargeIssueFiscalYear"
+                value={fiscalYearId}
+                onChange={(value) => {
+                  setFiscalYearId(value);
                   invalidatePreview();
                 }}
                 disabled={!accountingEntityId}
@@ -167,15 +189,14 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                     {year.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('chargeIssues.fields.fiscalPeriod')} htmlFor="chargeIssueFiscalPeriod">
-              <select
+              <SearchableSelect
                 id="chargeIssueFiscalPeriod"
-                className="input"
                 value={fiscalPeriodId}
-                onChange={(event) => {
-                  setFiscalPeriodId(event.target.value);
+                onChange={(value) => {
+                  setFiscalPeriodId(value);
                   invalidatePreview();
                 }}
                 disabled={!fiscalYearId}
@@ -187,141 +208,111 @@ export function ChargeIssueFormDialog({ isOpen, onClose, onIssued }: ChargeIssue
                     {period.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
-          </div>
+          </FormSection>
+        </FormSectionColumn>
 
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('chargeIssues.fields.documentDate')} htmlFor="chargeIssueDocumentDate">
-              <Input
-                id="chargeIssueDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => {
-                  setDocumentDate(event.target.value);
-                  invalidatePreview();
-                }}
-              />
-            </FormItem>
-            <FormItem label={t('chargeIssues.fields.description')} htmlFor="chargeIssueDescription">
-              <Input
-                id="chargeIssueDescription"
-                value={description}
-                onChange={(event) => {
-                  setDescription(event.target.value);
-                  invalidatePreview();
-                }}
-              />
-            </FormItem>
-          </div>
-
-          <div className="flex flex-wrap gap-5 mb-4">
-            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
-              <input
-                type="checkbox"
-                checked={excludeRent}
-                onChange={(event) => {
-                  setExcludeRent(event.target.checked);
-                  invalidatePreview();
-                }}
-                className="accent-primary"
-              />
+        <FormSectionColumn>
+          <FormSection title={t('chargeIssues.formSections.options')}>
+            <CheckTile
+              checked={excludeRent}
+              onChange={(checked) => {
+                setExcludeRent(checked);
+                invalidatePreview();
+              }}
+            >
               {t('chargeIssues.fields.excludeRent')}
-            </label>
-            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 select-none">
-              <input
-                type="checkbox"
-                checked={runLateFee}
-                onChange={(event) => {
-                  setRunLateFee(event.target.checked);
-                  invalidatePreview();
-                }}
-                className="accent-primary"
-              />
+            </CheckTile>
+            <CheckTile
+              checked={runLateFee}
+              onChange={(checked) => {
+                setRunLateFee(checked);
+                invalidatePreview();
+              }}
+            >
               {t('chargeIssues.fields.runLateFee')}
-            </label>
-          </div>
+            </CheckTile>
+          </FormSection>
 
-          <Button
-            type="button"
-            variant="default"
-            block
-            loading={isPreviewing}
-            disabled={!fiscalPeriodId}
-            onClick={handlePreview}
-            className="mb-4"
-          >
-            {isPreviewing ? t('chargeIssues.previewing') : t('chargeIssues.previewButton')}
-          </Button>
+          <FormSection title={t('chargeIssues.preview.title')}>
+            <div className="min-w-0 @sm:col-span-2">
+              <Button
+                type="button"
+                variant="default"
+                block
+                loading={isPreviewing}
+                disabled={!fiscalPeriodId}
+                onClick={handlePreview}
+              >
+                {isPreviewing ? t('chargeIssues.previewing') : t('chargeIssues.previewButton')}
+              </Button>
 
-          {preview && (
-            <div className="mb-4 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
-              <h5 className="mb-2">{t('chargeIssues.preview.title')}</h5>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
-                <div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.dueDate')}</div>
-                  <div>{preview.dueDate}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.totalAmount')}</div>
-                  <div>{preview.totalAmount.toLocaleString()}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.preview.receivables')}</div>
-                  <div>
-                    {t('chargeIssues.preview.receivablesSummary', {
-                      count: preview.receivableCount,
-                      total: preview.receivableTotal.toLocaleString(),
-                    })}
-                  </div>
-                </div>
-                {runLateFee && (
-                  <div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.preview.lateFees')}</div>
+              {preview && (
+                <div className="mt-4 overflow-x-auto">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-3">
                     <div>
-                      {t('chargeIssues.preview.lateFeesSummary', {
-                        count: preview.lateFeeCount,
-                        total: preview.lateFeeTotal.toLocaleString(),
-                      })}
+                      <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.dueDate')}</div>
+                      <div>{formatDate(preview.dueDate)}</div>
                     </div>
+                    <div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.fields.totalAmount')}</div>
+                      <div>{formatMoney(preview.totalAmount)}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.preview.receivables')}</div>
+                      <div>
+                        {t('chargeIssues.preview.receivablesSummary', {
+                          count: preview.receivableCount,
+                          total: formatMoney(preview.receivableTotal),
+                        })}
+                      </div>
+                    </div>
+                    {runLateFee && (
+                      <div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">{t('chargeIssues.preview.lateFees')}</div>
+                        <div>
+                          {t('chargeIssues.preview.lateFeesSummary', {
+                            count: preview.lateFeeCount,
+                            total: formatMoney(preview.lateFeeTotal),
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
 
-              {preview.components.length > 0 && (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('chargeIssues.preview.componentTitle')}
-                      </th>
-                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('chargeIssues.preview.effectiveAmount')}
-                      </th>
-                      <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                        {t('chargeIssues.preview.issuedTotal')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.components.map((component, index) => (
-                      <tr key={index} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                        <td className="py-1 px-2">{component.title}</td>
-                        <td className="py-1 px-2">{component.effectiveAmount.toLocaleString()}</td>
-                        <td className="py-1 px-2">{component.issuedTotal.toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  {preview.components.length > 0 && (
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
+                          <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                            {t('chargeIssues.preview.componentTitle')}
+                          </th>
+                          <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                            {t('chargeIssues.preview.effectiveAmount')}
+                          </th>
+                          <th className="py-1 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
+                            {t('chargeIssues.preview.issuedTotal')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {preview.components.map((component, index) => (
+                          <tr key={index} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                            <td className="py-1 px-2">{component.title}</td>
+                            <td className="py-1 px-2">{formatMoney(component.effectiveAmount)}</td>
+                            <td className="py-1 px-2">{formatMoney(component.issuedTotal)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
               )}
             </div>
-          )}
-
-          <Button variant="solid" block type="submit" loading={isSubmitting} disabled={!preview}>
-            {isSubmitting ? t('chargeIssues.saving') : t('chargeIssues.issueButton')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
+    </FormDialogFrame>
   );
 }

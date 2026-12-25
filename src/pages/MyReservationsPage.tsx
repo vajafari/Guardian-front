@@ -5,13 +5,16 @@ import { cancelMyReservation, searchMyReservations } from '../api/reservationSer
 import { ReservationError, type ReservationFullInfo, type ReservationStatus } from '../types/reservation';
 import { Alert, Button, Card, Dialog, Input, Spinner } from '../components/ui';
 import { MyReservationFormDialog } from '../components/MyReservationFormDialog';
-
-function formatDateTime(value: string): string {
-  return value.slice(0, 16).replace('T', ' ');
-}
+import { useMenuAccess } from '../context/useMenuAccess';
+import { menuCodesForPath } from '../data/menuAccess';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function MyReservationsPage() {
   const { t } = useTranslation();
+  const { formatDateTime } = useDateFormat();
+  const { canEdit } = useMenuAccess();
+  const canEditReservations = canEdit(menuCodesForPath('/my-reservations'));
   const [rows, setRows] = useState<ReservationFullInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -41,7 +44,7 @@ export function MyReservationsPage() {
   }, []);
 
   const confirmCancel = async () => {
-    if (!cancelling) return;
+    if (!canEditReservations || !cancelling) return;
     setIsActing(true);
     setCancelError(null);
     try {
@@ -65,9 +68,11 @@ export function MyReservationsPage() {
     <Card>
       <div className="flex items-center justify-between mb-4">
         <h1>{t('myReservations.title')}</h1>
-        <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={() => setIsFormOpen(true)}>
-          {t('myReservations.addButton')}
-        </Button>
+        {canEditReservations && (
+          <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={() => setIsFormOpen(true)}>
+            {t('myReservations.addButton')}
+          </Button>
+        )}
       </div>
 
       {feedback && (
@@ -94,7 +99,7 @@ export function MyReservationsPage() {
                     {t(`reservations.columns.${key}`)}
                   </th>
                 ))}
-                <th className="py-2 px-3" />
+                {canEditReservations && <th className="py-2 px-3" />}
               </tr>
             </thead>
             <tbody>
@@ -105,25 +110,29 @@ export function MyReservationsPage() {
                   <td className="py-2 px-3">{formatDateTime(row.startDateTime)}</td>
                   <td className="py-2 px-3">{formatDateTime(row.endDateTime)}</td>
                   <td className="py-2 px-3">{row.slotCount}</td>
-                  <td className="py-2 px-3">{row.amount}</td>
+                  <td className="py-2 px-3">{formatMoney(row.amount)}</td>
                   <td className="py-2 px-3">
                     {t(`reservations.statuses.${row.status}`)}
                     {row.status === 3 && row.rejectReason ? ` — ${row.rejectReason}` : ''}
                   </td>
-                  <td className="py-2 px-3 text-end">
-                    {(row.status === 1 || row.status === 2) && (
-                      <Button
-                        variant="plain"
-                        size="xs"
-                        icon={<HiOutlineBan />}
-                        onClick={() => {
-                          setCancelling(row);
-                          setReason('');
-                          setCancelError(null);
-                        }}
-                      />
-                    )}
-                  </td>
+                  {canEditReservations && (
+                    <td className="py-2 px-3 text-end">
+                      {(row.status === 1 || row.status === 2) && (
+                        <Button
+                          variant="plain"
+                          size="xs"
+                          icon={<HiOutlineBan />}
+                          aria-label={t('reservations.cancelTitle')}
+                          title={t('reservations.cancelTitle')}
+                          onClick={() => {
+                            setCancelling(row);
+                            setReason('');
+                            setCancelError(null);
+                          }}
+                        />
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -131,9 +140,9 @@ export function MyReservationsPage() {
         </div>
       )}
 
-      <MyReservationFormDialog isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} onSaved={handleSaved} />
+      <MyReservationFormDialog isOpen={canEditReservations && isFormOpen} onClose={() => setIsFormOpen(false)} onSaved={handleSaved} />
 
-      <Dialog isOpen={!!cancelling} onClose={() => setCancelling(null)} onRequestClose={() => setCancelling(null)} width={440}>
+      <Dialog isOpen={canEditReservations && !!cancelling} onClose={() => setCancelling(null)} onRequestClose={() => setCancelling(null)} width={440}>
         <h4 className="mb-3">{t('reservations.cancelTitle')}</h4>
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{t('myReservations.cancelHint')}</p>
         {cancelError && (

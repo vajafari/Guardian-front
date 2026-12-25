@@ -40,6 +40,7 @@ export function PartyPaymentsPage() {
           },
           {
             propertyName: 'DocumentDate',
+            dataType: 'date',
             header: t('partyPayments.fields.documentDate'),
             sortable: true,
           },
@@ -57,12 +58,12 @@ export function PartyPaymentsPage() {
             propertyName: 'Amount',
             header: t('partyPayments.fields.amount'),
             sortable: true,
-            render: (row) => row.Amount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'UnsettledAmount',
             header: t('partyPayments.fields.unsettledAmount'),
-            render: (row) => row.UnsettledAmount.toLocaleString(),
+            dataType: 'money',
           },
           {
             propertyName: 'Status',

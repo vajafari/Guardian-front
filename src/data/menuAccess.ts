@@ -4,6 +4,7 @@
  * Paths are matched by the longest prefix, so `/buildings/:id` falls under `/buildings`. Paths without a rule (e.g. `/dashboard`) are open.
  */
 const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
+  ['/settings/notifications', [99]],
   // personnel
   ['/persons', [6]],
   ['/field-of-studies', [14]],
@@ -11,6 +12,7 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   // property
   ['/buildings', [4]],
   ['/floors', [4]],
+  ['/building-units', [4]],
   ['/building-spaces', [4]],
   ['/contracts', [4]],
   ['/contractors', [12]],
@@ -42,8 +44,13 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   // space reservation & membership
   ['/reservations', [9000, 9001]],
   ['/memberships', [9003, 9004]],
+  ['/reservation-settings', [4]],
+  ['/membership-settings', [4]],
   ['/my-reservations', [9002]],
   ['/my-memberships', [9005]],
+  // surveys
+  ['/surveys', [11000]],
+  ['/my-surveys', [11001]],
   // fin
   ['/fin-setup', [8000, 99, 9]],
   ['/fin/charge-plans', [8007]],

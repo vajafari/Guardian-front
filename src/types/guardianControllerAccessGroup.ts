@@ -61,7 +61,8 @@ export interface AccessGroupSavePayload {
   title: string;
   isActive: boolean;
   accessGroupAccessData: { accessLevelId: string; calendarId: string }[];
-  accessGroupPersons: { personId: string }[];
+  accessGroupPersons?: { personId: string }[];
+  preserveAccessGroupPersons?: boolean;
   accessGroupCars: { carId: string }[];
 }
 

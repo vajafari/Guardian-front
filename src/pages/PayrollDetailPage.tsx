@@ -6,9 +6,12 @@ import { getPayrollById } from '../api/payrollService';
 import type { PayrollFullInfo } from '../types/payroll';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { PayrollCancelDialog } from '../components/PayrollCancelDialog';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { formatMoney } from '../utils/money';
 
 export function PayrollDetailPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [payroll, setPayroll] = useState<PayrollFullInfo | null>(null);
@@ -41,10 +44,10 @@ export function PayrollDetailPage() {
         { label: t('payrolls.fields.periodStart'), value: payroll.periodStart },
         { label: t('payrolls.fields.fund'), value: payroll.fundTitle },
         { label: t('payrolls.fields.building'), value: payroll.buildingTitle ?? '—' },
-        { label: t('payrolls.fields.salary'), value: payroll.totalSalary.toLocaleString() },
-        { label: t('payrolls.fields.insurance'), value: payroll.totalInsurance.toLocaleString() },
-        { label: t('payrolls.fields.bonusAccrual'), value: payroll.totalBonusAccrual.toLocaleString() },
-        { label: t('payrolls.fields.documentDate'), value: payroll.documentDate },
+        { label: t('payrolls.fields.salary'), value: formatMoney(payroll.totalSalary) },
+        { label: t('payrolls.fields.insurance'), value: formatMoney(payroll.totalInsurance) },
+        { label: t('payrolls.fields.bonusAccrual'), value: formatMoney(payroll.totalBonusAccrual) },
+        { label: t('payrolls.fields.documentDate'), value: formatDate(payroll.documentDate) },
         { label: t('payrolls.fields.status'), value: t(`payrolls.statuses.${payroll.status}`) },
         { label: t('payrolls.fields.description'), value: payroll.description ?? '—' },
       ]
@@ -119,9 +122,9 @@ export function PayrollDetailPage() {
                 {payroll.linesFullInfo.map((line) => (
                   <tr key={line.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                     <td className="py-2 px-3">{line.partyDisplayName}</td>
-                    <td className="py-2 px-3">{line.salary.toLocaleString()}</td>
-                    <td className="py-2 px-3">{line.insurance.toLocaleString()}</td>
-                    <td className="py-2 px-3">{line.bonusAccrual.toLocaleString()}</td>
+                    <td className="py-2 px-3">{formatMoney(line.salary)}</td>
+                    <td className="py-2 px-3">{formatMoney(line.insurance)}</td>
+                    <td className="py-2 px-3">{formatMoney(line.bonusAccrual)}</td>
                   </tr>
                 ))}
               </tbody>

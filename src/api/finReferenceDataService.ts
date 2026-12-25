@@ -28,7 +28,8 @@ export async function searchFiscalPeriods(fiscalYearId: string): Promise<FinFisc
   const { data } = await httpClient.post<FinFiscalPeriod[]>(FIN_REFERENCE_DATA_ENDPOINTS.searchFiscalPeriods, {
     filter: { fiscalYearIds: [fiscalYearId] },
   });
-  return data;
+  // the backend answers in no particular order: a list of months must run from the first month to the last
+  return [...data].sort((a, b) => a.periodNumber - b.periodNumber);
 }
 
 export async function searchFunds(): Promise<FinFund[]> {

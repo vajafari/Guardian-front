@@ -2,6 +2,7 @@ import axios, { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { extractErrorCodes } from './errorCodes';
 import { API_BASE_URL, ACCOUNT_ENDPOINTS, CAPTCHA_ENDPOINTS } from './config';
+import { isActiveMenuGrant } from '../data/userGroupMenus';
 import {
   ChangePasswordError,
   type ChangePasswordPayload,
@@ -85,9 +86,10 @@ interface CurrentUserResponse {
 
 export async function getCurrentUserAccess(): Promise<CurrentUserAccess> {
   const { data } = await httpClient.get<CurrentUserResponse>(ACCOUNT_ENDPOINTS.getCurrentUser);
+  const grants = (data.userGroup?.userGroupMenus ?? []).filter(isActiveMenuGrant);
   return {
     isUnrestricted: data.user.isSystemAdmin || data.userGroup?.accessType === ADMIN_ACCESS_TYPE,
-    menuCodes: (data.userGroup?.userGroupMenus ?? []).filter((menu) => menu.accessType > 0).map((menu) => menu.menuCode),
-    editMenuCodes: (data.userGroup?.userGroupMenus ?? []).filter((menu) => menu.accessType === MENU_ACCESS_EDIT).map((menu) => menu.menuCode),
+    menuCodes: grants.map((menu) => menu.menuCode),
+    editMenuCodes: grants.filter((menu) => menu.accessType === MENU_ACCESS_EDIT).map((menu) => menu.menuCode),
   };
 }

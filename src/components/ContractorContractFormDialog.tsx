@@ -7,6 +7,9 @@ import {
   type ContractorContractErrorCode,
 } from '../types/contractorContract';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { apiValueToIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
 
 interface ContractorContractFormDialogProps {
   isOpen: boolean;
@@ -38,8 +41,8 @@ export function ContractorContractFormDialog({
   const reset = () => {
     setTitle(contract?.title ?? '');
     setContractNumber(contract?.contractNumber ?? '');
-    setStartDate(contract?.startDate?.slice(0, 10) ?? '');
-    setEndDate(contract?.endDate?.slice(0, 10) ?? '');
+    setStartDate(apiValueToIsoDate(contract?.startDate));
+    setEndDate(apiValueToIsoDate(contract?.endDate));
     setDescription(contract?.description ?? '');
     setIsActive(contract?.isActive ?? true);
     setError(null);
@@ -85,7 +88,7 @@ export function ContractorContractFormDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={480}>
-      <h4 className="mb-4">{isEdit ? t('contractorContracts.editTitle') : t('contractorContracts.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('contractorContracts.editTitle'), contract?.title) : t('contractorContracts.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -108,19 +111,17 @@ export function ContractorContractFormDialog({
           </FormItem>
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('contractorContracts.fields.startDate')} htmlFor="contractorContractStartDate">
-              <Input
+              <DateInput
                 id="contractorContractStartDate"
-                type="date"
                 value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
+                onChange={setStartDate}
               />
             </FormItem>
             <FormItem label={t('contractorContracts.fields.endDate')} htmlFor="contractorContractEndDate">
-              <Input
+              <DateInput
                 id="contractorContractEndDate"
-                type="date"
                 value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
+                onChange={setEndDate}
               />
             </FormItem>
           </div>

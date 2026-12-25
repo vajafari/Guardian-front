@@ -4,9 +4,12 @@ import { addMyReservation, getMyReservationSpaces, searchMyReservationSlots } fr
 import { getMyContracts } from '../api/contractService';
 import { ReservationError, type MyReservationSpace, type ReservationErrorCode, type ReservationSlot, type ReservationStatus } from '../types/reservation';
 import type { MyContract } from '../types/contract';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { FormItem, Input } from './ui';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
+import { DateInput } from './DateInput';
+import { ReservationDialog, ReservationFormLayout } from './ReservationFormLayout';
+import { SearchableSelect } from './SearchableSelect';
 
 interface MyReservationFormDialogProps {
   isOpen: boolean;
@@ -83,21 +86,21 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <FormContainer>
-        {error && (
-          <Alert type="danger" className="mb-4">
-            {t(`reservations.errors.${error}`)}
-          </Alert>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <FormItem label={t('reservations.fields.space')} htmlFor="myReservationSpace">
-            <select
+    <ReservationFormLayout
+      onSubmit={handleSubmit}
+      onClose={onClose}
+      isSubmitting={isSubmitting}
+      error={error ? t(`reservations.errors.${error}`) : undefined}
+      hint={t('myReservations.hint')}
+      submitLabel={t('myReservations.submit')}
+      schedule={(
+        <>
+          <FormItem label={t('reservations.fields.space')} htmlFor="myReservationSpace" asterisk>
+            <SearchableSelect
               id="myReservationSpace"
-              className="input"
               value={buildingSpaceId}
-              onChange={(event) => {
-                setBuildingSpaceId(event.target.value);
+              onChange={(value) => {
+                setBuildingSpaceId(value);
                 setContractId('');
                 setPersonIds([]);
                 setSlots([]);
@@ -111,41 +114,39 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
                   {space.buildingSpaceTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
-          <FormItem label={t('reservations.fields.date')} htmlFor="myReservationDate">
-            <Input
+          <FormItem label={t('reservations.fields.date')} htmlFor="myReservationDate" asterisk>
+            <DateInput
               id="myReservationDate"
-              type="date"
               value={date}
-              onChange={(event) => {
-                setDate(event.target.value);
+              onChange={(next) => {
+                setDate(next);
                 setSlots([]);
                 setStartDateTime('');
               }}
               required
             />
           </FormItem>
-        </div>
-
-        {buildingSpaceId && date && (
-          <div className="mt-3">
-            <div className="text-sm font-semibold mb-2">{t('reservations.fields.slots')}</div>
-            <ReservationSlotPicker slots={slots} selectedStart={startDateTime} onSelect={setStartDateTime} />
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <FormItem label={t('reservations.fields.slotCount')} htmlFor="myReservationSlotCount">
+          {buildingSpaceId && date && (
+            <div className="@sm:col-span-2" role="group" aria-label={t('reservations.fields.slots')}>
+              <p className="mb-2 text-sm font-semibold">{t('reservations.fields.slots')}</p>
+              <ReservationSlotPicker slots={slots} selectedStart={startDateTime} onSelect={setStartDateTime} />
+            </div>
+          )}
+          <FormItem label={t('reservations.fields.slotCount')} htmlFor="myReservationSlotCount" asterisk>
             <Input id="myReservationSlotCount" type="number" min={1} value={slotCount} onChange={(event) => setSlotCount(event.target.value)} required />
           </FormItem>
-          <FormItem label={t('reservations.fields.unit')} htmlFor="myReservationUnit">
-            <select
+        </>
+      )}
+      participants={(
+        <>
+          <FormItem label={t('reservations.fields.unit')} htmlFor="myReservationUnit" asterisk>
+            <SearchableSelect
               id="myReservationUnit"
-              className="input"
               value={contractId}
-              onChange={(event) => {
-                setContractId(event.target.value);
+              onChange={(value) => {
+                setContractId(value);
                 setPersonIds([]);
               }}
               required
@@ -156,36 +157,33 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
                   {contract.buildingUnitTitle}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </FormItem>
-          <FormItem label={t('reservations.fields.companions')} htmlFor="myReservationCompanions">
+          <FormItem label={t('reservations.fields.companions')} htmlFor="myReservationCompanions" className="@sm:col-span-2">
             <MultiSelectDropdown
               id="myReservationCompanions"
+              inline
               options={(selectedContract?.contractPersonsFullInfo ?? []).map((person) => ({ value: person.personId, label: personName(person) }))}
               selectedValues={personIds}
               onChange={setPersonIds}
             />
           </FormItem>
-          <FormItem label={t('reservations.fields.description')} htmlFor="myReservationDescription">
-            <Input id="myReservationDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-        </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('myReservations.hint')}</p>
-
-        <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
-          {t('myReservations.submit')}
-        </Button>
-      </FormContainer>
-    </form>
+        </>
+      )}
+      notes={(
+        <FormItem label={t('reservations.fields.description')} htmlFor="myReservationDescription">
+          <Input id="myReservationDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+        </FormItem>
+      )}
+    />
   );
 }
 
 export function MyReservationFormDialog({ isOpen, onClose, onSaved }: MyReservationFormDialogProps) {
   const { t } = useTranslation();
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={760}>
-      <h4 className="mb-4">{t('myReservations.addTitle')}</h4>
-      {isOpen && <MyReservationFormBody onClose={onClose} onSaved={onSaved} />}
-    </Dialog>
+    <ReservationDialog isOpen={isOpen} onClose={onClose} title={t('myReservations.addTitle')}>
+      <MyReservationFormBody onClose={onClose} onSaved={onSaved} />
+    </ReservationDialog>
   );
 }

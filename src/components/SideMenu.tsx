@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   HiOutlineViewGrid,
+  HiOutlineDatabase,
   HiOutlineUsers,
   HiOutlineOfficeBuilding,
   HiOutlineBriefcase,
@@ -58,22 +59,28 @@ import {
   HiOutlineClipboardCheck,
   HiOutlineViewBoards,
   HiOutlineFingerPrint,
+  HiOutlineChatAlt2,
+  HiOutlinePresentationChartBar,
 } from 'react-icons/hi';
-import { Menu, MenuItem } from './ui';
+import { HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
+import { Input, Menu, MenuItem } from './ui';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useMenuAccess } from '../context/useMenuAccess';
+import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import useWindowSize from './ui/hooks/useWindowSize';
 
-type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null };
+type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null; matchSubpaths?: boolean };
 
 const STANDALONE_ITEMS: MenuLeaf[] = [{ key: 'dashboard', icon: HiOutlineViewGrid, path: '/dashboard' }];
 
 const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: MenuLeaf[] }> = [
   {
-    key: 'personnelGroup',
-    icon: HiOutlineUsers,
+    // Base information: persons, contractors and the lists they use; more base lists can join it later.
+    key: 'baseInfoGroup',
+    icon: HiOutlineDatabase,
     items: [
       { key: 'persons', icon: HiOutlineUsers, path: '/persons' },
+      { key: 'contractors', icon: HiOutlineBriefcase, path: '/contractors' },
       { key: 'fieldOfStudies', icon: HiOutlineAcademicCap, path: '/field-of-studies' },
       { key: 'positions', icon: HiOutlineIdentification, path: '/positions' },
     ],
@@ -83,9 +90,12 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineOfficeBuilding,
     items: [
       { key: 'buildings', icon: HiOutlineOfficeBuilding, path: '/buildings' },
+      { key: 'buildingUnits', icon: HiOutlineHome, path: '/building-units' },
       { key: 'buildingSpaces', icon: HiOutlineCube, path: '/building-spaces' },
+      { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
+      { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
+      { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
       { key: 'contracts', icon: HiOutlineClipboardList, path: '/contracts' },
-      { key: 'contractors', icon: HiOutlineBriefcase, path: '/contractors' },
     ],
   },
   {
@@ -93,10 +103,8 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineServer,
     items: [
       { key: 'devices', icon: HiOutlineServer, path: '/devices' },
+      { key: 'boardDesigner', icon: HiOutlineChip, path: '/devices/board-designer', matchSubpaths: true },
       { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
-      { key: 'cabinetRooms', icon: HiOutlineArchive, path: '/cabinet-rooms' },
-      { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
-      { key: 'locations', icon: HiOutlineLocationMarker, path: '/locations' },
       { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },
       { key: 'calendars', icon: HiOutlineCalendar, path: '/calendars' },
       { key: 'accessLevels', icon: HiOutlineLockClosed, path: '/access-levels' },
@@ -112,10 +120,20 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     key: 'reservationGroup',
     icon: HiOutlineCalendar,
     items: [
+      { key: 'reservationSettings', icon: HiOutlineCog, path: '/reservation-settings' },
       { key: 'reservations', icon: HiOutlineClipboardCheck, path: '/reservations' },
+      { key: 'membershipSettings', icon: HiOutlineAdjustments, path: '/membership-settings' },
       { key: 'memberships', icon: HiOutlineIdentification, path: '/memberships' },
       { key: 'myReservations', icon: HiOutlineTicket, path: '/my-reservations' },
       { key: 'myMemberships', icon: HiOutlineUserCircle, path: '/my-memberships' },
+    ],
+  },
+  {
+    key: 'surveyGroup',
+    icon: HiOutlineChatAlt2,
+    items: [
+      { key: 'surveys', icon: HiOutlinePresentationChartBar, path: '/surveys', matchSubpaths: true },
+      { key: 'mySurveys', icon: HiOutlineChatAlt2, path: '/my-surveys', matchSubpaths: true },
     ],
   },
   {
@@ -192,22 +210,27 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
 ];
 
 const TRAILING_ITEMS: MenuLeaf[] = [
-  { key: 'settings', icon: HiOutlineCog, path: null },
+  { key: 'settings', icon: HiOutlineCog, path: '/settings/notifications' },
 ];
 
 const ALL_LEAVES: MenuLeaf[] = [...STANDALONE_ITEMS, ...MENU_GROUPS.flatMap((group) => group.items), ...TRAILING_ITEMS];
+const GROUP_KEYS = new Map(MENU_GROUPS.map(({ key }) => [key, [key]]));
+const NO_GROUP_KEYS: string[] = [];
 
 const DEFAULT_SIDE_NAV_WIDTH = 240;
 const MIN_SIDE_NAV_WIDTH = 160;
 const MAX_SIDE_NAV_WIDTH = 420;
 
-function ResizableSideMenu({ children }: { children: ReactNode }) {
+function ResizableSideMenu({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const { width: windowWidth = window.innerWidth } = useWindowSize();
   const [preferredWidth, setPreferredWidth] = useState(DEFAULT_SIDE_NAV_WIDTH);
   const drag = useRef<AbortController | null>(null);
 
   useEffect(() => () => drag.current?.abort(), []);
+  useEffect(() => {
+    if (!isOpen) drag.current?.abort();
+  }, [isOpen]);
 
   const maxWidth = Math.min(MAX_SIDE_NAV_WIDTH, Math.floor(windowWidth / 2));
   const minWidth = Math.min(MIN_SIDE_NAV_WIDTH, maxWidth);
@@ -257,7 +280,8 @@ function ResizableSideMenu({ children }: { children: ReactNode }) {
   return (
     <aside
       id="dashboard-side-menu"
-      className="relative flex shrink-0 flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+      hidden={!isOpen}
+      className={`relative ${isOpen ? 'flex' : 'hidden'} shrink-0 flex-col border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800`}
       style={{ width }}
     >
       <div
@@ -279,17 +303,38 @@ function ResizableSideMenu({ children }: { children: ReactNode }) {
   );
 }
 
-export function SideMenu() {
-  const { t } = useTranslation();
+export function SideMenu({ isOpen }: { isOpen: boolean }) {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { canAccess } = useMenuAccess();
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const isVisible = (item: MenuLeaf) => item.path === null || canAccess(menuCodesForPath(item.path));
   const visibleGroups = MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
 
-  const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname)?.key ?? 'dashboard';
-  const activeGroup = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey));
+  const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname
+    || (item.matchSubpaths && item.path && location.pathname.startsWith(`${item.path}/`)))?.key ?? 'dashboard';
+  const activeGroupKey = visibleGroups.find((group) => group.items.some((item) => item.key === activeKey))?.key;
+  const activeGroupKeys = GROUP_KEYS.get(activeGroupKey ?? '') ?? NO_GROUP_KEYS;
+
+  // A page matches by its own title or by its group's title (e.g. «مالی» lists every fin page).
+  const searchTokens = toSearchTokens(query);
+  const isSearching = searchTokens.length > 0;
+  const results = isSearching
+    ? [
+      ...STANDALONE_ITEMS.map((item) => ({ item, groupKey: null })),
+      ...visibleGroups.flatMap((group) => group.items.map((item) => ({ item, groupKey: group.key }))),
+      ...TRAILING_ITEMS.filter(isVisible).map((item) => ({ item, groupKey: null })),
+    ].filter(({ item, groupKey }) => item.path !== null
+      && matchesSearchTokens(`${t(`menu.${item.key}`)} ${groupKey ? t(`menu.${groupKey}`) : ''}`, searchTokens))
+    : [];
+
+  useLayoutEffect(() => {
+    if (isSearching && resultsRef.current) resultsRef.current.scrollTop = 0;
+  }, [query, isSearching]);
 
   const handleSelect = (key: string) => {
     const item = ALL_LEAVES.find((menuItem) => menuItem.key === key);
@@ -298,51 +343,148 @@ export function SideMenu() {
     }
   };
 
-  return (
-    <ResizableSideMenu>
-      <div className="p-3">
-        <Menu
-          defaultExpandedKeys={activeGroup ? [activeGroup.key] : []}
-          defaultCollapseActiveKeys={activeGroup ? [activeGroup.key] : []}
-        >
-          <Menu.MenuGroup label={t('menu.groupTitle')}>
-            {STANDALONE_ITEMS.map(({ key, icon: Icon }) => (
-              <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
-                <Icon className="shrink-0 text-xl" />
-                <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
-              </MenuItem>
-            ))}
+  const resultButtons = () => Array.from(resultsRef.current?.querySelectorAll<HTMLElement>('.menu-item') ?? []);
 
-            {visibleGroups.map((group) => (
-              <Menu.MenuCollapse
-                key={group.key}
-                eventKey={group.key}
-                active={group.key === activeGroup?.key}
-                className="[&>span:first-child]:min-w-0"
-                label={
-                  <span className="flex min-w-0 items-center gap-2">
-                    <group.icon className="shrink-0 text-xl" />
-                    <span className="truncate" title={t(`menu.${group.key}`)}>{t(`menu.${group.key}`)}</span>
-                  </span>
-                }
-              >
-                {group.items.map(({ key, icon: Icon }) => (
-                  <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+  const clearSearch = () => {
+    setQuery('');
+    searchRef.current?.focus();
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && results.length > 0) {
+      event.preventDefault();
+      handleSelect(results[0].item.key);
+    } else if (event.key === 'ArrowDown' && results.length > 0) {
+      event.preventDefault();
+      resultButtons()[0]?.focus();
+    } else if (event.key === 'Escape' && query) {
+      event.preventDefault();
+      setQuery('');
+    }
+  };
+
+  const handleResultsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const buttons = resultButtons();
+    const index = buttons.indexOf(document.activeElement as HTMLElement);
+    if (index < 0) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+      if (next < 0) searchRef.current?.focus();
+      else buttons[Math.min(next, buttons.length - 1)].focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      clearSearch();
+    }
+  };
+
+  const searchLabel = t('menu.search');
+  const direction = i18n.dir();
+
+  return (
+    <ResizableSideMenu isOpen={isOpen}>
+      <div role="search" className="shrink-0 px-3 pt-3">
+        <Input
+          ref={searchRef}
+          size="sm"
+          type="text"
+          role="searchbox"
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          placeholder={searchLabel}
+          aria-label={searchLabel}
+          aria-controls="side-menu-search-results"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={handleSearchKeyDown}
+          prefix={<HiOutlineMagnifyingGlass aria-hidden="true" className="text-base" />}
+          suffix={query ? (
+            <button
+              type="button"
+              aria-label={t('menu.clearSearch')}
+              title={t('menu.clearSearch')}
+              className="flex items-center rounded p-0.5 text-gray-500 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary dark:text-gray-400"
+              onClick={clearSearch}
+            >
+              <HiOutlineXMark aria-hidden="true" className="text-base" />
+            </button>
+          ) : undefined}
+        />
+        <p className="sr-only" aria-live="polite">{isSearching ? t('menu.resultsCount', { total: results.length }) : ''}</p>
+      </div>
+      <div id="side-menu-search-results" ref={resultsRef} hidden={!isSearching} dir="ltr"
+        className="side-menu-scroll" onKeyDown={handleResultsKeyDown}>
+        <div dir={direction} className="p-3">
+          {results.length === 0 ? (
+            <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">{t('menu.noResults')}</p>
+          ) : (
+            <Menu>
+              <Menu.MenuGroup label={t('menu.searchResults')}>
+                {results.map(({ item: { key, icon: Icon }, groupKey }) => (
+                  <MenuItem key={key} eventKey={key} asElement="button" isActive={key === activeKey} onSelect={handleSelect}
+                    className="text-start focus-visible:outline-2 focus-visible:outline-primary">
                     <Icon className="shrink-0 text-xl" />
-                    <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                    <span className="max-w-full shrink-0 truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                    {groupKey && (
+                      <span className="ms-auto min-w-0 truncate text-xs font-normal text-gray-500 dark:text-gray-400"
+                        title={t(`menu.${groupKey}`)}>
+                        {t(`menu.${groupKey}`)}
+                      </span>
+                    )}
                   </MenuItem>
                 ))}
-              </Menu.MenuCollapse>
-            ))}
+              </Menu.MenuGroup>
+            </Menu>
+          )}
+        </div>
+      </div>
+      <div id="side-menu-navigation" hidden={isSearching} dir="ltr" role="region" aria-label={t('menu.groupTitle')}
+        tabIndex={0} className="side-menu-scroll focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+        <div dir={direction} className="p-3">
+          <Menu
+            defaultExpandedKeys={activeGroupKeys}
+            defaultCollapseActiveKeys={activeGroupKeys}
+          >
+            <Menu.MenuGroup label={t('menu.groupTitle')}>
+              {STANDALONE_ITEMS.map(({ key, icon: Icon }) => (
+                <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+                  <Icon className="shrink-0 text-xl" />
+                  <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                </MenuItem>
+              ))}
 
-            {TRAILING_ITEMS.map(({ key, icon: Icon }) => (
-              <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
-                <Icon className="shrink-0 text-xl" />
-                <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
-              </MenuItem>
-            ))}
-          </Menu.MenuGroup>
-        </Menu>
+              {visibleGroups.map((group) => (
+                <Menu.MenuCollapse
+                  key={group.key}
+                  eventKey={group.key}
+                  active={group.key === activeGroupKey}
+                  className="[&>span:first-child]:min-w-0"
+                  label={
+                    <span className="flex min-w-0 items-center gap-2">
+                      <group.icon className="shrink-0 text-xl" />
+                      <span className="truncate" title={t(`menu.${group.key}`)}>{t(`menu.${group.key}`)}</span>
+                    </span>
+                  }
+                >
+                  {group.items.map(({ key, icon: Icon }) => (
+                    <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+                      <Icon className="shrink-0 text-xl" />
+                      <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                    </MenuItem>
+                  ))}
+                </Menu.MenuCollapse>
+              ))}
+
+              {TRAILING_ITEMS.filter(isVisible).map(({ key, icon: Icon }) => (
+                <MenuItem key={key} eventKey={key} isActive={key === activeKey} onSelect={handleSelect}>
+                  <Icon className="shrink-0 text-xl" />
+                  <span className="truncate" title={t(`menu.${key}`)}>{t(`menu.${key}`)}</span>
+                </MenuItem>
+              ))}
+            </Menu.MenuGroup>
+          </Menu>
+        </div>
       </div>
     </ResizableSideMenu>
   );

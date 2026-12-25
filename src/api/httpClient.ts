@@ -5,6 +5,13 @@ import { getRefreshToken, getToken, forceSessionExpired, updateTokens } from './
 import type { AuthTokenResponse } from '../types/auth';
 import { isDeviceResultList, publishDeviceResults } from './deviceResultsBus';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** The caller shows the per-device sync results itself, so the central results dialog stays closed for this call. */
+    ownDeviceResults?: boolean;
+  }
+}
+
 /**
  * Authenticated client for calling the backend once signed in. Requests get a
  * Bearer token attached automatically; a 401 triggers a silent token refresh
@@ -47,7 +54,7 @@ function flushQueue(error: unknown, token: string | null) {
 httpClient.interceptors.response.use(
   (response) => {
     // Save/delete endpoints that sync people to devices answer with per-person, per-device outcomes; surface them centrally.
-    if (isDeviceResultList(response.data)) {
+    if (!response.config.ownDeviceResults && isDeviceResultList(response.data)) {
       publishDeviceResults(response.data);
     }
     return response;

@@ -2,11 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveElevatorFloorPersons } from '../api/elevatorService';
 import { searchPersonsOfElevatorFloor } from '../api/elevatorFloorPersonService';
-import { searchPersonsByFullName } from '../api/personService';
 import { ElevatorError, type ElevatorErrorCode } from '../types/elevator';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { PersonPickerField } from './PersonPickerField';
 
 interface ElevatorFloorPersonsDialogProps {
   isOpen: boolean;
@@ -16,9 +14,6 @@ interface ElevatorFloorPersonsDialogProps {
   onSaved: () => void;
 }
 
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
-}
 
 export function ElevatorFloorPersonsDialog({
   isOpen,
@@ -28,7 +23,6 @@ export function ElevatorFloorPersonsDialog({
   onSaved,
 }: ElevatorFloorPersonsDialogProps) {
   const { t } = useTranslation();
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
   const [personIds, setPersonIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -37,9 +31,8 @@ export function ElevatorFloorPersonsDialog({
   const load = (floorId: string) => {
     setError(null);
     setIsLoading(true);
-    Promise.all([searchPersonsByFullName('', { itemsPerPage: 500 }), searchPersonsOfElevatorFloor(floorId)])
-      .then(([personsResult, currentAssignees]) => {
-        setPersons(personsResult);
+    searchPersonsOfElevatorFloor(floorId)
+      .then((currentAssignees) => {
         setPersonIds(currentAssignees.map((row) => row.personId));
       })
       .finally(() => setIsLoading(false));
@@ -82,12 +75,8 @@ export function ElevatorFloorPersonsDialog({
           )}
 
           <FormItem label={t('elevators.floorPersons.persons')} htmlFor="elevatorFloorPersons">
-            <MultiSelectDropdown
-              id="elevatorFloorPersons"
-              options={persons.map((person) => ({ value: person.id, label: personLabel(person) }))}
-              selectedValues={personIds}
-              onChange={setPersonIds}
-            />
+            <PersonPickerField id="elevatorFloorPersons" mode="multiple" title={t('elevators.floorPersons.persons')}
+              profileKey="elevator-floor-people" value={personIds} onChange={setPersonIds} disabled={isLoading} />
           </FormItem>
 
           <Button variant="solid" block type="submit" loading={isSubmitting || isLoading} disabled={isLoading}>

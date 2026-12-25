@@ -10,7 +10,14 @@ import type { CashAccount } from '../types/cashAccount';
 import type { FinAccountingEntity, FinAccountingEntityBuilding, FinCostCategory, FinFund } from '../types/finReferenceData';
 import type { BuildingSpace } from '../types/buildingSpace';
 import { PartyPickerField } from './PartyPickerField';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { FormSection, FormSectionColumn, FormSectionColumns } from './FormSection';
+import { DateInput } from './DateInput';
+import { todayIsoDate } from '../utils/dateTime';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 interface ItemRow extends ExpenseInvoiceItemPayload {
   id: string;
@@ -60,7 +67,7 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
     setItems([createEmptyItemRow()]);
     setPaidAmount('');
     setPaymentCashAccountId('');
-    setDocumentDate(new Date().toISOString().slice(0, 10));
+    setDocumentDate(todayIsoDate());
     setDescription('');
     setBuildings([]);
     setSpaces([]);
@@ -148,24 +155,17 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={800}>
-      <h4 className="mb-4">{t('expenseInvoices.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`expenseInvoices.errors.${error}`)}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={1000} title={t('expenseInvoices.addTitle')} onSubmit={handleSubmit}
+      error={error ? t(`expenseInvoices.errors.${error}`) : null}
+      submitLabel={isSubmitting ? t('expenseInvoices.saving') : t('expenseInvoices.save')} isSubmitting={isSubmitting}>
+      <FormSectionColumns>
+        <FormSectionColumn>
+          <FormSection title={t('expenseInvoices.formSections.document')}>
             <FormItem label={t('expenseInvoices.fields.accountingEntity')} htmlFor="expenseInvoiceAccountingEntity">
-              <select
+              <SearchableSelect
                 id="expenseInvoiceAccountingEntity"
-                className="input"
                 value={accountingEntityId}
-                onChange={(event) => setAccountingEntityId(event.target.value)}
+                onChange={(value) => setAccountingEntityId(value)}
                 required
               >
                 <option value="">—</option>
@@ -174,7 +174,15 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                     {entity.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('expenseInvoices.fields.documentDate')} htmlFor="expenseInvoiceDocumentDate">
+              <DateInput
+                id="expenseInvoiceDocumentDate"
+                value={documentDate}
+                onChange={setDocumentDate}
+                required
+              />
             </FormItem>
             <FormItem label={t('expenseInvoices.fields.partyInvoiceNumber')} htmlFor="expenseInvoicePartyInvoiceNumber">
               <Input
@@ -183,29 +191,66 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                 onChange={(event) => setPartyInvoiceNumber(event.target.value)}
               />
             </FormItem>
-          </div>
+            <FormItem label={t('expenseInvoices.fields.building')} htmlFor="expenseInvoiceBuilding">
+              <SearchableSelect
+                id="expenseInvoiceBuilding"
+                value={buildingId}
+                onChange={(value) => handleBuildingChange(value)}
+                disabled={!accountingEntityId}
+              >
+                <option value="">—</option>
+                {buildings.map((building) => (
+                  <option key={building.buildingId} value={building.buildingId}>
+                    {building.buildingTitle}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('expenseInvoices.fields.description')} htmlFor="expenseInvoiceDescription" className="@sm:col-span-2">
+              <Input id="expenseInvoiceDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </FormItem>
+          </FormSection>
+        </FormSectionColumn>
 
-          <PartyPickerField isOpen={isOpen} onResolved={setPartyId} />
+        <FormSectionColumn>
+          <FormSection title={t('expenseInvoices.formSections.party')}>
+            <PartyPickerField isOpen={isOpen} onResolved={setPartyId} className="@sm:col-span-2" />
+          </FormSection>
 
-          <FormItem label={t('expenseInvoices.fields.building')} htmlFor="expenseInvoiceBuilding">
-            <select
-              id="expenseInvoiceBuilding"
-              className="input"
-              value={buildingId}
-              onChange={(event) => handleBuildingChange(event.target.value)}
-              disabled={!accountingEntityId}
-            >
-              <option value="">—</option>
-              {buildings.map((building) => (
-                <option key={building.buildingId} value={building.buildingId}>
-                  {building.buildingTitle}
-                </option>
-              ))}
-            </select>
-          </FormItem>
+          <FormSection title={t('expenseInvoices.formSections.payment')}>
+            <FormItem label={t('expenseInvoices.fields.paidAmount')} htmlFor="expenseInvoicePaidAmount">
+              <MoneyInput
+                id="expenseInvoicePaidAmount"
+                min={0}
+                max={totalAmount}
+                value={paidAmount}
+                onValueChange={setPaidAmount}
+              />
+            </FormItem>
+            {Number(paidAmount) > 0 && (
+              <FormItem label={t('expenseInvoices.fields.paymentCashAccount')} htmlFor="expenseInvoicePaymentCashAccount">
+                <SearchableSelect
+                  id="expenseInvoicePaymentCashAccount"
+                  value={paymentCashAccountId}
+                  onChange={(value) => setPaymentCashAccountId(value)}
+                  required
+                >
+                  <option value="">—</option>
+                  {cashAccounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.title}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+            )}
+          </FormSection>
+        </FormSectionColumn>
+      </FormSectionColumns>
 
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 mb-4">
-            <h5 className="mb-2">{t('expenseInvoices.items.title')}</h5>
+      <FormSection title={t('expenseInvoices.items.title')}>
+        <div className="min-w-0 @sm:col-span-2">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm mb-2">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
@@ -237,10 +282,9 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                       />
                     </td>
                     <td className="py-1 px-2">
-                      <select
-                        className="input"
+                      <SearchableSelect
                         value={row.costCategoryId}
-                        onChange={(event) => updateItemRow(row.id, { costCategoryId: event.target.value })}
+                        onChange={(value) => updateItemRow(row.id, { costCategoryId: value })}
                       >
                         <option value="">—</option>
                         {leafCostCategories.map((category) => (
@@ -248,23 +292,25 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                             {category.title}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
-                      <select className="input" value={row.fundId} onChange={(event) => updateItemRow(row.id, { fundId: event.target.value })}>
+                      <SearchableSelect
+                        value={row.fundId}
+                        onChange={(value) => updateItemRow(row.id, { fundId: value })}
+                      >
                         <option value="">—</option>
                         {funds.map((fund) => (
                           <option key={fund.id} value={fund.id}>
                             {fund.title}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
-                      <select
-                        className="input"
+                      <SearchableSelect
                         value={row.buildingSpaceId ?? ''}
-                        onChange={(event) => updateItemRow(row.id, { buildingSpaceId: event.target.value || null })}
+                        onChange={(value) => updateItemRow(row.id, { buildingSpaceId: value || null })}
                         disabled={!buildingId}
                       >
                         <option value="">—</option>
@@ -273,14 +319,13 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                             {space.spaceNumber}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </td>
                     <td className="py-1 px-2">
-                      <Input
-                        type="number"
+                      <MoneyInput
                         min={1}
                         value={row.amount || ''}
-                        onChange={(event) => updateItemRow(row.id, { amount: Number(event.target.value) })}
+                        onValueChange={(next) => updateItemRow(row.id, { amount: Number(next) })}
                       />
                     </td>
                     <td className="py-1 px-2">
@@ -292,67 +337,17 @@ export function ExpenseInvoiceFormDialog({ isOpen, onClose, onSaved }: ExpenseIn
                 ))}
               </tbody>
             </table>
-            <div className="flex items-center justify-between">
-              <Button type="button" size="sm" onClick={addItemRow}>
-                {t('expenseInvoices.items.addLine')}
-              </Button>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                {t('expenseInvoices.items.total', { total: totalAmount.toLocaleString() })}
-              </p>
-            </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('expenseInvoices.fields.paidAmount')} htmlFor="expenseInvoicePaidAmount">
-              <Input
-                id="expenseInvoicePaidAmount"
-                type="number"
-                min={0}
-                max={totalAmount}
-                value={paidAmount}
-                onChange={(event) => setPaidAmount(event.target.value)}
-              />
-            </FormItem>
-            {Number(paidAmount) > 0 && (
-              <FormItem label={t('expenseInvoices.fields.paymentCashAccount')} htmlFor="expenseInvoicePaymentCashAccount">
-                <select
-                  id="expenseInvoicePaymentCashAccount"
-                  className="input"
-                  value={paymentCashAccountId}
-                  onChange={(event) => setPaymentCashAccountId(event.target.value)}
-                  required
-                >
-                  <option value="">—</option>
-                  {cashAccounts.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.title}
-                    </option>
-                  ))}
-                </select>
-              </FormItem>
-            )}
+          <div className="flex items-center justify-between">
+            <Button type="button" size="sm" onClick={addItemRow}>
+              {t('expenseInvoices.items.addLine')}
+            </Button>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t('expenseInvoices.items.total', { total: formatMoney(totalAmount) })}
+            </p>
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <FormItem label={t('expenseInvoices.fields.documentDate')} htmlFor="expenseInvoiceDocumentDate">
-              <Input
-                id="expenseInvoiceDocumentDate"
-                type="date"
-                value={documentDate}
-                onChange={(event) => setDocumentDate(event.target.value)}
-                required
-              />
-            </FormItem>
-            <FormItem label={t('expenseInvoices.fields.description')} htmlFor="expenseInvoiceDescription">
-              <Input id="expenseInvoiceDescription" value={description} onChange={(event) => setDescription(event.target.value)} />
-            </FormItem>
-          </div>
-
-          <Button variant="solid" block type="submit" loading={isSubmitting}>
-            {isSubmitting ? t('expenseInvoices.saving') : t('expenseInvoices.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+        </div>
+      </FormSection>
+    </FormDialogFrame>
   );
 }

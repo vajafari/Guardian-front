@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineTrash } from 'react-icons/hi';
 import { getFirstUnusedCalendarNumber, saveCalendar } from '../api/calendarService';
@@ -17,7 +17,11 @@ import {
 import type { BuildingSpace } from '../types/buildingSpace';
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { reservationConflictsText } from '../utils/reservationConflicts';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { Button, FormItem, Input } from './ui';
+import { FormDialogFrame } from './FormDialogFrame';
+import { DateInput } from './DateInput';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface CalendarFormDialogProps {
   isOpen: boolean;
@@ -42,7 +46,7 @@ const AUDIENCE_OPTIONS: CalendarAudience[] = [1, 2, 3];
 const PURPOSE_OPTIONS: CalendarPurpose[] = [1, 2];
 
 export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: CalendarFormDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [calendarNumber, setCalendarNumber] = useState('');
   const [title, setTitle] = useState('');
   const [isActive, setIsActive] = useState(true);
@@ -58,6 +62,9 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<CalendarErrorCode | null>(null);
   const [conflictText, setConflictText] = useState('');
+  // The rows scroll on their own (the fields above, the «add» button and the save button stay in place); adding one scrolls to it.
+  const rowsScrollRef = useRef<HTMLDivElement>(null);
+  const [addedRows, setAddedRows] = useState(0);
 
   const isEdit = calendar !== null;
   const isSpaceCalendar = Boolean(buildingSpaceId);
@@ -99,6 +106,10 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  useEffect(() => {
+    if (addedRows > 0) rowsScrollRef.current?.scrollTo({ top: rowsScrollRef.current.scrollHeight });
+  }, [addedRows]);
+
   const handleBuildingSpaceChange = (newSpaceId: string) => {
     setBuildingSpaceId(newSpaceId);
     setCalendarTemplateId('');
@@ -108,7 +119,10 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
   const updateDetailRow = (id: string, patch: Partial<CalendarDetailSaveModel>) => {
     setDetails((rows) => rows.map((row) => (row.rowKey === id ? { ...row, ...patch } : row)));
   };
-  const addDetailRow = () => setDetails((rows) => [...rows, createEmptyDetailRow()]);
+  const addDetailRow = () => {
+    setDetails((rows) => [...rows, createEmptyDetailRow()]);
+    setAddedRows((count) => count + 1);
+  };
   const removeDetailRow = (id: string) => setDetails((rows) => rows.filter((row) => row.rowKey !== id));
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -139,26 +153,20 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
       onClose();
     } catch (err) {
       setError(err instanceof CalendarError ? err.code : 'unknown');
-      setConflictText(err instanceof CalendarError ? reservationConflictsText(err.conflicts, t) : '');
+      setConflictText(err instanceof CalendarError ? reservationConflictsText(err.conflicts, t, i18n.resolvedLanguage) : '');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={900}>
-      <h4 className="mb-4">{isEdit ? t('calendars.editTitle') : t('calendars.addTitle')}</h4>
-
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`calendars.errors.${error}`)}
-              {conflictText && <div className="mt-1 text-xs">{conflictText}</div>}
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-4 gap-3">
+    <FormDialogFrame isOpen={isOpen} onClose={onClose} width={900}
+      title={isEdit ? withObjectName(t('calendars.editTitle'), calendar?.title) : t('calendars.addTitle')}
+      onSubmit={handleSubmit}
+      error={error ? <>{t(`calendars.errors.${error}`)}{conflictText && <div className="mt-1 text-xs">{conflictText}</div>}</> : null}
+      submitLabel={isSubmitting ? t('calendars.saving') : t('calendars.save')} isSubmitting={isSubmitting}
+      bodyScrolls={false}>
+          <div className="grid shrink-0 grid-cols-4 gap-3">
             <FormItem label={t('calendars.fields.calendarNumber')} htmlFor="calendarNumber">
               <Input
                 id="calendarNumber"
@@ -173,22 +181,19 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
               <Input id="calendarTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('calendars.fields.calendarType')} htmlFor="calendarType">
-              <select
+              <SearchableSelect
                 id="calendarType"
-                className="input"
                 value={calendarType}
-                onChange={(event) => setCalendarType(Number(event.target.value) as CalendarType)}
-              >
+                onChange={(nextValue) => setCalendarType(Number(nextValue) as CalendarType)} allowEmpty={false}>
                 <option value={SPECIFIC}>{t('calendars.types.1')}</option>
                 <option value={TEMPLATE}>{t('calendars.types.2')}</option>
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('calendars.fields.buildingSpace')} htmlFor="calendarBuildingSpace">
-              <select
+              <SearchableSelect
                 id="calendarBuildingSpace"
-                className="input"
                 value={buildingSpaceId}
-                onChange={(event) => handleBuildingSpaceChange(event.target.value)}
+                onChange={(value) => handleBuildingSpaceChange(value)}
                 disabled={isEdit}
               >
                 <option value="">{t('calendars.generalCalendarOption')}</option>
@@ -197,7 +202,7 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                     {space.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 
@@ -211,11 +216,10 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
           {calendarType === TEMPLATE ? (
             <div className="grid grid-cols-2 gap-3 mt-3">
               <FormItem label={t('calendars.fields.calendarTemplate')} htmlFor="calendarTemplateId">
-                <select
+                <SearchableSelect
                   id="calendarTemplateId"
-                  className="input"
                   value={calendarTemplateId}
-                  onChange={(event) => setCalendarTemplateId(event.target.value)}
+                  onChange={(value) => setCalendarTemplateId(value)}
                   required
                 >
                   <option value="">—</option>
@@ -224,41 +228,40 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                       {tpl.title}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
               <FormItem label={t('calendars.fields.cycleStartDate')} htmlFor="calendarCycleStartDate">
-                <Input
+                <DateInput
                   id="calendarCycleStartDate"
-                  type="date"
                   value={cycleStartDate}
-                  onChange={(event) => setCycleStartDate(event.target.value)}
+                  onChange={setCycleStartDate}
                   required
                 />
               </FormItem>
             </div>
           ) : (
-            <div className="mt-4">
-              <div className="overflow-x-auto">
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div ref={rowsScrollRef} className="min-h-0 flex-1 overflow-auto">
                 <table className="w-full text-sm">
-                  <thead>
+                  <thead className="sticky top-0 z-10">
                     <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                      <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">{t('calendars.fields.date')}</th>
-                      <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">{t('calendars.fields.startTime')}</th>
-                      <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">{t('calendars.fields.endTime')}</th>
+                      <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">{t('calendars.fields.date')}</th>
+                      <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">{t('calendars.fields.startTime')}</th>
+                      <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">{t('calendars.fields.endTime')}</th>
                       {isSpaceCalendar && (
                         <>
-                          <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">{t('calendars.fields.audience')}</th>
-                          <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">{t('calendars.fields.purpose')}</th>
+                          <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">{t('calendars.fields.audience')}</th>
+                          <th className="py-2 px-2 text-start font-semibold text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700">{t('calendars.fields.purpose')}</th>
                         </>
                       )}
-                      <th className="py-2 px-2 w-10" />
+                      <th className="py-2 px-2 w-10 bg-white dark:bg-gray-800 shadow-[inset_0_-1px_0_0] shadow-gray-200 dark:shadow-gray-700" />
                     </tr>
                   </thead>
                   <tbody>
                     {details.map((row) => (
                       <tr key={row.rowKey} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                         <td className="py-1 px-2">
-                          <Input type="date" value={row.date} onChange={(event) => updateDetailRow(row.rowKey, { date: event.target.value })} required />
+                          <DateInput value={row.date} onChange={(next) => updateDetailRow(row.rowKey, { date: next })} required />
                         </td>
                         <td className="py-1 px-2">
                           <Input
@@ -279,42 +282,36 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                         {isSpaceCalendar && (
                           <>
                             <td className="py-1 px-2">
-                              <select
-                                className="input"
+                              <SearchableSelect
                                 value={row.audience ?? ''}
-                                onChange={(event) =>
-                                  updateDetailRow(row.rowKey, {
-                                    audience: event.target.value ? (Number(event.target.value) as CalendarAudience) : null,
+                                onChange={(nextValue) => updateDetailRow(row.rowKey, {
+                                    audience: nextValue ? (Number(nextValue) as CalendarAudience) : null,
                                   })
                                 }
-                                required
-                              >
+                                required allowEmpty>
                                 <option value="">—</option>
                                 {AUDIENCE_OPTIONS.map((value) => (
                                   <option key={value} value={value}>
                                     {t(`calendars.audiences.${value}`)}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                             <td className="py-1 px-2">
-                              <select
-                                className="input"
+                              <SearchableSelect
                                 value={row.purpose ?? ''}
-                                onChange={(event) =>
-                                  updateDetailRow(row.rowKey, {
-                                    purpose: event.target.value ? (Number(event.target.value) as CalendarPurpose) : null,
+                                onChange={(nextValue) => updateDetailRow(row.rowKey, {
+                                    purpose: nextValue ? (Number(nextValue) as CalendarPurpose) : null,
                                   })
                                 }
-                                required
-                              >
+                                required allowEmpty>
                                 <option value="">—</option>
                                 {PURPOSE_OPTIONS.map((value) => (
                                   <option key={value} value={value}>
                                     {t(`calendars.purposes.${value}`)}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                           </>
                         )}
@@ -326,17 +323,13 @@ export function CalendarFormDialog({ isOpen, calendar, onClose, onSaved }: Calen
                   </tbody>
                 </table>
               </div>
-              <Button type="button" size="sm" className="mt-2" onClick={addDetailRow}>
-                {t('calendars.addRow')}
-              </Button>
+              <div className="shrink-0 pt-2">
+                <Button type="button" size="sm" onClick={addDetailRow}>
+                  {t('calendars.addRow')}
+                </Button>
+              </div>
             </div>
           )}
-
-          <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
-            {isSubmitting ? t('calendars.saving') : t('calendars.save')}
-          </Button>
-        </FormContainer>
-      </form>
-    </Dialog>
+    </FormDialogFrame>
   );
 }

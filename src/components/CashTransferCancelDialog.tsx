@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cancelCashTransfer } from '../api/cashTransferService';
 import { CashTransferError, type CashTransferErrorCode } from '../types/cashTransfer';
 import { Alert, Button, Dialog, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
 
 interface CashTransferCancelDialogProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function CashTransferCancelDialog({ isOpen, cashTransferId, onClose, onCa
         <Input id="cashTransferCancelReason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} required />
       </FormItem>
       <FormItem label={t('cashTransfers.cancel.reversalDate')} htmlFor="cashTransferReversalDate">
-        <Input id="cashTransferReversalDate" type="date" value={reversalDate} onChange={(event) => setReversalDate(event.target.value)} />
+        <DateInput id="cashTransferReversalDate" value={reversalDate} onChange={setReversalDate} />
       </FormItem>
 
       <div className="flex justify-end gap-2 mt-4">

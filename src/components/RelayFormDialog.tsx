@@ -9,6 +9,8 @@ import { RelayError, type ContactType, type Relay, type RelayErrorCode, type Rel
 import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 interface RelayFormDialogProps {
   isOpen: boolean;
@@ -113,7 +115,7 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
-      <h4 className="mb-4">{isEdit ? t('relays.editTitle') : t('relays.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('relays.editTitle'), relay?.title) : t('relays.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -125,24 +127,36 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('relays.fields.board')} htmlFor="relayDevice">
-              <select id="relayDevice" className="input" value={deviceId} onChange={(event) => handleDeviceChange(event.target.value)} disabled={isEdit} required>
+              <SearchableSelect
+                id="relayDevice"
+                value={deviceId}
+                onChange={(value) => handleDeviceChange(value)}
+                disabled={isEdit}
+                required
+              >
                 <option value="">—</option>
                 {boards.map((board) => (
                   <option key={board.id} value={board.id}>
                     {board.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('relays.fields.door')} htmlFor="relayDoor">
-              <select id="relayDoor" className="input" value={doorId} onChange={(event) => setDoorId(event.target.value)} disabled={!deviceId} required>
+              <SearchableSelect
+                id="relayDoor"
+                value={doorId}
+                onChange={(value) => setDoorId(value)}
+                disabled={!deviceId}
+                required
+              >
                 <option value="">—</option>
                 {doors.map((door) => (
                   <option key={door.id} value={door.id}>
                     {door.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('relays.fields.relayNumber')} htmlFor="relayNumber">
               <Input id="relayNumber" type="number" value={relayNumber} onChange={(event) => setRelayNumber(event.target.value)} disabled={isEdit} required />
@@ -151,22 +165,22 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
               <Input id="relayTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
             </FormItem>
             <FormItem label={t('relays.fields.relayType')} htmlFor="relayType">
-              <select id="relayType" className="input" value={relayType} onChange={(event) => setRelayType(Number(event.target.value) as RelayType)}>
+              <SearchableSelect id="relayType" value={relayType} onChange={(nextValue) => setRelayType(Number(nextValue) as RelayType)} allowEmpty={false}>
                 {RELAY_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`relays.relayTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('relays.fields.contactType')} htmlFor="relayContactType">
-              <select id="relayContactType" className="input" value={contactType} onChange={(event) => setContactType(Number(event.target.value) as ContactType)}>
+              <SearchableSelect id="relayContactType" value={contactType} onChange={(nextValue) => setContactType(Number(nextValue) as ContactType)} allowEmpty={false}>
                 {CONTACT_TYPE_OPTIONS.map((value) => (
                   <option key={value} value={value}>
                     {t(`relays.contactTypes.${value}`)}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
           </div>
 

@@ -54,6 +54,7 @@ export type ChequeErrorCode =
   | 'locked-fields-in-use'
   | 'in-use'
   | 'not-found'
+  | 'load-failed'
   | 'network-error'
   | 'unknown';
 

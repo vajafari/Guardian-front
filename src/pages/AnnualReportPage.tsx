@@ -6,6 +6,9 @@ import type { FinAccountingEntity, FinFiscalYear } from '../types/finReferenceDa
 import type { AnnualFundRow, AnnualReportData } from '../types/finReport';
 import { Alert, Button, Card, FormItem } from '../components/ui';
 import { HiOutlinePrinter, HiOutlineDownload } from 'react-icons/hi';
+import { useDateFormat } from '../hooks/useDateFormat';
+import { SearchableSelect } from '../components/SearchableSelect';
+import { formatMoney } from '../utils/money';
 
 function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?: Record<string, unknown>) => string }) {
   const hasTransfers = fund.transfersIn !== 0 || fund.transfersOut !== 0;
@@ -18,19 +21,19 @@ function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?:
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3 text-sm">
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.openingBalance')}</div>
-          <div className="font-semibold">{fund.openingBalance.toLocaleString()}</div>
+          <div className="font-semibold">{formatMoney(fund.openingBalance)}</div>
         </div>
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.totalIncome')}</div>
-          <div className="font-semibold">{fund.totalIncome.toLocaleString()}</div>
+          <div className="font-semibold">{formatMoney(fund.totalIncome)}</div>
         </div>
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.totalExpense')}</div>
-          <div className="font-semibold">{fund.totalExpense.toLocaleString()}</div>
+          <div className="font-semibold">{formatMoney(fund.totalExpense)}</div>
         </div>
         <div>
           <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.closingBalance')}</div>
-          <div className="font-semibold">{fund.closingBalance.toLocaleString()}</div>
+          <div className="font-semibold">{formatMoney(fund.closingBalance)}</div>
         </div>
       </div>
 
@@ -38,11 +41,11 @@ function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?:
         <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
           <div>
             <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.transfersIn')}</div>
-            <div className="font-semibold">{fund.transfersIn.toLocaleString()}</div>
+            <div className="font-semibold">{formatMoney(fund.transfersIn)}</div>
           </div>
           <div>
             <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.transfersOut')}</div>
-            <div className="font-semibold">{fund.transfersOut.toLocaleString()}</div>
+            <div className="font-semibold">{formatMoney(fund.transfersOut)}</div>
           </div>
         </div>
       )}
@@ -54,7 +57,7 @@ function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?:
             {fund.incomes.map((row, index) => (
               <li key={index} className="flex items-center justify-between text-gray-600 dark:text-gray-300">
                 <span>{row.title}</span>
-                <span>{row.amount.toLocaleString()}</span>
+                <span>{formatMoney(row.amount)}</span>
               </li>
             ))}
           </ul>
@@ -65,7 +68,7 @@ function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?:
             {fund.expenses.map((row, index) => (
               <li key={index} className="flex items-center justify-between text-gray-600 dark:text-gray-300">
                 <span>{row.title}</span>
-                <span>{row.amount.toLocaleString()}</span>
+                <span>{formatMoney(row.amount)}</span>
               </li>
             ))}
           </ul>
@@ -77,6 +80,7 @@ function FundCard({ fund, t }: { fund: AnnualFundRow; t: (key: string, options?:
 
 export function AnnualReportPage() {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   const [accountingEntities, setAccountingEntities] = useState<FinAccountingEntity[]>([]);
   const [accountingEntityId, setAccountingEntityId] = useState('');
   const [fiscalYears, setFiscalYears] = useState<FinFiscalYear[]>([]);
@@ -154,11 +158,10 @@ export function AnnualReportPage() {
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <FormItem label={t('finReports.fields.accountingEntity')} htmlFor="annualAccountingEntity">
-          <select
+          <SearchableSelect
             id="annualAccountingEntity"
-            className="input"
             value={accountingEntityId}
-            onChange={(event) => handleAccountingEntityChange(event.target.value)}
+            onChange={(value) => handleAccountingEntityChange(value)}
           >
             <option value="">—</option>
             {accountingEntities.map((entity) => (
@@ -166,14 +169,13 @@ export function AnnualReportPage() {
                 {entity.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
         <FormItem label={t('finReports.annual.fields.fiscalYear')} htmlFor="annualFiscalYear">
-          <select
+          <SearchableSelect
             id="annualFiscalYear"
-            className="input"
             value={fiscalYearId}
-            onChange={(event) => handleFiscalYearChange(event.target.value)}
+            onChange={(value) => handleFiscalYearChange(value)}
             disabled={!accountingEntityId}
           >
             <option value="">—</option>
@@ -182,7 +184,7 @@ export function AnnualReportPage() {
                 {year.title}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
         </FormItem>
       </div>
 
@@ -204,7 +206,7 @@ export function AnnualReportPage() {
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
               <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.dateRange')}</div>
               <div className="text-lg font-semibold mt-1">
-                {report.fiscalYear.startDate} — {report.fiscalYear.endDate}
+                {formatDate(report.fiscalYear.startDate)} — {formatDate(report.fiscalYear.endDate)}
               </div>
             </div>
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
@@ -213,11 +215,11 @@ export function AnnualReportPage() {
             </div>
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
               <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.reserveBalance')}</div>
-              <div className="text-lg font-semibold mt-1">{report.reserveBalance.toLocaleString()}</div>
+              <div className="text-lg font-semibold mt-1">{formatMoney(report.reserveBalance)}</div>
             </div>
             <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-3">
               <div className="text-xs text-gray-500 dark:text-gray-400">{t('finReports.annual.fields.debtorsTotal')}</div>
-              <div className="text-lg font-semibold mt-1">{report.debtorsTotal.toLocaleString()}</div>
+              <div className="text-lg font-semibold mt-1">{formatMoney(report.debtorsTotal)}</div>
             </div>
           </div>
 
@@ -255,10 +257,10 @@ export function AnnualReportPage() {
                       <td className="py-2 px-3">{row.componentTitle}</td>
                       <td className="py-2 px-3">{row.costCategoryTitle}</td>
                       <td className="py-2 px-3">{row.fundTitle}</td>
-                      <td className="py-2 px-3">{row.budgetAmount.toLocaleString()}</td>
-                      <td className="py-2 px-3">{row.issuedAmount.toLocaleString()}</td>
-                      <td className="py-2 px-3">{row.actualAmount.toLocaleString()}</td>
-                      <td className="py-2 px-3">{row.difference.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatMoney(row.budgetAmount)}</td>
+                      <td className="py-2 px-3">{formatMoney(row.issuedAmount)}</td>
+                      <td className="py-2 px-3">{formatMoney(row.actualAmount)}</td>
+                      <td className="py-2 px-3">{formatMoney(row.difference)}</td>
                     </tr>
                   ))
                 )}
@@ -288,7 +290,7 @@ export function AnnualReportPage() {
                     <tr key={row.serviceBillingTypeId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{row.serviceBillingTypeTitle}</td>
                       <td className="py-2 px-3">{row.billingCount}</td>
-                      <td className="py-2 px-3">{row.amount.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatMoney(row.amount)}</td>
                     </tr>
                   ))
                 )}
@@ -318,7 +320,7 @@ export function AnnualReportPage() {
                     <tr key={row.partyId} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
                       <td className="py-2 px-3">{row.partyDisplayName}</td>
                       <td className="py-2 px-3">{row.buildingUnitTitle || row.buildingSpaceTitle || '—'}</td>
-                      <td className="py-2 px-3">{row.balance.toLocaleString()}</td>
+                      <td className="py-2 px-3">{formatMoney(row.balance)}</td>
                     </tr>
                   ))
                 )}

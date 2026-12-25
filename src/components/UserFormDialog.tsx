@@ -2,11 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveUser } from '../api/userService';
 import { listUserGroups } from '../api/userGroupService';
-import { searchPersonsByFullName } from '../api/personService';
 import { UserError, type User, type UserErrorCode } from '../types/user';
 import type { UserGroup } from '../types/userGroup';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { PersonPickerField } from './PersonPickerField';
+import { apiValueToIsoDate } from '../utils/dateTime';
+import { withObjectName } from '../utils/objectTitle';
+import { SearchableSelect } from './SearchableSelect';
 
 /**
  * Unlike every other entity's Add endpoint, /api/core/Account/Save decides Add vs.
@@ -22,10 +25,6 @@ interface UserFormDialogProps {
   onSaved: () => void;
 }
 
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
-}
-
 export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialogProps) {
   const { t } = useTranslation();
   const [username, setUsername] = useState('');
@@ -37,7 +36,6 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
   const [expireDate, setExpireDate] = useState('');
 
   const [userGroups, setUserGroups] = useState<UserGroup[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<UserErrorCode | null>(null);
@@ -51,19 +49,14 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
     setPersonId(user?.personId ?? '');
     setIsActive(user?.isActive ?? true);
     setIsSystemAdmin(user?.isSystemAdmin ?? false);
-    setExpireDate(user?.expireDate?.slice(0, 10) ?? '');
+    setExpireDate(apiValueToIsoDate(user?.expireDate));
     setError(null);
   };
 
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([listUserGroups(), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-        ([userGroupsResult, personsResult]) => {
-          setUserGroups(userGroupsResult);
-          setPersons(personsResult);
-        },
-      );
+      listUserGroups().then(setUserGroups);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, user]);
@@ -97,7 +90,7 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={640}>
-      <h4 className="mb-4">{isEdit ? t('users.editTitle') : t('users.addTitle')}</h4>
+      <h4 className="mb-4">{isEdit ? withObjectName(t('users.editTitle'), user?.username) : t('users.addTitle')}</h4>
 
       <form onSubmit={handleSubmit}>
         <FormContainer>
@@ -127,11 +120,10 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
 
           <div className="grid grid-cols-2 gap-3">
             <FormItem label={t('users.fields.userGroup')} htmlFor="userUserGroup">
-              <select
+              <SearchableSelect
                 id="userUserGroup"
-                className="input"
                 value={userGroupId}
-                onChange={(event) => setUserGroupId(event.target.value)}
+                onChange={(value) => setUserGroupId(value)}
                 required
               >
                 <option value="">—</option>
@@ -140,32 +132,19 @@ export function UserFormDialog({ isOpen, user, onClose, onSaved }: UserFormDialo
                     {group.title}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </FormItem>
             <FormItem label={t('users.fields.person')} htmlFor="userPerson">
-              <select
-                id="userPerson"
-                className="input"
-                value={personId}
-                onChange={(event) => setPersonId(event.target.value)}
-                required
-              >
-                <option value="">—</option>
-                {persons.map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {personLabel(person)}
-                  </option>
-                ))}
-              </select>
+              <PersonPickerField id="userPerson" mode="single" required title={t('users.fields.person')}
+                profileKey="user-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
             </FormItem>
           </div>
 
           <FormItem label={t('users.fields.expireDate')} htmlFor="userExpireDate">
-            <Input
+            <DateInput
               id="userExpireDate"
-              type="date"
               value={expireDate}
-              onChange={(event) => setExpireDate(event.target.value)}
+              onChange={setExpireDate}
             />
           </FormItem>
 

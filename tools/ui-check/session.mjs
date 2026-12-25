@@ -15,13 +15,16 @@ import { chromium } from 'playwright-core';
 export const BASE_URL = process.env.GUARDIAN_UI_URL ?? 'https://localhost:5173';
 export const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), 'out');
 
-export async function openSession({ login = true, user, password, locale = 'fa-IR', colorScheme = 'light', headless = true } = {}) {
+export async function openSession({
+  login = true, user, password, locale = 'fa-IR', colorScheme = 'light', headless = true, timezoneId,
+} = {}) {
   mkdirSync(OUT_DIR, { recursive: true });
   const browser = await chromium.launch({ channel: 'msedge', headless });
   const context = await browser.newContext({
     ignoreHTTPSErrors: true,
     locale,
     colorScheme,
+    timezoneId, // e.g. 'Europe/London' to check date conversion outside the server's zone
     viewport: { width: 1440, height: 900 },
   });
   const page = await context.newPage();

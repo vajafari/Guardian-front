@@ -1,15 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { aggregateSaveContract, aggregateUpdateContract } from '../api/contractService';
 import { searchBuildings } from '../api/buildingService';
-import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
-import { searchBuildingSpaces } from '../api/buildingSpaceService';
-import { searchPersonsByFullName } from '../api/personService';
+import { getPersonSummaries } from '../api/personService';
 import {
   ContractError,
   type ContractEditModel,
   type ContractErrorCode,
+  type ContractPayload,
   type ContractPaymentPeriod,
   type ContractPaymentType,
   type ContractPersonRole,
@@ -17,14 +16,30 @@ import {
   type ContractType,
 } from '../types/contract';
 import type { Building } from '../types/building';
-import type { BuildingUnit } from '../types/buildingUnit';
-import type { BuildingSpace } from '../types/buildingSpace';
-import type { PersonSummary } from '../types/person';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { DateInput } from './DateInput';
+import { apiValueToIsoDate } from '../utils/dateTime';
+import { useFormTabs } from '../hooks/useFormTabs';
+import { FormSection } from './FormSection';
+import { FormTabList, FormTabPanel } from './FormTabs';
+import { PersonPickerField } from './PersonPickerField';
+import { personDisplayName } from '../utils/personGrid';
+import { withObjectName } from '../utils/objectTitle';
+import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
+import { SearchableSelect } from './SearchableSelect';
+import { formatMoney } from '../utils/money';
+import { MoneyInput } from './MoneyInput';
 
 interface ContractFormDialogProps {
   isOpen: boolean;
   contract: ContractEditModel | null;
+  /** A new contract starts with this person as its principal (the person's form); the user may still change the list. */
+  presetPerson?: { id: string; label: string } | null;
+  /**
+   * Saves instead of the backend (a new person's form keeps the contract until the person is saved). `draft` is the same
+   * contract as an edit model, to show it and to open it again.
+   */
+  save?: (payload: ContractPayload, draft: ContractEditModel) => Promise<void>;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -55,17 +70,43 @@ const ALL_PERSON_ROLES: ContractPersonRole[] = [1, 11, 21, 22, 23];
 const PRINCIPAL_ROLE: ContractPersonRole = 1;
 const PAYMENT_TYPE_OPTIONS: ContractPaymentType[] = [1, 2];
 const PAYMENT_PERIOD_OPTIONS: ContractPaymentPeriod[] = [1, 2, 3, 4, 5, 6];
+const TABS = ['details', 'people', 'installments'] as const;
+const ROW_EDITOR_CLASS = 'grid shrink-0 grid-cols-2 items-end gap-2 [&>*]:min-w-0';
+const ROW_CLASS = 'border-b border-gray-100 last:border-0 dark:border-gray-700';
+const CELL_CLASS = 'px-2 py-1.5';
 
-function personLabel(person: PersonSummary): string {
-  return [person.firstName, person.lastName].filter(Boolean).join(' ') || person.personNumberOnDevice.toString();
+function ContractRowList({ label, headers, actionLabel, emptyText, children }: {
+  label: string;
+  headers: string[];
+  actionLabel: string;
+  emptyText: string;
+  children: ReactNode[];
+}) {
+  if (!children.length) return <p className="py-2 text-sm text-gray-500 dark:text-gray-400">{emptyText}</p>;
+
+  return (
+    <div role="region" aria-label={label} tabIndex={0}
+      className="min-h-0 flex-1 overflow-auto overscroll-contain rounded-lg border border-gray-200 focus-visible:outline-2 focus-visible:outline-primary dark:border-gray-700">
+      <table className="w-full text-sm">
+        <thead className="sticky top-0 bg-gray-50 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
+          <tr>
+            {headers.map((header) => <th key={header} scope="col" className="px-2 py-2 text-start">{header}</th>)}
+            <th scope="col" className="px-2 py-2"><span className="sr-only">{actionLabel}</span></th>
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
 }
 
-export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: ContractFormDialogProps) {
+export function ContractFormDialog({ isOpen, contract, presetPerson = null, save, onClose, onSaved }: ContractFormDialogProps) {
   const { t } = useTranslation();
+  const titleId = useId();
+  const tabs = useFormTabs(titleId, TABS);
   const [buildingId, setBuildingId] = useState('');
   const [targetType, setTargetType] = useState<TargetType>('unit');
-  const [buildingUnitId, setBuildingUnitId] = useState('');
-  const [buildingSpaceId, setBuildingSpaceId] = useState('');
+  const [target, setTarget] = useState<BuildingPlace | null>(null);
   const [contractType, setContractType] = useState<ContractType>(1);
   const [shareUnit, setShareUnit] = useState<ContractShareUnit | ''>('');
   const [title, setTitle] = useState('');
@@ -77,9 +118,6 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([]);
 
   const [buildings, setBuildings] = useState<Building[]>([]);
-  const [units, setUnits] = useState<BuildingUnit[]>([]);
-  const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [persons, setPersons] = useState<PersonSummary[]>([]);
 
   const [newPersonId, setNewPersonId] = useState('');
   const [newPersonRole, setNewPersonRole] = useState<ContractPersonRole>(PRINCIPAL_ROLE);
@@ -95,42 +133,40 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
 
   const isEdit = contract !== null;
   const isOwnershipType = OWNERSHIP_TYPES.includes(contractType);
-  const personRoleOptions = isOwnershipType ? OWNERSHIP_PERSON_ROLES : ALL_PERSON_ROLES;
-
-  const loadBuildingScopedData = async (id: string) => {
-    if (!id) {
-      setUnits([]);
-      setSpaces([]);
-      return;
-    }
-    const [buildingUnits, exclusiveSpaces] = await Promise.all([
-      searchBuildingUnitsByBuilding(id),
-      searchBuildingSpaces({ buildingIds: [id], spaceNatures: [1] }),
-    ]);
-    setUnits(buildingUnits);
-    setSpaces(exclusiveSpaces);
-  };
+  // A usage contract has one principal: once the list has one, «طرف اصلی» leaves the role choices (backend 4624).
+  const hasPrincipal = personRows.some((row) => row.personRole === PRINCIPAL_ROLE);
+  const personRoleOptions = isOwnershipType
+    ? OWNERSHIP_PERSON_ROLES
+    : ALL_PERSON_ROLES.filter((role) => role !== PRINCIPAL_ROLE || !hasPrincipal);
+  const selectedPersonRole = personRoleOptions.includes(newPersonRole) ? newPersonRole : personRoleOptions[0];
+  // Shares exist only between the principals of an ownership contract.
+  const canHaveShare = isOwnershipType && selectedPersonRole === PRINCIPAL_ROLE;
 
   const reset = () => {
+    tabs.setActiveTab('details');
     setBuildingId(contract?.buildingId ?? '');
     setTargetType(contract?.buildingSpaceId ? 'space' : 'unit');
-    setBuildingUnitId(contract?.buildingUnitId ?? '');
-    setBuildingSpaceId(contract?.buildingSpaceId ?? '');
+    const targetId = contract?.buildingSpaceId || contract?.buildingUnitId;
+    setTarget(targetId
+      ? { id: targetId, label: (contract?.buildingSpaceId ? contract.buildingSpaceTitle : contract?.buildingUnitTitle) ?? '' }
+      : null);
     setContractType(contract?.contractType ?? 1);
     setShareUnit(contract?.shareUnit ?? '');
     setTitle(contract?.title ?? '');
     setContractNumber(contract?.contractNumber ?? '');
-    setStartDate(contract?.startDate?.slice(0, 10) ?? '');
-    setEndDate(contract?.endDate?.slice(0, 10) ?? '');
+    setStartDate(apiValueToIsoDate(contract?.startDate));
+    setEndDate(apiValueToIsoDate(contract?.endDate));
     setDescription(contract?.description ?? '');
     setPersonRows(
       contract?.contractPersonsFullInfo.map((person) => ({
         id: person.id,
         personId: person.personId,
-        personLabel: [person.firstName, person.lastName].filter(Boolean).join(' ') || String(person.personNumberOnDevice),
+        personLabel: personDisplayName(person),
         personRole: person.personRole,
         shareAmount: person.shareAmount != null ? String(person.shareAmount) : '',
-      })) ?? [],
+      })) ?? (presetPerson
+        ? [{ id: crypto.randomUUID(), personId: presetPerson.id, personLabel: presetPerson.label, personRole: PRINCIPAL_ROLE, shareAmount: '' }]
+        : []),
     );
     setPaymentRows(
       contract?.contractPaymentDetailsFullInfo.map((payment) => ({
@@ -154,28 +190,19 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([searchBuildings(), searchPersonsByFullName('', { itemsPerPage: 500 })]).then(
-        ([buildingsResult, personsResult]) => {
-          setBuildings(buildingsResult);
-          setPersons(personsResult);
-        },
-      );
-      loadBuildingScopedData(contract?.buildingId ?? '');
+      searchBuildings().then(setBuildings);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, contract]);
 
   const handleBuildingChange = (newBuildingId: string) => {
+    if (newBuildingId !== buildingId) setTarget(null);
     setBuildingId(newBuildingId);
-    setBuildingUnitId('');
-    setBuildingSpaceId('');
-    loadBuildingScopedData(newBuildingId);
   };
 
   const handleTargetTypeChange = (newTargetType: TargetType) => {
     setTargetType(newTargetType);
-    setBuildingUnitId('');
-    setBuildingSpaceId('');
+    setTarget(null);
   };
 
   const handleContractTypeChange = (newContractType: ContractType) => {
@@ -185,17 +212,17 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
     }
   };
 
-  const addPersonRow = () => {
+  const addPersonRow = async () => {
     if (!newPersonId || personRows.some((row) => row.personId === newPersonId)) return;
-    const person = persons.find((candidate) => candidate.id === newPersonId);
+    const [person] = await getPersonSummaries([newPersonId]).catch(() => []);
     setPersonRows((rows) => [
       ...rows,
       {
         id: crypto.randomUUID(),
         personId: newPersonId,
-        personLabel: person ? personLabel(person) : newPersonId,
-        personRole: newPersonRole,
-        shareAmount: newPersonRole === PRINCIPAL_ROLE ? newPersonShareAmount : '',
+        personLabel: person ? personDisplayName(person) : newPersonId,
+        personRole: selectedPersonRole,
+        shareAmount: canHaveShare ? newPersonShareAmount : '',
       },
     ]);
     setNewPersonId('');
@@ -233,26 +260,34 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
     event.preventDefault();
     setError(null);
 
-    const targetId = targetType === 'unit' ? buildingUnitId : buildingSpaceId;
+    const targetId = target?.id ?? '';
     if (!targetId) {
       setError('target-invalid');
+      tabs.setActiveTab('details');
       return;
     }
     if (endDate && endDate < startDate) {
       setError('end-date-before-start-date');
+      tabs.setActiveTab('details');
+      return;
+    }
+    // Two principals can be in the list when an ownership contract is turned into a usage one.
+    if (!isOwnershipType && personRows.filter((row) => row.personRole === PRINCIPAL_ROLE).length > 1) {
+      setError('usage-contract-single-principal');
+      tabs.setActiveTab('people');
       return;
     }
 
     setIsSubmitting(true);
     const id = contract?.id ?? crypto.randomUUID();
 
-    const payload = {
+    const payload: ContractPayload = {
       id,
       title,
       contractNumber,
       contractType,
-      buildingUnitId: targetType === 'unit' ? buildingUnitId : null,
-      buildingSpaceId: targetType === 'space' ? buildingSpaceId : null,
+      buildingUnitId: targetType === 'unit' ? targetId : null,
+      buildingSpaceId: targetType === 'space' ? targetId : null,
       startDate,
       endDate: endDate || null,
       description: description || null,
@@ -275,7 +310,25 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
     };
 
     try {
-      if (isEdit) {
+      if (save) {
+        const building = buildings.find((item) => item.id === buildingId);
+        await save(payload, {
+          ...payload,
+          buildingId,
+          buildingTitle: building?.title ?? '',
+          buildingNumber: building?.buildingNumber ?? 0,
+          buildingUnitTitle: payload.buildingUnitId ? target?.label ?? null : null,
+          buildingSpaceTitle: payload.buildingSpaceId ? target?.label ?? null : null,
+          contractPersonCount: personRows.length,
+          // The label goes in firstName: the form shows first + last name of each person.
+          contractPersonsFullInfo: personRows.map((row) => ({
+            id: row.id, contractId: id, personId: row.personId, personRole: row.personRole,
+            shareAmount: row.shareAmount === '' ? null : Number(row.shareAmount),
+            personNumberOnDevice: 0, firstName: row.personLabel, lastName: null, nationalId: null,
+          })),
+          contractPaymentDetailsFullInfo: payload.contractPaymentDetails,
+        });
+      } else if (isEdit) {
         await aggregateUpdateContract(payload);
       } else {
         await aggregateSaveContract(payload);
@@ -289,310 +342,250 @@ export function ContractFormDialog({ isOpen, contract, onClose, onSaved }: Contr
     }
   };
 
-  const availablePersons = persons.filter((person) => !personRows.some((row) => row.personId === person.id));
-
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={880}>
-      <h4 className="mb-4">{isEdit ? t('contracts.editTitle') : t('contracts.addTitle')}</h4>
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={880}
+      aria={{ labelledby: titleId }}
+      contentClassName="my-4 flex h-[min(46rem,calc(100dvh-2rem))] flex-col p-4 sm:my-6 sm:h-[min(46rem,calc(100dvh-3rem))] sm:p-6">
+      <h4 id={titleId} className="mb-3 shrink-0 pe-9">{(isEdit ? withObjectName(t('contracts.editTitle'), contract?.title) : t('contracts.addTitle'))}</h4>
 
-      <form onSubmit={handleSubmit}>
-        <FormContainer>
-          {error && (
-            <Alert type="danger" className="mb-4">
-              {t(`contracts.errors.${error}`)}
-            </Alert>
-          )}
+      <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
+        <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`contracts.formTabs.${tab}`)} />
 
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('contracts.fields.building')} htmlFor="contractBuilding">
-              <select
-                id="contractBuilding"
-                className="input"
-                value={buildingId}
-                onChange={(event) => handleBuildingChange(event.target.value)}
-                required
-              >
-                <option value="">—</option>
-                {buildings.map((building) => (
-                  <option key={building.id} value={building.id}>
-                    {building.title}
-                  </option>
-                ))}
-              </select>
-            </FormItem>
-            <FormItem label={t('contracts.fields.targetType')} htmlFor="contractTargetType">
-              <div className="flex items-center gap-4 h-full">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="contractTargetType"
-                    checked={targetType === 'unit'}
-                    onChange={() => handleTargetTypeChange('unit')}
-                  />
-                  {t('contracts.targetTypes.unit')}
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="contractTargetType"
-                    checked={targetType === 'space'}
-                    onChange={() => handleTargetTypeChange('space')}
-                  />
-                  {t('contracts.targetTypes.space')}
-                </label>
-              </div>
-            </FormItem>
-            {targetType === 'unit' ? (
-              <FormItem label={t('contracts.fields.buildingUnit')} htmlFor="contractUnit">
-                <select
-                  id="contractUnit"
-                  className="input"
-                  value={buildingUnitId}
-                  onChange={(event) => setBuildingUnitId(event.target.value)}
+        <FormTabPanel state={tabs} tab="details">
+          <FormContainer className="space-y-4">
+            <FormSection title={t('contracts.formSections.identity')}>
+              <FormItem label={t('contracts.fields.title')} htmlFor="contractTitle" asterisk>
+                <Input id="contractTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
+              </FormItem>
+              <FormItem label={t('contracts.fields.contractNumber')} htmlFor="contractNumber" asterisk>
+                <Input
+                  id="contractNumber"
+                  value={contractNumber}
+                  onChange={(event) => setContractNumber(event.target.value)}
                   required
-                >
-                  <option value="">—</option>
-                  {units.map((unit) => (
-                    <option key={unit.id} value={unit.id}>
-                      {unit.title}
+                />
+              </FormItem>
+              <FormItem label={t('contracts.fields.contractType')} htmlFor="contractType">
+                <SearchableSelect
+                  id="contractType"
+                  value={contractType}
+                  onChange={(nextValue) => handleContractTypeChange(Number(nextValue) as ContractType)} allowEmpty={false}>
+                  {CONTRACT_TYPE_OPTIONS.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`contracts.contractTypes.${value}`)}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </FormItem>
-            ) : (
-              <FormItem label={t('contracts.fields.buildingSpace')} htmlFor="contractSpace">
-                <select
-                  id="contractSpace"
-                  className="input"
-                  value={buildingSpaceId}
-                  onChange={(event) => setBuildingSpaceId(event.target.value)}
-                  required
-                >
-                  <option value="">—</option>
-                  {spaces.map((space) => (
-                    <option key={space.id} value={space.id}>
-                      {space.title}
-                    </option>
-                  ))}
-                </select>
+              {isOwnershipType && (
+                <FormItem label={t('contracts.fields.shareUnit')} htmlFor="contractShareUnit">
+                  {isEdit ? (
+                    <Input
+                      id="contractShareUnit"
+                      disabled
+                      value={shareUnit === '' ? '—' : t(`contracts.shareUnits.${shareUnit}`)}
+                    />
+                  ) : (
+                    <SearchableSelect
+                      id="contractShareUnit"
+                      value={shareUnit}
+                      onChange={(nextValue) => setShareUnit(nextValue === '' ? '' : (Number(nextValue) as ContractShareUnit))}
+                    >
+                      <option value="">—</option>
+                      {SHARE_UNIT_OPTIONS.map((value) => (
+                        <option key={value} value={value}>
+                          {t(`contracts.shareUnits.${value}`)}
+                        </option>
+                      ))}
+                    </SearchableSelect>
+                  )}
+                </FormItem>
+              )}
+              <FormItem label={t('contracts.fields.description')} htmlFor="contractDescription" className="@sm:col-span-2">
+                <Input id="contractDescription" textArea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
               </FormItem>
-            )}
-          </div>
+            </FormSection>
 
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('contracts.fields.title')} htmlFor="contractTitle">
-              <Input id="contractTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('contracts.fields.contractNumber')} htmlFor="contractNumber">
-              <Input
-                id="contractNumber"
-                value={contractNumber}
-                onChange={(event) => setContractNumber(event.target.value)}
-                required
-              />
-            </FormItem>
-            <FormItem label={t('contracts.fields.contractType')} htmlFor="contractType">
-              <select
-                id="contractType"
-                className="input"
-                value={contractType}
-                onChange={(event) => handleContractTypeChange(Number(event.target.value) as ContractType)}
-              >
-                {CONTRACT_TYPE_OPTIONS.map((value) => (
+            <FormSection title={t('contracts.fields.targetType')}>
+              <FormItem label={t('contracts.fields.building')} htmlFor="contractBuilding" asterisk>
+<SearchableSelect
+                  id="contractBuilding"
+                  value={buildingId}
+                  options={buildings.map((building) => ({ value: building.id, label: building.title }))}
+                  onChange={handleBuildingChange}
+                  searchLabel={t('contracts.searchBuilding')}
+                  required
+                />
+              </FormItem>
+              <FormItem label={t('contracts.formSections.targetKind')}>
+                <div role="group" aria-label={t('contracts.formSections.targetKind')} className="flex flex-wrap items-center gap-4">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="contractTargetType"
+                      checked={targetType === 'unit'}
+                      onChange={() => handleTargetTypeChange('unit')}
+                    />
+                    {t('contracts.targetTypes.unit')}
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="contractTargetType"
+                      checked={targetType === 'space'}
+                      onChange={() => handleTargetTypeChange('space')}
+                    />
+                    {t('contracts.targetTypes.space')}
+                  </label>
+                </div>
+              </FormItem>
+              <FormItem label={t(targetType === 'unit' ? 'contracts.fields.buildingUnit' : 'contracts.fields.buildingSpace')}
+                htmlFor="contractTarget" className="@sm:col-span-2" asterisk>
+                <BuildingPlacePickerField
+                  key={targetType}
+                  id="contractTarget"
+                  kind={targetType}
+                  buildingId={buildingId}
+                  exclusiveOnly
+                  value={target ? [target] : []}
+                  onChange={([place]) => setTarget(place ?? null)}
+                  title={t(targetType === 'unit' ? 'buildingPlacePicker.unitTitle' : 'buildingPlacePicker.spaceTitle')}
+                  profileKey={targetType === 'unit' ? 'contract-unit-picker' : 'contract-space-picker'}
+                  required
+                />
+              </FormItem>
+            </FormSection>
+
+            <FormSection title={t('contracts.formSections.term')}>
+              <FormItem label={t('contracts.fields.startDate')} htmlFor="contractStartDate" asterisk>
+                <DateInput id="contractStartDate" value={startDate} onChange={setStartDate} required />
+              </FormItem>
+              <FormItem label={t('contracts.fields.endDate')} htmlFor="contractEndDate">
+                <DateInput id="contractEndDate" value={endDate} onChange={setEndDate} />
+              </FormItem>
+            </FormSection>
+          </FormContainer>
+        </FormTabPanel>
+
+        <FormTabPanel state={tabs} tab="people" scroll={false}>
+          <FormContainer size="sm" className="flex h-full min-h-0 flex-col gap-3">
+            <div className={`${ROW_EDITOR_CLASS} sm:grid-cols-4`}>
+              {/* One person per row; people already in the contract are shown but cannot be chosen again. */}
+              <PersonPickerField id="contractNewPerson" mode="single" title={t('contracts.contractPersons.person')}
+                emptyText={t('contracts.contractPersons.selectPerson')} profileKey="contract-person"
+                disabledIds={personRows.map((row) => row.personId)}
+                value={newPersonId ? [newPersonId] : []} onChange={(ids) => setNewPersonId(ids[0] ?? '')} />
+              <SearchableSelect
+                aria-label={t('contracts.contractPersons.role')}
+                value={selectedPersonRole}
+                onChange={(nextValue) => setNewPersonRole(Number(nextValue) as ContractPersonRole)} allowEmpty={false}>
+                {personRoleOptions.map((value) => (
                   <option key={value} value={value}>
-                    {t(`contracts.contractTypes.${value}`)}
+                    {t(`contracts.contractPersonRoles.${value}`)}
                   </option>
                 ))}
-              </select>
-            </FormItem>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <FormItem label={t('contracts.fields.startDate')} htmlFor="contractStartDate">
-              <Input id="contractStartDate" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
-            </FormItem>
-            <FormItem label={t('contracts.fields.endDate')} htmlFor="contractEndDate">
-              <Input id="contractEndDate" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
-            </FormItem>
-            {isOwnershipType && (
-              <FormItem label={t('contracts.fields.shareUnit')} htmlFor="contractShareUnit">
-                {isEdit ? (
-                  <Input
-                    id="contractShareUnit"
-                    disabled
-                    value={shareUnit === '' ? '—' : t(`contracts.shareUnits.${shareUnit}`)}
-                  />
-                ) : (
-                  <select
-                    id="contractShareUnit"
-                    className="input"
-                    value={shareUnit}
-                    onChange={(event) => setShareUnit(event.target.value === '' ? '' : (Number(event.target.value) as ContractShareUnit))}
-                  >
-                    <option value="">—</option>
-                    {SHARE_UNIT_OPTIONS.map((value) => (
-                      <option key={value} value={value}>
-                        {t(`contracts.shareUnits.${value}`)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </FormItem>
+              </SearchableSelect>
+              <Input
+                type="number"
+                step="0.001"
+                aria-label={t('contracts.contractPersons.shareAmount')}
+                placeholder={t('contracts.contractPersons.shareAmount')}
+                value={newPersonShareAmount}
+                onChange={(event) => setNewPersonShareAmount(event.target.value)}
+                disabled={!canHaveShare}
+              />
+              <Button type="button" icon={<HiOutlinePlus />} onClick={addPersonRow}>
+                {t('common.add')}
+              </Button>
+            </div>
+            {!isOwnershipType && hasPrincipal && (
+              <p className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{t('contracts.contractPersons.singlePrincipalHint')}</p>
             )}
-          </div>
-
-          <FormItem label={t('contracts.fields.description')} htmlFor="contractDescription">
-            <Input id="contractDescription" textArea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormItem>
-
-          <h5 className="mt-4 mb-2">{t('contracts.contractPersons.title')}</h5>
-          <div className="grid grid-cols-4 gap-2 items-end mb-2">
-            <select className="input" value={newPersonId} onChange={(event) => setNewPersonId(event.target.value)}>
-              <option value="">{t('contracts.contractPersons.selectPerson')}</option>
-              {availablePersons.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {personLabel(person)}
-                </option>
+            <ContractRowList label={t('contracts.contractPersons.title')}
+              headers={['person', 'role', 'shareAmount'].map((field) => t(`contracts.contractPersons.${field}`))}
+              actionLabel={t('common.delete')} emptyText={t('contracts.contractPersons.empty')}>
+              {personRows.map((row) => (
+                <tr key={row.id} className={ROW_CLASS}>
+                  <td className={CELL_CLASS}>{row.personLabel}</td>
+                  <td className={CELL_CLASS}>{t(`contracts.contractPersonRoles.${row.personRole}`)}</td>
+                  <td className={CELL_CLASS}>{row.shareAmount || '—'}</td>
+                  <td className="py-1.5 px-2 text-end">
+                    <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} aria-label={`${t('common.delete')} ${row.personLabel}`} onClick={() => removePersonRow(row.id)} />
+                  </td>
+                </tr>
               ))}
-            </select>
-            <select
-              className="input"
-              value={newPersonRole}
-              onChange={(event) => setNewPersonRole(Number(event.target.value) as ContractPersonRole)}
-            >
-              {personRoleOptions.map((value) => (
-                <option key={value} value={value}>
-                  {t(`contracts.contractPersonRoles.${value}`)}
-                </option>
+            </ContractRowList>
+          </FormContainer>
+        </FormTabPanel>
+
+        <FormTabPanel state={tabs} tab="installments" scroll={false}>
+          <FormContainer size="sm" className="flex h-full min-h-0 flex-col gap-3">
+            <div className={`${ROW_EDITOR_CLASS} sm:grid-cols-5`}>
+              <SearchableSelect
+                aria-label={t('contracts.contractPaymentDetails.paymentType')}
+                value={newPaymentType}
+                onChange={(nextValue) => setNewPaymentType(Number(nextValue) as ContractPaymentType)} allowEmpty={false}>
+                {PAYMENT_TYPE_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`contracts.contractPaymentTypes.${value}`)}
+                  </option>
+                ))}
+              </SearchableSelect>
+              <SearchableSelect
+                aria-label={t('contracts.contractPaymentDetails.paymentPeriod')}
+                value={newPaymentPeriod}
+                onChange={(nextValue) => setNewPaymentPeriod(Number(nextValue) as ContractPaymentPeriod)} allowEmpty={false}>
+                {PAYMENT_PERIOD_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`contracts.contractPaymentPeriods.${value}`)}
+                  </option>
+                ))}
+              </SearchableSelect>
+              <Input
+                type="number"
+                min={1}
+                aria-label={t('contracts.contractPaymentDetails.paymentDayIndex')}
+                placeholder={t('contracts.contractPaymentDetails.paymentDayIndex')}
+                value={newPaymentDayIndex}
+                onChange={(event) => setNewPaymentDayIndex(event.target.value)}
+              />
+              <MoneyInput
+                aria-label={t('contracts.contractPaymentDetails.amount')}
+                placeholder={t('contracts.contractPaymentDetails.amount')}
+                value={newPaymentAmount}
+                onValueChange={setNewPaymentAmount}
+              />
+              <Button type="button" icon={<HiOutlinePlus />} onClick={addPaymentRow}>
+                {t('common.add')}
+              </Button>
+            </div>
+            <ContractRowList label={t('contracts.contractPaymentDetails.title')}
+              headers={['paymentType', 'paymentPeriod', 'paymentDayIndex', 'amount'].map((field) => t(`contracts.contractPaymentDetails.${field}`))}
+              actionLabel={t('common.delete')} emptyText={t('contracts.contractPaymentDetails.empty')}>
+              {paymentRows.map((row, index) => (
+                <tr key={row.id} className={ROW_CLASS}>
+                  <td className={CELL_CLASS}>{t(`contracts.contractPaymentTypes.${row.paymentType}`)}</td>
+                  <td className={CELL_CLASS}>{t(`contracts.contractPaymentPeriods.${row.paymentPeriod}`)}</td>
+                  <td className={CELL_CLASS}>{row.paymentDayIndex}</td>
+                  <td className={CELL_CLASS}>{row.amount ? formatMoney(row.amount) : '—'}</td>
+                  <td className="py-1.5 px-2 text-end">
+                    <Button type="button" variant="plain" size="xs" icon={<HiOutlineTrash />} aria-label={`${t('common.delete')} ${t('contracts.formTabs.installments')} ${index + 1}`} onClick={() => removePaymentRow(row.id)} />
+                  </td>
+                </tr>
               ))}
-            </select>
-            <Input
-              type="number"
-              step="0.001"
-              placeholder={t('contracts.contractPersons.shareAmount')}
-              value={newPersonShareAmount}
-              onChange={(event) => setNewPersonShareAmount(event.target.value)}
-              disabled={newPersonRole !== PRINCIPAL_ROLE}
-            />
-            <Button type="button" icon={<HiOutlinePlus />} onClick={addPersonRow}>
-              {t('common.add')}
+            </ContractRowList>
+          </FormContainer>
+        </FormTabPanel>
+
+        <div className="mt-3 shrink-0 border-t border-gray-200 pt-3 dark:border-gray-700">
+          {error && <Alert type="danger" className="mb-3">{t(`contracts.errors.${error}`)}</Alert>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" disabled={isSubmitting} onClick={onClose}>{t('common.cancel')}</Button>
+            <Button variant="solid" type="submit" loading={isSubmitting}>
+              {t(isSubmitting ? 'contracts.saving' : 'contracts.save')}
             </Button>
           </div>
-          {personRows.length > 0 && (
-            <div className="overflow-x-auto mb-3">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contracts.contractPersons.person')}
-                    </th>
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contracts.contractPersons.role')}
-                    </th>
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contracts.contractPersons.shareAmount')}
-                    </th>
-                    <th className="py-1.5 px-2 text-end font-semibold text-gray-500 dark:text-gray-400" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {personRows.map((row) => (
-                    <tr key={row.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                      <td className="py-1.5 px-2">{row.personLabel}</td>
-                      <td className="py-1.5 px-2">{t(`contracts.contractPersonRoles.${row.personRole}`)}</td>
-                      <td className="py-1.5 px-2">{row.shareAmount || '—'}</td>
-                      <td className="py-1.5 px-2 text-end">
-                        <Button variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removePersonRow(row.id)} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <h5 className="mt-4 mb-2">{t('contracts.contractPaymentDetails.title')}</h5>
-          <div className="grid grid-cols-5 gap-2 items-end mb-2">
-            <select
-              className="input"
-              value={newPaymentType}
-              onChange={(event) => setNewPaymentType(Number(event.target.value) as ContractPaymentType)}
-            >
-              {PAYMENT_TYPE_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {t(`contracts.contractPaymentTypes.${value}`)}
-                </option>
-              ))}
-            </select>
-            <select
-              className="input"
-              value={newPaymentPeriod}
-              onChange={(event) => setNewPaymentPeriod(Number(event.target.value) as ContractPaymentPeriod)}
-            >
-              {PAYMENT_PERIOD_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {t(`contracts.contractPaymentPeriods.${value}`)}
-                </option>
-              ))}
-            </select>
-            <Input
-              type="number"
-              min={1}
-              placeholder={t('contracts.contractPaymentDetails.paymentDayIndex')}
-              value={newPaymentDayIndex}
-              onChange={(event) => setNewPaymentDayIndex(event.target.value)}
-            />
-            <Input
-              type="number"
-              placeholder={t('contracts.contractPaymentDetails.amount')}
-              value={newPaymentAmount}
-              onChange={(event) => setNewPaymentAmount(event.target.value)}
-            />
-            <Button type="button" icon={<HiOutlinePlus />} onClick={addPaymentRow}>
-              {t('common.add')}
-            </Button>
-          </div>
-          {paymentRows.length > 0 && (
-            <div className="overflow-x-auto mb-3">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700 text-start">
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contracts.contractPaymentDetails.paymentType')}
-                    </th>
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contracts.contractPaymentDetails.paymentPeriod')}
-                    </th>
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contracts.contractPaymentDetails.paymentDayIndex')}
-                    </th>
-                    <th className="py-1.5 px-2 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('contracts.contractPaymentDetails.amount')}
-                    </th>
-                    <th className="py-1.5 px-2 text-end font-semibold text-gray-500 dark:text-gray-400" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {paymentRows.map((row) => (
-                    <tr key={row.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                      <td className="py-1.5 px-2">{t(`contracts.contractPaymentTypes.${row.paymentType}`)}</td>
-                      <td className="py-1.5 px-2">{t(`contracts.contractPaymentPeriods.${row.paymentPeriod}`)}</td>
-                      <td className="py-1.5 px-2">{row.paymentDayIndex}</td>
-                      <td className="py-1.5 px-2">{row.amount || '—'}</td>
-                      <td className="py-1.5 px-2 text-end">
-                        <Button variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => removePaymentRow(row.id)} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-2">
-            {isSubmitting ? t('contracts.saving') : t('contracts.save')}
-          </Button>
-        </FormContainer>
+        </div>
       </form>
     </Dialog>
   );
