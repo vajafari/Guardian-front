@@ -49,11 +49,11 @@ async function cleanup() {
 }
 await cleanup();
 
-// The menus as they were before the change: the same codes, only moved (60, and since the survey module 62: its own section
+// The menus as they were before the change: the same codes, only moved (61 menus; the survey module has its own section
 // «11000 نظرسنجی» at the end). The first three sections are the new arrangement.
 const EXPECTED_SECTIONS = [
   ['اطلاعات پایه', ['مدیریت افراد', 'مدیریت پیمانکاران', 'رشته‌های تحصیلی', 'سمت‌ها']],
-  ['ساختمان و ملک', ['ساختمان‌ها، واحدها، فضاها و قراردادها', 'نواحی', 'آسانسور', 'کمدداری']],
+  ['ساختمان و ملک', ['ساختمان‌ها، واحدها، فضاها و قراردادها', 'نواحی', 'آسانسور']],
   ['1 اطلاعات پایه > 1 عمومی', ['کاربران', 'گروه‌های دسترسی', 'تنظیمات نرم افزار']],
 ];
 const UNTOUCHED_SECTIONS = ['1000 ارتباطات', '2000 کنترل دسترسی > GuardianController 2060-2079', '2000 کنترل دسترسی', '3000 مراجعین', '4000 پارکینگ',
@@ -98,17 +98,17 @@ async function adminFa() {
       check(`section «${title}» lists ${expectedRows.join(' / ')}`, same(section?.rows, expectedRows), section?.rows.join(' / '));
     }
     const accessControl = sections.find((section) => section.title === '2000 کنترل دسترسی');
-    check('section «2000 کنترل دسترسی»: elevators and cabinet rooms left it, the other menus stayed', same(accessControl.rows, ACCESS_CONTROL_ROWS), accessControl.rows.join(' / '));
+    check('section «2000 کنترل دسترسی»: elevators left it, the other menus stayed', same(accessControl.rows, ACCESS_CONTROL_ROWS), accessControl.rows.join(' / '));
     check('contractors left the base-information section, locations too', !sections.find((section) => section.title === '1 اطلاعات پایه > 1 عمومی').rows.some((row) => ['مدیریت پیمانکاران', 'نواحی', 'سمت‌ها', 'مدیریت افراد'].includes(row)));
     check('the units page is named in the BuildingManagement row, inside «ساختمان و ملک»', await sectionOf(page, 4) === 'ساختمان و ملک'
       && (await dialog.locator('label[for="userGroupMenu-4"]').innerText()).includes('واحدها'));
-    check('each moved menu sits in its new section (code 12 people, 5 / 2105 / 2106 property)', await sectionOf(page, 12) === 'اطلاعات پایه'
-      && await sectionOf(page, 5) === 'ساختمان و ملک' && await sectionOf(page, 2105) === 'ساختمان و ملک' && await sectionOf(page, 2106) === 'ساختمان و ملک');
+    check('each moved menu sits in its new section (code 12 people, 5 / 2105 property)', await sectionOf(page, 12) === 'اطلاعات پایه'
+      && await sectionOf(page, 5) === 'ساختمان و ملک' && await sectionOf(page, 2105) === 'ساختمان و ملک');
 
     // No menu lost or listed twice: the same codes as the catalog file, each once.
     const listed = sections.flatMap((section) => section.codes).sort((a, b) => a - b);
     const inCatalog = [...catalogSource.matchAll(/code: (\d+),/gu)].map((match) => Number(match[1])).sort((a, b) => a - b);
-    check('every menu code of the catalog is listed exactly once (62 menus)', same(listed, inCatalog) && new Set(listed).size === listed.length && listed.length === 62, `${listed.length} listed, ${inCatalog.length} in the catalog`);
+    check('every menu code of the catalog is listed exactly once (61 menus)', same(listed, inCatalog) && new Set(listed).size === listed.length && listed.length === 61, `${listed.length} listed, ${inCatalog.length} in the catalog`);
     check('every row has its own select with "no access" chosen on a new group', await dialog.locator('button[id^="userGroupMenu-"]').evaluateAll(
       (selects) => selects.every((select) => select.dataset.value === '0')));
     await shot('user-group-menus-add-fa');
@@ -135,16 +135,16 @@ async function adminFa() {
     check('edit: the menus tab shows the same arrangement', same((await readSections(page)).map((section) => section.title),
       [...EXPECTED_SECTIONS.map(([title]) => title), ...UNTOUCHED_SECTIONS]));
     check('edit: saved grants selected at their new places', await valueOf(page, 4) === '2' && await valueOf(page, 5) === '1' && await valueOf(page, 12) === '1'
-      && await valueOf(page, 2105) === '2' && await valueOf(page, 2106) === '0' && await valueOf(page, 3) === '0' && await valueOf(page, 6) === '0');
+      && await valueOf(page, 2105) === '2' && await valueOf(page, 3) === '0' && await valueOf(page, 6) === '0');
     await shot('user-group-menus-edit-fa');
     await chooseOption(edit, '#userGroupMenu-12', { value: '0' });
-    await chooseOption(edit, '#userGroupMenu-2106', { value: '1' });
+    await chooseOption(edit, '#userGroupMenu-2105', { value: '1' });
     await chooseOption(edit, '#userGroupMenu-6', { value: '2' });
     const saveRequest = page.waitForRequest((r) => r.url().includes('/UserGroup/Save'));
     await edit.getByRole('button', { name: g.save, exact: true }).click();
     await saveRequest;
     await edit.waitFor({ state: 'hidden' });
-    check('edit: DB has the changed grants (12 removed, 2106 and 6 added)', same(grants(), [[4, 2], [5, 1], [6, 2], [2105, 2], [2106, 1]]), JSON.stringify(grants()));
+    check('edit: DB has the changed grants (12 removed, 2105 changed, 6 added)', same(grants(), [[4, 2], [5, 1], [6, 2], [2105, 1]]), JSON.stringify(grants()));
 
     // --- the delete flow of this page: the backend refuses a group that still has menu grants (1062), the message is translated
     await page.locator('tbody tr', { hasText: GROUP_TITLE }).locator('button').nth(1).click();

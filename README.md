@@ -285,7 +285,7 @@ confirmed against a real response — if the actual backend differs, only
 The backend's `Person` controller (personnel records — this is a physical
 access-control system, so "Person" means an enrolled individual, not an
 `Account`/login user) is large — 24 endpoints on `Person` alone, plus
-related controllers for groups, device enrollment, cabinets, elevators,
+related controllers for groups, device enrollment, elevators,
 contracts. All pages live under the "Personnel" side-menu item (renamed
 from the placeholder "Users" label since that's what it actually is).
 
@@ -409,7 +409,7 @@ inverted-condition typos.
   a note to a change-history record — blocked on `GridViewHistory` existing
   first, since there's currently no way to see a history record to
   annotate).
-- `PersonGroup`, device enrollment, and the cabinet/elevator/contractor
+- `PersonGroup`, device enrollment, and the elevator/contractor
   modules entirely.
 
 ## Available scripts

@@ -12,7 +12,7 @@
 
 Every "posted form" entity (ChargeIssue, Receipt, PartyPayment, CashTransfer, FundTransfer, UnidentifiedDeposit, ChequeFate, ServiceBilling, BuildingDepositMovement, Payroll, LateFeeRun, OpeningBalance, ExpenseInvoice once posted) follows **double-entry bookkeeping discipline, not CRUD**: `Add` posts and generates a `JournalEntry`; there is no `Update`; `Cancel` reverses via a reversing journal entry. The frontend shape for these needs to be list + read-only detail + "new document" form + "Cancel" action — not the Add/Edit dialog pattern used everywhere in Core.
 
-A few entities are **read-only on their own controller, written only as a nested part of another entity's save** — same pattern as `ElevatorFloor`/`Cabinet` in Core:
+A few entities are **read-only on their own controller, written only as a nested part of another entity's save** — same pattern as `ElevatorFloor` in Core:
 - `JournalLine` (written via `JournalEntry`'s save)
 - `PostingRule`/`PostingRuleLine`/`PostingRuleLineDimension` (system-seeded auto-posting templates — skip entirely, not a frontend task)
 - `ChequeStatusHistory` (audit trail)
@@ -77,7 +77,7 @@ Reuses Core's `BuildingUnit`/`BuildingSpace` pickers directly (`ChargeDiscount`,
 
 ## Scope sizing
 
-~38 controllers across 5 phases, each phase comparable in size to one or two of the Core modules already built (Contract, Elevator, CabinetRoom). This is realistically a multi-session effort on its own, separate from any remaining Core work.
+~38 controllers across 5 phases, each phase comparable in size to one or two of the Core modules already built (Contract, Elevator). This is realistically a multi-session effort on its own, separate from any remaining Core work.
 
 ## Open question
 

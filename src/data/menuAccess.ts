@@ -20,7 +20,6 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   // hardware & access
   ['/devices', [1000]],
   ['/cameras', [1001]],
-  ['/cabinet-rooms', [2106]],
   ['/elevators', [2105]],
   ['/calendar-templates', [2060]],
   ['/calendars', [2061]],

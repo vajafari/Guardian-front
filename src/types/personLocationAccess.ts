@@ -1,6 +1,6 @@
 /** PersonLocationSourceEnumeration. */
-export type PersonLocationSource = 1 | 2 | 3 | 5 | 6;
-// 1 Manual, 2 Contract, 3 ContractElevator, 5 ElevatorFloor, 6 Cabinet (4, TempPermission, was removed in the backend)
+export type PersonLocationSource = 1 | 2 | 3 | 5;
+// 1 Manual, 2 Contract, 3 ContractElevator, 5 ElevatorFloor (4, TempPermission, was removed in the backend)
 
 export interface PersonLocationAccessReportFilter {
   personIds?: string[];

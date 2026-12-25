@@ -1,4 +1,4 @@
-// Locations, elevators and cabinet rooms sit under the "Property" side-menu group (not "Hardware & access"), next to
+// Locations and elevators sit under the "Property" side-menu group (not "Hardware & access"), next to
 // the units page; contractors sit under the "Base information" group (not under "Property").
 // node tools/ui-check/menu-property-group.mjs   (env GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD)
 import { readFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ for (const [language, scheme] of [['fa', 'light'], ['en', 'dark'], ['ar', 'light
     await page.waitForTimeout(500);
     const itemTexts = async (group) => (await group.locator('.menu-item').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
 
-    const expected = ['buildings', 'buildingUnits', 'buildingSpaces', 'locations', 'elevators', 'cabinetRooms', 'contracts'].map((key) => t[key]);
+    const expected = ['buildings', 'buildingUnits', 'buildingSpaces', 'locations', 'elevators', 'contracts'].map((key) => t[key]);
     const propertyItems = await itemTexts(property);
     check(`${tag}: property group lists its items in the intended order`, JSON.stringify(propertyItems) === JSON.stringify(expected), propertyItems.join(' | '));
     check(`${tag}: all property items visible`, await property.locator('.menu-item:visible').count() === expected.length);
@@ -47,7 +47,7 @@ for (const [language, scheme] of [['fa', 'light'], ['en', 'dark'], ['ar', 'light
     await hardware.getByText(t.hardwareGroup, { exact: true }).first().click();
     await page.waitForTimeout(400);
     const hardwareItems = await itemTexts(hardware);
-    const moved = [t.locations, t.elevators, t.cabinetRooms];
+    const moved = [t.locations, t.elevators];
     check(`${tag}: hardware group no longer has the moved items`, moved.every((label) => !hardwareItems.includes(label)) && hardwareItems.includes(t.devices) && hardwareItems.includes(t.accessLevels), hardwareItems.join(' | '));
     await shot(`menu-property-group-${language}-${scheme}`);
 

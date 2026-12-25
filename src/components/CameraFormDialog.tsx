@@ -29,7 +29,7 @@ interface CameraFormDialogProps {
 const CAMERA_PRODUCER_OPTIONS: CameraProducer[] = [1, 2, 3];
 const CAMERA_TASK_OPTIONS: CameraTask[] = [1, 2, 3];
 const IO_TYPE_OPTIONS: IoType[] = [0, 1, 2, 3];
-const MODULE_FLAG_VALUES: ModuleFlag[] = [1, 2, 4, 8, 16, 32, 64, 256];
+const MODULE_FLAG_VALUES: ModuleFlag[] = [1, 2, 4, 8, 16, 64, 256];
 const CAMERA_TABS = ['identity', 'connection', 'authentication', 'configuration'] as const;
 const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
 

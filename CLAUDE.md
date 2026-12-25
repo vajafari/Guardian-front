@@ -1,7 +1,7 @@
 # Guardian — frontend (Guardian-front)
 
 Admin UI for **Guardian**, a residential-complex management / physical access-control platform (Iranian market): personnel and
-residents, buildings → floors → units → spaces, contracts, access-control hardware (devices, doors, elevators, cabinets, cameras,
+residents, buildings → floors → units → spaces, contracts, access-control hardware (devices, doors, elevators, cameras,
 Guardian controller boards), parking, attendance, space reservation & membership, and a full double-entry accounting module (`fin`).
 
 ## Related projects (how the user refers to them)
@@ -195,8 +195,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   the building's zones are the location titled like the building and everything under it (else the locations whose title holds the building's
   name as whole words), entrances/parking are told by «ورودی» / «پارکینگ» in the title, the elevators by `Elevator.BuildingId` (their zone and the floor stops at the space's floor)), Contract,
   Location (hierarchical list with a search box over title / number / description, full edit page `/locations/:id/edit` with staged people assignment). The side-menu group
-  «ساختمان و ملک» holds buildings, units, spaces, locations, elevators, cabinet rooms and contracts.
-- **Hardware & access**: Device (+ doors), Camera, CabinetRoom/Cabinet, Elevator (floors → persons/units/spaces), Calendar,
+  «ساختمان و ملک» holds buildings, units, spaces, locations, elevators and contracts.
+- **Hardware & access**: Device (+ doors), Camera, Elevator (floors → persons/units/spaces), Calendar,
   CalendarTemplate, Guardian controller board: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form,
   Easy Access (person, car), hardware-config/full-sync, permanent door commands.
 - **Parking & reports**: Parking, ParkPlaceGroup, Car, Attendance / invalid / parking / cars-in-parking, LocationAccessReport.
@@ -304,7 +304,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   backend `url` (persons, users: `…Excel` / `…Csv` with `includeVisibleColumns`) replaces the built-in one of its format. When
   adding or changing a grid, check both files.
 
-**Device-sync results**: saves that touch person access (person, device, contract, location, elevator, cabinet, board, reservation,
+**Device-sync results**: saves that touch person access (person, device, contract, location, elevator, board, reservation,
 membership, ...) return `DtoPersonAndDeviceOperationResult[]`. `httpClient` detects that shape and `DeviceResultsDialog` shows it
 centrally — pages do nothing extra. Result-code texts are in `data/operationResultMessages.ts`. A call whose own dialog shows the
 results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in the axios config, so the central dialog stays closed.
@@ -467,7 +467,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      forms that share FormSection/FormTabs), `building-units-page.mjs` (the `/building-units` grid: columns, default and clicked
      sorts, filters, paging, Excel/CSV, view / add with the placement tab / edit / delete incl. the in-use refusal, load
      failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
-     mirror the side menu, all 60 codes once, add / edit round trip of grants, en/ar layout),
+     mirror the side menu, all 61 codes once, add / edit round trip of grants, en/ar layout),
      `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
      tab: parking / entry / notes sections, «فعال» on the details tab, save and edit round trip, en/ar/390 px), `car-park-place-groups.mjs` (the car form's
      park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all

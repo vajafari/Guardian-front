@@ -9,7 +9,7 @@ import { LocationTreeSelect } from './LocationTreeSelect';
 import { Alert, Button, Spinner } from './ui';
 
 /** Access origins other than the manual (direct) one, which the tree above edits. */
-const OTHER_SOURCES: PersonLocationSource[] = [2, 3, 5, 6];
+const OTHER_SOURCES: PersonLocationSource[] = [2, 3, 5];
 
 interface OtherAccessRow {
   key: string;
@@ -23,7 +23,7 @@ interface OtherAccessRow {
 
 /**
  * The person's locations: the direct ones as a tree to check (saved with the person), and below it every location the person
- * reaches another way (contracts, elevator floors, cabinets, ...) as a grid to search and filter, without actions.
+ * reaches another way (contracts, elevator floors, ...) as a grid to search and filter, without actions.
  * The grid is the saved state (Person/LocationAccessReport); it needs the location access report menu, and a saved person
  * (`personId` null: a new person).
  */

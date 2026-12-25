@@ -8,7 +8,7 @@ const locales = Object.fromEntries(['fa', 'en'].map((language) => [language, JSO
 const get = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
 // route -> key of the dialog's edit heading
 const PAGES = [
-  ['/elevators', 'elevators.editTitle'], ['/devices', 'devices.editTitle'], ['/cabinet-rooms', 'cabinetRooms.editTitle'], ['/cameras', 'cameras.editTitle'],
+  ['/elevators', 'elevators.editTitle'], ['/devices', 'devices.editTitle'], ['/cameras', 'cameras.editTitle'],
   ['/calendars', 'calendars.editTitle'], ['/calendar-templates', 'calendarTemplates.editTitle'], ['/access-levels', 'accessLevels.editTitle'],
   ['/io-ports', 'ioPorts.editTitle'], ['/relays', 'relays.editTitle'], ['/wiegands', 'wiegands.editTitle'], ['/access-groups', 'accessGroups.editTitle'],
   ['/parkings', 'parkings.editTitle'], ['/park-place-groups', 'parkPlaceGroups.editTitle'], ['/positions', 'positions.editTitle'],

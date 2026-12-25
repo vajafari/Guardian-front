@@ -26,7 +26,6 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 4, backendKeyName: 'BuildingManagement', section: PROPERTY_SECTION, title: 'ساختمان‌ها، واحدها، فضاها و قراردادها' },
   { code: 5, backendKeyName: 'LocationManagement', section: PROPERTY_SECTION, title: 'نواحی' },
   { code: 2105, backendKeyName: 'AccessControlElevatorManagement', section: PROPERTY_SECTION, title: 'آسانسور' },
-  { code: 2106, backendKeyName: 'AccessControlCabinetRoomManagement', section: PROPERTY_SECTION, title: 'کمدداری' },
   { code: 8, backendKeyName: 'UserManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'کاربران' },
   { code: 9, backendKeyName: 'UserGroupManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'گروه‌های دسترسی' },
   { code: 99, backendKeyName: 'SoftwareConfig', section: '1 اطلاعات پایه > 1 عمومی', title: 'تنظیمات نرم افزار' },
