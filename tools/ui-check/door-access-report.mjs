@@ -16,9 +16,9 @@ const { api, prefix, isoDay } = world;
 const t = locales.fa;
 const r = t.doorAccessReport;
 const [tenant, employee, guest] = world.people.map((person) => ({ ...person, first: person.firstName, last: person.lastName }));
-const EASY_ACCESS = '/api/core/GuardianControllerEasyAccessPerson';
+const TEMP_ACCESS = '/api/core/GuardianControllerTempAccessPerson';
 const contractNumber = `PW-${Date.now()}`;
-let easyAccessId;
+let tempAccessId;
 
 /** The rows of the grid as arrays of cell texts. */
 const rowsOf = async (page) => (await page.locator('tr.grid-view-row').evaluateAll((rows) =>
@@ -50,11 +50,11 @@ try {
     accessGroupNumber: await api('/api/core/GuardianControllerAccessGroup/GetFirstUnusedNumber'), title: `${prefix} کارکنان`, isActive: true,
     accessGroupAccessData: [{ accessLevelId: world.wholeSite.id, calendarId: world.calendar.id }], accessGroupPersons: [{ personId: employee.id }],
   });
-  await api(`${EASY_ACCESS}/Save/0`, {
+  await api(`${TEMP_ACCESS}/Save/0`, {
     id: crypto.randomUUID(), personId: guest.id, accessLevelId: world.residents.id, calendarId: null, startDateTime: `${isoDay(3)}T08:00:00`,
     endDateTime: `${isoDay(4)}T18:00:00`, attendanceCount: null, description: `${prefix} مهمان`,
   });
-  easyAccessId = (await api(`${EASY_ACCESS}/GridViewData?C=&S=&P=1&I=100000`)).rows.find((row) => row.PersonId?.toLowerCase() === guest.id.toLowerCase()
+  tempAccessId = (await api(`${TEMP_ACCESS}/GridViewData?C=&S=&P=1&I=100000`)).rows.find((row) => row.PersonId?.toLowerCase() === guest.id.toLowerCase()
     && row.AccessLevelId?.toLowerCase() === world.residents.id.toLowerCase())?.Id;
 
   const { page, shot, close } = await openSession();
@@ -159,7 +159,7 @@ try {
       })),
   ]);
 } finally {
-  if (easyAccessId) await api(`${EASY_ACCESS}/Delete/${easyAccessId}`, {});
+  if (tempAccessId) await api(`${TEMP_ACCESS}/Delete/${tempAccessId}`, {});
   await world.cleanup();
 }
 finish();

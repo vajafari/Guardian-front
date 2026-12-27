@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
-import { optionTexts, waitForOptions, chooseOption, optionValues } from './searchable-select.mjs';
+import { optionTexts, chooseOption, optionValues } from './searchable-select.mjs';
 import { choosePeople } from './person-picker-helpers.mjs';
 
 const L = Object.fromEntries(['fa', 'en'].map((language) => [language,
@@ -208,16 +208,6 @@ async function typeNational(dialog, [series, letter, serial, province]) {
   saved = await save(dialog, page);
   check('duplicate plate: «already used» message', await dialog.getByText(fa.cars.errors['plate-string-must-be-unique']).isVisible(), String(saved?.status()));
   await dialog.getByRole('button', { name: fa.common.cancel }).click();
-
-  // The easy access car form lists the car with its plate in printed order.
-  await page.goto(`${BASE_URL}/easy-access-cars`, { waitUntil: 'commit' });
-  await page.getByRole('button', { name: fa.easyAccessCars.addButton }).click();
-  const easyDialog = page.getByRole('dialog');
-  await waitForOptions(easyDialog, '#easyAccessCarCar', 1);
-  const optionText = (await optionTexts(easyDialog, '#easyAccessCarCar')).find((text) => text.includes('PW Plate National')) ?? '';
-  check('easy access car: plate in the car list, isolated left to right',
-    optionText.includes('\u206612 ب\u200E 345 67\u2069'), JSON.stringify(optionText));
-  await easyDialog.getByRole('button', { name: fa.common.cancel }).click().catch(() => page.keyboard.press('Escape'));
   check('no page errors (fa)', pageErrors.length === 0, pageErrors.join(' | '));
   await close();
 }

@@ -19,6 +19,7 @@ const BUILDING_SPACE_IS_NOT_MEMBERSHIP_ENABLED = 39012;
 const MEMBERSHIP_PLAN_IS_NOT_VALID = 39013;
 const MEMBERSHIP_PLAN_NEEDS_DURATION_OR_TRAFFIC_COUNT = 39014;
 const MEMBERSHIP_PLAN_TITLE_MUST_BE_UNIQUE = 39015;
+const MEMBERSHIP_PLAN_TRAFFIC_COUNT_NEEDS_COUNTING_DOOR = 39016;
 const SERVICE_BILLING_TYPE_IS_REQUIRED = 39020;
 const SERVICE_BILLING_TYPE_IS_NOT_VALID = 39021;
 const RESERVATION_SETTING_DEPOSIT_NEEDS_ACCOUNTING_ENTITY = 39022;
@@ -30,6 +31,7 @@ function mapRsvSettingError(err: unknown): RsvSettingError {
   const codes = extractErrorCodes(err.response.data);
   if (codes.includes(MEMBERSHIP_PLAN_NEEDS_DURATION_OR_TRAFFIC_COUNT)) return new RsvSettingError('plan-needs-duration-or-traffic');
   if (codes.includes(MEMBERSHIP_PLAN_TITLE_MUST_BE_UNIQUE)) return new RsvSettingError('plan-title-duplicate');
+  if (codes.includes(MEMBERSHIP_PLAN_TRAFFIC_COUNT_NEEDS_COUNTING_DOOR)) return new RsvSettingError('plan-traffic-needs-counting-door');
   if (codes.includes(MEMBERSHIP_PLAN_IS_NOT_VALID)) return new RsvSettingError('plan-invalid');
   if (codes.includes(SERVICE_BILLING_TYPE_IS_REQUIRED)) return new RsvSettingError('billing-type-required');
   if (codes.includes(SERVICE_BILLING_TYPE_IS_NOT_VALID)) return new RsvSettingError('billing-type-invalid');

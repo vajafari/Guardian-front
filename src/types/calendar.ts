@@ -192,7 +192,7 @@ export type CalendarErrorCode =
   | 'label-does-not-fit-space'
   | 'used-in-access-group'
   | 'used-in-door'
-  | 'used-in-easy-access'
+  | 'used-in-temp-access'
   | 'not-found'
   | 'hits-reservations'
   | 'network-error'

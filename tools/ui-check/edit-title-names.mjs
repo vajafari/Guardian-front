@@ -13,8 +13,8 @@ const PAGES = [
   ['/io-ports', 'ioPorts.editTitle'], ['/relays', 'relays.editTitle'], ['/wiegands', 'wiegands.editTitle'], ['/access-groups', 'accessGroups.editTitle'],
   ['/parkings', 'parkings.editTitle'], ['/park-place-groups', 'parkPlaceGroups.editTitle'], ['/positions', 'positions.editTitle'],
   ['/field-of-studies', 'fieldOfStudies.editTitle'], ['/contractors', 'contractors.editTitle'], ['/users', 'users.editTitle'], ['/user-groups', 'userGroups.editTitle'],
-  ['/cars', 'cars.editTitle'], ['/building-spaces', 'buildingSpaces.editTitle'], ['/easy-access-persons', 'easyAccessPersons.editTitle'],
-  ['/easy-access-cars', 'easyAccessCars.editTitle'], ['/fin/cash-accounts', 'cashAccounts.editTitle'], ['/fin/cheques', 'cheques.editTitle'],
+  ['/cars', 'cars.editTitle'], ['/building-spaces', 'buildingSpaces.editTitle'], ['/temp-access-persons', 'tempAccessPersons.editTitle'],
+  ['/fin/cash-accounts', 'cashAccounts.editTitle'], ['/fin/cheques', 'cheques.editTitle'],
   ['/fin/service-billing-types', 'serviceBillingTypes.editTitle'], ['/contracts', 'contracts.editTitle'],
 ];
 let failures = 0;

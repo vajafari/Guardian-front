@@ -1,4 +1,4 @@
-/** Nested in GET AccessLevel/GetById response — camelCase, matches DtoGuardianControllerAccessLevelDoorFullInfo. */
+/** Nested in GET AccessLevel/GetById and the items of AccessLevel/GetDoors — camelCase, matches DtoGuardianControllerAccessLevelDoorFullInfo. */
 export interface AccessLevelDoorFullInfo {
   doorId: string;
   doorNumber: number;
@@ -57,9 +57,10 @@ export type AccessLevelErrorCode =
   | 'details-required'
   | 'door-invalid'
   | 'used-in-access-group'
-  | 'used-in-easy-access'
+  | 'used-in-temp-access'
   | 'place-invalid'
   | 'used-in-building-place'
+  | 'removes-counting-door'
   | 'not-found'
   | 'network-error'
   | 'unknown';

@@ -24,7 +24,7 @@ export interface PersonDoorAccess {
   accessLevelId: string;
   accessGroupId: string | null;
   contractId: string | null;
-  easyAccessId: string | null;
+  tempAccessId: string | null;
   personNumberOnDevice: number;
   firstName: string | null;
   lastName: string | null;
@@ -48,6 +48,6 @@ export interface PersonDoorAccess {
   contractStartDate: string | null;
   contractEndDate: string | null;
   /** Instants. */
-  easyAccessStartDateTime: string | null;
-  easyAccessEndDateTime: string | null;
+  tempAccessStartDateTime: string | null;
+  tempAccessEndDateTime: string | null;
 }

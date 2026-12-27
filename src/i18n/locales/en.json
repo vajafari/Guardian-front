@@ -210,8 +210,7 @@
     "relays": "Board relays",
     "wiegands": "Board Wiegands",
     "accessGroups": "Board access groups",
-    "easyAccessPersons": "Easy Access (persons)",
-    "easyAccessCars": "Easy Access (cars)",
+    "tempAccessPersons": "Temporary access (persons)",
     "parkingGroup": "Parking",
     "parkings": "Parking lots",
     "parkPlaceGroups": "Park place groups",
@@ -826,6 +825,7 @@
     "deleteConfirm": "Delete space \"{{title}}\"?",
     "ownedByBuilding": "Owned by the building",
     "accessLevelHint": "Whoever uses this space through a contract, a reservation or a membership passes the doors of this level.",
+    "countingHint": "The traffic count of this space’s memberships is taken on the counting doors. Without a counting door, a plan with a traffic count cannot be saved and its memberships get no access.",
     "elevatorFloorsEmpty": "No elevator is defined",
     "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this space are shown",
     "defaultAccess": {
@@ -845,6 +845,7 @@
       "placement": "Placement and ownership",
       "reservation": "Reservation and membership",
       "access": "Access",
+      "counting": "Counting membership traffic",
       "elevatorFloors": "Elevator floors"
     },
     "fields": {
@@ -901,6 +902,8 @@
       "area-invalid": "Area is not valid",
       "capacity-invalid": "Capacity is not valid",
       "access-level-not-found": "The selected access level wasn't found; it may have been deleted. Close this window and open it again",
+      "counting-io-type-invalid": "The counted direction is invalid",
+      "counting-door-not-in-level": "One of the counting doors is no longer in this access level. Close this window and open it again",
       "elevator-floor-not-found": "One of the selected elevator floors wasn't found or you don't have access to it",
       "load-failed": "Couldn't load the space. Close this window and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
@@ -3260,7 +3263,7 @@
       "label-does-not-fit-space": "A \"reservation\" interval needs a reservable space; a \"membership\" interval needs a membership-enabled space",
       "used-in-access-group": "This calendar is used by an access group and can't be deleted",
       "used-in-door": "This calendar is used by a door's calendar mode and can't be deleted",
-      "used-in-easy-access": "This calendar is used by an easy-access record and can't be deleted",
+      "used-in-temp-access": "This calendar is used in a temporary access and can't be deleted",
       "not-found": "Calendar not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong",
@@ -3321,12 +3324,29 @@
       "door-invalid": "One of the selected doors is invalid",
       "place-invalid": "One of the selected units or spaces wasn't found or you don't have access to it",
       "used-in-access-group": "This level is used by an access group and can't be deleted",
-      "used-in-easy-access": "This level is used by an easy-access record and can't be deleted",
+      "used-in-temp-access": "This level is used in a temporary access and can't be deleted",
       "used-in-building-place": "This level is given to a unit or a space and can't be deleted — take them off it on the “Units and spaces” tab first",
+      "removes-counting-door": "With this change a counting door of a space would no longer be in the space’s access level. Change the counting doors first, on the “Access” tab of that space’s form",
       "not-found": "Access level not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
+  },
+  "countingDoors": {
+    "doors": "Counting doors",
+    "ioType": "Counted direction",
+    "ioTypes": {
+      "1": "In",
+      "2": "Out",
+      "3": "In & out"
+    },
+    "chooseLevelFirst": "Choose the access level first",
+    "loading": "Loading the doors...",
+    "noDoors": "There is no door to choose",
+    "loadError": "The doors of this level couldn't be loaded; only the saved counting doors are shown.",
+    "hint": "Only passes of these doors are counted. When the count is used up, the person can no longer pass these doors, but the other doors of the access level stay open to them.",
+    "severalBoardsHint": "These doors are on several boards, and each board counts on its own.",
+    "ioTypeHint": "A pass has the direction of its door. An “In & out” door is counted only when “In & out” is chosen here too."
   },
   "ioPorts": {
     "title": "Controller board IO ports",
@@ -3683,18 +3703,23 @@
       "unknown": "Something went wrong (the board may be unreachable or didn't respond)"
     }
   },
-  "easyAccessPersons": {
-    "title": "Easy Access — persons",
+  "tempAccessPersons": {
+    "title": "Temporary access — persons",
     "addButton": "New access",
-    "addTitle": "Add easy access",
-    "editTitle": "Edit easy access",
+    "addTitle": "Add temporary access",
+    "editTitle": "Edit temporary access",
     "save": "Save",
     "saving": "Saving...",
-    "empty": "No easy access entries found",
+    "empty": "No temporary access found",
     "loadError": "Couldn't load the list. Try again.",
-    "deleteConfirm": "Delete this easy access entry?",
+    "deleteConfirm": "Delete this temporary access?",
     "allHours": "All hours",
     "endOrAttendanceHint": "At least one of \"end date\" or \"attendance count ceiling\" must be set.",
+    "formSections": {
+      "access": "Access",
+      "validity": "Validity",
+      "count": "Traffic count"
+    },
     "fields": {
       "person": "Person",
       "accessLevel": "Access level",
@@ -3719,45 +3744,12 @@
       "calendar-invalid": "The selected calendar is invalid",
       "date-range-invalid": "The start must be before the end",
       "attendance-count-invalid": "Attendance count ceiling must be empty or greater than zero",
+      "counting-io-type-invalid": "The counted direction is invalid",
+      "counting-door-required": "An attendance count ceiling needs at least one counting door",
+      "counting-door-not-in-level": "One of the counting doors is no longer in this access level. Close this window and open it again",
       "needs-end-or-attendance-count": "At least one of \"end date\" or \"attendance count ceiling\" is required",
       "no-door-on-any-device": "None of the selected entries has a door on any board",
-      "not-found": "Easy access entry not found or you're not authorized to access it",
-      "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
-    }
-  },
-  "easyAccessCars": {
-    "title": "Easy Access — cars",
-    "addButton": "New access",
-    "addTitle": "Add easy access",
-    "editTitle": "Edit easy access",
-    "save": "Save",
-    "saving": "Saving...",
-    "empty": "No easy access entries found",
-    "loadError": "Couldn't load the list. Try again.",
-    "deleteConfirm": "Delete this easy access entry?",
-    "allHours": "All hours",
-    "endOrAttendanceHint": "At least one of \"end date\" or \"attendance count ceiling\" must be set. Car easy access isn't sent to boards yet (pending a parking design).",
-    "fields": {
-      "car": "Car",
-      "plate": "Plate",
-      "accessLevel": "Access level",
-      "calendar": "Calendar",
-      "startDateTime": "Valid from",
-      "startDateTimeNow": "Now",
-      "endDateTime": "Valid until",
-      "attendanceCount": "Attendance count ceiling",
-      "attendanceCountUnlimited": "Unlimited",
-      "description": "Description"
-    },
-    "errors": {
-      "car-invalid": "The selected car is invalid",
-      "access-level-invalid": "The selected access level is invalid",
-      "calendar-invalid": "The selected calendar is invalid",
-      "date-range-invalid": "The start must be before the end",
-      "attendance-count-invalid": "Attendance count ceiling must be empty or greater than zero",
-      "needs-end-or-attendance-count": "At least one of \"end date\" or \"attendance count ceiling\" is required",
-      "not-found": "Easy access entry not found or you're not authorized to access it",
+      "not-found": "Temporary access not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
@@ -4304,7 +4296,7 @@
         "1": "Day",
         "2": "Persian month"
       },
-      "hint": "Each plan needs a duration or a traffic count (or both). A plan removed from the list is deleted; a plan that has memberships cannot be deleted, deactivate it instead."
+      "hint": "Each plan needs a duration or a traffic count (or both). A plan removed from the list is deleted; a plan that has memberships cannot be deleted, deactivate it instead. The traffic count is taken on the space’s counting doors, chosen on the “Access” tab of the space form."
     },
     "errors": {
       "setting-invalid": "The setting values are invalid",
@@ -4313,6 +4305,7 @@
       "plan-invalid": "A plan is invalid (or a plan that has memberships was changed)",
       "plan-needs-duration-or-traffic": "Each plan needs a duration or a traffic count",
       "plan-title-duplicate": "Plan titles must be unique within a space",
+      "plan-traffic-needs-counting-door": "This space has no counting door. Choose its counting doors first, on the “Access” tab of the space form",
       "billing-type-required": "A price above zero requires a billing type",
       "billing-type-invalid": "The billing type must be active and belong to the accounting entity of the space building",
       "deposit-needs-accounting-entity": "A deposit requires the space building to have an accounting entity",

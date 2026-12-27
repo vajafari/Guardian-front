@@ -212,6 +212,7 @@ export const GUARDIAN_CONTROLLER_ACCESS_LEVEL_ENDPOINTS = {
   getById: (id: string) => `/api/core/GuardianControllerAccessLevel/GetById/${id}`,
   getFirstUnusedNumber: '/api/core/GuardianControllerAccessLevel/GetFirstUnusedNumber',
   getAll: '/api/core/GuardianControllerAccessLevel/GetAll',
+  getDoors: (id: string) => `/api/core/GuardianControllerAccessLevel/GetDoors/${id}`,
   gridView: '/api/core/GuardianControllerAccessLevel/GridViewData',
   save: (editMode: 0 | 1) => `/api/core/GuardianControllerAccessLevel/Save/${editMode}`,
   delete: (id: string) => `/api/core/GuardianControllerAccessLevel/Delete/${id}`,
@@ -259,20 +260,13 @@ export const GUARDIAN_CONTROLLER_BOARD_ENDPOINTS = {
   lockDoorPermanent: (doorId: string) => `/api/core/Communication/LockDoorPermanentById/${doorId}`,
 } as const;
 
-export const GUARDIAN_CONTROLLER_EASY_ACCESS_PERSON_ENDPOINTS = {
-  getById: (id: string) => `/api/core/GuardianControllerEasyAccessPerson/GetById/${id}`,
-  gridView: '/api/core/GuardianControllerEasyAccessPerson/GridViewData',
-  save: (editMode: 0 | 1) => `/api/core/GuardianControllerEasyAccessPerson/Save/${editMode}`,
-  delete: (id: string) => `/api/core/GuardianControllerEasyAccessPerson/Delete/${id}`,
-  sync: '/api/core/GuardianControllerEasyAccessPerson/Sync',
-  deleteFromDevices: '/api/core/GuardianControllerEasyAccessPerson/DeleteFromDevices',
-} as const;
-
-export const GUARDIAN_CONTROLLER_EASY_ACCESS_CAR_ENDPOINTS = {
-  getById: (id: string) => `/api/core/GuardianControllerEasyAccessCar/GetById/${id}`,
-  gridView: '/api/core/GuardianControllerEasyAccessCar/GridViewData',
-  save: (editMode: 0 | 1) => `/api/core/GuardianControllerEasyAccessCar/Save/${editMode}`,
-  delete: (id: string) => `/api/core/GuardianControllerEasyAccessCar/Delete/${id}`,
+export const GUARDIAN_CONTROLLER_TEMP_ACCESS_PERSON_ENDPOINTS = {
+  getById: (id: string) => `/api/core/GuardianControllerTempAccessPerson/GetById/${id}`,
+  gridView: '/api/core/GuardianControllerTempAccessPerson/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/GuardianControllerTempAccessPerson/Save/${editMode}`,
+  delete: (id: string) => `/api/core/GuardianControllerTempAccessPerson/Delete/${id}`,
+  sync: '/api/core/GuardianControllerTempAccessPerson/Sync',
+  deleteFromDevices: '/api/core/GuardianControllerTempAccessPerson/DeleteFromDevices',
 } as const;
 
 export const GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS = {

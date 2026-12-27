@@ -7,7 +7,7 @@
 //   in a narrow column), Escape / a click outside close it and Escape gives the focus back;
 // - building spaces (13 types: a search box in the list), building units, contractors (15 types: search, three types chosen,
 //   the CSV export holds every row of the filter);
-// - local grid: the door access report (source column: access group, contract, easy access) filters in the browser with no request;
+// - local grid: the door access report (source column: access group, contract, temp access) filters in the browser with no request;
 // - the yes/no filter of the units grid is still the native select (and as wide as a list filter), en dark / ar / 390 px.
 // Read-only: nothing is saved. Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD. node tools/ui-check/grid-multiselect-filter.mjs
 import { execFileSync } from 'node:child_process';
@@ -210,7 +210,8 @@ const columnTexts = (header) => page.evaluate((name) => {
   const chosen = await applied(UNITS, () => setFilterValues(page, typeLabel, ['1', '2']));
   const expected = Number(sql('SELECT COUNT(*) FROM core.BuildingUnit WHERE UnitType IN (1, 2)'));
   check('units: types 1 and 2 → the database count', chosen.body.totalRows === expected && condition(chosen.url).includes('UnitType=1,2¤3'), `${chosen.body.totalRows} / ${expected}`);
-  await setFilterValues(page, typeLabel, []);
+  // clearing makes a request of its own: it is awaited, so the next check does not take its answer
+  await applied(UNITS, () => setFilterValues(page, typeLabel, []));
   // a yes/no column stays a single native select
   const vacant = page.getByLabel(vacantLabel, { exact: true });
   check('units: the yes/no column is still a native select', await vacant.evaluate((element) => element.tagName === 'SELECT'));

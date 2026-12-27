@@ -194,7 +194,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   (+ reservation/membership settings dialog; the dialog has four tabs: details, placement, access, elevator floors). **Access of a unit or
   a space** = at most one access level (`accessLevelId`, `AccessLevelSelect` on the «دسترسی» tab, any kind of space): the residents of an
   active contract, and the reservations and memberships of a space, pass the doors of that level. The same link is edited from the level's
-  side («واحدها و فضاها» tab of the access level form). The title comes as `accessLevelTitle` in the grids, the view dialogs, the building
+  side («واحدها و فضاها» tab of the access level form). A membership space also has its **counting doors** and the counted direction on the
+  same tab (see «Counting doors» below). The title comes as `accessLevelTitle` in the grids, the view dialogs, the building
   tree's data and `BuildingUnit/GetById`'s spaces, but the unit's or space's own `GetById` has only the id. Elevator floors of a space: a
   parking and a storage room get their own floor in the elevators of their building — `utils/spaceDefaultAccess`
   (`SPACE_TYPES_WITH_DEFAULT_ACCESS` lists the types) fills a new space's elevator tab as soon as its building and floor are chosen and
@@ -206,12 +207,21 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   «ساختمان و ملک» holds buildings, units, spaces, locations, elevators and contracts.
 - **Hardware & access**: Device (+ doors), Camera, Elevator (floors → persons/units/spaces), Calendar,
   CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces it belongs to), AccessGroup (level + calendar rows,
-  members are people only), IoPort, Relay, Wiegand, board door form, Easy Access (person, car), hardware-config/full-sync, permanent door
+  members are people only), IoPort, Relay, Wiegand, board door form, Temp Access «دسترسی موقت» (people only: the backend also has one for
+  cars, which has no page by the user's decision), hardware-config/full-sync, permanent door
   commands. **Who passes a door**: only someone with an access level that has the door, through an access group, an active contract of a unit
-  or space, or an easy access. Nothing gives a person a door or an area directly. In the board door form the online check with the server is
+  or space, or a temp access. Nothing gives a person a door or an area directly. In the board door form the online check with the server is
   offered only for a parking door (the save clears it on any other), and the «سطوح دسترسی» tab lists the levels the door is in, read-only
   (doors are chosen in the level's form). While the building tree could not be read the access level form sends `null` for its units and
   spaces (the backend then leaves them), never an empty list.
+  **Counting doors** «درب‌های شمارش»: a traffic count always says on which doors and in which direction («نوع تردد»: in / out / both) the
+  passes are counted. Both fields are `components/CountingDoorFields`, used in the temp access form (only while it has a count) and in the
+  space form for its memberships (a membership space, or one that still has counting doors). The doors to choose from are those of the
+  chosen access level (`hooks/useAccessLevelDoors` → `GuardianControllerAccessLevel/GetDoors/{id}`); another level drops the doors it does
+  not have (`utils/countingDoors`), and the save waits while the doors are being read. The temp access form takes the door by itself when a
+  new count is on a level with one door; the space form never chooses by itself. A missing door is not checked in the client: the backend
+  says it (`36260`; `36261` a door outside the level; `36262` the level form would take a counting door away from a space; `39016` a plan
+  with a traffic count in a space without a counting door).
   Camera monitoring «مانیتورینگ دوربین» `/camera-monitoring` (menu 1007 `MonitoringGeneralCamera`, also open with the cameras menu 1001;
   `pages/CameraMonitoringPage`, `components/CameraWallTile` + `CameraWallCameraList`, `api/cameraMonitoringService`,
   `utils/hlsLivePlayer`): a wall of the live pictures of the active cameras the user may see. The backend only gives each camera's HLS
@@ -369,7 +379,7 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   current backend returns these); one without a time is a calendar date and is never shifted. Instants are sent as UTC (`Z`) when
   `VITE_API_ACCEPTS_UTC=true`, otherwise as server wall time.
 - Know the backend type before choosing the field: `DateOnly` (and `DateTime` with `[DateOnlyColumn]`, or one the controller turns
-  into a date such as `PersonActivateModel`) → `DateInput`; a real instant (`DateTime` such as Easy Access `StartDateTime`) →
+  into a date such as `PersonActivateModel`) → `DateInput`; a real instant (`DateTime` such as Temp Access `StartDateTime`) →
   `DateTimeInput` (`apiValueToLocalDateTime` on load, `localDateTimeToApi` on save). Both hold `yyyy-MM-dd` / `yyyy-MM-ddTHH:mm`
   in state, type or pick, and report invalid / out-of-range input through native validity. `<input type="time">` stays native.
 - A "date time" text is shown in an LTR isolate (`isolateLtr`), so fa/ar read date first, then time: `useDateFormat().formatDateTime`
@@ -410,7 +420,8 @@ coefficients, days or a share.
 
 - Errors come as `{ errorCodes: number[], additionalInfo, stackTrace }`, usually HTTP **500** (also login failures and model-state
   validation). Never rely on status codes alone. `1039` invalid credentials, `1009` expired, `1051` must change password.
-- JSON casing: `GetById` / `GetAll` / plain DTO results are **camelCase**; GridView rows are **PascalCase** (empty strings as `""`).
+- JSON casing: `GetById` / `GetAll` / plain DTO results are **camelCase**; GridView rows are **PascalCase**, and every empty value comes
+  as `""`, also a number, an id or a date: test it with `||`, not `??`.
   Types follow that split.
 - Child lists on update: new child rows must carry the **empty GUID** (`00000000-0000-0000-0000-000000000000`) as id — the backend
   ignores unknown non-empty ids. Keep a separate `rowKey` for React. Top-level new entities are sent with `crypto.randomUUID()` ids
@@ -561,7 +572,10 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `board-door-form.mjs` (the board door form: online check only for a parking door, special feature, read-only levels tab, delete refused),
      `board-designer-door-id.mjs` (a lock and a card reader connected to a door added on the same page), `door-access-report.mjs` (the
      report: contract / group / temporary rows, another moment, filters, a user with only that menu), `person-location-car-forms.mjs` (no
-     access on the person page and the location form, the car's «روش شناسایی خودرو»). They and `space-default-access.mjs` make and delete
+     access on the person page and the location form, the car's «روش شناسایی خودرو»), `temp-access-form.mjs` (the temp access form and grid:
+     the counting fields, one door taken by itself, another level, doors that come late, fail or leave the level, filters, a user with only
+     that menu), `space-counting-doors.mjs` (the same fields of a space, the view dialog, a plan with a traffic count, the level form that
+     would take a counting door away; both use `counting-door-helpers.mjs`). They and `space-default-access.mjs` make and delete
      their own data through the API with **`access-world.mjs`** (`createWorld(tag)`: a board with a reader and two doors, a calendar, two
      levels, a building with units and spaces, elevators on request), so they run on any backend, at the same time as each other, and need
      no SQL. Write new checks this way; the older ones read and clean the dev database with `sqlcmd`.

@@ -63,8 +63,8 @@ export function DoorAccessReportPage() {
         origin: row.sourceType === 1
           ? row.accessGroupTitle ?? ''
           : [row.contractNumber, row.contractTitle].filter(Boolean).join(' — '),
-        validFrom: row.contractStartDate ?? row.easyAccessStartDateTime,
-        validTo: row.contractEndDate ?? row.easyAccessEndDateTime,
+        validFrom: row.contractStartDate ?? row.tempAccessStartDateTime,
+        validTo: row.contractEndDate ?? row.tempAccessEndDateTime,
       })));
     } catch {
       setHasError(true);

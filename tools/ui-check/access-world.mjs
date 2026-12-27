@@ -101,13 +101,21 @@ export async function createWorld(tag) {
   /** The main building of the test data; a script may add others whose title has the same prefix. */
   const ownBuilding = async () => (await buildings()).find((building) => building.title === buildingTitle);
 
+  /** The temporary accesses of the check: their description starts with the tag's prefix. */
+  const tempAccesses = async () => (await grid('/api/core/GuardianControllerTempAccessPerson/GridViewData')).filter((row) => row.Description?.startsWith(prefix));
+
   async function cleanup() {
     const titled = async (path) => (await grid(path)).filter((row) => row.Title?.startsWith(prefix));
+    for (const row of await tempAccesses()) await api(`/api/core/GuardianControllerTempAccessPerson/Delete/${row.Id}`, {});
     for (const row of await titled('/api/core/Contract/GridView')) await api(`/api/core/Contract/AggregateDelete/${row.Id}`, {});
     for (const row of await titled('/api/core/GuardianControllerAccessGroup/GridViewData')) await api(`/api/core/GuardianControllerAccessGroup/Delete/${row.Id}`, {});
     for (const building of await buildings()) {
       const spaces = building.spacesFullInfo ?? [];
-      for (const space of spaces) await api(`/api/core/BuildingSpace/Delete/${space.id}`, {});
+      for (const space of spaces) {
+        const setting = await api(`/api/rsv/MembershipSetting/GetByBuildingSpaceId/${space.id}`);
+        if (setting) await api(`/api/rsv/MembershipSetting/Delete/${setting.id}`, {});
+        await api(`/api/core/BuildingSpace/Delete/${space.id}`, {});
+      }
       for (const floor of building.floorsFullInfo) {
         for (const unit of floor.unitsFullInfo) await api(`/api/core/BuildingUnit/Delete/${unit.id}`, {});
       }
@@ -149,8 +157,10 @@ export async function createWorld(tag) {
     await api('/api/core/GuardianControllerDeviceDoor/Save/0', {
       deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, readerDeviceId: readerId, openDoorDelay: 5, doorType: 1, ...extra,
     });
-    return (await boardDoors()).find((door) => door.doorNumber === doorNumber);
+    return (await boardDoors()).find((door) => door.title === `${prefix} ${title}`);
   };
+  /** Another board, for doors on several boards: `addDoor(1, title, { deviceId: (await addBoard(title)).id })`. */
+  const addBoard = async (title) => ({ id: await addDevice(`${prefix} ${title}`, model.deviceTypeId), title: `${prefix} ${title}` });
   const lobby = await addDoor(1, 'درب لابی');
   const yard = await addDoor(2, 'درب حیاط');
 
@@ -210,7 +220,7 @@ export async function createWorld(tag) {
 
   return {
     api, cleanup, prefix, tag, isoDay,
-    boardId, boardTitle, readerId, readerTitle, lobby, yard, addDoor, boardDoors,
+    boardId, boardTitle, readerId, readerTitle, lobby, yard, addDoor, addBoard, boardDoors, tempAccesses,
     calendar, residents, wholeSite, addLevel, levelByTitle,
     buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addFloor, addElevator, addUnit, unitOf, addSpace, spaceOf,
     people,

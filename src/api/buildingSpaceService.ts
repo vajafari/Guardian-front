@@ -31,6 +31,8 @@ const BUILDING_STATUS_BUILDING_SPACE_CALENDAR_USES_THE_DISABLED_USAGE = 4523;
 const BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR = 4524;
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NOT_FOUND_IN_DATABASE = 36000;
+const GUARDIAN_CONTROLLER_STATUS_COUNTING_IO_TYPE_IS_NOT_VALID = 36259;
+const GUARDIAN_CONTROLLER_STATUS_COUNTING_DOOR_IS_NOT_IN_ACCESS_LEVEL = 36261;
 const ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS = 33500;
 
 /**
@@ -158,6 +160,12 @@ function mapBuildingSpaceError(err: unknown, fallback: BuildingSpaceErrorCode = 
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NOT_FOUND_IN_DATABASE)) {
     return new BuildingSpaceError('access-level-not-found');
   }
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_COUNTING_IO_TYPE_IS_NOT_VALID)) {
+    return new BuildingSpaceError('counting-io-type-invalid');
+  }
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_COUNTING_DOOR_IS_NOT_IN_ACCESS_LEVEL)) {
+    return new BuildingSpaceError('counting-door-not-in-level');
+  }
   if (errorCodes.includes(ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS)) {
     return new BuildingSpaceError('elevator-floor-not-found');
   }
@@ -173,7 +181,7 @@ export async function searchBuildingSpaces(filter: BuildingSpaceSearchFilter): P
   return data;
 }
 
-/** GET /api/core/BuildingSpace/GetById/{id} — the space with its elevator-floor map (see BuildingSpaceDetails). */
+/** GET /api/core/BuildingSpace/GetById/{id} — the space with its elevator-floor map and counting doors (see BuildingSpaceDetails). */
 export async function getBuildingSpaceById(id: string): Promise<BuildingSpaceDetails> {
   try {
     const { data } = await httpClient.get<BuildingSpaceDetails | null>(BUILDING_SPACE_ENDPOINTS.getById(id));

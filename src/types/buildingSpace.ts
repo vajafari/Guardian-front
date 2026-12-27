@@ -1,3 +1,5 @@
+import type { CountingDoorFullInfo, CountingIoType } from './countingDoor';
+
 /** BuildingSpaceTypeEnumeration — display/list grouping only; rules hang on SpaceNature. */
 export type SpaceType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 99;
 
@@ -31,13 +33,17 @@ export interface BuildingSpace {
 }
 
 /**
- * GET /api/core/BuildingSpace/GetById/{id} — the space with its elevator-floor map.
- * The GridView rows come without this map, while Update replaces it with the list it is sent.
+ * GET /api/core/BuildingSpace/GetById/{id} — the space with its elevator-floor map and its counting doors.
+ * The GridView rows come without these lists, while Update replaces them with the lists it is sent.
  */
 export interface BuildingSpaceDetails extends BuildingSpace {
   /** Elevator floors this space's users may call the elevator to. */
   buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
   buildingSpaceElevatorFloorsFullInfo: BuildingSpaceElevatorFloorFullInfo[];
+  /** The doors of the space's access level on which the traffic count of its memberships is taken. */
+  buildingSpaceCountingDoorsFullInfo: CountingDoorFullInfo[];
+  /** Which passes of the counting doors are counted. null without counting doors. */
+  countingIoType: CountingIoType | null;
 }
 
 export interface BuildingSpaceElevatorFloorFullInfo {
@@ -76,6 +82,10 @@ export interface BuildingSpacePayload {
   accessLevelId: string | null;
   /** Complete list: Update replaces the space's elevator floors (set on the elevator page) with it. */
   buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
+  /** Complete list, doors of the access level only. A saved counting door that the user may not see stays without being sent. */
+  buildingSpaceCountingDoors: { doorId: string }[];
+  /** The backend clears it when the space has no counting door. */
+  countingIoType: CountingIoType;
   isActive: boolean;
   description: string | null;
   settingsInJson: string | null;
@@ -110,6 +120,8 @@ export type BuildingSpaceErrorCode =
   | 'area-invalid'
   | 'capacity-invalid'
   | 'access-level-not-found'
+  | 'counting-io-type-invalid'
+  | 'counting-door-not-in-level'
   | 'elevator-floor-not-found'
   | 'load-failed'
   | 'network-error'

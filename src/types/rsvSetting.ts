@@ -57,6 +57,7 @@ export type RsvSettingErrorCode =
   | 'plan-invalid'
   | 'plan-needs-duration-or-traffic'
   | 'plan-title-duplicate'
+  | 'plan-traffic-needs-counting-door'
   | 'billing-type-required'
   | 'billing-type-invalid'
   | 'deposit-needs-accounting-entity'

@@ -7,6 +7,7 @@ import { searchAllElevatorsWithFloors } from '../api/elevatorService';
 import {
   BuildingSpaceError,
   type BuildingSpace,
+  type BuildingSpaceDetails,
   type BuildingSpaceElevatorFloorFullInfo,
   type BuildingSpaceErrorCode,
   type BuildingSpaceFullInfo,
@@ -18,14 +19,18 @@ import {
 import type { Building } from '../types/building';
 import type { BuildingFloor } from '../types/buildingFloor';
 import type { BuildingUnit } from '../types/buildingUnit';
+import type { CountingDoorFullInfo, CountingIoType } from '../types/countingDoor';
 import type { ElevatorFullInfo } from '../types/elevator';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { AccessLevelSelect } from './AccessLevelSelect';
+import { CountingDoorsField, CountingIoTypeField } from './CountingDoorFields';
 import { FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { ElevatorFloorChecklist } from './ElevatorFloorChecklist';
 import { SpaceDefaultAccessNote } from './SpaceDefaultAccessNote';
+import { useAccessLevelDoors } from '../hooks/useAccessLevelDoors';
 import { useFormTabs } from '../hooks/useFormTabs';
+import { countingDoorIdsOfLevel } from '../utils/countingDoors';
 import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
 import { spaceDefaultAccess, withIds } from '../utils/spaceDefaultAccess';
 import { withObjectName } from '../utils/objectTitle';
@@ -62,6 +67,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
   const [isReservable, setIsReservable] = useState(false);
   const [isMembershipEnabled, setIsMembershipEnabled] = useState(false);
   const [accessLevelId, setAccessLevelId] = useState('');
+  const [countingIoType, setCountingIoType] = useState<CountingIoType>(1);
+  const [countingDoorIds, setCountingDoorIds] = useState<string[]>([]);
+  const [savedCountingDoors, setSavedCountingDoors] = useState<CountingDoorFullInfo[]>([]);
   const [elevatorFloorIds, setElevatorFloorIds] = useState<string[]>([]);
   // A new space whose elevator floors nobody changed holds the default floors of its type and building (see spaceDefaultAccess).
   const [elevatorFloorsTouched, setElevatorFloorsTouched] = useState(false);
@@ -80,7 +88,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
   // Only the last building asked for may fill the floors and units (a slow answer of an earlier choice is dropped).
   const floorsRequest = useRef(0);
 
-  // The grid row has no elevator-floor map; saving before GetById loads it would clear it.
+  // The grid row has no elevator-floor map and no counting doors; saving before GetById loads them would clear them.
   const [isSpaceLoading, setIsSpaceLoading] = useState(false);
   const [loadError, setLoadError] = useState<BuildingSpaceErrorCode | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,7 +120,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
     }
   };
 
-  const fill = (source: BuildingSpace | null, elevatorFloors: BuildingSpaceElevatorFloorFullInfo[] = []) => {
+  const fill = (source: BuildingSpace | null, details?: BuildingSpaceDetails) => {
+    const elevatorFloors = details?.buildingSpaceElevatorFloorsFullInfo ?? [];
+    const countingDoors = details?.buildingSpaceCountingDoorsFullInfo ?? [];
     setBuildingId(source?.buildingId ?? '');
     setBuildingFloorId(source?.buildingFloorId ?? '');
     setOwnerBuildingUnitId(source?.ownerBuildingUnitId ?? '');
@@ -126,6 +136,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
     setIsReservable(source?.isReservable ?? false);
     setIsMembershipEnabled(source?.isMembershipEnabled ?? false);
     setAccessLevelId(source?.accessLevelId ?? '');
+    setCountingIoType(details?.countingIoType ?? 1);
+    setCountingDoorIds(countingDoors.map((door) => door.doorId));
+    setSavedCountingDoors(countingDoors);
     setElevatorFloorIds(elevatorFloors.map((row) => row.elevatorFloorId));
     setMappedElevatorFloors(elevatorFloors);
     setElevatorFloorsTouched(false);
@@ -163,7 +176,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
     if (space) {
       setIsSpaceLoading(true);
       getBuildingSpaceById(space.id)
-        .then((result) => isCurrent && fill(result, result.buildingSpaceElevatorFloorsFullInfo))
+        .then((result) => isCurrent && fill(result, result))
         .catch((err) => isCurrent && setLoadError(err instanceof BuildingSpaceError ? err.code : 'load-failed'))
         .finally(() => isCurrent && setIsSpaceLoading(false));
     } else {
@@ -215,9 +228,15 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
   // The default is made from the building's elevators: save only once they are read.
   const isWaitingForDefaultAccess = isDefaultAccessApplied && isDefaultAccessLoading;
 
+  // Only memberships have a traffic count. The counting doors of a space whose membership is off stay visible, because the save keeps them.
+  const isCountingShown = (spaceNature === SHARED && isMembershipEnabled) || savedCountingDoors.length > 0 || countingDoorIds.length > 0;
+  const levelDoors = useAccessLevelDoors(isOpen && isCountingShown ? accessLevelId : '');
+  const areDoorsLoading = levelDoors.doors === null && !levelDoors.failed;
+  const selectedCountingDoorIds = countingDoorIdsOfLevel(countingDoorIds, levelDoors.doors);
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSpaceLoading || loadError || isWaitingForDefaultAccess) return;
+    if (isSpaceLoading || loadError || isWaitingForDefaultAccess || areDoorsLoading) return;
     setError(null);
     setIsSubmitting(true);
 
@@ -237,6 +256,8 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
       isMembershipEnabled: spaceNature === SHARED ? isMembershipEnabled : false,
       accessLevelId: accessLevelId || null,
       buildingSpaceElevatorFloors: selectedElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
+      buildingSpaceCountingDoors: selectedCountingDoorIds.map((doorId) => ({ doorId })),
+      countingIoType,
       isActive,
       description: description || null,
       settingsInJson: null,
@@ -399,13 +420,22 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
         </FormTabPanel>
 
         <FormTabPanel state={tabs} tab="access" busy={isSpaceLoading}>
-          <FormContainer>
+          <FormContainer className="space-y-4">
             <FormSection title={t('buildingSpaces.formSections.access')} disabled={isSpaceLoading}>
               <FormItem label={t('buildingSpaces.fields.accessLevel')} htmlFor="spaceAccessLevel" className="@sm:col-span-2">
                 <AccessLevelSelect id="spaceAccessLevel" value={accessLevelId} savedTitle={space?.accessLevelTitle} onChange={setAccessLevelId} />
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('buildingSpaces.accessLevelHint')}</p>
               </FormItem>
             </FormSection>
+
+            {isCountingShown && (
+              <FormSection title={t('buildingSpaces.formSections.counting')} disabled={isSpaceLoading}>
+                <p className="text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2">{t('buildingSpaces.countingHint')}</p>
+                <CountingDoorsField id="spaceCountingDoors" accessLevelId={accessLevelId} levelDoors={levelDoors} savedDoors={savedCountingDoors}
+                  selectedIds={selectedCountingDoorIds} onChange={setCountingDoorIds} />
+                <CountingIoTypeField id="spaceCountingIoType" value={countingIoType} onChange={setCountingIoType} />
+              </FormSection>
+            )}
           </FormContainer>
         </FormTabPanel>
 
@@ -441,7 +471,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
             <Button type="button" disabled={isSubmitting} onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button variant="solid" type="submit" loading={isSubmitting || isSpaceLoading || isWaitingForDefaultAccess} disabled={Boolean(loadError)}>
+            <Button variant="solid" type="submit" loading={isSubmitting || isSpaceLoading || isWaitingForDefaultAccess || areDoorsLoading} disabled={Boolean(loadError)}>
               {isSubmitting ? t('buildingSpaces.saving') : t('buildingSpaces.save')}
             </Button>
           </div>

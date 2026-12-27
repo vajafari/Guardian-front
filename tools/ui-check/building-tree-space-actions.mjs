@@ -101,6 +101,12 @@ async function openTree(page, t) {
 }
 /** Waits for the tree to read the building again after a change. */
 const reread = (page, building) => page.waitForResponse((r) => r.url().includes(`/Building/GetById/${building.id}`));
+/** Opens the form of a space from its row; the answer is awaited from before the click, so a fast one is not missed. */
+const openForm = async (page, t, space) => {
+  const loaded = page.waitForResponse((r) => r.url().includes(`/BuildingSpace/GetById/${space.id}`));
+  await editButton(page, t, space).click();
+  await loaded;
+};
 async function section(name, run) {
   try {
     await run();
@@ -175,9 +181,7 @@ try {
       check('edit → cancel closes the form without a save', await openDialogs(page) === 0 && updates.length === 0);
 
       // --- the form opens with the saved space
-      const loaded = page.waitForResponse((r) => r.url().includes(`/BuildingSpace/GetById/${SPACES.floor.id}`));
-      await editButton(page, fa, SPACES.floor).click();
-      await loaded;
+      await openForm(page, fa, SPACES.floor);
       await settle(page, 600);
       const heading = (await page.locator('.dialog-content h4').first().textContent()).trim();
       check('edit opens the space form named after the space', heading === `${fa.buildingSpaces.editTitle} - ${SPACES.floor.title}`, heading);
@@ -208,8 +212,7 @@ try {
       SPACES.floor.title = 'PW Tree Action Edited';
 
       // --- a space without a floor gets one: it leaves «spaces without a floor»
-      await editButton(page, fa, SPACES.loose).click();
-      await page.waitForResponse((r) => r.url().includes(`/BuildingSpace/GetById/${SPACES.loose.id}`));
+      await openForm(page, fa, SPACES.loose);
       await settle(page, 500);
       await page.getByRole('dialog').getByRole('tab', { name: fa.buildingSpaces.formSections.placement, exact: true }).click();
       await waitForOptions(page, '#spaceFloor', 2);
@@ -223,8 +226,7 @@ try {
         && await page.getByText(fa.buildings.tree.spacesWithoutFloor).locator('xpath=..').locator(`li[data-tree-space="${SPACES.loose.id}"]`).count() === 0);
 
       // --- move to the other building: both buildings are read again
-      await editButton(page, fa, SPACES.loose).click();
-      await page.waitForResponse((r) => r.url().includes(`/BuildingSpace/GetById/${SPACES.loose.id}`));
+      await openForm(page, fa, SPACES.loose);
       await settle(page, 500);
       await page.getByRole('dialog').getByRole('tab', { name: fa.buildingSpaces.formSections.placement, exact: true }).click();
       await chooseOption(page, '#spaceBuilding', { label: blockB.title });
@@ -308,8 +310,7 @@ try {
         check(`${language}: the edit / delete buttons are named in ${language}`, await edit.count() === 1 && await deleteButton(session.page, t, SPACES.floor).count() === 1);
         const [buttonBox, labelBox] = [await edit.boundingBox(), await spaceRow(session.page, SPACES.floor).locator('bdi').boundingBox()];
         check(`${language}: the buttons are at the row end`, language === 'en' ? buttonBox.x > labelBox.x : buttonBox.x < labelBox.x);
-        await edit.click();
-        await session.page.waitForResponse((r) => r.url().includes(`/BuildingSpace/GetById/${SPACES.floor.id}`));
+        await openForm(session.page, t, SPACES.floor);
         await settle(session.page, 600);
         const heading = (await session.page.locator('.dialog-content h4').first().textContent()).trim();
         check(`${language}: the form opens named after the space`, heading === `${t.buildingSpaces.editTitle} - ${SPACES.floor.title}`, heading);

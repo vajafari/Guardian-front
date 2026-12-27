@@ -1,10 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildingSpaceById } from '../api/buildingSpaceService';
 import {
   BuildingSpaceError, type BuildingSpaceDetails, type BuildingSpaceErrorCode, type BuildingSpaceFullInfo, type SpaceNature,
 } from '../types/buildingSpace';
-import { Alert, Dialog } from './ui';
+import { Alert, Dialog, Spinner } from './ui';
 import { MappedElevatorFloorsField } from './MappedElevatorFloorsField';
 
 interface BuildingSpaceViewDialogProps {
@@ -15,9 +15,9 @@ interface BuildingSpaceViewDialogProps {
 const EXCLUSIVE: SpaceNature = 1;
 
 export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const titleId = useId();
-  // The grid row has the titles but not the elevator-floor map; GetById has the map.
+  // The grid row has the titles but not the elevator-floor map and the counting doors; GetById has them.
   // The result is kept with the space it was loaded for, so another space never shows it.
   const [loaded, setLoaded] = useState<{ source: BuildingSpaceFullInfo; details?: BuildingSpaceDetails; error?: BuildingSpaceErrorCode } | null>(null);
 
@@ -40,7 +40,10 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
   const details = current?.details ?? null;
   const loadError = current?.error ?? null;
   const yesNo = (value: boolean) => (value ? t('persons.detail.yes') : t('persons.detail.no'));
-  const fields: Array<{ label: string; value: string; wide?: boolean }> = [
+  const pending = loadError ? '—' : <Spinner size={16} />;
+  const countingDoors = details?.buildingSpaceCountingDoorsFullInfo ?? [];
+  const countingDoorTitles = countingDoors.map((door) => `${door.deviceTitle} — ${door.doorTitle}`).join(i18n.dir() === 'rtl' ? '، ' : ', ');
+  const fields: Array<{ label: string; value: ReactNode; wide?: boolean }> = [
     { label: t('buildingSpaces.fields.title'), value: space.title },
     { label: t('buildingSpaces.fields.spaceNumber'), value: space.spaceNumber },
     { label: t('buildingSpaces.fields.spaceType'), value: t(`buildingSpaces.spaceTypes.${space.spaceType}`) },
@@ -61,6 +64,13 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
     { label: t('buildingSpaces.fields.capacity'), value: space.capacity != null ? String(space.capacity) : '—' },
     { label: t('buildingSpaces.fields.accessLevel'), value: space.accessLevelTitle || t('accessLevels.picker.none') },
     { label: t('buildingSpaces.fields.isActive'), value: yesNo(space.isActive) },
+    // Only memberships have a traffic count; doors chosen before the membership was turned off are still there.
+    ...(space.isMembershipEnabled || countingDoors.length > 0
+      ? [
+          { label: t('countingDoors.doors'), value: details ? countingDoorTitles || '—' : pending, wide: true },
+          { label: t('countingDoors.ioType'), value: !details ? pending : details.countingIoType ? t(`countingDoors.ioTypes.${details.countingIoType}`) : '—', wide: true },
+        ]
+      : []),
     { label: t('buildingSpaces.fields.description'), value: space.description || '—', wide: true },
   ];
 

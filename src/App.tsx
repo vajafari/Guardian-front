@@ -69,8 +69,7 @@ import { IoPortsPage } from './pages/IoPortsPage';
 import { RelaysPage } from './pages/RelaysPage';
 import { WiegandsPage } from './pages/WiegandsPage';
 import { AccessGroupsPage } from './pages/AccessGroupsPage';
-import { EasyAccessPersonsPage } from './pages/EasyAccessPersonsPage';
-import { EasyAccessCarsPage } from './pages/EasyAccessCarsPage';
+import { TempAccessPersonsPage } from './pages/TempAccessPersonsPage';
 import { ReservationsPage } from './pages/ReservationsPage';
 import { MembershipsPage } from './pages/MembershipsPage';
 import { SpaceRsvSettingsPage } from './pages/SpaceRsvSettingsPage';
@@ -200,8 +199,7 @@ function App() {
                 <Route path="/relays" element={<RelaysPage />} />
                 <Route path="/wiegands" element={<WiegandsPage />} />
                 <Route path="/access-groups" element={<AccessGroupsPage />} />
-                <Route path="/easy-access-persons" element={<EasyAccessPersonsPage />} />
-                <Route path="/easy-access-cars" element={<EasyAccessCarsPage />} />
+                <Route path="/temp-access-persons" element={<TempAccessPersonsPage />} />
                 <Route path="/reservations" element={<ReservationsPage />} />
                 <Route path="/memberships" element={<MembershipsPage />} />
                 <Route path="/reservation-settings" element={<SpaceRsvSettingsPage key="reservation" kind="reservation" />} />

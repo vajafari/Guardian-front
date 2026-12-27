@@ -112,8 +112,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'relays', icon: HiOutlineLightningBolt, path: '/relays' },
       { key: 'wiegands', icon: HiOutlineWifi, path: '/wiegands' },
       { key: 'accessGroups', icon: HiOutlineCollection, path: '/access-groups' },
-      { key: 'easyAccessPersons', icon: HiOutlineFingerPrint, path: '/easy-access-persons' },
-      { key: 'easyAccessCars', icon: HiOutlineClock, path: '/easy-access-cars' },
+      { key: 'tempAccessPersons', icon: HiOutlineFingerPrint, path: '/temp-access-persons' },
     ],
   },
   {
