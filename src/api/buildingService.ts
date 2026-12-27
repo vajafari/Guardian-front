@@ -32,6 +32,14 @@ export async function searchBuildings(): Promise<Building[]> {
   return sortBuildings(data);
 }
 
+/** Every building the user may see with its floors, units and spaces, each unit and space with its access level: one call for the whole tree. */
+export async function searchBuildingTrees(): Promise<BuildingFullInfo[]> {
+  const { data } = await httpClient.post<BuildingFullInfo[]>(BUILDING_ENDPOINTS.search, {
+    includeFloorsFullInfo: true, includeUnitsFullInfo: true, includeSpacesFullInfo: true,
+  });
+  return sortBuildings(data).map(sortBuildingTree);
+}
+
 export async function addBuilding(payload: BuildingPayload): Promise<void> {
   if (!payload.title.trim() || payload.buildingNumber <= 0) {
     throw new BuildingError('missing-fields');

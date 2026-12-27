@@ -170,7 +170,7 @@ async function addPerson(token, person, number, code) {
     firstName: person.first, lastName: person.last, nationalId: null, otherUniqueIdentificationCode: code, cellPhoneNumber: null, fixedTel: null,
     email: null, address: null, fatherName: null, startDate: '2026-01-01', endDate: null, birthday: null, emergencyContacts: null,
     additionalDescription: null, isActive: true, fieldOfStudyId: null, positionId: null, inactiveDescription: null, description: null,
-    locationIds: [], updateLocations: false, syncWithDevices: false, hasImage: false, imagePath: null, isImageChanged: false,
+    syncWithDevices: false, hasImage: false, imagePath: null, isImageChanged: false,
   });
 }
 
@@ -264,7 +264,7 @@ await section('admin, fa', async () => {
   const tabNames = (await dialog.getByRole('tab').allInnerTexts()).map((text) => text.trim());
   check('add: three tabs — details, contracts, people', tabNames.join('|') === [fa.contractors.formTabs.details, fa.contractors.formTabs.contracts, fa.contractors.formTabs.persons].join('|'), tabNames.join('|'));
   check('add: the heading is «افزودن پیمانکار»', await dialog.getByRole('heading', { name: fa.contractors.addTitle, exact: true }).isVisible());
-  const typeOptions = await dialog.locator('#contractorType option').allTextContents();
+  const typeOptions = await optionTexts(dialog, '#contractorType');
   const expectedTypes = Array.from({ length: 15 }, (_, index) => fa.contractors.contactorTypes[String(index + 1)]);
   check('add: the type drop-down offers the 15 contractor types, in enum order', typeOptions.join('|') === expectedTypes.join('|'), `${typeOptions.length} options`);
   check('add: the type starts at «عمومی» (General = 1)', await dialog.locator('#contractorType').getAttribute('data-value') === '1');
@@ -426,7 +426,7 @@ await section('admin, fa', async () => {
   await assign.waitFor({ state: 'detached', timeout: 30000 });
   check('people: a Person/Update is sent for each person with the contract, type «پرسنل پیمانکار» and no device sync',
     personUpdates.length === updatesBefore + 2 && personUpdates.slice(-2).every((body) => body.contractorContractId === contractId(C1.number)
-      && body.personType === 2 && body.syncWithDevices === false && body.updateLocations === false && body.isImageChanged === false),
+      && body.personType === 2 && body.syncWithDevices === false && body.isImageChanged === false),
     JSON.stringify(personUpdates.slice(-2).map((body) => [body.contractorContractId, body.personType, body.syncWithDevices])));
   check('people: no device-results dialog opens (nothing was sent to the devices)', await deviceResultsOpen() === 0);
   check('people: both people are under the contract in the database, as contractor staff', personRow(PEOPLE.alpha) === `${contractId(C1.number)}|2` && personRow(PEOPLE.beta) === `${contractId(C1.number)}|2`,
@@ -640,7 +640,7 @@ async function layout(language, colorScheme, locale) {
     await dialog.waitFor();
     const tabs = (await dialog.getByRole('tab').allInnerTexts()).map((text) => text.trim());
     check(`${tag}: the three tabs are translated`, tabs.join('|') === [t.contractors.formTabs.details, t.contractors.formTabs.contracts, t.contractors.formTabs.persons].join('|'), tabs.join('|'));
-    const options = await dialog.locator('#contractorType option').allTextContents();
+    const options = await optionTexts(dialog, '#contractorType');
     check(`${tag}: the 15 types are translated`, options.length === 15 && options.every((text, index) => text === t.contractors.contactorTypes[String(index + 1)]), options.slice(0, 3).join(' | '));
     const box = await dialog.boundingBox();
     const panel = panelOf(dialog, t, 'details');
@@ -716,14 +716,15 @@ async function permissionSetup() {
   const id = contractorId();
   for (const [username, [title, menus]] of Object.entries(GROUPS)) {
     const existing = groups.find((group) => group.title === title);
-    const groupId = existing?.id ?? crypto.randomUUID();
-    await call(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
+    let groupId = existing?.id ?? crypto.randomUUID();
+    const saved = await call(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
       id: groupId, title, accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
       userGroupBuildings: [], userGroupPersons: [], userGroupAccesses: [],
       userGroupContractors: [{ userGroupId: groupId, contractorId: id }],
       userGroupLocations: locations.map(({ id: locationId }) => ({ userGroupId: groupId, locationId })),
       userGroupMenus: menus.map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
     });
+    if (!existing) groupId = saved; // the server gives a new group its own id and answers it
     // A group that was only just added is not always known to the user service yet: try again a few times. 1015 = the user exists.
     for (let attempt = 1; attempt <= 6; attempt += 1) {
       try {

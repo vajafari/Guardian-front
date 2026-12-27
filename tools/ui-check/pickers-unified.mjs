@@ -3,13 +3,15 @@ import { chooseOption } from './searchable-select.mjs';
 // record lists share CheckTree; short multi-choice lists share the restyled MultiSelectDropdown.
 // - elevator floor units / spaces: the card field, the unit / space grid picker (multiple), selected only, chips, save, DB;
 // - the user-group form (add): locations tree and the flat lists in the same tree look, people in the card field;
-// - the unit form: the locations tree's search box, the elevator-floors tree (elevator checkbox = all its floors, partial state);
-// - a view-only user (sample_viewer) browses the person page's locations tree but cannot tick it;
-// - the access group form's cars drop-down: search with a letter variant, chosen names on the button;
+// - the access level form: the units and spaces tree; the unit form: the elevator-floors tree (elevator checkbox = all its
+//   floors, partial state);
+// - a view-only user (sample_viewer) browses the person page's elevator-floors tree but cannot tick it;
+// - the access level form's doors drop-down: search with a letter variant, chosen names on the button;
 // - the picker dialogs have one frame: width, title + hint, footer with the count, cancel / confirm;
 // - en (dark) and ar labels of the card field.
-// Test data: elevator «PW Picker Elevator» on block A (deleted at the end). Needs: dev server + backend, GUARDIAN_UI_USER /
-// GUARDIAN_UI_PASSWORD (admin), SAMPLE_PASSWORD (the sample_* users). node tools/ui-check/pickers-unified.mjs
+// Test data: elevator «PW Picker Elevator» on block A (deleted at the end). Needs: dev server + backend, six board doors or more
+// (a shorter list has no search box), GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), SAMPLE_PASSWORD (sample_viewer: persons
+// and elevators, view only). node tools/ui-check/pickers-unified.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -223,10 +225,6 @@ try {
       const dialog = dialogs(page);
       await dialog.waitFor();
       await settle(page, 1200);
-      await dialog.getByRole('tab', { name: fa.buildingUnits.formSections.access, exact: true }).click();
-      await settle(page, 600);
-      const locationsTree = dialog.locator('fieldset#unitLocations');
-      check('locations tree: search box always there, named for locations', await locationsTree.getByRole('textbox', { name: fa.locations.searchLabel, exact: true }).isVisible());
       await dialog.getByRole('tab', { name: fa.buildingUnits.formSections.elevatorFloors, exact: true }).click();
       await settle(page, 1000);
       const floorsTree = dialog.locator('fieldset#unitElevatorFloors');
@@ -250,28 +248,38 @@ try {
       await settle(page);
     });
 
-    // ===================================================================== drop-down of records (access group cars)
+    // ===================================================================== access level form: tree and drop-down of records
     await section('multi drop-down', async () => {
-      await page.goto(`${BASE_URL}/access-groups`, { waitUntil: 'commit' });
-      await page.getByRole('button', { name: fa.accessGroups.addButton }).click();
+      await page.goto(`${BASE_URL}/access-levels`, { waitUntil: 'commit' });
+      await page.getByRole('button', { name: fa.accessLevels.addButton }).click();
       const dialog = dialogs(page);
       await dialog.waitFor();
       await settle(page, 1500);
-      const button = dialog.locator('#accessGroupCars');
-      check('cars drop-down: placeholder «انتخاب کنید»', squash(await button.innerText()) === fa.searchableSelect.placeholder, squash(await button.innerText()));
+      const button = dialog.locator('#accessLevelDoors');
+      check('doors drop-down: placeholder «انتخاب کنید»', squash(await button.innerText()) === fa.searchableSelect.placeholder, squash(await button.innerText()));
       await button.click();
       const search = dialog.getByRole('textbox', { name: fa.searchableSelect.search });
-      check('cars list: the search box is there (always)', await search.isVisible());
-      const first = squash(await dialog.locator('[role=listbox] label').first().innerText());
-      await search.fill(first.split(' ')[0]);
+      check('doors list: a long list has the search box', await search.isVisible());
+      const items = dialog.locator('[role=listbox] label');
+      const texts = (await items.allInnerTexts()).map(squash);
+      // The last word of a door («برد یک — درب لابی A») written with the Arabic kaf and ye.
+      const target = texts.find((text) => /[یک]/.test(text.split('—').at(-1))) ?? texts[0];
+      const word = target.split('—').at(-1).trim().split(' ').find((part) => /[یک]/.test(part)) ?? target;
+      await search.fill(word.replaceAll('ی', 'ي').replaceAll('ک', 'ك'));
       await settle(page, 300);
-      check('search narrows the list and counts the matches', await dialog.locator('[role=listbox] label').count() >= 1
-        && squash(await dialog.innerText()).includes(fill(fa.searchableSelect.matchCount, { count: await dialog.locator('[role=listbox] label').count() })));
+      const found = (await items.allInnerTexts()).map(squash);
+      check('search with Arabic letters narrows the list and counts the matches', found.length >= 1 && found.length < texts.length && found.includes(target)
+        && squash(await dialog.innerText()).includes(fill(fa.searchableSelect.matchCount, { count: found.length })), `${word}: ${found.length} / ${texts.length}`);
+      const chosen = found[0];
       await dialog.locator('[role=listbox] input[type=checkbox]').first().check();
       await page.keyboard.press('Escape');
       await settle(page, 300);
-      check('Escape closes the list only; the button names the chosen car', await dialogs(page).count() === 1 && squash(await button.innerText()).includes(first.split(' ')[0]), squash(await button.innerText()));
-      await shot('pickers-cars-dropdown');
+      check('Escape closes the list only; the button names the chosen door', await dialogs(page).count() === 1 && await dialog.locator('[role=listbox]').count() === 0
+        && squash(await button.innerText()).includes(chosen), squash(await button.innerText()));
+      await shot('pickers-doors-dropdown');
+      await dialog.getByRole('tab', { name: fa.accessLevels.tabs.places, exact: true }).click();
+      const placesTree = dialog.locator('fieldset#accessLevelPlaces');
+      check('units and spaces tree: search box always there, named for buildings', await placesTree.getByRole('textbox', { name: fa.buildings.tree.searchLabel, exact: true }).isVisible());
       await page.keyboard.press('Escape');
       await settle(page);
     });
@@ -287,12 +295,13 @@ try {
     try {
       const [personId] = rows('SELECT TOP 1 LOWER(CAST(Id AS char(36))) FROM core.Person WHERE IsActive = 1 ORDER BY PersonNumberOnDevice')[0];
       await session.page.goto(`${BASE_URL}/persons/${personId}/edit`, { waitUntil: 'commit' });
-      await session.page.getByRole('tab', { name: fa.persons.tabs.locations }).click();
-      const tree = session.page.locator('fieldset#personDirectLocations');
+      await session.page.getByRole('tab', { name: fa.persons.tabs.elevatorFloors }).click();
+      const tree = session.page.locator('fieldset#personElevatorFloors');
       await tree.waitFor({ timeout: 20000 });
       const boxes = tree.locator('input[type=checkbox]');
+      await boxes.first().waitFor({ timeout: 20000 });
       check('view-only: the tree\'s checkboxes are read-only', await boxes.count() > 0 && await boxes.evaluateAll((nodes) => nodes.every((node) => node.disabled)));
-      const search = tree.getByRole('textbox', { name: fa.locations.searchLabel, exact: true });
+      const search = tree.getByRole('textbox', { name: fa.checkTree.search, exact: true });
       check('view-only: the search box and expand buttons still work', await search.isEnabled() && await tree.getByRole('button', { name: fa.locations.expandAll }).isEnabled());
       await session.shot('pickers-viewonly-tree');
     } finally {

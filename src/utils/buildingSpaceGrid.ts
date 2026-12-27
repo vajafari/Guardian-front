@@ -55,6 +55,13 @@ export function buildingSpaceGridColumns(t: TFunction): GridViewColumn<BuildingS
       render: (row) => row.OwnerBuildingUnitTitle || '—',
     },
     {
+      propertyName: 'AccessLevelTitle',
+      header: t('buildingSpaces.fields.accessLevel'),
+      sortable: true,
+      filterOperator: 'like',
+      render: (row) => row.AccessLevelTitle || '—',
+    },
+    {
       propertyName: 'IsActive',
       header: t('buildingSpaces.fields.isActive'),
       sortable: true,

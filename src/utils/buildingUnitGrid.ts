@@ -72,5 +72,12 @@ export function buildingUnitGridColumns(t: TFunction): GridViewColumn<BuildingUn
       },
       render: (row) => (row.IsEmpty ? t('persons.detail.yes') : t('persons.detail.no')),
     },
+    {
+      propertyName: 'AccessLevelTitle',
+      header: t('buildingUnits.fields.accessLevel'),
+      sortable: true,
+      filterOperator: 'like',
+      render: (row) => row.AccessLevelTitle || '—',
+    },
   ];
 }

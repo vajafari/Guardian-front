@@ -4,11 +4,10 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft } from 'react-icons/hi';
 import { listLocations } from '../api/locationService';
 import { LocationForm } from '../components/LocationForm';
-import { LocationPeopleDialog } from '../components/LocationPeopleDialog';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
-import type { Location, LocationPeopleChanges } from '../types/location';
+import type { Location } from '../types/location';
 import { withObjectName } from '../utils/objectTitle';
 
 export function EditLocationPage() {
@@ -24,8 +23,6 @@ function EditLocationFormPage({ id }: { id?: string }) {
   const readOnly = !canEdit(menuCodesForPath('/locations'));
   const [locations, setLocations] = useState<Location[] | null>();
   const [version, setVersion] = useState(0);
-  const [peopleOpen, setPeopleOpen] = useState(false);
-  const [peopleChanges, setPeopleChanges] = useState<LocationPeopleChanges>();
   const location = locations?.find((item) => item.id === id);
   const back = () => navigate('/locations', { replace: true, state });
 
@@ -62,17 +59,7 @@ function EditLocationFormPage({ id }: { id?: string }) {
           </div>
         </Alert>
       ) : location ? (
-        <>
-          <LocationForm location={location} locations={locations} readOnly={readOnly}
-            onCancel={back} onSaved={back} onPeople={() => setPeopleOpen(true)} peopleChanges={peopleChanges} />
-          {peopleOpen && (
-            <LocationPeopleDialog location={location} draft={peopleChanges} onClose={() => setPeopleOpen(false)}
-              onConfirm={readOnly ? undefined : (changes) => {
-                setPeopleChanges(changes.added.size || changes.removed.size ? changes : undefined);
-                setPeopleOpen(false);
-              }} />
-          )}
-        </>
+        <LocationForm location={location} locations={locations} readOnly={readOnly} onCancel={back} onSaved={back} />
       ) : (
         <p className="py-6 text-center text-gray-500 dark:text-gray-400">{t('locations.notFound')}</p>
       )}

@@ -2,8 +2,8 @@
 // - persons grid: no preview on row click, edit / view and deactivate / activate buttons, removed count columns,
 //   back from the form keeps the search, view-only users get the form read-only;
 // - GridView: the actions column stays on the inline-end edge (left in fa, right in en) while the columns scroll;
-// - the location people dialog opens a person's form, not the removed preview;
-// - sync with devices (Communication/SyncPerson): the dialog with the real (empty) answer, and with stubbed results,
+// - a local grid in a dialog (the person picker with «selected only») clears its column filters without a request;
+// - sync with devices (Communication/SyncPerson): the dialog with the real answer (empty while AutoSync is off), and with stubbed results,
 //   error and a slow answer; the central results dialog still opens for other saves;
 // - deactivate errors 6008 / 6031; InsertedAt / UpdatedAt / PersonType filters; the button that clears every column filter.
 // Test data: the newest person "PW Date Check" (from date-forms.mjs); its status is toggled off and back on.
@@ -13,6 +13,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
 import { filterOptionTexts, filterSummary, setFilterValues } from './multiselect-filter-helpers.mjs';
+import { pickerDialog } from './person-picker-helpers.mjs';
+import { optionTexts } from './searchable-select.mjs';
 
 const locales = Object.fromEntries(['fa', 'en'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
@@ -145,7 +147,7 @@ async function stickyLayout(page) {
   await page.getByRole('button', { name: t.persons.addButton }).click();
   await page.locator('#editPersonType').waitFor();
   check('person type: the add page lists the real type names',
-    same(await page.locator('#editPersonType option').allInnerTexts(), ['1', '2', '3', '4'].map((value) => t.persons.personTypes[value])));
+    same(await optionTexts(page, '#editPersonType'), ['1', '2', '3', '4'].map((value) => t.persons.personTypes[value])));
   const backToList = page.waitForResponse((r) => r.url().includes('/Person/GridViewPersonFullInfoWithDevice'));
   await page.getByRole('button', { name: t.persons.detail.back }).click();
   await backToList;
@@ -170,14 +172,17 @@ async function stickyLayout(page) {
     await syncDialog.getByRole('button', { name: t.deviceResults.close }).click();
     await syncDialog.waitFor({ state: 'hidden' });
   };
-  // Real backend: automatic sync is off here, so the answer is empty and the dialog says why.
+  // Real backend: with automatic sync off the answer is empty and the dialog says why, otherwise it lists a row per device.
   const synced = page.waitForResponse((r) => r.url().includes('/Communication/SyncPerson/'));
   await syncButton().click();
   const syncResponse = await synced;
-  await syncDialog.getByText(t.persons.sync.noResults).waitFor({ timeout: 10000 }).catch(() => {});
-  check('sync: SyncPerson called for the row\'s person; an empty answer is explained',
+  const syncAnswer = await syncResponse.json();
+  const answerShown = syncAnswer.length ? syncDialog.locator('tbody tr').nth(syncAnswer.length - 1) : syncDialog.getByText(t.persons.sync.noResults);
+  await answerShown.waitFor({ timeout: 10000 }).catch(() => {});
+  check('sync: SyncPerson called for the row\'s person; the answer is listed, an empty one is explained',
     syncResponse.request().method() === 'POST' && syncResponse.url().toLowerCase().endsWith(`/communication/syncperson/${personId}`)
-      && syncResponse.status() === 200 && await syncDialog.getByText(t.persons.sync.noResults).isVisible(), syncResponse.url());
+      && syncResponse.status() === 200 && await answerShown.isVisible() && await syncDialog.locator('tbody tr').count() === syncAnswer.length,
+    `${syncResponse.url()}; ${syncAnswer.length} rows`);
   await shot('persons-sync-empty-fa');
   await closeSync();
   // Stubbed slow answer with one success and one failure.
@@ -234,7 +239,7 @@ async function stickyLayout(page) {
   await page.locator('#editPersonFirstName').waitFor();
   const typeNames = ['1', '2', '3', '4'].map((value) => t.persons.personTypes[value]);
   check('person type: the edit form lists the real type names',
-    same(await page.locator('#editPersonType option').allInnerTexts(), typeNames));
+    same(await optionTexts(page, '#editPersonType'), typeNames));
   check('edit: opens the person\'s form', page.url().toLowerCase().endsWith(`/persons/${personId}/edit`)
     && await page.getByRole('heading', { name: t.persons.editTitle }).isVisible() && await page.locator('#editPersonFirstName').isEnabled());
   await page.getByRole('button', { name: t.persons.detail.back }).click();
@@ -246,19 +251,10 @@ async function stickyLayout(page) {
   row = await personRow(page);
   await row.getByRole('button', { name: t.persons.actions.edit.replace('{{name}}', name) }).click();
   await page.locator('#editPersonFirstName').waitFor();
-  // The form does not manage direct locations: saving must keep them (the backend deletes them unless told not to).
-  const keptLocationId = sql('SELECT TOP 1 LOWER(CONVERT(varchar(36), Id)) FROM core.Location ORDER BY LocationNumber');
-  const linksBefore = Number(sql(`SELECT COUNT(*) FROM core.PersonLocation WHERE PersonId = '${personId}' AND LocationId <> '${keptLocationId}'`));
-  sql(`INSERT core.PersonLocation (Id, PersonId, LocationId, InsertedAt) VALUES (NEWID(), '${personId}', '${keptLocationId}', GETDATE())`);
   const updated = page.waitForResponse((r) => r.url().includes('/Person/Update'));
   await page.getByRole('button', { name: t.persons.save, exact: true }).click();
   const updateResponse = await updated;
   check('save: Person/Update succeeds', updateResponse.status() === 200);
-  const sentLocations = JSON.parse(updateResponse.request().postData() ?? '{}');
-  const keptLinks = sql(`SELECT COUNT(*) FROM core.PersonLocation WHERE PersonId = '${personId}'`);
-  sql(`DELETE core.PersonLocation WHERE PersonId = '${personId}' AND LocationId = '${keptLocationId}'`);
-  check('save: the person\'s direct locations are kept', sentLocations.updateLocations === false && Number(keptLinks) === linksBefore + 1,
-    `updateLocations=${sentLocations.updateLocations}, links after save=${keptLinks}`);
   await page.waitForURL(/\/persons$/, { timeout: 10000 }).catch(() => {});
   check('save: back on the list with the search', new URL(page.url()).pathname === '/persons'
     && await page.getByLabel(t.persons.searchPlaceholder).inputValue() === LAST_NAME);
@@ -281,6 +277,7 @@ async function stickyLayout(page) {
   // Other test people share the name: find this one by its number. "فعال کردن «…»" is part of "غیرفعال کردن «…»": exact names.
   row = await personRow(page);
   const activateButton = row.getByRole('button', { name: t.persons.actions.activate.replace('{{name}}', name), exact: true });
+  await activateButton.waitFor({ timeout: 10000 }).catch(() => {}); // the rows of the active list stay until the new ones are drawn
   check('inactive person: activate button instead of deactivate', await activateButton.count() === 1
     && await row.getByRole('button', { name: t.persons.actions.inactivate.replace('{{name}}', name), exact: true }).count() === 0);
   const keptStartDate = sql(`SELECT CONVERT(varchar(10), StartDate, 126) FROM core.Person WHERE Id = '${personId}'`);
@@ -362,7 +359,7 @@ async function stickyLayout(page) {
   gridRequest = page.waitForRequest((r) => r.url().includes('/Person/GridViewPersonFullInfoWithDevice'));
   await clearAll.click();
   condition = conditionOf(await gridRequest);
-  await page.waitForTimeout(500);
+  await page.locator('tr.grid-view-row').first().waitFor({ timeout: 10000 }).catch(() => {});
   check('clear filters: one click clears every column filter', !condition.includes('InsertedAt') && !condition.includes('PersonType')
     && await filterSummary(page, filterName(t.persons.fields.personType)) === t.gridView.allValues
     && (await page.getByRole('button', { name: filterName(insertedLabel), exact: true }).innerText()).trim() === t.gridView.allValues
@@ -385,18 +382,16 @@ async function stickyLayout(page) {
   await central.getByRole('button', { name: t.deviceResults.close }).click();
   await page.unroute('**/Person/Update');
 
-  // The location people dialog opens a person's form too.
-  const locationId = sql('SELECT TOP 1 LOWER(CONVERT(varchar(36), Id)) FROM core.Location ORDER BY Title');
-  await page.goto(`${BASE_URL}/locations/${locationId}/edit`, { waitUntil: 'commit' });
-  await page.getByRole('button', { name: t.locations.people.editButton }).click();
-  const link = page.getByRole('dialog').getByRole('link', { name: t.locations.people.openPerson }).first();
-  await link.waitFor({ timeout: 15000 }).catch(() => {});
-  const href = await link.getAttribute('href').catch(() => null);
-  check('location people: the person link opens the form', /^\/persons\/[^/]+\/edit$/.test(href ?? ''), href ?? 'no link');
-  await shot('persons-grid-location-people');
-  // A local grid (the dialog with "selected only") clears its column filters with the same button, without a request.
-  const peopleDialog = page.getByRole('dialog');
+  // A local grid (the person picker with "selected only") clears its column filters with the same button, without a request.
+  await page.goto(`${BASE_URL}/access-groups`, { waitUntil: 'commit' });
+  await page.getByRole('button', { name: t.accessGroups.addButton }).click();
+  await page.getByRole('dialog').getByRole('tab', { name: t.accessGroups.tabs.members, exact: true }).click();
+  await page.locator('#accessGroupPersons').click();
+  const peopleDialog = pickerDialog(page, t.accessGroups.fields.persons);
+  await peopleDialog.locator('tr.grid-view-row').nth(1).waitFor();
+  for (const index of [0, 1]) await peopleDialog.locator('tr.grid-view-row').nth(index).locator('input.grid-view-checkbox').check();
   await peopleDialog.getByLabel(t.picker.selectedOnly).check();
+  await peopleDialog.locator('tr.grid-view-row').nth(2).waitFor({ state: 'detached' });
   await page.waitForTimeout(500);
   const localRowCount = await peopleDialog.locator('tr.grid-view-row').count();
   const lastNameFilter = peopleDialog.getByLabel(fill(t.gridView.filterColumn, { column: t.persons.fields.lastName }), { exact: true });
@@ -408,17 +403,17 @@ async function stickyLayout(page) {
   await lastNameFilter.press('Enter'); // a text filter is searched on Enter
   await page.waitForTimeout(1000);
   const filteredCount = await peopleDialog.locator('tr.grid-view-row').count();
+  const localEmpty = await emptyStateInView(peopleDialog);
   const enabledWithFilter = await localClear.isEnabled();
   await localClear.click();
   await page.waitForTimeout(800);
   page.off('request', countRequests);
-  const localEmpty = await emptyStateInView(peopleDialog);
   check('local grid in a dialog: the empty message is in view', localEmpty.found && localEmpty.atStart && localEmpty.atEnd, JSON.stringify(localEmpty));
-  check('local grid: the clear button empties every column filter in the browser', enabledWithFilter && filteredCount === 0
+  check('local grid: the clear button empties every column filter in the browser', enabledWithFilter && localRowCount === 2 && filteredCount === 0
     && await lastNameFilter.inputValue() === '' && await localClear.isDisabled()
     && await peopleDialog.locator('tr.grid-view-row').count() === localRowCount && personRequests === 0,
     `rows ${localRowCount} → ${filteredCount} → ${await peopleDialog.locator('tr.grid-view-row').count()}, requests ${personRequests}`);
-  await shot('persons-grid-location-people-local');
+  await shot('persons-grid-picker-local');
   check('admin fa: no page errors', errors.length === 0, errors.join(' | '));
   await close();
 }
@@ -436,10 +431,13 @@ async function stickyLayout(page) {
   await page.getByLabel(enT.persons.searchPlaceholder).press('Enter');
   const enRow = await personRow(page);
   const enName = (await enRow.locator('.grid-view-row-actions button').first().getAttribute('aria-label')).replace(/^Edit /, '');
+  // The answer is stubbed empty, so the text does not depend on the AutoSync setting (the real answer is checked above, in Persian).
+  await page.route('**/Communication/SyncPerson/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await enRow.getByRole('button', { name: fill(enT.persons.actions.sync, { name: enName }) }).click();
   const enDialog = page.getByRole('dialog').filter({ hasText: fill(enT.persons.sync.title, { name: enName }) });
   await enDialog.getByText(enT.persons.sync.noResults).waitFor({ timeout: 10000 }).catch(() => {});
   check('en: sync button and dialog in English', await enDialog.getByText(enT.persons.sync.noResults).isVisible());
+  await page.unroute('**/Communication/SyncPerson/**');
   await shot('persons-sync-empty-en-dark');
   await enDialog.getByRole('button', { name: enT.deviceResults.close }).click();
   const enTypeCell = await enRow.locator('td').evaluateAll((cells, header) => {

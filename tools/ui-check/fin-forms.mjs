@@ -1590,8 +1590,10 @@ await stage('lateFeeRuns', async () => {
       await dialog.locator('#lateFeeRunDescription').fill('PW late fee run 1');
       check('lateFeeRuns add: changing a field drops the preview and fades the save button again',
         await submitOpacityOf(dialog) < 1 && !(await previewText(dialog)).includes(summaryMark));
+      const previewedAgain = page.waitForResponse((again) => again.url().includes('/LateFeeRun/Preview'), { timeout: 15000 });
       await previewButton.click();
-      await page.waitForTimeout(900);
+      await previewedAgain;
+      await page.waitForTimeout(500);
       check('lateFeeRuns add: previewed again', await submitOpacityOf(dialog) === 1);
       // the save: a run is posted when something is late, else the backend refuses and the reason shows in the pinned alert
       const saved = page.waitForResponse((answer) => answer.url().includes('/LateFeeRun/Add') && answer.request().method() !== 'GET', { timeout: 20000 });
@@ -1658,13 +1660,17 @@ await stage('chargeIssues', async () => {
       // an option changes the plan: the preview is dropped and the save button fades again
       await dialog.locator('label.cursor-pointer', { hasText: text('fa', 'chargeIssues.fields.runLateFee') }).click();
       check('chargeIssues add: ticking an option drops the preview and fades the save button', await submitOpacityOf(dialog) < 1 && !(await dialog.locator('fieldset').last().innerText()).includes(text('fa', 'chargeIssues.preview.receivables')));
+      const previewedWithLateFees = page.waitForResponse((again) => again.url().includes('/ChargeIssue/Preview'), { timeout: 15000 });
       await previewButtonOf(dialog).click();
-      await page.waitForTimeout(900);
+      await previewedWithLateFees;
+      await page.waitForTimeout(600);
       check('chargeIssues add (late fees ticked): the late fees column joins the preview', (await dialog.locator('fieldset').last().innerText()).includes(text('fa', 'chargeIssues.preview.lateFees')));
       await dialog.locator('label.cursor-pointer', { hasText: text('fa', 'chargeIssues.fields.runLateFee') }).click();
       await dialog.locator('#chargeIssueDescription').fill('PW charge issue 1');
+      const previewedAgain = page.waitForResponse((again) => again.url().includes('/ChargeIssue/Preview'), { timeout: 15000 });
       await previewButtonOf(dialog).click();
-      await page.waitForTimeout(900);
+      await previewedAgain;
+      await page.waitForTimeout(600);
       check('chargeIssues add: previewed again', await submitOpacityOf(dialog) === 1);
       if (sqlCount(`SELECT COUNT(*) FROM fin.ChargeIssue WHERE Description = N'PW charge issue 1'`) > 0) {
         console.log('  («PW charge issue 1» exists already: the issue is not repeated)');

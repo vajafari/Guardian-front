@@ -4,16 +4,12 @@ import { HiOutlineTrash } from 'react-icons/hi';
 import { getFirstUnusedAccessGroupNumber, saveAccessGroup } from '../api/guardianControllerAccessGroupService';
 import { getAllAccessLevels } from '../api/guardianControllerAccessLevelService';
 import { getAllCalendars } from '../api/calendarService';
-import { listAllCars } from '../api/carService';
 import { AccessGroupError, type AccessGroupErrorCode, type AccessGroupFullInfo } from '../types/guardianControllerAccessGroup';
 import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel';
 import type { CalendarListItem } from '../types/calendar';
-import type { CarFullInfo } from '../types/car';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { PersonPickerField } from './PersonPickerField';
 import { useFormTabs } from '../hooks/useFormTabs';
-import { isolateLtr } from '../utils/dateTime';
-import { plateDisplayText } from '../utils/carPlate';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
 import { CheckTile, FormSection } from './FormSection';
@@ -28,7 +24,6 @@ const ERROR_TABS: Partial<Record<AccessGroupErrorCode, typeof ACCESS_GROUP_TABS[
   'access-level-invalid': 'rules',
   'calendar-invalid': 'rules',
   'person-invalid': 'members',
-  'car-invalid': 'members',
 };
 
 interface AccessGroupFormDialogProps {
@@ -56,11 +51,10 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
   const [title, setTitle] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [accessDataRows, setAccessDataRows] = useState<AccessDataRow[]>([createEmptyAccessDataRow()]);
-  const [carIds, setCarIds] = useState<string[]>([]);
+  const [personIds, setPersonIds] = useState<string[]>([]);
 
   const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
   const [calendars, setCalendars] = useState<CalendarListItem[]>([]);
-  const [cars, setCars] = useState<CarFullInfo[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<AccessGroupErrorCode | null>(null);
@@ -77,20 +71,17 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
         ? accessGroup.accessGroupAccessDataFullInfo.map((row) => ({ rowId: crypto.randomUUID(), accessLevelId: row.accessLevelId, calendarId: row.calendarId }))
         : [createEmptyAccessDataRow()],
     );
-    setCarIds(accessGroup ? accessGroup.accessGroupCarsFullInfo.map((row) => row.carId) : []);
+    setPersonIds(accessGroup ? accessGroup.accessGroupPersonsFullInfo.map((row) => row.personId) : []);
     setError(null);
   };
 
   useEffect(() => {
     if (isOpen) {
       reset();
-      Promise.all([getAllAccessLevels(), getAllCalendars(), listAllCars()]).then(
-        ([accessLevelsResult, calendarsResult, carsResult]) => {
-          setAccessLevels(accessLevelsResult);
-          setCalendars(calendarsResult);
-          setCars(carsResult);
-        },
-      );
+      Promise.all([getAllAccessLevels(), getAllCalendars()]).then(([accessLevelsResult, calendarsResult]) => {
+        setAccessLevels(accessLevelsResult);
+        setCalendars(calendarsResult);
+      });
       if (!accessGroup) {
         getFirstUnusedAccessGroupNumber()
           .then((n) => setAccessGroupNumber(String(n)))
@@ -123,10 +114,7 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
           accessGroupAccessData: accessDataRows
             .filter((row) => row.accessLevelId && row.calendarId)
             .map((row) => ({ accessLevelId: row.accessLevelId, calendarId: row.calendarId })),
-          // Older API versions still expect the visible manual members in a full edit payload.
-          accessGroupPersons: accessGroup?.accessGroupPersonsFullInfo.map(({ personId }) => ({ personId })),
-          preserveAccessGroupPersons: isEdit,
-          accessGroupCars: carIds.map((carId) => ({ carId })),
+          accessGroupPersons: personIds.map((personId) => ({ personId })),
         },
         isEdit,
       );
@@ -235,14 +223,17 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
           </FormTabPanel>
 
           <FormTabPanel state={tabs} tab="members">
-            <FormSection title={t('accessGroups.fields.cars')}>
-              <FormItem label={t('accessGroups.chooseCars')} htmlFor="accessGroupCars" className="col-span-full min-w-0">
-                <MultiSelectDropdown
-                  id="accessGroupCars"
-                  options={cars.map((car) => ({ value: car.id, label: `${car.title} — ${isolateLtr(plateDisplayText(car.plateString))}` }))}
-                  selectedValues={carIds}
-                  onChange={setCarIds}
+            <FormSection title={t('accessGroups.fields.persons')}>
+              <FormItem label={t('accessGroups.choosePersons')} htmlFor="accessGroupPersons" className="col-span-full min-w-0">
+                <PersonPickerField
+                  id="accessGroupPersons"
+                  mode="multiple"
+                  title={t('accessGroups.fields.persons')}
+                  profileKey="access-group-people"
+                  value={personIds}
+                  onChange={setPersonIds}
                 />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('accessGroups.personsHint')}</p>
               </FormItem>
             </FormSection>
           </FormTabPanel>

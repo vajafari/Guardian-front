@@ -1,5 +1,6 @@
 import type { Building } from './building';
-import type { BuildingUnit, BuildingUnitSpace } from './buildingUnit';
+import type { BuildingSpaceFullInfo } from './buildingSpace';
+import type { BuildingUnit } from './buildingUnit';
 
 /** Nested inside GET /api/core/Building/GetById/{id}'s floorsFullInfo. */
 export interface BuildingFloor {
@@ -14,7 +15,7 @@ export interface BuildingFloor {
 export interface BuildingFullInfo extends Building {
   floorsFullInfo: BuildingFloorFullInfo[];
   /** Every space of the building, with or without a floor and an owner unit. */
-  spacesFullInfo?: BuildingUnitSpace[];
+  spacesFullInfo?: BuildingSpaceFullInfo[];
 }
 
 /** GET /api/core/BuildingFloor/GetById/{id} response. */
@@ -23,7 +24,7 @@ export interface BuildingFloorFullInfo extends BuildingFloor {
   buildingTitle: string;
   unitsFullInfo: BuildingUnit[];
   /** The spaces on this floor, those a unit owns included. */
-  spacesFullInfo?: BuildingUnitSpace[];
+  spacesFullInfo?: BuildingSpaceFullInfo[];
 }
 
 /** POST /api/core/BuildingFloor/Add and /Update body. */

@@ -85,9 +85,10 @@ async function flags(page, sectionTitle, t) {
   check('all device limit', await field(page, t.applicationInfo.fields.totalDeviceCount) === number.format(info.totalDeviceCount));
 
   const modules = await flags(page, t.applicationInfo.sections.modules, t);
-  const expectedOn = [1, 2, 4, 8, 16, 32, 64, 256].filter((flag) => (info.modules & flag) === flag).map((flag) => t.applicationInfo.modules[flag]);
+  const moduleFlags = Object.keys(t.applicationInfo.modules).map(Number);
+  const expectedOn = moduleFlags.filter((flag) => (info.modules & flag) === flag).map((flag) => t.applicationInfo.modules[flag]);
   check('licensed modules marked', JSON.stringify(modules.on) === JSON.stringify(expectedOn), modules.on.join('، '));
-  check('unlicensed modules listed too', modules.on.length + modules.off.length === 8, modules.off.join('، '));
+  check('unlicensed modules listed too', modules.on.length + modules.off.length === moduleFlags.length, modules.off.join('، '));
   const versions = info.supremaProducerVersions.map((v) => t.applicationInfo.supremaVersion.replace('{{version}}', number.format(v)))
     .join(t.applicationInfo.listSeparator);
   check('Suprema SDK versions', await field(page, t.applicationInfo.fields.supremaVersions) === versions, await field(page, t.applicationInfo.fields.supremaVersions));

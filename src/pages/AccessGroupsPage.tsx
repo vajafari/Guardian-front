@@ -109,7 +109,6 @@ export function AccessGroupsPage() {
           { propertyName: 'Title', header: t('accessGroups.fields.title'), sortable: true, filterOperator: 'like' },
           { propertyName: 'AccessDataCount', header: t('accessGroups.fields.accessDataCount') },
           { propertyName: 'PersonCount', header: t('accessGroups.fields.personCount') },
-          { propertyName: 'CarCount', header: t('accessGroups.fields.carCount') },
           { propertyName: 'IsActive', header: t('accessGroups.fields.isActive'), render: (row) => (row.IsActive ? t('common.yes') : t('common.no')) },
         ]}
         actions={(row) => (

@@ -76,11 +76,9 @@ export async function getPeopleFullInfoWithDevice(ids: readonly string[], signal
   return people;
 }
 
-/** `includeLocations` also reads the person's direct locations (personLocations). */
-export async function getPersonById(id: string, { includeLocations = false } = {}): Promise<PersonFullInfo | null> {
+export async function getPersonById(id: string): Promise<PersonFullInfo | null> {
   const searchParams = new URLSearchParams();
   searchParams.append('Ids', id);
-  if (includeLocations) searchParams.append('IncludePersonLocations', 'true');
   const { data } = await httpClient.get<PersonFullInfo | null>(
     `${PERSON_ENDPOINTS.getById}?${searchParams.toString()}`,
   );
@@ -190,8 +188,8 @@ export async function updatePerson(payload: PersonPayload): Promise<void> {
 
 /**
  * Puts a saved person under a contract of a contractor, or (null) out of any contract: the person is read and sent back with
- * only the contract changed — and the type set to «پرسنل پیمانکار» when a contract is given. The photo and the direct locations
- * stay as they are, and the person is not synced with the devices (the contract is not something the devices hold).
+ * only the contract changed — and the type set to «پرسنل پیمانکار» when a contract is given. The photo stays as it is, and the
+ * person is not synced with the devices (the contract is not something the devices hold).
  * Throws PersonError — also `missing-fields` for an old person without a gender, which must be completed on the person's page.
  */
 export async function setPersonContractorContract(personId: string, contractorContractId: string | null): Promise<void> {
@@ -229,8 +227,6 @@ export async function setPersonContractorContract(personId: string, contractorCo
     positionId: person.positionId || null,
     inactiveDescription: person.inactiveDescription ?? null,
     description: person.description || null,
-    locationIds: null,
-    updateLocations: false,
     syncWithDevices: false,
     hasImage: false,
     imagePath: null,
@@ -246,7 +242,7 @@ export async function activatePerson(payload: PersonActivateRequest): Promise<vo
   }
 }
 
-/** Sends the person to every device of their allowed locations and removes them from the others; [] when sync is off. */
+/** Sends the person to the boards and readers of the doors they pass and removes them from the other devices; [] when sync is off. */
 export async function syncPerson(personId: string): Promise<PersonAndDeviceOperationResult[]> {
   try {
     const { data } = await httpClient.post<PersonAndDeviceOperationResult[]>(PERSON_ENDPOINTS.sync(personId), undefined,

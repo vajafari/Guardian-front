@@ -153,7 +153,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'invalidAttendance', icon: HiOutlineExclamationCircle, path: '/attendance/invalid' },
       { key: 'parkingAttendance', icon: HiOutlineMap, path: '/attendance/parking' },
       { key: 'carsInParking', icon: HiOutlineTruck, path: '/attendance/cars-in-parking' },
-      { key: 'locationAccessReport', icon: HiOutlineClipboardCheck, path: '/location-access-report' },
+      { key: 'doorAccessReport', icon: HiOutlineClipboardCheck, path: '/door-access-report' },
     ],
   },
   {

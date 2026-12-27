@@ -2,6 +2,7 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { DEVICE_DOOR_BASE_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
+import { PRODUCER_GUARDIAN } from '../types/device';
 import { DeviceDoorBaseError, type DeviceDoorBaseFullInfo, type DeviceDoorBasePayload } from '../types/deviceDoorBase';
 
 const DEVICE_STATUS_DOOR_MUST_HAVE_TITLE = 13509;
@@ -49,6 +50,16 @@ export async function searchDeviceDoorsByDevices(deviceIds: string[]): Promise<D
     filter: { deviceIds },
   });
   return data;
+}
+
+/**
+ * Every door of a Guardian board the user may see, by board and door number. One call: it needs neither the device list nor
+ * its menu, so the access level form and the door access report can both read it.
+ */
+export async function searchBoardDoors(): Promise<DeviceDoorBaseFullInfo[]> {
+  const { data } = await httpClient.post<DeviceDoorBaseFullInfo[]>(DEVICE_DOOR_BASE_ENDPOINTS.searchFullInfo, { filter: {} });
+  return data.filter((door) => door.producerNumber === PRODUCER_GUARDIAN)
+    .sort((first, second) => first.deviceNumber - second.deviceNumber || first.doorNumber - second.doorNumber);
 }
 
 export async function saveDeviceDoorBase(payload: DeviceDoorBasePayload, isEdit: boolean): Promise<void> {

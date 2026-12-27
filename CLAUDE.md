@@ -88,7 +88,8 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   `PickerDialog` (the frame: 1280 wide, title + hint, the grid with `PickerSelectedOnly` in its toolbar, footer with what
                   is chosen and «انصراف» / «تایید»); trees and flat record lists to tick use `CheckTree` (titled frame, one toolbar row —
                   `TreeSearchBox` always at the start (named by `searchLabel`, «جست‌وجو در مناطق» on location trees), `LocationTreeExpandButtons` at the end —, checkboxes, «N مورد انتخاب شده»,
-                  `readOnly` still browses; a non-selectable heading node's checkbox chooses / clears its children). Never build a
+                  `readOnly` still browses; a non-selectable heading node's checkbox chooses / clears its children; a branch opens by
+                  itself while something in it is chosen and stays open when its last choice is unticked). Never build a
                   chooser of DB records another way.
                   CheckTree, LocationTreeSelect (CheckTree over the location hierarchy), BuildingTree (building → floor → unit tree with
                   edit/delete on every row — buildings, floors, units and spaces (a space opens the space form; after its save every
@@ -107,11 +108,15 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   side in a wide dialog, `CheckTile` is the boxed checkbox of a form), FormDialogFrame (the frame of a form dialog made of
                   sections: pinned title, pinned error alert, the sections scrolling between them, pinned save button — every finance
                   form uses it), FormTabList / FormTabPanel (form dialog tabs, with
-                  hooks/useFormTabs: opens the tab of the first invalid field), MappedAccessFields (read-only locations +
-                  elevator floors of a unit or space in a details <dl>),
+                  hooks/useFormTabs: opens the tab of the first invalid field), MappedElevatorFloorsField (read-only elevator
+                  floors of a unit or space in a details <dl>),
+                  AccessLevelSelect (the one access level of a unit or space; it reads the levels itself, keeps the saved title while
+                  they load or cannot be read, and marks an inactive level), AccessLevelPlacesTree (CheckTree of the units and spaces
+                  of an access level: building → floor → unit with the spaces it owns, other spaces under their floor; beside each one
+                  the level it has now and what the choice does: «از سطح … به این سطح می‌آید», «بدون سطح دسترسی می‌شود»),
                   PartyPickerField, PersonPickerField / PersonPickerDialog (choosing people on the full person grid, single or multiple:
                   **every place that chooses people uses it, never a drop-down**; it opens with the current choice ticked, in add and edit
-                  mode alike), LocationPeopleDialog (staged people of a location, in the PickerDialog frame),
+                  mode alike),
                   ParkPlaceGroupPickerDialog (multi-select grid of park place groups, the car form's «گروه‌های جای پارک»),
                   BuildingPlacePickerField (units or spaces of a building chosen on their page's grid: single — the contract form's
                   subject, `exclusiveOnly` — or multiple — an elevator floor's units / spaces; columns from `utils/buildingUnitGrid` /
@@ -124,7 +129,7 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   «دیدن همه» → `/my-notifications`; it uses the raw kit button, since marking one's own messages read must not hang on
                   the current page's menu grants)
   Person*Tab.tsx      the tabs of EditPersonPage: PersonPhotoField, PersonDeviceTab (+ PersonDeviceEnrollDialog: general
-                      settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonLocationsTab, PersonCarsTab,
+                      settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonCarsTab,
                       PersonTagsTab, PersonContractsTab, PersonElevatorFloorsTab
   Contractor*.tsx     the contractor form's parts: ContractorContractsTab, ContractorPersonsTab (+ ContractorPersonAssignDialog: people chosen
                       on the person grid + a contract, saved one by one with `setPersonContractorContract`), ContractorContractFormDialog
@@ -170,8 +175,9 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 - **Personnel**: Person (list with device columns and a sync-to-devices button, activate/inactivate dialogs, gender mandatory;
   `/persons/:id` redirects to the edit page, read-only for view-only users; adding a person uses the same page at `/persons/new`
   (no add dialog), with every tab usable before the first save. Its tabs: personal info + photo (identity beside registration, the notes
-  under registration), contact details, device profile,
-  locations (direct + other access), cars, tags, contracts, elevator floors — the last three only with their own menu), FieldOfStudy, Position,
+  under registration), contact details, device profile, cars, tags, contracts, elevator floors — the last three only with their own menu;
+  a person has no access tab: his access groups are edited only in the access group form (user decision), and the door access report
+  shows every door he passes), FieldOfStudy, Position,
   Contractor (add/edit form, a 1120 px dialog, in three tabs: «مشخصات» — sections «مشخصات پیمانکار» (title on its own row, the
   contractor-type drop-down, economic code, subject, «فعال») and «دورهٔ همکاری» beside «اطلاعات تماس» and «توضیحات», no scroll bar on a
   1366×650 screen — with the contractor-type drop-down — `ContactorType`, the backend's spelling,
@@ -185,20 +191,27 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   residents, vacancy; add / view / edit / delete; the unit dialog has a «جایگاه» tab (building + floor, required) only when it
   opens without a floor, i.e. here — the placement is read-only on edit because `BuildingUnit/Update` never changes the floor;
   units have no menu code of their own, they share code 4 with buildings, floors, spaces and contracts), BuildingSpace
-  (+ reservation/membership settings dialog; the dialog has four tabs: details, placement, access, elevator floors; a parking gets the
-  entrances, the parking and the elevators of its building, a storage room the entrances and the elevators — `utils/spaceDefaultAccess`
-  (`SPACE_DEFAULT_ACCESS` lists the types with a rule) fills a new space's access tabs as soon as its building (and floor, for the elevator
-  floors) is chosen and follows building/floor/type until the user changes the access by hand; for an existing space the note
-  `SpaceDefaultAccessNote` above the access tabs has a button that adds the default to what it has; while the lists it is made from are
-  still loading the access controls are `inert` and the save waits, and a list that could not be read is named in the note instead of being
-  reported as «not found». Locations have no kind or building:
-  the building's zones are the location titled like the building and everything under it (else the locations whose title holds the building's
-  name as whole words), entrances/parking are told by «ورودی» / «پارکینگ» in the title, the elevators by `Elevator.BuildingId` (their zone and the floor stops at the space's floor)), Contract,
-  Location (hierarchical list with a search box over title / number / description, full edit page `/locations/:id/edit` with staged people assignment). The side-menu group
+  (+ reservation/membership settings dialog; the dialog has four tabs: details, placement, access, elevator floors). **Access of a unit or
+  a space** = at most one access level (`accessLevelId`, `AccessLevelSelect` on the «دسترسی» tab, any kind of space): the residents of an
+  active contract, and the reservations and memberships of a space, pass the doors of that level. The same link is edited from the level's
+  side («واحدها و فضاها» tab of the access level form). The title comes as `accessLevelTitle` in the grids, the view dialogs, the building
+  tree's data and `BuildingUnit/GetById`'s spaces, but the unit's or space's own `GetById` has only the id. Elevator floors of a space: a
+  parking and a storage room get their own floor in the elevators of their building — `utils/spaceDefaultAccess`
+  (`SPACE_TYPES_WITH_DEFAULT_ACCESS` lists the types) fills a new space's elevator tab as soon as its building and floor are chosen and
+  follows building/floor/type until the user changes the floors by hand; for an existing space the note `SpaceDefaultAccessNote` above the
+  floors has a button that adds the default to what it has; while the elevators are still loading the floors are `inert` and the save
+  waits, and elevators that could not be read are said so in the note instead of «this building has no elevator»), Contract,
+  Location (hierarchical list with a search box over title / number / description, full edit page `/locations/:id/edit`; a location is
+  only a name for devices, it gives nobody access). The side-menu group
   «ساختمان و ملک» holds buildings, units, spaces, locations, elevators and contracts.
 - **Hardware & access**: Device (+ doors), Camera, Elevator (floors → persons/units/spaces), Calendar,
-  CalendarTemplate, Guardian controller board: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form,
-  Easy Access (person, car), hardware-config/full-sync, permanent door commands.
+  CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces it belongs to), AccessGroup (level + calendar rows,
+  members are people only), IoPort, Relay, Wiegand, board door form, Easy Access (person, car), hardware-config/full-sync, permanent door
+  commands. **Who passes a door**: only someone with an access level that has the door, through an access group, an active contract of a unit
+  or space, or an easy access. Nothing gives a person a door or an area directly. In the board door form the online check with the server is
+  offered only for a parking door (the save clears it on any other), and the «سطوح دسترسی» tab lists the levels the door is in, read-only
+  (doors are chosen in the level's form). While the building tree could not be read the access level form sends `null` for its units and
+  spaces (the backend then leaves them), never an empty list.
   Camera monitoring «مانیتورینگ دوربین» `/camera-monitoring` (menu 1007 `MonitoringGeneralCamera`, also open with the cameras menu 1001;
   `pages/CameraMonitoringPage`, `components/CameraWallTile` + `CameraWallCameraList`, `api/cameraMonitoringService`,
   `utils/hlsLivePlayer`): a wall of the live pictures of the active cameras the user may see. The backend only gives each camera's HLS
@@ -212,7 +225,10 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   picture the browser cannot decode (an H.265 camera on a computer without that decoder: hls.js's incompatible codecs error) is
   reported at once as the playback error, other media errors are recovered inside the browser. The user's view (chosen cameras — none chosen = all —, columns, list open or hidden) is saved in the user profile setting
   `MonitoringSettings` (code 2) under key `7`, other keys of that JSON are kept.
-- **Parking & reports**: Parking, ParkPlaceGroup, Car, Attendance / invalid / parking / cars-in-parking, LocationAccessReport.
+- **Parking & reports**: Parking, ParkPlaceGroup, Car («روش شناسایی خودرو» = `verificationStyle`: tag or plate by default; a car's tag goes
+  to the boards only when the style has the tag), Attendance / invalid / parking / cars-in-parking, door access report
+  `/door-access-report` (`Person/DoorAccessReport`: who passes which door at a moment and where that access comes from — access group,
+  contract, temporary access —, by people, doors and moment; menu 10002).
 - **Reservation & membership (`rsv`)**: manager pages + resident "My" pages, calendar-conflict check.
 - **fin**: setup wizard, charge plans/components/coefficients/discounts, charge issue, service billing (+types), late-fee run,
   cash accounts, cash/fund transfer, receipt, building deposit (+movements), unidentified deposit, forgiveness, cheque + cheque fate,
@@ -244,12 +260,11 @@ A page reachable by view-only users renders read-only: `readOnly = !canEdit(menu
 
 **A tabbed page form whose tabs hold grids or dialogs** (`EditPersonPage`): only the panels with plain fields sit inside
 `<form id="…">`; panels with a GridView or a dialog stay outside it (a portal's submit bubbles to the ancestor form in React),
-and the sticky save button points at the form with `form="…"`. Fields saved with the parent (photo, locations, tags, floors) mark
+and the sticky save button points at the form with `form="…"`. Fields saved with the parent (photo, tags, floors) mark
 their tab with " •" while unsaved; tabs of other modules (cars, contracts) save on their own and check their own `canEdit`.
 
-**Staged child assignments** (`LocationPeopleDialog` → `LocationPeopleChanges { added, removed }`): the picker dialog only collects
-changes; they are sent together with the parent's save (`updateLocation(payload, peopleChanges)`), not on their own.
-The new-person page does the same for the tabs that otherwise save at once: `PersonDeviceTab` / `PersonCarsTab` /
+**Staged child assignments**: on the new-person page the tabs that otherwise save at once only collect their rows and send them with
+the parent's save: `PersonDeviceTab` / `PersonCarsTab` /
 `PersonContractsTab` with `personId={null}` keep their rows in `pending…` props (their dialogs take a `save` callback instead of
 calling the API; a contract names the new person as `NEW_PERSON_ID`), and «ذخیره» sends them after `Person/Add`. A part that fails
 is reported per part and the page goes on as the new person's edit page (router state `saveErrors`), so a second save does not
@@ -291,7 +306,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   backend (`UserProfile/GetAll` / `UserProfile/Save`, setting code 1 = grid view settings, JSON shape:
   `gridViewSettings.<key>.columns[{columnPropNames, isVisible, sortNumber}]`) through `GridProfileProvider`, debounced, with
   load/save error alerts and retry. Without `profileKey` it falls back to `localStorage` (`guardian.gridView.<userId>.<key>`).
-  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `location-people-full-info`, `location-people-members`, `car-park-place-group-picker`,
+  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `building-units`, `car-park-place-group-picker`,
   and per person picker `<key>-full-info` / `<key>-summary` (`user-group-people`, `car-person-picker`, `access-group-people`, ...).
 - Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
   `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
@@ -307,7 +322,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   person number, title, ...) keeps what is typed and sends a request only when Enter is pressed in its field (`submitFilters`;
   choosing another operator of that filter searches at once with the typed text) — fewer queries to the database. While typed
   text is not searched the Excel/CSV buttons stay disabled. Every other filter (list, date, date range, number) still applies
-  after a 400 ms pause. A toolbar search box of a grid (persons page, person picker, location people) is the shared
+  after a 400 ms pause. A toolbar search box of a grid (persons page, person picker) is the shared
   `GridViewSearchBox` and follows the same rule: keep the typed text and the searched text (`appliedQuery`) apart and set the
   second one in `onSearch`; never search on `onChange`/a timer.
 - Exports (user rule, every grid): each grid offers **Excel and CSV**, and a file holds every row of the current filter and sort
@@ -404,10 +419,12 @@ coefficients, days or a share.
 - `Person/SearchSummaryByFullName` `q` must be base64-encoded (`encodeSearchQuery()` in `personService.ts`); empty `q` = no filter.
 - Report Print/Excel endpoints need the bearer token: fetch via `httpClient` (`responseType: 'text' | 'blob'`) and use
   `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
-- Guardian board = a `Device` (producer 16, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`).
+- Guardian board = a `Device` (producer 16, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`). The server
+  gives every new door its own id, so the board designer reads the doors back after a save before it connects a relay, wiegand or IO
+  port to a door added on the same page (`utils/guardianBoardLayout`).
 - Pending reservations/memberships can only be created through the resident `My*` endpoints.
 - Units nested in `BuildingFloor/GetById` / `Building/GetById` and the `BuildingSpace` GridView rows come **without** their
-  location and elevator-floor maps, while `BuildingUnit/Update` / `BuildingSpace/Update` replace both maps with the lists they are
+  elevator-floor maps, while `BuildingUnit/Update` / `BuildingSpace/Update` replace the map with the list they are
   sent. The unit and space dialogs therefore load the record with `GetById` and block Save until it has loaded. Check for the same
   trap before editing any parent with child maps.
   Same for cars: the `Car` GridView row has no park place groups and `UpdatePersonCar` replaces them, so the cars page opens the
@@ -418,8 +435,8 @@ coefficients, days or a share.
 - A person's only link to a contractor is `Person.ContractorContractId` (nullable, FK without cascade): there is no person→contractor
   column and no contractor person list (`DtoContractor` carries none; its `IncludePersons…` flags are dead), so people are always put
   under one of the contractor's contracts. `setPersonContractorContract` reads the person, sends it all back with the new contract
-  (type «پرسنل پیمانکار» = 2), `syncWithDevices: false` (nothing goes to the devices, the answer has no device results),
-  `updateLocations: false` and no photo change. Deleting a contract with people fails in the database (error 10 → `in-use`).
+  (type «پرسنل پیمانکار» = 2), `syncWithDevices: false` (nothing goes to the devices, the answer has no device results)
+  and no photo change. Deleting a contract with people fails in the database (error 10 → `in-use`).
   `Contractor/Add` ignores the id it is sent and the `Contracts` list and answers nothing: `addContractor` reads the new contractor
   back from the grid by its title. `Contractor/GridViewData` sorts/filters the raw `ContactorType` (the backend's spelling) and
   `Person/GridViewPersonFullInfo` filters the raw `ContractorContractId` (`contain` + a comma list of ids) — both work only because
@@ -435,8 +452,8 @@ coefficients, days or a share.
 - A user's saved grid layout (`readGridColumnLayout`) hides every column it does not list, so a column added to a grid later (the persons
   grid's «پیمانکار» = `ContractorTitle`, from `Person/GridViewPersonFullInfo[WithDevice]`) is hidden until the column chooser turns it on.
 - `Building/GetById` carries the spaces: on the building (`spacesFullInfo`, all of them), on each floor (every space on that floor, owned or not)
-  and on each unit (the ones it owns, which may be on another floor such as a parking floor), without their location and elevator-floor maps
-  (`BuildingSpace/GetById` has those). `BuildingUnit/GetById` has the unit's `spacesFullInfo` too.
+  and on each unit (the ones it owns, which may be on another floor such as a parking floor), without their elevator-floor maps
+  (`BuildingSpace/GetById` has them). `BuildingUnit/GetById` has the unit's `spacesFullInfo` too.
 - `BuildingUnit/GridView` rows carry the building and floor columns (`BuildingTitle`, `FloorTitle`, `FloorActualNumber`, …) only
   through `SelectFullInfoWithPaging`; the first version of `BuildingUnitRepository.SearchGridAsync` used `SelectWithPaging` and
   left them empty (fixed in the backend — a Guardian.Api that is older than that fix shows empty building/floor cells).
@@ -474,9 +491,9 @@ The user expects Claude to test new or changed code itself, against the real Bac
    - Existing checks (run in full for a big test, when the user asks; for a single change run at most the one that covers exactly
      the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
-     `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors and locations), `building-tree.mjs` (buildings tree:
+     `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors), `building-tree.mjs` (buildings tree:
      expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form's four tabs
-     — details, placement, access, elevator floors —, locations and elevator floors, view dialog, permissions; also the unit/person
+     — details, placement, access, elevator floors —, access level and elevator floors, view dialog, permissions; also the unit/person
      forms that share FormSection/FormTabs), `building-units-page.mjs` (the `/building-units` grid: columns, default and clicked
      sorts, filters, paging, Excel/CSV, view / add with the placement tab / edit / delete incl. the in-use refusal, load
      failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
@@ -488,26 +505,26 @@ The user expects Claude to test new or changed code itself, against the real Bac
      pages, rendered values, local grid, backend exports), `person-add.mjs` (adding a person on `/persons/new`: every tab
      filled before the save, duplicate number, a part failing after the save, view-only), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
      view-only and mixed-permission users), `person-picker.mjs` (choosing people on the grid: single/multiple, reopen ticked,
-     car type rules, user/access group, reservation, report, summary grid without the persons menu; helpers in
+     car type rules, user/access group, reservation, door access report, summary grid without the persons menu; helpers in
      `person-picker-helpers.mjs`), `grid-text-filter-enter.mjs` (text filters and the person search boxes search on Enter, one
-     request each; list filters still apply by themselves; operator change, invalid text, clear, local grid, picker, location
-     people, cars), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters), `person-contact-tab.mjs` (the person page's
-     «اطلاعات تماس» tab and the notes under registration), `location-tree-search-row.mjs` (the location tree's search box and expand
-     buttons on one row: person page, space form, en/ar/390 px),
+     request each; list filters still apply by themselves; operator change, invalid text, clear, local grid, picker,
+     cars), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters), `person-contact-tab.mjs` (the person page's
+     «اطلاعات تماس» tab and the notes under registration), `location-tree-search-row.mjs` (a tree's search box and expand
+     buttons on one row: the places tree of the access level form, the locations tree of the user group form, en/ar/390 px),
      `building-tree-spaces-search.mjs` (the spaces in the buildings tree under their unit / floor, icons, the search box, add-space refresh, a building
      that fails while searching, a change made while searching, en/ar/360 px, view-only user), `locations-search.mjs` (the locations search box; the view-only user `pw_view_5` comes from `setup-permission-users.mjs 5`),
-     `space-default-access.mjs` (default access of parking / storage spaces: new, changed by hand, existing, other type, en/ar/360 px, a user without
-     the elevators menu, a failed locations list, a slow elevators list), `unit-spaces-tab.mjs` (the persons grid's contractor column, the unit form's «فضاهای واحد» tab and the view dialog, the spaces grid's filters on every column),
+     `space-default-access.mjs` (default elevator floors of parking / storage spaces: new, changed by hand, existing, other type, a building
+     without an elevator, elevators that cannot be read or come late, en/ar/360 px), `unit-spaces-tab.mjs` (the persons grid's contractor column, the unit form's «فضاهای واحد» tab and the view dialog, the spaces grid's filters on every column),
      `building-tree-add-space.mjs` (add unit / add space on the tree's floor rows, preset building and floor, the bigger unit and
      space dialogs, narrow screens, permissions with the `pw_check_view_4` / `pw_check_edit_4` / `pw_check_none` users),
-     `building-tree-space-actions.mjs` (edit / delete on the tree's space rows: edit keeps the location map, a space moved to another
+     `building-tree-space-actions.mjs` (edit / delete on the tree's space rows: edit keeps the access level, a space moved to another
      floor / out of «without a floor» / to the other building, delete with cancel and the space errors, no details anywhere in the
      tree, en/ar/360 px, `pw_check_view_4` / `pw_check_edit_4`),
      `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
      `elevator-floor-order.mjs`, `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
      `device-type-order.mjs`, `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
      `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
-     `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, a person's local «مناطق» grid; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
+     `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, the local grid of the door access report; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
      `calendar-template-form.mjs` (the calendar template form and the calendar form: only the rows scroll at 1366×650 — title, fields, «افزودن بازه» and «ذخیره» stay in view —, a row added is in view, deleting rows down to none, a space template, the pool's 12 rows, en dark / ar / 390 px; and the drop-down height = text box height in those forms, the reservations toolbar and the car form; nothing is saved),
      `contractor-form.mjs` (the contractor form: type drop-down, contracts tab, people tab, detail page, delete refusals, en/dark/ar/narrow,
      permissions — it creates the `pw_ctrf_*` users itself and needs `GUARDIAN_UI_TEST_PASSWORD`),
@@ -537,6 +554,17 @@ The user expects Claude to test new or changed code itself, against the real Bac
      columns, the live server down and restarted, empty and failed lists, en dark / ar / fa dark, permissions; it needs real RTSP sources
      and a live server — the cameras, users and environment variables it expects are listed at the top of the script; with
      `MEDIAMTX_DIR` it runs MediaMTX itself for the down / restart parts).
+     **Access checks** (who passes which door): `access-level-form.mjs` (the level form: doors, the tree of units and spaces with the
+     level each one has now, moving a unit between levels, lists that could not be read, delete refused while in use; the level in the
+     unit and space forms, grids and view dialogs; a view-only user), `access-level-places.mjs` (the same level on the floor page, in the
+     building tree and in the unit / space grids of the contract form), `access-group-form.mjs` (rules and people of a group),
+     `board-door-form.mjs` (the board door form: online check only for a parking door, special feature, read-only levels tab, delete refused),
+     `board-designer-door-id.mjs` (a lock and a card reader connected to a door added on the same page), `door-access-report.mjs` (the
+     report: contract / group / temporary rows, another moment, filters, a user with only that menu), `person-location-car-forms.mjs` (no
+     access on the person page and the location form, the car's «روش شناسایی خودرو»). They and `space-default-access.mjs` make and delete
+     their own data through the API with **`access-world.mjs`** (`createWorld(tag)`: a board with a reader and two doors, a calendar, two
+     levels, a building with units and spaces, elevators on request), so they run on any backend, at the same time as each other, and need
+     no SQL. Write new checks this way; the older ones read and clean the dev database with `sqlcmd`.
      A check that works a database drop-down uses the helpers of
      `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
      `selectOption` only works on a native select.

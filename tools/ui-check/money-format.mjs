@@ -30,6 +30,16 @@ const GROUPED = /^\d{1,3}(,\d{3})*$/u;
 const asciiDigits = (value) => value.replace(/[۰-۹]/gu, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/gu, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
 const group = (amount) => Number(amount).toLocaleString('en-US');
 const squash = (value) => value.replace(/\s+/gu, ' ').trim();
+/** The text of the page once the grouped amount is on it: the data comes after the heading, on a busy computer much later. */
+async function bodyWith(page, amount) {
+  const read = async () => asciiDigits(await page.locator('main').innerText());
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const body = await read();
+    if (body.includes(group(amount))) return body;
+    await page.waitForTimeout(500);
+  }
+  return read();
+}
 
 /** Records the save requests of a url part and aborts them, so nothing is written. */
 async function interceptSaves(page, urlPart) {
@@ -372,8 +382,7 @@ if (wanted('finance')) {
     const [id, amount] = found.split('|');
     await page.goto(`${BASE_URL}${path}/${id}`, { waitUntil: 'commit' });
     await page.locator('main h1, main h2').first().waitFor({ timeout: 20000 });
-    await page.waitForTimeout(700);
-    const body = asciiDigits(await page.locator('main').innerText());
+    const body = await bodyWith(page, amount);
     check(`${path}/:id shows ${group(amount)} grouped and never plain`, body.includes(group(amount)) && !plainAmount(body, amount), amount);
   }
 
@@ -384,8 +393,7 @@ if (wanted('finance')) {
     const componentAmounts = sql(`SELECT CAST(CAST(Amount AS bigint) AS varchar(20)) FROM fin.ChargeComponent WHERE ChargePlanId = '${planId}' AND Amount >= 1000`).split(/\r?\n/u).filter(Boolean);
     await page.goto(`${BASE_URL}/fin/charge-plans/${planId}`, { waitUntil: 'commit' });
     await page.locator('main h1, main h2').first().waitFor({ timeout: 20000 });
-    await page.waitForTimeout(800);
-    const body = asciiDigits(await page.locator('main').innerText());
+    const body = await bodyWith(page, componentAmounts.at(-1) ?? roundingUnit);
     check(`charge plan page: the rounding unit ${group(roundingUnit)} is grouped`, Number(roundingUnit) < 1000 || (body.includes(group(roundingUnit)) && !plainAmount(body, roundingUnit)), roundingUnit);
     check('charge plan page: every component amount is grouped', componentAmounts.every((amount) => body.includes(group(amount)) && !plainAmount(body, amount)), componentAmounts.join(', '));
   }
@@ -441,7 +449,7 @@ if (wanted('details')) {
     const [id, movementAmount] = deposit.split('|');
     await page.goto(`${BASE_URL}/fin/building-deposits/${id}`, { waitUntil: 'commit' });
     await waitForHeading();
-    const body = asciiDigits(await page.locator('main').innerText());
+    const body = await bodyWith(page, movementAmount);
     expectGrouped('/fin/building-deposits/:id', body, [movementAmount]);
   } else {
     console.log('  (no building deposit movement of 1,000 or more, skipped)');

@@ -25,6 +25,14 @@ export interface DoorCalendarCodeFullInfo {
   accessGroupTitle: string | null;
 }
 
+/** Nested in GET GuardianControllerDeviceDoor/GetById — an access level this door is in, by level number. */
+export interface DoorAccessLevelFullInfo {
+  accessLevelId: string;
+  accessLevelNumber: number;
+  accessLevelTitle: string;
+  accessLevelIsActive: boolean;
+}
+
 /**
  * GET GuardianControllerDeviceDoor/GetById response — camelCase, matches DtoGuardianControllerDeviceDoor (extends DtoDeviceDoorBase).
  * Calendar codes (open/close) and Master Access Primer groups are mutually exclusive on one door (backend rejects both non-empty).
@@ -41,13 +49,14 @@ export interface GuardianControllerDeviceDoor {
   doorType: GuardianDoorType;
   doorHeldTimeoutInSecond: number | null;
   matchOnServerEnabled: boolean;
-  matchOnServerLocalCheckEnabled: boolean;
   masterAccessPrimerToggleMode: boolean;
   masterAccessPrimerResetPeriod: MasterAccessPrimerResetPeriod;
   masterAccessPrimerResetTime: number;
   masterAccessPrimerApplyToEnterOnly: boolean;
   calendarCodesFullInfo: DoorCalendarCodeFullInfo[];
   masterAccessPrimerGroupsFullInfo: MasterAccessPrimerGroupFullInfo[];
+  /** Read-only: the doors of a level are chosen in the access level form. */
+  accessLevelDoorsFullInfo: DoorAccessLevelFullInfo[];
 }
 
 /** POST GuardianControllerDeviceDoor/Save/{editMode} body — matches GuardianControllerDeviceDoorSaveModel. Full-replace lists. */
@@ -65,8 +74,8 @@ export interface GuardianControllerDeviceDoorSavePayload {
   masterAccessPrimerResetPeriod: MasterAccessPrimerResetPeriod;
   masterAccessPrimerResetTime: number;
   masterAccessPrimerApplyToEnterOnly: boolean;
+  /** Only for a parking door; the server clears it on any other door type. */
   matchOnServerEnabled: boolean;
-  matchOnServerLocalCheckEnabled: boolean;
   doorHeldTimeoutInSecond: number | null;
   calendarCodes: { calendarMode: DoorCalendarMode; calendarId: string; accessGroupId: string | null }[];
   masterAccessPrimerGroups: { accessGroupId: string }[];

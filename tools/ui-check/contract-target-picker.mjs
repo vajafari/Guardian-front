@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
-import { chooseOption, openSelect, optionValues, selectedValue } from './searchable-select.mjs';
+import { chooseOption, openSelect, optionValues, selectedValue, waitForOptions } from './searchable-select.mjs';
 
 const locales = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
@@ -85,11 +85,14 @@ try {
       && await dialog.locator('#contractTarget').evaluate((button) => button.className.includes('pointer-events-none') && button.className.includes('cursor-not-allowed')));
     const buildingButton = dialog.locator('#contractBuilding');
     check('building: the button asks to choose', (await buildingButton.innerText()).trim() === fa.searchableSelect.placeholder);
+    await waitForOptions(dialog, '#contractBuilding', 2);
     await buildingButton.focus();
     await page.keyboard.press('ArrowDown');
     const list = page.locator('[role=listbox]').last();
-    check('building: ArrowDown opens the list with its search box (even for two buildings), the focus in the box', await list.isVisible()
-      && await page.evaluate(() => document.activeElement?.getAttribute('role')) === 'combobox', await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+    // A list has a search box from six options (DROPDOWN_SEARCH_MIN_OPTIONS); the focus goes there, otherwise to the list itself.
+    const focusRole = Number(await buildingButton.getAttribute('data-option-count')) >= 6 ? 'combobox' : 'listbox';
+    check('building: ArrowDown opens the list, the focus in its search box or in the short list', await list.isVisible()
+      && await page.evaluate(() => document.activeElement?.getAttribute('role')) === focusRole, await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
     await page.keyboard.press('Escape');
     check('building: Escape closes the list only, the contract dialog stays', await list.count() === 0 && await dialog.isVisible());
     const buildingValues = await optionValues(dialog, '#contractBuilding');

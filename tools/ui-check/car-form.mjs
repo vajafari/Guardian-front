@@ -93,9 +93,9 @@ async function typeNational(dialog, [series, letter, serial, province]) {
     && await dialog.locator('#carPlateString').count() === 1 && await dialog.locator('#carPlateString-3').count() === 1);
   check('plate: label points at the first part', await dialog.locator('label[for="carPlateString"]').count() === 1);
   check('plate: «ایران» shown next to the province code', await dialog.getByText(fa.cars.plate.iran, { exact: true }).isVisible());
-  const letters = await dialog.locator('#carPlateString-1 option').allTextContents();
+  const letters = await optionTexts(dialog, '#carPlateString-1');
   check('plate: national letters (no گ, D, S; ژ marked for disabled)', letters.includes('ب') && letters.includes('الف')
-    && !letters.includes('گ') && !letters.includes('D') && letters.some((text) => text.startsWith('ژ ♿')), `${letters.length - 1} letters`);
+    && !letters.includes('گ') && !letters.includes('D') && letters.some((text) => text.startsWith('ژ ♿')), `${letters.length} letters`);
 
   // Persian digits become Latin, a full part moves on to the next one.
   await dialog.locator('#carPlateString').pressSequentially('۱۲');
@@ -151,7 +151,7 @@ async function typeNational(dialog, [series, letter, serial, province]) {
     && /12 گ\u200E? 345 67/.test(await dialog.locator('p', { hasText: fa.cars.plate.savedAs }).locator('bdi').textContent()));
   await chooseOption(dialog, '#carPlateType', { value: '6' });
   const diplomaticLetters = await optionValues(dialog, '#carPlateString-1');
-  check('diplomatic: D / S letters, digits kept', JSON.stringify(diplomaticLetters) === JSON.stringify(['—', 'D', 'S'])
+  check('diplomatic: D / S letters, digits kept', JSON.stringify(diplomaticLetters) === JSON.stringify(['D', 'S'])
     && await dialog.locator('#carPlateString-3').inputValue() === '67');
   await chooseOption(dialog, '#carPlateString-1', { value: 'D' });
   let saved = await save(dialog, page);

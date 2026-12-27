@@ -1,6 +1,6 @@
 // Live check of the person form tabs (/persons/:id/edit): personal info with the photo, device profile (general and per-device
-// rows), direct locations + other access, cars, tags, contracts and elevator floors; the staged save; permissions; en/dark.
-// Also the persons grid (date-time filters by SQL type, attendance-device sync icon) and the location access report.
+// rows), cars, tags, contracts and elevator floors; the staged save; permissions; en/dark.
+// Also the persons grid (date-time filters by SQL type, attendance-device sync icon) and the door access report.
 // Test data (removed before and after the run): tags «PW Tab …», device «PW Tabs Device», contract «PW Tabs Contract»,
 // car «PW Tabs Car», user group «PW Person Mix» + user pw_person_mix (kept). Person: the one with device number 3.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin) and GUARDIAN_UI_TEST_PASSWORD (pw_* users; pw_view_6 from
@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
-import { chooseOption, selectedValue } from './searchable-select.mjs';
+import { chooseOption, selectedLabel, selectedValue } from './searchable-select.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const API = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -18,7 +18,8 @@ const L = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
 const fa = L.fa;
 const EMPTY = '00000000-0000-0000-0000-000000000000';
-const ZK_DEVICE_TYPE = '487d0996-17bf-4dac-8e5d-2e9d6b69cbec';
+// The id of the device type «ZK» differs from one database to another; its number does not.
+const ZK_DEVICE_TYPE = sql('SELECT LOWER(CAST(Id AS char(36))) FROM core.DeviceType WHERE DeviceTypeNumber = 200');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const results = [];
 
@@ -65,8 +66,7 @@ async function cleanup() {
   sql(`DELETE core.PersonDeviceEnrollData WHERE PersonId = '${PERSON}'`);
   sql(`DELETE core.PersonTemplate WHERE PersonId = '${PERSON}' AND CheckSum = ${TEMPLATE_MARK}`);
   // What an interrupted run may have left on the person (the run itself removes these through the form).
-  sql(`DELETE core.PersonLocation WHERE PersonId = '${PERSON}'; DELETE core.ElevatorFloorPerson WHERE PersonId = '${PERSON}';
-    DELETE core.Attachment WHERE EntityId = '${PERSON}'`);
+  sql(`DELETE core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'; DELETE core.Attachment WHERE EntityId = '${PERSON}'`);
   for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Device'").split(/\s+/).filter(Boolean)) {
     await api(`/api/core/Device/Delete/${id}`, token, {});
   }
@@ -78,9 +78,8 @@ async function cleanup() {
   }
 }
 await cleanup();
-check('setup: person #3 starts without photo, direct locations, floors, enroll rows',
+check('setup: person #3 starts without photo, floors, enroll rows',
   count(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${PERSON}'`) === 0
-  && count(`SELECT COUNT(*) FROM core.PersonLocation WHERE PersonId = '${PERSON}'`) === 0
   && count(`SELECT COUNT(*) FROM core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'`) === 0, personName);
 
 const firstTagNumber = await api('/api/core/Tag/GetFirstUnusedNumber', token);
@@ -116,18 +115,19 @@ await api('/api/core/Contract/AggregateSave', token, {
 const CONTRACT = sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Contract WHERE Title = 'PW Tabs Contract'");
 check('setup: tags, device, contract created', Object.values(TAGS).every((tag) => tag.id) && DEVICE.length === 36 && CONTRACT.length === 36);
 
-// A user with persons edit but only view on cars and contracts, edit on elevators, none on the location report.
+// A user with persons edit but only view on cars and contracts, edit on elevators.
 const MIX_USER = 'pw_person_mix';
 if (TEST_PASSWORD) {
   const groups = await api('/api/core/UserGroup/GetAll', token);
   const existing = groups.find((group) => group.title === 'PW Person Mix');
-  const groupId = existing?.id ?? crypto.randomUUID();
-  await api(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
+  let groupId = existing?.id ?? crypto.randomUUID();
+  const saved = await api(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
     id: groupId, title: 'PW Person Mix', accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
     userGroupBuildings: [], userGroupPersons: [], userGroupContractors: [], userGroupAccesses: [],
     userGroupLocations: locations.map(({ id }) => ({ userGroupId: groupId, locationId: id })),
     userGroupMenus: [[6, 2], [4000, 1], [4, 1], [2105, 2]].map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
   });
+  if (!existing) groupId = saved; // the server gives a new group its own id and answers it
   try {
     await api('/api/core/Account/Save/0', token, {
       id: EMPTY, userGroupId: groupId, username: MIX_USER, password: TEST_PASSWORD, isSystemAdmin: false, isActive: true, expireDate: null, personId: PERSON,
@@ -174,7 +174,7 @@ const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await openEdit(page);
   check('fa: seven tabs in order', JSON.stringify(await tabNames(page)) === JSON.stringify(
-    ['personal', 'contact', 'device', 'locations', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
+    ['personal', 'contact', 'device', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
   check('fa: person name in the title', (await page.locator('#personFormTitle').textContent()).includes(personName));
 
   // Photo: a wrong file type is refused in the browser; a PNG shows as a preview and marks the tab.
@@ -187,19 +187,6 @@ const pageErrors = [];
   check('photo: chosen PNG is previewed', (await photo.getAttribute('src'))?.startsWith('blob:'));
   check('photo: personal tab marked as changed', (await page.getByRole('tab', { name: tabName(fa, 'personal') }).textContent()).endsWith('•'));
   await shot('person-tabs-personal-fa');
-
-  // Locations: tick the first location; the other-access grid filters contract dates by date only (SQL date).
-  const locationsPanel = await openTab(page, fa, 'locations');
-  const locationTitle = locations[0].title;
-  await locationsPanel.getByRole('checkbox', { name: locationTitle, exact: true }).check();
-  check('locations: unsaved note after a change', await locationsPanel.getByText(fa.persons.locations.unsaved).isVisible());
-  check('locations: section title and tree label differ', await locationsPanel.getByText(fa.persons.locations.directTitle, { exact: true }).count() === 1
-    && await locationsPanel.getByText(fa.persons.locations.treeLabel, { exact: true }).isVisible());
-  await locationsPanel.getByText(fa.persons.locations.otherTitle).waitFor();
-  const dateFilters = await locationsPanel.locator('[data-input="dateRange"]').count();
-  const dateTimeFilters = await locationsPanel.locator('[data-input="dateTimeRange"]').count();
-  check('locations: contract start/end have date-only range filters (SQL date)', dateFilters === 2 && dateTimeFilters === 0, `date ${dateFilters}, dateTime ${dateTimeFilters}`);
-  await shot('person-tabs-locations-fa');
 
   // Tags: a switched-on text tag without a value blocks the save and opens the tags tab.
   const tagsPanel = await openTab(page, fa, 'tags');
@@ -224,7 +211,7 @@ const pageErrors = [];
   check('floors: unsaved note', await floorsPanel.getByText(fa.persons.elevatorFloors.unsaved).isVisible());
   await shot('person-tabs-floors-fa');
 
-  // Save: upload, person (photo + locations), tags, floors — in this order — then back to the list.
+  // Save: upload, person (with its photo), tags, floors — in this order — then back to the list.
   const saveStart = apiLog.length;
   await page.getByRole('button', { name: fa.persons.save }).click();
   await page.waitForURL('**/persons', { timeout: 30000 });
@@ -234,7 +221,6 @@ const pageErrors = [];
   check('save: upload → person → tags → floors, all 200', order.every((call, index) => calls.indexOf(call) >= 0 && (index === 0 || calls.indexOf(call) > calls.indexOf(order[index - 1]))), calls.join(', '));
   check('save: device results dialog handled', true, resultsShown ? 'shown (sync failures on the test device)' : 'not shown');
   check('db: photo attachment saved', count(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${PERSON}'`) === 1);
-  check('db: direct location saved', count(`SELECT COUNT(*) FROM core.PersonLocation WHERE PersonId = '${PERSON}' AND LocationId = '${locations[0].id}'`) === 1);
   const tagRows = sql(`SELECT t.Title + '=' + v.TagValue FROM core.EntityTagValue v JOIN core.Tags t ON t.Id = v.TagId WHERE v.EntityId = '${PERSON}' ORDER BY t.TagNumber`);
   check('db: three tag values saved', tagRows.split(/\r?\n/).length === 3 && tagRows.includes('PW Tab Combo=ب') && tagRows.includes('PW Tab Check=true'), tagRows.replace(/\r?\n/g, ' | '));
   check('db: elevator floor saved', count(`SELECT COUNT(*) FROM core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'`) === 1);
@@ -242,8 +228,6 @@ const pageErrors = [];
   // Reopen: everything comes back.
   await openEdit(page, { waitForPhoto: true });
   check('reopen: saved photo shown', (await page.locator('#personForm-panel-personal').getByRole('img', { name: fa.persons.photo.alt.replace('{{name}}', personName) }).getAttribute('src'))?.startsWith('blob:'));
-  await openTab(page, fa, 'locations');
-  check('reopen: location ticked', await page.locator('#personForm-panel-locations').getByRole('checkbox', { name: locationTitle, exact: true }).isChecked());
   await openTab(page, fa, 'tags');
   check('reopen: tag values', await page.locator(`#personTag-${TAGS.text.id}`).inputValue() === 'PW مقدار'
     && await selectedValue(page, `#personTag-${TAGS.combo.id}`) === 'ب');
@@ -299,7 +283,7 @@ const pageErrors = [];
   check('device row: producer of the chosen device shown', (await producerLine.textContent()).includes(fa.applicationInfo.producers['1']),
     await producerLine.textContent());
   check('device row: empty choice reads «as the general setting»',
-    (await dialog.locator('#enrollVerificationStyle option').first().textContent()) === fa.persons.device.inheritChoice);
+    await selectedLabel(dialog, '#enrollVerificationStyle') === fa.persons.device.inheritChoice);
   await dialog.locator('#enrollCardNumber').fill('PW999');
   await dialog.getByRole('button', { name: fa.persons.device.save }).click();
   await dialog.waitFor({ state: 'detached' });
@@ -447,11 +431,9 @@ const pageErrors = [];
   await contractsPanel.getByText(fa.persons.contracts.empty).waitFor();
   check('contracts: deleted, empty state shown', count(`SELECT COUNT(*) FROM core.Contract WHERE Id = '${CONTRACT}'`) === 0);
 
-  // ---------- remove everything staged again: photo, location, tags, floor ----------
+  // ---------- remove everything staged again: photo, tags, floor ----------
   await openEdit(page, { waitForPhoto: true });
   await page.locator('#personForm-panel-personal').getByRole('button', { name: fa.persons.photo.remove }).click();
-  await openTab(page, fa, 'locations');
-  await page.locator('#personForm-panel-locations').getByRole('checkbox', { name: locationTitle, exact: true }).uncheck();
   await openTab(page, fa, 'tags');
   for (const tag of Object.values(TAGS)) await page.locator('#personForm-panel-tags').getByRole('checkbox', { name: fa.persons.tags.enable.replace('{{title}}', tag.title) }).uncheck();
   await openTab(page, fa, 'elevatorFloors');
@@ -459,9 +441,8 @@ const pageErrors = [];
   await page.getByRole('button', { name: fa.persons.save }).click();
   await page.waitForURL('**/persons', { timeout: 30000 });
   await closeDeviceResults(page);
-  check('remove: photo, location, tags and floor cleared in the DB',
+  check('remove: photo, tags and floor cleared in the DB',
     count(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${PERSON}'`) === 0
-    && count(`SELECT COUNT(*) FROM core.PersonLocation WHERE PersonId = '${PERSON}'`) === 0
     && count(`SELECT COUNT(*) FROM core.EntityTagValue WHERE EntityId = '${PERSON}'`) === 0
     && count(`SELECT COUNT(*) FROM core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'`) === 0);
 
@@ -485,10 +466,10 @@ const pageErrors = [];
   const syncButton = page.getByRole('button', { name: new RegExp(escape(fa.persons.actions.sync.split('{{')[0].trim())) }).first();
   check('persons grid: sync button present for admin', await syncButton.isVisible());
 
-  // ---------- location access report (shares the fixed report type) ----------
-  await page.goto(`${BASE_URL}/location-access-report`, { waitUntil: 'commit' });
+  // ---------- door access report ----------
+  await page.goto(`${BASE_URL}/door-access-report`, { waitUntil: 'commit' });
   await page.getByRole('heading', { level: 1 }).waitFor();
-  check('location access report: page opens', (await page.getByRole('heading', { level: 1 }).textContent()).length > 0);
+  check('door access report: page opens', (await page.getByRole('heading', { level: 1 }).textContent()).trim() === fa.doorAccessReport.title);
   check('no page errors (admin fa)', pageErrors.length === 0, pageErrors.join(' | '));
   await close();
 }
@@ -499,6 +480,11 @@ const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   // A licence with ZK only: the other producers get no general card (the backend would refuse them with 78).
   await page.route('**/api/core/Device/GetActiveProducer', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '1' }));
+  // The backend sends the licensed producers with the application info too, and the form prefers that value.
+  await page.route('**/api/core/GeneralInfo/GetApplicationInfo', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), activeProducers: 1 } });
+  });
   await openEdit(page);
   check('en: html dir ltr and English tabs', (await page.evaluate(() => document.documentElement.dir)) === 'ltr'
     && (await tabNames(page))[1] === L.en.persons.tabs.contact && (await tabNames(page))[2] === L.en.persons.tabs.device);
@@ -511,8 +497,8 @@ const pageErrors = [];
     (await licensedCards.allTextContents()).join(' | '));
   check('en: no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
   await shot('person-tabs-device-en-dark');
-  await openTab(page, L.en, 'locations');
-  await shot('person-tabs-locations-en-dark');
+  await openTab(page, L.en, 'elevatorFloors');
+  await shot('person-tabs-floors-en-dark');
   await close();
 }
 
@@ -523,7 +509,7 @@ if (TEST_PASSWORD) {
     const { page, apiLog, shot, close } = await openSession({ user: 'pw_view_6', password: TEST_PASSWORD });
     await openEdit(page);
     check('view-only: four tabs (no cars, contracts, floors)', JSON.stringify(await tabNames(page)) === JSON.stringify(
-      ['personal', 'contact', 'device', 'locations', 'tags'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
+      ['personal', 'contact', 'device', 'tags'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
     check('view-only: no save button, no photo buttons', await page.getByRole('button', { name: fa.persons.save }).count() === 0
       && await page.getByRole('button', { name: fa.persons.photo.choose }).count() === 0);
     const device = await openTab(page, fa, 'device');
@@ -536,8 +522,6 @@ if (TEST_PASSWORD) {
       && await device.getByRole('button', { name: new RegExp(escape(fa.persons.device.deleteImage.split('{{')[0])) }).count() === 0);
     check('view-only: device tab without define / add buttons', await device.getByRole('button', { name: fa.persons.device.define }).count() === 0
       && await device.getByRole('button', { name: fa.persons.device.addSpecific }).count() === 0);
-    const locationsPanel = await openTab(page, fa, 'locations');
-    check('view-only: other access needs the report menu', await locationsPanel.getByText(fa.persons.locations.otherNoAccess).isVisible());
     const tags = await openTab(page, fa, 'tags');
     const tagBoxes = tags.getByRole('checkbox');
     check('view-only: tag switches disabled', (await tagBoxes.count()) > 0 && await tagBoxes.first().isDisabled());

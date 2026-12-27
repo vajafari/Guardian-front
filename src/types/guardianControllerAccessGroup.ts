@@ -17,22 +17,15 @@ export interface AccessGroupPersonFullInfo {
   nationalId: string;
 }
 
-/** Nested in GET AccessGroup/GetById response — camelCase, matches DtoGuardianControllerAccessGroupCarFullInfo. */
-export interface AccessGroupCarFullInfo {
-  carId: string;
-  carTitle: string;
-  plateString: string;
-}
-
-/** GET GuardianControllerAccessGroup/GetById response — camelCase, matches DtoGuardianControllerAccessGroup (all three Include*FullInfo flags). */
+/** GET GuardianControllerAccessGroup/GetById response — camelCase, matches DtoGuardianControllerAccessGroup (both Include*FullInfo flags). */
 export interface AccessGroupFullInfo {
   id: string;
   accessGroupNumber: number;
   title: string;
   isActive: boolean;
   accessGroupAccessDataFullInfo: AccessGroupAccessDataFullInfo[];
+  /** The members the user may see; the others stay in the group whatever is saved. */
   accessGroupPersonsFullInfo: AccessGroupPersonFullInfo[];
-  accessGroupCarsFullInfo: AccessGroupCarFullInfo[];
 }
 
 /** GET GuardianControllerAccessGroup/GetAll item — camelCase, matches bare DtoGuardianControllerAccessGroup (no nested lists). */
@@ -51,7 +44,6 @@ export interface AccessGroupGridRow {
   IsActive: boolean;
   AccessDataCount: number;
   PersonCount: number;
-  CarCount: number;
 }
 
 /** POST GuardianControllerAccessGroup/Save/{editMode} body — matches GuardianControllerAccessGroupSaveModel. Full-replace lists. */
@@ -61,9 +53,7 @@ export interface AccessGroupSavePayload {
   title: string;
   isActive: boolean;
   accessGroupAccessData: { accessLevelId: string; calendarId: string }[];
-  accessGroupPersons?: { personId: string }[];
-  preserveAccessGroupPersons?: boolean;
-  accessGroupCars: { carId: string }[];
+  accessGroupPersons: { personId: string }[];
 }
 
 export type AccessGroupErrorCode =
@@ -74,7 +64,6 @@ export type AccessGroupErrorCode =
   | 'access-level-invalid'
   | 'calendar-invalid'
   | 'person-invalid'
-  | 'car-invalid'
   | 'used-in-door'
   | 'not-found'
   | 'network-error'

@@ -39,14 +39,14 @@ const locations = await call('/api/core/Location/GetAll', token);
 async function ensureGroup(title, menus) {
   const existing = groups.find((group) => group.title === title);
   const id = existing?.id ?? crypto.randomUUID();
-  await call(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
+  const saved = await call(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
     id, title, accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
     userGroupBuildings: [], userGroupPersons: [], userGroupContractors: [], userGroupAccesses: [],
     userGroupLocations: locations.map(({ id: locationId }) => ({ userGroupId: id, locationId })),
     userGroupMenus: menus.map(([menuCode, accessType]) => ({ userGroupId: id, menuCode, accessType })),
   });
   console.log(existing ? 'updated group' : 'created group', title, `(${locations.length} locations)`);
-  return id;
+  return existing ? id : saved; // the server gives a new group its own id and answers it
 }
 
 async function ensureUser(username, userGroupId) {

@@ -18,7 +18,6 @@ const GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_ACCESS_LEVEL_NUMBERS_NOT_VALID = 3
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NUMBER_MUST_BE_UNIQUE = 36204;
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_IS_USED_IN_DOOR = 36216;
 const PERSON_STATUS_PERSON_NOT_FOUND_AUTHORIZED_TO_ACCESS_TO_IT = 6001;
-const CAR_STATUS_CAR_NOT_FOUND_IN_DATABASE = 19000;
 
 function mapAccessGroupError(err: unknown): AccessGroupError {
   if (!(err instanceof AxiosError)) return new AccessGroupError('unknown');
@@ -26,7 +25,6 @@ function mapAccessGroupError(err: unknown): AccessGroupError {
   const errorCodes = extractErrorCodes(err.response.data);
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_IS_USED_IN_DOOR)) return new AccessGroupError('used-in-door');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NUMBER_MUST_BE_UNIQUE)) return new AccessGroupError('number-duplicate');
-  if (errorCodes.includes(CAR_STATUS_CAR_NOT_FOUND_IN_DATABASE)) return new AccessGroupError('car-invalid');
   if (errorCodes.includes(PERSON_STATUS_PERSON_NOT_FOUND_AUTHORIZED_TO_ACCESS_TO_IT)) return new AccessGroupError('person-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_CALENDAR_NUMBER_IS_NOT_VALID)) return new AccessGroupError('calendar-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_ACCESS_LEVEL_NUMBERS_NOT_VALID)) return new AccessGroupError('access-level-invalid');

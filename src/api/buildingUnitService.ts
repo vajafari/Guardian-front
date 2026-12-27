@@ -11,13 +11,13 @@ import { sortUnits } from '../utils/buildingOrder';
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const BUILDING_STATUS_BUILDING_UNIT_NOT_FOUND = 4506;
 const BUILDING_STATUS_BUILDING_UNIT_TITLE_IS_NOT_VALID = 4507;
-const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
+const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NOT_FOUND_IN_DATABASE = 36000;
 /** Also returned when the elevator floor exists but is outside the current user's access. */
 const ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS = 33500;
 
 /**
  * A row of GET /api/core/BuildingUnit/GridView: PascalCase, "" instead of null for empty text. It has the unit's own
- * columns and the title and number of its floor and building, but not its location and elevator-floor maps.
+ * columns, the title and number of its floor and building and the title of its access level, but not its elevator-floor map.
  */
 export interface BuildingUnitGridRow {
   Id: string;
@@ -35,9 +35,11 @@ export interface BuildingUnitGridRow {
   UnitType: number;
   BuildingArea: number;
   ResidancePersons: number;
+  AccessLevelId: string | null;
+  AccessLevelTitle: string;
 }
 
-/** The maps stay empty: a form or dialog that needs them loads the unit with GetById. */
+/** The elevator floors stay empty: a form or dialog that needs them loads the unit with GetById. */
 export function mapBuildingUnitGridRow(row: BuildingUnitGridRow): BuildingUnitFullInfo {
   return {
     id: row.Id,
@@ -50,8 +52,8 @@ export function mapBuildingUnitGridRow(row: BuildingUnitGridRow): BuildingUnitFu
     unitType: row.UnitType as UnitType,
     buildingArea: row.BuildingArea,
     residancePersons: row.ResidancePersons,
-    buildingUnitLocations: [],
-    buildingUnitLocationsFullInfo: [],
+    accessLevelId: row.AccessLevelId || null,
+    accessLevelTitle: row.AccessLevelTitle || null,
     buildingUnitElevatorFloors: [],
     buildingUnitElevatorFloorsFullInfo: [],
     buildingId: row.BuildingId,
@@ -63,9 +65,9 @@ export function mapBuildingUnitGridRow(row: BuildingUnitGridRow): BuildingUnitFu
 }
 
 /**
- * GET /api/core/BuildingUnit/GetById/{id} — the unit with its location and elevator-floor maps.
- * The units nested in BuildingFloor/GetById come without these maps, so a form must load the unit here before saving:
- * Update replaces both maps with the lists it is sent.
+ * GET /api/core/BuildingUnit/GetById/{id} — the unit with its elevator-floor map.
+ * The units nested in BuildingFloor/GetById come without this map, so a form must load the unit here before saving:
+ * Update replaces the map with the list it is sent.
  */
 export async function getBuildingUnitById(id: string): Promise<BuildingUnit> {
   try {
@@ -99,8 +101,8 @@ function mapBuildingUnitError(err: unknown, fallback: 'unknown' | 'load-failed' 
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_UNIT_TITLE_IS_NOT_VALID)) {
     return new BuildingUnitError('missing-fields');
   }
-  if (errorCodes.includes(LOCATION_STATUS_LOCATION_NOT_FOUND)) {
-    return new BuildingUnitError('location-not-found');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NOT_FOUND_IN_DATABASE)) {
+    return new BuildingUnitError('access-level-not-found');
   }
   if (errorCodes.includes(ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS)) {
     return new BuildingUnitError('elevator-floor-not-found');

@@ -56,12 +56,6 @@ export interface PersonPayload {
   positionId: string | null;
   inactiveDescription: string | null;
   description: string | null;
-  locationIds: string[] | null;
-  /**
-   * Whether `locationIds` replaces the person's direct locations. Left out, the backend REPLACES them for a signed-in user,
-   * so an edit that does not manage locations must send false or it deletes them all.
-   */
-  updateLocations?: boolean;
   /** false: the person is not synced with the devices after the save (the answer then has no device results). Left out, it is synced. */
   syncWithDevices?: boolean;
   hasImage: boolean;
@@ -98,8 +92,6 @@ export interface PersonFullInfo {
   description: string | null;
   fieldOfStudyTitle: string | null;
   positionTitle: string | null;
-  /** The person's direct locations; filled only when GetById is asked for them (IncludePersonLocations). */
-  personLocations?: Array<{ locationId: string }> | null;
 }
 
 /** POST /api/core/Person/PersonActivate body ("فعال کردن"). */

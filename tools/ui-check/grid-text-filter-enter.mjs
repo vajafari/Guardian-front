@@ -5,7 +5,7 @@
 //   filter applies without Enter and leaves a typed text waiting; invalid text is not searched; the funnel clears everything;
 // - persons page search box: one name lookup per Enter, the list keeps what was searched when the edit page is left and
 //   re-entered; - person picker (car form): toolbar search and column filter on Enter, the dialog stays open, a local grid
-//   («selected only») filters in the browser on Enter without any request; - location people dialog: toolbar search;
+//   («selected only») filters in the browser on Enter without any request;
 // - another grid (cars): its title filter.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD. node tools/ui-check/grid-text-filter-enter.mjs
 import { execFileSync } from 'node:child_process';
@@ -268,25 +268,6 @@ try {
   response = await loaded;
   await page.waitForTimeout(500);
   check('cars grid: Enter searches once', carGrid.urls.length === 1 && condition(response.url()).includes('¤5'), condition(response.url()));
-
-  // ---------- location people dialog ----------
-  const locationId = sql('SELECT TOP 1 LOWER(CONVERT(varchar(36), Id)) FROM core.Location ORDER BY LocationNumber');
-  await page.goto(`${BASE_URL}/locations/${locationId}/edit`, { waitUntil: 'commit' });
-  await page.getByRole('button', { name: fa.locations.people.editButton }).click();
-  const peopleDialog = page.getByRole('dialog');
-  await peopleDialog.locator('tr.grid-view-row').first().waitFor();
-  await page.waitForTimeout(500);
-  const locationGrid = watch(page, GRID);
-  const locationSearch = peopleDialog.getByLabel(fa.persons.searchPlaceholder, { exact: true });
-  await locationSearch.pressSequentially('رضایی', { delay: 150 });
-  await page.waitForTimeout(LONG_PAUSE);
-  check('location people: typing in the search box sends nothing', locationGrid.urls.length === 0);
-  loaded = gridResponse(page);
-  await locationSearch.press('Enter');
-  response = await loaded;
-  await page.waitForTimeout(500);
-  check('location people: Enter searches once', locationGrid.urls.length === 1 && condition(response.url()).includes('LastName=رضایی¤5'), condition(response.url()));
-  await shot('grid-text-filter-location-people-fa');
 } finally {
   await close();
 }

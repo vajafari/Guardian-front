@@ -2,15 +2,15 @@
 // the view / add / edit / delete dialogs with the placement tab (building and floor of a new unit; read-only for an existing one),
 // permissions and languages, and that the unit dialog of the tree / floor page is unchanged (no placement tab there).
 // The side-menu item itself is checked by menu-property-group.mjs.
-// Test data: unit 9801 on floor 3 of block A, and for the "in use" check a space PW-UNITPG-1 that the unit owns. Both are deleted
-// again at the end (also when a check fails).
+// Test data: unit 9801 on floor 3 of block A, the access level "PW Unit Page Level" (no doors), and for the "in use" check a space
+// PW-UNITPG-1 that the unit owns. All are deleted again at the end (also when a check fails).
 // Needs: dev server, a backend with the BuildingUnit/GridView full-info fix, GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin) and
 // GUARDIAN_UI_TEST_PASSWORD (pw_check_view_4, pw_check_edit_4, pw_check_none: groups "PW View 4" / "PW Edit 4" / "PW None", menu code 4).
 // node tools/ui-check/building-units-page.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
-import { chooseOption, isRequired, isValid, optionTexts, selectedValue, waitForOptions } from './searchable-select.mjs';
+import { chooseOption, isRequired, isValid, optionTexts, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 import { setFilterValues } from './multiselect-filter-helpers.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
@@ -20,6 +20,7 @@ const locales = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [languag
 const TEST_PASSWORD = process.env.GUARDIAN_UI_TEST_PASSWORD;
 const UNIT_TITLE = '9801';
 const SPACE_NUMBER = 'PW-UNITPG-1';
+const LEVEL_TITLE = 'PW Unit Page Level';
 const results = [];
 
 function check(name, ok, detail = '') {
@@ -64,6 +65,7 @@ async function cleanup() {
   for (const [id] of rows(`SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingUnit WHERE Title = '${UNIT_TITLE}'`)) {
     await api(`/api/core/BuildingUnit/Delete/${id}`, token, {});
   }
+  rows(`DELETE core.GuardianControllerAccessLevel WHERE Title = '${LEVEL_TITLE}'`);
 }
 await cleanup();
 
@@ -82,10 +84,11 @@ const allElevators = await api('/api/core/Elevator/SearchFullInfo', token, { inc
 const elevator = allElevators.find((candidate) => candidate.elevatorFloors.length >= 3);
 const elevatorFloors = [...elevator.elevatorFloors].sort((a, b) => a.actualFloorNumber - b.actualFloorNumber)
   .map((floor) => ({ id: floor.id.toLowerCase(), title: floor.title }));
-const locationList = (await api('/api/core/Location/GetAll', token)).filter((row) => row.title);
-// A location whose title is not part of another one's, so its checkbox can be found by its text.
-const location = locationList.find((candidate) => locationList.filter((other) => other.title.includes(candidate.title)).length === 1);
-console.log(`units ${totalUnits}, block A ${blockA.title} (${blockA.floorsFullInfo.length} floors), floor 3 ${floor3Title}, elevator ${elevator.title}, location ${location.title}`);
+// A bare access level (no doors), so saving the unit needs no board.
+rows(`INSERT core.GuardianControllerAccessLevel (Id, AccessLevelNumber, Title, IsActive)
+  SELECT NEWID(), ISNULL(MAX(AccessLevelNumber), 0) + 1, '${LEVEL_TITLE}', 1 FROM core.GuardianControllerAccessLevel`);
+const accessLevelId = scalar(`SELECT LOWER(CAST(Id AS char(36))) FROM core.GuardianControllerAccessLevel WHERE Title = '${LEVEL_TITLE}'`);
+console.log(`units ${totalUnits}, block A ${blockA.title} (${blockA.floorsFullInfo.length} floors), floor 3 ${floor3Title}, elevator ${elevator.title}, access level ${accessLevelId}`);
 
 const idsOf = (...indexes) => indexes.map((index) => elevatorFloors[index].id).sort();
 // sqlcmd prints the area as "60.0" or "60": the area column goes through Number so both read the same.
@@ -93,8 +96,9 @@ const unitRow = () => rows(`SELECT LOWER(CAST(BuildingFloorId AS char(36))), Uni
   ISNULL(TelephoneNumbers, ''), ISNULL(PostalCode, ''), ISNULL(Description, '') FROM core.BuildingUnit WHERE Title = '${UNIT_TITLE}'`)
   .map((row) => row.map((cell, index) => (index === 2 ? String(Number(cell)) : cell)));
 const unitId = () => scalar(`SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingUnit WHERE Title = '${UNIT_TITLE}'`);
-const unitMap = (table, column) => rows(`SELECT LOWER(CAST(m.${column} AS char(36))) FROM core.${table} m
+const unitFloors = () => rows(`SELECT LOWER(CAST(m.ElevatorFloorId AS char(36))) FROM core.BuildingUnitElevatorFloor m
   JOIN core.BuildingUnit u ON u.Id = m.BuildingUnitId WHERE u.Title = '${UNIT_TITLE}'`).map(([id]) => id).sort();
+const unitLevel = () => scalar(`SELECT LOWER(CAST(AccessLevelId AS char(36))) FROM core.BuildingUnit WHERE Title = '${UNIT_TITLE}'`);
 const defaultOrder = 'ORDER BY b.Title, f.FloorActualNumber, bu.Title';
 const unitJoins = `FROM core.BuildingUnit bu JOIN core.BuildingFloor f ON f.Id = bu.BuildingFloorId JOIN core.Building b ON b.Id = f.BuildingId`;
 
@@ -139,7 +143,6 @@ const elevatorGroup = (dialog) => dialog.locator('#unitElevatorFloors [role=grou
 // A floor's label is its title followed by its number in brackets.
 const floorBox = (dialog, index) => elevatorGroup(dialog)
   .locator('label', { hasText: new RegExp(`^\\s*${escapeRegExp(elevatorFloors[index].title)}\\s*\\(`, 'u') }).first().locator('input');
-const locationBox = (dialog) => dialog.locator('#unitLocations label', { hasText: location.title }).first().locator('input');
 async function checkedFloors(dialog) {
   const checked = [];
   for (const [index, floor] of elevatorFloors.entries()) {
@@ -175,8 +178,8 @@ async function adminFa() {
       && await page.getByRole('button', { name: u.addButton, exact: true }).isVisible());
     const rawHeaders = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map(squash).filter(Boolean);
     const headers = rawHeaders.map(withoutSortBadge);
-    check('grid: columns building, floor, unit number, type, area, residents, vacant',
-      same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty]), rawHeaders.join(' | '));
+    check('grid: columns building, floor, unit number, type, area, residents, vacant, access level',
+      same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty, u.fields.accessLevel]), rawHeaders.join(' | '));
     check('grid: the default sort shows its order on the three columns it uses (building 1, floor 2, unit number 3)', rawHeaders.slice(0, 3).map((text, index) => latinDigits(text).endsWith(String(index + 1))).every(Boolean), rawHeaders.slice(0, 3).join(' | '));
     check('grid: first page of 15 and the total of all units', first.rows.length === 15 && first.totalRows === totalUnits, `${first.rows.length} / ${first.totalRows} (db ${totalUnits})`);
     check('grid: every row carries its building and floor (backend full-info columns)', first.rows.every((row) => row.BuildingTitle && row.FloorTitle && row.BuildingId !== '00000000-0000-0000-0000-000000000000'),
@@ -333,7 +336,7 @@ async function adminFa() {
     await chooseOption(dialog, '#unitFloor', { label: floor3Title });
     await shot('building-units-add-placement-fa');
 
-    // Details, a location and two elevator floors.
+    // Details, an access level and two elevator floors.
     await openTab(dialog, t, 'details');
     await chooseOption(dialog, '#unitType', { value: '2' });
     await dialog.locator('#unitResidancePersons').fill('3');
@@ -341,8 +344,11 @@ async function adminFa() {
     await dialog.locator('#unitPostalCode').fill('1234567890');
     await dialog.locator('#unitDescription').fill('PW unit page');
     await openTab(dialog, t, 'access');
-    if (await dialog.locator('#unitLocations input[type=text]').count()) await dialog.locator('#unitLocations input[type=text]').fill(location.title);
-    await locationBox(dialog).check();
+    check('access tab: the access level with its hint, none for a new unit', same(await legends(dialog), [uf.access])
+      && await dialog.getByText(u.accessLevelHint, { exact: true }).isVisible()
+      && await selectedValue(dialog, '#unitAccessLevel') === '' && await selectedLabel(dialog, '#unitAccessLevel') === t.accessLevels.picker.none,
+      `${(await legends(dialog)).join(' | ')} / ${await selectedLabel(dialog, '#unitAccessLevel')}`);
+    await chooseOption(dialog, '#unitAccessLevel', { value: accessLevelId });
     await openTab(dialog, t, 'elevatorFloors');
     await floorBox(dialog, 0).waitFor();
     await floorBox(dialog, 0).check();
@@ -380,8 +386,7 @@ async function adminFa() {
     await waitForOptions(dialog, '#unitFloor', blockAFloorsByNumber.length);
     await chooseOption(dialog, '#unitFloor', { label: floor3Title });
     await openTab(dialog, t, 'access');
-    if (await dialog.locator('#unitLocations input[type=text]').count()) await dialog.locator('#unitLocations input[type=text]').fill(location.title);
-    await locationBox(dialog).check();
+    await chooseOption(dialog, '#unitAccessLevel', { value: accessLevelId });
     await openTab(dialog, t, 'elevatorFloors');
     await floorBox(dialog, 0).waitFor();
     await floorBox(dialog, 0).check();
@@ -392,13 +397,12 @@ async function adminFa() {
     const addBody = (await addRequest).postDataJSON();
     await dialog.waitFor({ state: 'hidden' });
     await reloaded;
-    check('add: payload carries the chosen floor, the details and both maps', addBody.buildingFloorId?.toLowerCase() === floor3Id && addBody.title === Number(UNIT_TITLE)
+    check('add: payload carries the chosen floor, the details, the access level and the elevator floors', addBody.buildingFloorId?.toLowerCase() === floor3Id && addBody.title === Number(UNIT_TITLE)
       && addBody.unitType === 2 && addBody.buildingArea === 55.5 && addBody.residancePersons === 3
-      && same(addBody.buildingUnitLocations.map((row) => row.locationId.toLowerCase()), [location.id.toLowerCase()])
+      && addBody.accessLevelId?.toLowerCase() === accessLevelId
       && same(addBody.buildingUnitElevatorFloors.map((row) => row.elevatorFloorId.toLowerCase()).sort(), idsOf(0, 1)), JSON.stringify(addBody));
     check('add: DB row on floor 3 of block A with the typed details', same(unitRow()[0], [floor3Id, '2', '55.5', '3', '0', '021-5550101', '1234567890', 'PW unit page']), JSON.stringify(unitRow()));
-    check('add: DB has the location and the two elevator floors', same(unitMap('BuildingUnitLocation', 'LocationId'), [location.id.toLowerCase()])
-      && same(unitMap('BuildingUnitElevatorFloor', 'ElevatorFloorId'), idsOf(0, 1)));
+    check('add: DB has the access level and the two elevator floors', unitLevel() === accessLevelId && same(unitFloors(), idsOf(0, 1)));
     await page.waitForTimeout(500);
     check('add: the grid reloaded, its footer counts the new unit', Number(scalar('SELECT COUNT(*) FROM core.BuildingUnit')) === totalUnits + 1
       && latinDigits(await page.locator('.grid-view-row-range').innerText()).includes(String(totalUnits + 1)), latinDigits(await page.locator('.grid-view-row-range').innerText()));
@@ -410,19 +414,19 @@ async function adminFa() {
       && newCells[3] === u.unitTypes[2] && newCells[4] === '55.5' && newCells[5] === '3' && newCells[6] === t.persons.detail.no, newCells.join(' | '));
     await shot('building-units-after-add-fa');
 
-    // --- view of the new unit: the maps come from GetById
+    // --- view of the new unit: the elevator floors come from GetById
     const newDetail = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
     await newRow.getByRole('button', { name: u.viewTitle, exact: true }).click();
     await newDetail;
     view = dialogOf(page, u.viewTitle);
     await view.getByText(elevatorFloors[1].title, { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
     const newView = squash(await view.innerText());
-    check('view: the new unit\'s details, location and elevator floors', [blockA.title, floor3Title, UNIT_TITLE, u.unitTypes[2], '55.5', '021-5550101', '1234567890', 'PW unit page', location.title,
+    check('view: the new unit\'s details, access level and elevator floors', [blockA.title, floor3Title, UNIT_TITLE, u.unitTypes[2], '55.5', '021-5550101', '1234567890', 'PW unit page', LEVEL_TITLE,
       elevatorFloors[0].title, elevatorFloors[1].title].every((text) => newView.includes(text)), newView);
     await page.keyboard.press('Escape');
     await view.waitFor({ state: 'hidden' });
 
-    // --- edit: placement shown read-only, the maps come back from GetById
+    // --- edit: placement shown read-only, the access level and the elevator floors come back from GetById
     const editLoaded = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
     await newRow.getByRole('button', { name: u.editTitle, exact: true }).click();
     await editLoaded;
@@ -440,7 +444,8 @@ async function adminFa() {
       && await dialog.getByText(u.placementLocked, { exact: true }).isVisible());
     await shot('building-units-edit-placement-fa');
     await openTab(dialog, t, 'access');
-    check('edit: the saved location comes checked', await locationBox(dialog).isChecked() && await dialog.locator('#unitLocations input[type=checkbox]:checked').count() === 1);
+    check('edit: the saved access level comes chosen', (await selectedValue(dialog, '#unitAccessLevel')).toLowerCase() === accessLevelId
+      && await selectedLabel(dialog, '#unitAccessLevel') === LEVEL_TITLE, await selectedLabel(dialog, '#unitAccessLevel'));
     await openTab(dialog, t, 'elevatorFloors');
     await floorBox(dialog, 0).waitFor();
     check('edit: the saved elevator floors come checked', same(await checkedFloors(dialog), idsOf(0, 1)), (await checkedFloors(dialog)).join(','));
@@ -458,13 +463,12 @@ async function adminFa() {
     check('edit: payload keeps the floor and sends the changed elevator floors', updateBody.buildingFloorId?.toLowerCase() === floor3Id
       && same(updateBody.buildingUnitElevatorFloors.map((row) => row.elevatorFloorId.toLowerCase()).sort(), idsOf(1, 2)), JSON.stringify(updateBody));
     check('edit: DB row changed, still on floor 3', same(unitRow()[0], [floor3Id, '2', '60', '4', '1', '021-5550101', '1234567890', 'PW unit page edited']), JSON.stringify(unitRow()));
-    check('edit: DB maps — elevator floors 2 and 3, location kept', same(unitMap('BuildingUnitElevatorFloor', 'ElevatorFloorId'), idsOf(1, 2))
-      && same(unitMap('BuildingUnitLocation', 'LocationId'), [location.id.toLowerCase()]));
+    check('edit: DB — elevator floors 2 and 3, access level kept', same(unitFloors(), idsOf(1, 2)) && unitLevel() === accessLevelId);
     await page.waitForTimeout(600);
     const editedCells = await cellsOf(unitRowOf(page));
     check('edit: the grid shows the new area, residents and vacancy', editedCells[4] === '60' && editedCells[5] === '4' && editedCells[6] === t.persons.detail.yes, editedCells.join(' | '));
 
-    // Edit only a detail field: both maps stay as they are.
+    // Edit only a detail field: the elevator floors and the access level stay as they are.
     const detailsOnly = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
     await unitRowOf(page).getByRole('button', { name: u.editTitle, exact: true }).click();
     await detailsOnly;
@@ -472,8 +476,7 @@ async function adminFa() {
     await dialog.locator('#unitDescription').fill('PW details only');
     await dialog.getByRole('button', { name: u.save, exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
-    check('edit details only: elevator floors and location unchanged', same(unitMap('BuildingUnitElevatorFloor', 'ElevatorFloorId'), idsOf(1, 2))
-      && same(unitMap('BuildingUnitLocation', 'LocationId'), [location.id.toLowerCase()]));
+    check('edit details only: elevator floors and access level unchanged', same(unitFloors(), idsOf(1, 2)) && unitLevel() === accessLevelId);
     await page.waitForTimeout(500);
 
     // While the unit loads, its fields are read-only and Save waits.
@@ -492,7 +495,7 @@ async function adminFa() {
     await dialog.waitFor({ state: 'hidden' });
     check('loading: cancelled, DB area unchanged', unitRow()[0][2] === '60');
 
-    // The unit cannot be loaded: message, and Save sends nothing (it would clear both maps). The view dialog says so too.
+    // The unit cannot be loaded: message, and Save sends nothing (it would clear the elevator floors). The view dialog says so too.
     await page.route('**/BuildingUnit/GetById/**', (route) => route.abort());
     const updatesBefore = sent.update.length;
     await unitRowOf(page).getByRole('button', { name: u.editTitle, exact: true }).click();
@@ -501,8 +504,8 @@ async function adminFa() {
     check('load failure: message shown', await dialog.getByText(u.errors['network-error'], { exact: true }).isVisible());
     await dialog.getByRole('button', { name: u.save, exact: true }).click({ force: true }).catch(() => {});
     await page.waitForTimeout(700);
-    check('load failure: Save sends no update, maps intact', sent.update.length === updatesBefore && unitMap('BuildingUnitElevatorFloor', 'ElevatorFloorId').length === 2
-      && unitMap('BuildingUnitLocation', 'LocationId').length === 1);
+    check('load failure: Save sends no update, elevator floors and access level intact', sent.update.length === updatesBefore && unitFloors().length === 2
+      && unitLevel() === accessLevelId);
     await dialog.getByRole('button', { name: t.common.cancel, exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
     await unitRowOf(page).getByRole('button', { name: u.viewTitle, exact: true }).click();
@@ -517,7 +520,7 @@ async function adminFa() {
     const ownerSpace = {
       id: crypto.randomUUID(), buildingId: blockAId, buildingFloorId: floor3Id, ownerBuildingUnitId: unitId(), spaceType: 1, spaceNature: 1, spaceNumber: SPACE_NUMBER,
       title: 'PW Unit Page Space', area: null, capacity: null, isChargeable: false, isReservable: false, isMembershipEnabled: false, accessLevelId: null,
-      buildingSpaceLocations: [], buildingSpaceElevatorFloors: [], isActive: true, description: null, settingsInJson: null,
+      buildingSpaceElevatorFloors: [], isActive: true, description: null, settingsInJson: null,
     };
     await api('/api/core/BuildingSpace/Add', token, ownerSpace);
     const confirm = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: t.common.confirmTitle, exact: true }) });
@@ -582,7 +585,7 @@ async function otherLanguage(language, colorScheme, locale) {
     const headers = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map(withoutSortBadge).filter(Boolean);
     check(`${tag}: title, add button and column headers`, await page.locator('main h1').innerText() === u.title
       && await page.getByRole('button', { name: u.addButton, exact: true }).isVisible()
-      && same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty]), headers.join(' | '));
+      && same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty, u.fields.accessLevel]), headers.join(' | '));
     const cells = await cellsOf(bodyRows(page).first());
     check(`${tag}: unit type and vacancy are translated`, cells[3] === u.unitTypes[1] && (cells[6] === t.persons.detail.yes || cells[6] === t.persons.detail.no), cells.join(' | '));
     check(`${tag}: no horizontal overflow of the page`, await page.evaluate(() => {

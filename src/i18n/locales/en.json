@@ -221,7 +221,7 @@
     "invalidAttendance": "Invalid attendance",
     "parkingAttendance": "Parking attendance",
     "carsInParking": "Cars in parking",
-    "locationAccessReport": "Location access report",
+    "doorAccessReport": "Door access report",
     "userGroups": "User groups",
     "users": "Users",
     "reportsGroup": "Reports",
@@ -276,7 +276,8 @@
   "checkTree": {
     "search": "Search the list",
     "clearSearch": "Clear search",
-    "noMatch": "Nothing matches this search."
+    "noMatch": "Nothing matches this search.",
+    "toggleBranch": "Double-click or press Shift+Enter to toggle this item and everything below it."
   },
   "searchableSelect": {
     "placeholder": "Select",
@@ -339,7 +340,7 @@
     "sync": {
       "title": "Sync {{name}} with the devices",
       "running": "Syncing with the devices…",
-      "noResults": "Nothing was synced to any device: either automatic sync is turned off in the system settings, or this person has no access to a location with an active device."
+      "noResults": "Nothing was synced to any device: either automatic sync is turned off in the system settings, or there is no active device."
     },
     "save": "Save",
     "saving": "Saving...",
@@ -458,7 +459,6 @@
       "personal": "Personal info",
       "contact": "Contact details",
       "device": "Device profile",
-      "locations": "Locations",
       "cars": "Cars",
       "tags": "Tags",
       "contracts": "Contracts",
@@ -502,29 +502,6 @@
       "empty": "No elevator is defined.",
       "loadError": "Could not load the person's elevator floors.",
       "elevatorsLoadError": "Could not load the elevator list; only the person's current floors are shown."
-    },
-    "locations": {
-      "otherAfterSave": "Access from other sources is shown once the person is saved.",
-      "directTitle": "Direct locations",
-      "directHint": "Locations given to this person directly. «Save» stores the changes.",
-      "directHintReadOnly": "Locations given to this person directly.",
-      "unsaved": "Location changes are not saved yet; «Save» stores them.",
-      "loadError": "Could not load the locations.",
-      "noLocations": "No location is defined.",
-      "otherTitle": "Access by other means",
-      "otherHint": "Locations this person reaches through a contract or an elevator floor. This list is for searching only; change it where it comes from.",
-      "otherNoAccess": "Seeing this list needs access to the «Location access report».",
-      "otherLoadError": "Could not load the person's other access.",
-      "otherEmpty": "This person reaches no location by other means.",
-      "columns": {
-        "locationNumber": "Location number",
-        "locationTitle": "Location",
-        "source": "Access source",
-        "contract": "Contract",
-        "start": "Contract start",
-        "end": "Contract end"
-      },
-      "treeLabel": "Choose locations"
     },
     "device": {
       "pendingHint": "Used on every device of that maker. The settings are saved with «Save», after the person, and synced to the devices.",
@@ -786,7 +763,7 @@
       "summary": "This unit owns {{count}} space(s). They are shown here for reference only; edit them on the “Building spaces” page.",
       "empty": "This unit owns no spaces.",
       "inactive": "Inactive",
-      "accessLoadError": "This space's locations and elevator floors could not be loaded.",
+      "accessLoadError": "This space's elevator floors could not be loaded.",
       "groups": {
         "general": "General",
         "placement": "Placement",
@@ -796,6 +773,7 @@
       }
     },
     "placementLocked": "A unit's placement can't be changed after it is saved.",
+    "accessLevelHint": "Residents of this unit with an active contract pass the doors of this level.",
     "save": "Save",
     "saving": "Saving...",
     "empty": "No units found",
@@ -813,7 +791,7 @@
       "isEmpty": "Vacant",
       "buildingArea": "Area (m²)",
       "residancePersons": "Residents",
-      "locations": "Access-control locations",
+      "accessLevel": "Access level",
       "elevatorFloors": "Allowed elevator floors"
     },
     "unitTypes": {
@@ -826,7 +804,7 @@
     "errors": {
       "missing-fields": "Unit # and area are required",
       "not-found": "The unit wasn't found or you don't have access to it",
-      "location-not-found": "One of the selected locations wasn't found",
+      "access-level-not-found": "The selected access level wasn't found; it may have been deleted. Close this window and open it again",
       "elevator-floor-not-found": "One of the selected elevator floors wasn't found or you don't have access to it",
       "load-failed": "Couldn't load the unit. Close this window and open it again",
       "in-use": "This unit is used by a contract, space, reservation, membership or financial document, so it can't be deleted",
@@ -847,24 +825,20 @@
     "retry": "Retry",
     "deleteConfirm": "Delete space \"{{title}}\"?",
     "ownedByBuilding": "Owned by the building",
+    "accessLevelHint": "Whoever uses this space through a contract, a reservation or a membership passes the doors of this level.",
     "elevatorFloorsEmpty": "No elevator is defined",
     "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this space are shown",
     "defaultAccess": {
-      "title": "Default access of a {{type}}",
-      "parts": {
-        "entrances": "entrances",
-        "parking": "parking",
-        "elevators": "elevators"
-      },
-      "rule": "The {{parts}} of building “{{building}}”",
-      "noBuilding": "Choose the building on the “{{tab}}” tab to set the default access.",
-      "applied": "Applied in this form (zones: {{locations}}, elevator floors: {{floors}}). It follows the building, floor and space type until you change the access by hand.",
-      "available": "The space’s current access is left as it is; the button below adds the default access to it.",
-      "apply": "Add the default access",
-      "allGiven": "All the default access is already given.",
-      "missing": "Not found for this building: {{parts}}. A zone is recognised by a title that has “ورودی” (entrance) or “پارکینگ” (parking) and the building’s name.",
+      "title": "Default elevator floors of a {{type}}",
+      "rule": "The floor of this space in the elevators of building “{{building}}”",
+      "noBuilding": "Choose the building on the “{{tab}}” tab to set the default floors.",
+      "applied": "Applied in this form (elevator floors: {{floors}}). It follows the building, floor and space type until you change the floors by hand.",
+      "available": "The space’s current floors are left as they are; the button below adds the default floors to them.",
+      "apply": "Add the default floors",
+      "allGiven": "All the default floors are already given.",
+      "missing": "This building has no elevator.",
       "noFloor": "The space has no floor chosen, so no elevator floors are added.",
-      "unreadable": "The {{parts}} could not be read, so they are not in the default access."
+      "unreadable": "The elevators could not be read, so the default floors are not set."
     },
     "formSections": {
       "details": "Space details",
@@ -885,13 +859,11 @@
       "capacity": "Capacity",
       "isChargeable": "Chargeable",
       "isReservable": "Reservable",
-      "location": "Access control location",
-      "locations": "Access-control locations",
       "elevatorFloors": "Allowed elevator floors",
       "isActive": "Active",
       "description": "Description",
       "isMembershipEnabled": "Membership enabled",
-      "accessLevel": "Board access level (for reservations & memberships)"
+      "accessLevel": "Access level"
     },
     "spaceTypes": {
       "1": "Parking",
@@ -928,18 +900,16 @@
       "reservable-only-for-shared": "Reservable is only allowed for a shared space",
       "area-invalid": "Area is not valid",
       "capacity-invalid": "Capacity is not valid",
-      "location-not-found": "One of the selected locations wasn't found",
+      "access-level-not-found": "The selected access level wasn't found; it may have been deleted. Close this window and open it again",
       "elevator-floor-not-found": "One of the selected elevator floors wasn't found or you don't have access to it",
       "load-failed": "Couldn't load the space. Close this window and open it again",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong",
       "membership-only-for-shared": "Membership is only allowed for shared spaces",
-      "access-level-only-for-shared": "An access level is only allowed for shared spaces",
       "calendar-uses-disabled-usage": "This space's calendar has reservation or membership ranges from today onward that would become meaningless; fix the calendar first",
       "has-calendar": "This space has a calendar; delete it before deleting the space or turning off both reservation and membership",
       "has-dependents": "This space has reservation/membership settings or other dependents and cannot be deleted"
-    },
-    "noAccessLevel": "No access level"
+    }
   },
   "contractors": {
     "title": "Contractors",
@@ -1061,20 +1031,6 @@
     }
   },
   "locations": {
-    "people": {
-      "editButton": "Edit people",
-      "viewButton": "View people",
-      "title": "People in {{title}}",
-      "source": "Access source",
-      "direct": "Direct",
-      "contract": "Contract",
-      "directAndContract": "Direct and contract",
-      "openPerson": "Open person record",
-      "empty": "No matching people found in this location.",
-      "loadError": "Could not load the people list.",
-      "selectionHint": "Select people for direct access. Confirm your selection here, then save the location to apply it.",
-      "pending": "People changes are pending save."
-    },
     "title": "Locations",
     "addButton": "Add location",
     "addTitle": "Add location",
@@ -1115,9 +1071,6 @@
     }
   },
   "userGroups": {
-    "locationTree": {
-      "toggleBranch": "Double-click or press Shift+Enter to toggle this location and all its sublocations."
-    },
     "accessOptionsLoadError": "Some access options could not be loaded.",
     "noAccessOptions": "No options found.",
     "tabs": {
@@ -1724,6 +1677,7 @@
       "modelName": "Model",
       "color": "Color",
       "tagNumber": "Tag number",
+      "verificationStyle": "Car identification",
       "carDescription": "Description",
       "autoOpenDoor": "Auto-open door",
       "isActive": "Active",
@@ -1743,6 +1697,12 @@
       "6": "Diplomatic",
       "7": "Protocol"
     },
+    "verificationStyles": {
+      "1": "Tag only",
+      "2": "Plate only",
+      "3": "Tag or plate"
+    },
+    "verificationStyleHint": "The tag of the car is sent to the devices to open doors only when the identification includes the tag.",
     "errors": {
       "missing-fields": "Person, title and plate number are required",
       "plate-string-required": "Plate number is required",
@@ -1854,24 +1814,41 @@
       "title": "Cars currently in parking"
     }
   },
-  "locationAccessReport": {
-    "title": "Location access report",
+  "doorAccessReport": {
+    "title": "Door access report",
+    "hint": "Which doors each person passes at the chosen moment, and where that access comes from.",
     "runButton": "Run report",
     "runHint": "Run the report to see results.",
-    "empty": "No rows found",
+    "empty": "No access found",
     "loadError": "Couldn't run the report. Try again.",
+    "doorsLoadError": "Couldn't load the doors; the report runs for every door.",
     "fields": {
+      "people": "People",
+      "doors": "Doors",
+      "moment": "At date and time",
+      "momentHint": "Empty means right now."
+    },
+    "columns": {
+      "personNumber": "Person number",
       "person": "Person",
-      "location": "Location",
-      "source": "Access source",
-      "window": "Contract period"
+      "nationalId": "National ID",
+      "personState": "Person state",
+      "door": "Door",
+      "board": "Board",
+      "source": "Access through",
+      "accessLevel": "Access level",
+      "origin": "Group or contract",
+      "validFrom": "Access starts",
+      "validTo": "Access ends"
+    },
+    "personStates": {
+      "active": "Active",
+      "inactive": "Inactive (does not pass)"
     },
     "sources": {
-      "1": "Manual",
+      "1": "Access group",
       "2": "Contract",
-      "3": "Contract elevator",
-      "4": "Temporary permit",
-      "5": "Elevator floor"
+      "3": "Temporary access"
     }
   },
   "finSetup": {
@@ -3295,10 +3272,19 @@
     "addButton": "New level",
     "addTitle": "Add access level",
     "editTitle": "Edit access level",
+    "tabs": {
+      "details": "Details and doors",
+      "places": "Units and spaces"
+    },
+    "sections": {
+      "details": "Level details",
+      "doors": "Doors"
+    },
     "save": "Save",
     "saving": "Saving...",
     "empty": "No levels found",
     "loadError": "Couldn't load access levels. Try again.",
+    "doorsLoadError": "The doors couldn't be loaded; only the level's current doors are shown.",
     "deleteConfirm": "Delete access level \"{{title}}\"?",
     "fields": {
       "accessLevelNumber": "Level number",
@@ -3306,6 +3292,21 @@
       "isActive": "Active",
       "doors": "Doors",
       "doorsCount": "Door count"
+    },
+    "picker": {
+      "none": "No access level",
+      "inactive": "{{title}} (inactive)",
+      "loadError": "The access levels couldn't be loaded; only the current level is shown."
+    },
+    "places": {
+      "label": "Units and spaces of this level",
+      "hint": "Residents of the chosen units and users of the chosen spaces pass the doors of this level. A unit or space has one level; choosing it here takes it out of its previous one.",
+      "current": "Current level: {{title}}",
+      "moved": "Moves here from “{{title}}”",
+      "removed": "Will have no access level",
+      "empty": "No building with a unit or a space was found.",
+      "unreadable": "There is no list to show.",
+      "loadError": "The buildings couldn't be loaded; saving leaves the units and spaces of this level as they are."
     },
     "sendToDevice": {
       "title": "Send to controller board",
@@ -3318,9 +3319,10 @@
       "number-duplicate": "This level number is already in use",
       "details-required": "An access level must have at least one door",
       "door-invalid": "One of the selected doors is invalid",
+      "place-invalid": "One of the selected units or spaces wasn't found or you don't have access to it",
       "used-in-access-group": "This level is used by an access group and can't be deleted",
       "used-in-easy-access": "This level is used by an easy-access record and can't be deleted",
-      "used-in-building-space": "This level is used by a building space and can't be deleted — remove it from that space's form first",
+      "used-in-building-place": "This level is given to a unit or a space and can't be deleted — take them off it on the “Units and spaces” tab first",
       "not-found": "Access level not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -3527,6 +3529,11 @@
   "guardianDoors": {
     "addTitle": "Add controller board door",
     "editTitle": "Edit controller board door",
+    "tabs": {
+      "details": "Door details",
+      "accessFeature": "Special feature",
+      "accessLevels": "Access levels"
+    },
     "save": "Save",
     "saving": "Saving...",
     "fields": {
@@ -3550,8 +3557,7 @@
       "hours": "Hours",
       "minutes": "Minutes",
       "isActive": "Active",
-      "matchOnServerEnabled": "Match access on server",
-      "matchOnServerLocalCheckEnabled": "Also check locally on the board"
+      "matchOnServerEnabled": "Match access on server"
     },
     "doorTypes": {
       "1": "Normal traffic",
@@ -3564,6 +3570,12 @@
       "masterAccessPrimer": "Master Access Primer"
     },
     "accessFeatureHint": "A door can only have one of \"open/closed calendars\" and \"master access primer\" active at a time. Closed calendar mode needs an allowed access group.",
+    "matchOnServerHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",
+    "accessLevels": {
+      "title": "Access levels of this door",
+      "hint": "This list is only shown here. The doors of a level are chosen in the access level form.",
+      "empty": "This door is in no access level, so nobody has access to it."
+    },
     "resetPeriods": {
       "1": "No automatic reset",
       "2": "After a fixed duration",
@@ -3601,7 +3613,8 @@
       "members": "Members"
     },
     "identitySection": "Basic information",
-    "chooseCars": "Choose cars",
+    "choosePersons": "Choose persons",
+    "personsHint": "Members pass the doors of the access level of each row, in the time ranges of its calendar.",
     "title": "Controller board access groups",
     "addButton": "New group",
     "addTitle": "Add access group",
@@ -3620,10 +3633,8 @@
       "accessLevel": "Access level",
       "calendar": "Calendar",
       "persons": "Member persons",
-      "cars": "Member cars",
       "accessDataCount": "Access rows",
-      "personCount": "Persons",
-      "carCount": "Cars"
+      "personCount": "Persons"
     },
     "sendToDevice": {
       "title": "Send to controller board",
@@ -3638,7 +3649,6 @@
       "access-level-invalid": "One of the selected access levels is invalid",
       "calendar-invalid": "One of the selected calendars is invalid",
       "person-invalid": "One of the selected persons is invalid or not accessible to you",
-      "car-invalid": "One of the selected cars is invalid",
       "used-in-door": "This group is used by a door's settings and can't be deleted",
       "not-found": "Access group not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",

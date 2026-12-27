@@ -5,7 +5,7 @@ import {
   BuildingSpaceError, type BuildingSpaceDetails, type BuildingSpaceErrorCode, type BuildingSpaceFullInfo, type SpaceNature,
 } from '../types/buildingSpace';
 import { Alert, Dialog } from './ui';
-import { MappedAccessFields } from './MappedAccessFields';
+import { MappedElevatorFloorsField } from './MappedElevatorFloorsField';
 
 interface BuildingSpaceViewDialogProps {
   space: BuildingSpaceFullInfo | null;
@@ -17,7 +17,7 @@ const EXCLUSIVE: SpaceNature = 1;
 export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
-  // The grid row has the titles but not the location and elevator-floor maps; GetById has the maps.
+  // The grid row has the titles but not the elevator-floor map; GetById has the map.
   // The result is kept with the space it was loaded for, so another space never shows it.
   const [loaded, setLoaded] = useState<{ source: BuildingSpaceFullInfo; details?: BuildingSpaceDetails; error?: BuildingSpaceErrorCode } | null>(null);
 
@@ -56,11 +56,11 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
       : [
           { label: t('buildingSpaces.fields.isReservable'), value: yesNo(space.isReservable) },
           { label: t('buildingSpaces.fields.isMembershipEnabled'), value: yesNo(space.isMembershipEnabled) },
-          { label: t('buildingSpaces.fields.accessLevel'), value: space.accessLevelTitle || t('buildingSpaces.noAccessLevel'), wide: true },
         ]),
     { label: t('buildingSpaces.fields.area'), value: space.area != null ? String(space.area) : '—' },
     { label: t('buildingSpaces.fields.capacity'), value: space.capacity != null ? String(space.capacity) : '—' },
-    { label: t('buildingSpaces.fields.isActive'), value: yesNo(space.isActive), wide: true },
+    { label: t('buildingSpaces.fields.accessLevel'), value: space.accessLevelTitle || t('accessLevels.picker.none') },
+    { label: t('buildingSpaces.fields.isActive'), value: yesNo(space.isActive) },
     { label: t('buildingSpaces.fields.description'), value: space.description || '—', wide: true },
   ];
 
@@ -76,13 +76,8 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
           </div>
         ))}
 
-        <MappedAccessFields
-          locationsLabel={t('buildingSpaces.fields.locations')}
-          elevatorFloorsLabel={t('buildingSpaces.fields.elevatorFloors')}
-          locations={details?.buildingSpaceLocationsFullInfo ?? null}
-          elevatorFloors={details?.buildingSpaceElevatorFloorsFullInfo ?? null}
-          failed={Boolean(loadError)}
-        />
+        <MappedElevatorFloorsField label={t('buildingSpaces.fields.elevatorFloors')}
+          elevatorFloors={details?.buildingSpaceElevatorFloorsFullInfo ?? null} failed={Boolean(loadError)} />
       </dl>
 
       {loadError && (

@@ -66,15 +66,13 @@ export async function ensureFinBuilding(token) {
     await api('/api/core/BuildingFloor/Add', token, { id: crypto.randomUUID(), buildingId, title: floorTitle, floorActualNumber: 1, floorHardwareNumber: 1 });
     floorId = idOf(`SELECT CAST(Id AS char(36)) FROM core.BuildingFloor WHERE BuildingId = '${buildingId}' AND Title = N'${floorTitle}'`);
   }
-  const [locationId] = lines('SELECT TOP 1 CAST(Id AS char(36)) FROM core.Location ORDER BY Title');
   const unitIds = [];
   for (const unitTitle of unitTitles) {
     let unitId = idOf(`SELECT CAST(Id AS char(36)) FROM core.BuildingUnit WHERE BuildingFloorId = '${floorId}' AND Title = ${unitTitle}`);
     if (!unitId) {
-      const id = '00000000-0000-0000-0000-000000000000';
       await api('/api/core/BuildingUnit/Add', token, {
-        id, buildingFloorId: floorId, title: unitTitle, description: null, telephoneNumbers: null, postalCode: null, isEmpty: false, unitType: 1,
-        buildingArea: 80, residancePersons: 2, buildingUnitLocations: [{ buildingUnitId: id, locationId }], buildingUnitElevatorFloors: [],
+        id: crypto.randomUUID(), buildingFloorId: floorId, title: unitTitle, description: null, telephoneNumbers: null, postalCode: null, isEmpty: false, unitType: 1,
+        buildingArea: 80, residancePersons: 2, accessLevelId: null, buildingUnitElevatorFloors: [],
       });
       unitId = idOf(`SELECT CAST(Id AS char(36)) FROM core.BuildingUnit WHERE BuildingFloorId = '${floorId}' AND Title = ${unitTitle}`);
     }
@@ -85,7 +83,7 @@ export async function ensureFinBuilding(token) {
     await api('/api/core/BuildingSpace/Add', token, {
       id: crypto.randomUUID(), buildingId, buildingFloorId: floorId, ownerBuildingUnitId: unitIds[0], spaceType: 1, spaceNature: 1,
       spaceNumber, title: 'PW Fin Space', area: 10, capacity: null, isChargeable: true, isReservable: false, isMembershipEnabled: false,
-      accessLevelId: null, buildingSpaceLocations: [], isActive: true, description: null, settingsInJson: null,
+      accessLevelId: null, isActive: true, description: null, settingsInJson: null,
     });
     spaceId = idOf(`SELECT CAST(Id AS char(36)) FROM core.BuildingSpace WHERE BuildingId = '${buildingId}' AND SpaceNumber = N'${spaceNumber}'`);
   }

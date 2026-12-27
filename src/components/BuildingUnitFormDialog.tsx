@@ -3,17 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { getBuildingById, searchBuildings } from '../api/buildingService';
 import { addBuildingUnit, getBuildingUnitById, updateBuildingUnit } from '../api/buildingUnitService';
 import { searchAllElevatorsWithFloors } from '../api/elevatorService';
-import { listLocations } from '../api/locationService';
 import type { Building } from '../types/building';
 import type { BuildingFloor } from '../types/buildingFloor';
 import {
   BuildingUnitError, type BuildingUnit, type BuildingUnitElevatorFloorFullInfo, type BuildingUnitErrorCode,
-  type BuildingUnitFullInfo, type BuildingUnitSpace, type UnitType,
+  type BuildingUnitFullInfo, type UnitType,
 } from '../types/buildingUnit';
+import type { BuildingSpaceFullInfo } from '../types/buildingSpace';
 import type { ElevatorFullInfo } from '../types/elevator';
-import type { Location } from '../types/location';
-import { Alert, Button, Dialog, FormContainer, FormItem, Input, Spinner } from './ui';
-import { LocationTreeSelect } from './LocationTreeSelect';
+import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { AccessLevelSelect } from './AccessLevelSelect';
 import { BuildingUnitSpaces } from './BuildingUnitSpaces';
 import { ElevatorFloorChecklist } from './ElevatorFloorChecklist';
 import { FormSection } from './FormSection';
@@ -47,7 +46,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   const titleId = useId();
   const hasPlacementTab = buildingFloorId === undefined;
   // The spaces the unit owns come with GetById; a unit without any has no such tab.
-  const [spaces, setSpaces] = useState<BuildingUnitSpace[]>([]);
+  const [spaces, setSpaces] = useState<BuildingSpaceFullInfo[]>([]);
   const hasSpacesTab = spaces.length > 0;
   const tabs = useFormTabs<UnitTab>(titleId, [...(hasPlacementTab ? UNIT_TABS_WITH_PLACEMENT : UNIT_TABS), ...(hasSpacesTab ? ['spaces' as const] : [])]);
   const [buildingId, setBuildingId] = useState('');
@@ -62,14 +61,13 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   const [isEmpty, setIsEmpty] = useState(false);
   const [buildingArea, setBuildingArea] = useState('');
   const [residancePersons, setResidancePersons] = useState('0');
-  const [locationIds, setLocationIds] = useState<string[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
+  const [accessLevelId, setAccessLevelId] = useState('');
   const [elevatorFloorIds, setElevatorFloorIds] = useState<string[]>([]);
   const [mappedElevatorFloors, setMappedElevatorFloors] = useState<BuildingUnitElevatorFloorFullInfo[]>([]);
   const [elevators, setElevators] = useState<ElevatorFullInfo[]>([]);
   const [areElevatorsLoading, setAreElevatorsLoading] = useState(false);
   const [elevatorsFailed, setElevatorsFailed] = useState(false);
-  // The unit's location and elevator-floor maps come only from GetById; saving before they load would clear them.
+  // The unit's elevator-floor map comes only from GetById; saving before it loads would clear it.
   const [isUnitLoading, setIsUnitLoading] = useState(false);
   const [loadError, setLoadError] = useState<BuildingUnitErrorCode | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -103,7 +101,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setIsEmpty(source?.isEmpty ?? false);
     setBuildingArea(source ? String(source.buildingArea) : '');
     setResidancePersons(source ? String(source.residancePersons) : '0');
-    setLocationIds(source?.buildingUnitLocations.map((location) => location.locationId) ?? []);
+    setAccessLevelId(source?.accessLevelId ?? '');
     setElevatorFloorIds(source?.buildingUnitElevatorFloors.map((row) => row.elevatorFloorId) ?? []);
     setMappedElevatorFloors(source?.buildingUnitElevatorFloorsFullInfo ?? []);
     setSpaces(source?.spacesFullInfo ?? []);
@@ -116,7 +114,6 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     fill(unit);
     setError(null);
     setLoadError(null);
-    listLocations().then((result) => isCurrent && setLocations(result));
 
     setBuildingId('');
     setPlacementFloorId('');
@@ -157,9 +154,8 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setError(null);
     setIsSubmitting(true);
 
-    const id = unit?.id ?? crypto.randomUUID();
     const payload = {
-      id,
+      id: unit?.id ?? crypto.randomUUID(),
       buildingFloorId: buildingFloorId ?? unit?.buildingFloorId ?? placementFloorId,
       title: Number(title),
       description: description || null,
@@ -169,7 +165,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
       unitType,
       buildingArea: Number(buildingArea),
       residancePersons: Number(residancePersons),
-      buildingUnitLocations: locationIds.map((locationId) => ({ buildingUnitId: id, locationId })),
+      accessLevelId: accessLevelId || null,
       buildingUnitElevatorFloors: elevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
     };
 
@@ -330,17 +326,14 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
         )}
 
         <FormTabPanel state={tabs} tab="access" busy={isUnitLoading}>
-          {isUnitLoading ? (
-            <div className="flex justify-center py-10"><Spinner size={28} /></div>
-          ) : (
-            <LocationTreeSelect
-              id="unitLocations"
-              label={t('buildingUnits.fields.locations')}
-              locations={locations}
-              selectedIds={locationIds}
-              onChange={setLocationIds}
-            />
-          )}
+          <FormContainer>
+            <FormSection title={t('buildingUnits.formSections.access')} disabled={isUnitLoading}>
+              <FormItem label={t('buildingUnits.fields.accessLevel')} htmlFor="unitAccessLevel" className="@sm:col-span-2">
+                <AccessLevelSelect id="unitAccessLevel" value={accessLevelId} savedTitle={unit?.accessLevelTitle} onChange={setAccessLevelId} />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('buildingUnits.accessLevelHint')}</p>
+              </FormItem>
+            </FormSection>
+          </FormContainer>
         </FormTabPanel>
 
         <FormTabPanel state={tabs} tab="elevatorFloors" busy={isUnitLoading || areElevatorsLoading}>

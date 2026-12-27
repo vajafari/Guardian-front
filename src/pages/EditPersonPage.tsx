@@ -4,7 +4,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft } from 'react-icons/hi';
 import { addPerson, getFirstUnusedPersonNumberOnDevice, getPersonById, getPersonImage, updatePerson } from '../api/personService';
 import { getFieldOfStudies, getPositions } from '../api/referenceDataService';
-import { listLocations } from '../api/locationService';
 import { getTags, getTagValues, saveTagValues } from '../api/tagService';
 import { savePersonElevatorFloors, searchAllElevatorsWithFloors } from '../api/elevatorService';
 import { searchElevatorFloorsOfPerson } from '../api/elevatorFloorPersonService';
@@ -14,7 +13,6 @@ import { addPersonCar } from '../api/carService';
 import { aggregateSaveContract } from '../api/contractService';
 import { PERSON_TYPE_OPTIONS, PersonError, type PersonFullInfo, type PersonGender, type PersonPayload, type PersonType } from '../types/person';
 import type { FieldOfStudy, Position } from '../types/referenceData';
-import type { Location } from '../types/location';
 import { TAG_ENTITY_PERSON, TagError, type EntityTagValue, type Tag } from '../types/tag';
 import { ElevatorError, type ElevatorFullInfo } from '../types/elevator';
 import type { ElevatorFloorPersonFullInfo } from '../types/elevatorFloorPerson';
@@ -27,7 +25,6 @@ import { FormTabList, FormTabPanel } from '../components/FormTabs';
 import { PersonFormActions } from '../components/PersonFormLayout';
 import { PERSON_PHOTO_MAX_BYTES, PersonPhotoField } from '../components/PersonPhotoField';
 import { PersonDeviceTab } from '../components/PersonDeviceTab';
-import { PersonLocationsTab } from '../components/PersonLocationsTab';
 import { PersonCarsTab } from '../components/PersonCarsTab';
 import { PersonTagsTab } from '../components/PersonTagsTab';
 import { NEW_PERSON_ID, PersonContractsTab, type PendingContract } from '../components/PersonContractsTab';
@@ -47,10 +44,9 @@ const PERSON_FORM_ID = 'personForm';
 const CAR_MENU = [4000];
 const CONTRACT_MENU = [4];
 const ELEVATOR_MENU = [2105];
-const LOCATION_REPORT_MENU = [10002];
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/gif'];
 
-type PersonTab = 'personal' | 'contact' | 'device' | 'locations' | 'cars' | 'tags' | 'contracts' | 'elevatorFloors';
+type PersonTab = 'personal' | 'contact' | 'device' | 'cars' | 'tags' | 'contracts' | 'elevatorFloors';
 
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
 const sameValues = (a: Record<string, string>, b: Record<string, string>) =>
@@ -62,7 +58,7 @@ type PersonPageState = Record<string, unknown> & { saveErrors?: string[] };
 
 /**
  * The person's full form, in tabs, the same for a new person (/persons/new) and a saved one (/persons/:id/edit).
- * «ذخیره» saves the personal info (with the photo and the direct locations), then the tags and the elevator floors. For a saved
+ * «ذخیره» saves the personal info (with the photo), then the tags and the elevator floors. For a saved
  * person the device profile, cars and contracts tabs save each change at once in their own dialogs; for a new person they keep
  * the changes, saved after the person too. A part that fails is reported, and a new person's page then becomes its edit page.
  */
@@ -81,7 +77,7 @@ export function EditPersonPage() {
   const back = () => navigate('/persons', { replace: true, state: listState });
 
   const visibleTabs: PersonTab[] = [
-    'personal', 'contact', 'device', 'locations',
+    'personal', 'contact', 'device',
     ...(canAccess(CAR_MENU) ? ['cars' as const] : []),
     'tags',
     ...(canAccess(CONTRACT_MENU) ? ['contracts' as const] : []),
@@ -121,12 +117,6 @@ export function EditPersonPage() {
   const [newPhoto, setNewPhoto] = useState<{ file: File; url: string } | null>(null);
   const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
-
-  // Direct locations (saved with the person).
-  const [locations, setLocations] = useState<Location[] | null>(null);
-  const [locationsFailed, setLocationsFailed] = useState(false);
-  const [locationIds, setLocationIds] = useState<string[]>([]);
-  const [savedLocationIds, setSavedLocationIds] = useState<string[]>([]);
 
   // Tags (Tag/SaveTagValue after the person).
   const [tags, setTags] = useState<Tag[] | null>(null);
@@ -169,9 +159,6 @@ export function EditPersonPage() {
     setEmergencyContacts(source.emergencyContacts ?? '');
     setDescription(source.description ?? '');
     setAdditionalDescription(source.additionalDescription ?? '');
-    const directIds = (source.personLocations ?? []).map((row) => row.locationId);
-    setLocationIds(directIds);
-    setSavedLocationIds(directIds);
   };
 
   const load = async () => {
@@ -194,7 +181,7 @@ export function EditPersonPage() {
     }
     try {
       const [personResult, fieldOfStudyResult, positionResult] = await Promise.all([
-        getPersonById(id, { includeLocations: true }),
+        getPersonById(id),
         getFieldOfStudies(),
         getPositions(),
       ]);
@@ -222,15 +209,6 @@ export function EditPersonPage() {
       setIsPhotoLoading(false);
     }
   }, [id, t]);
-
-  const loadLocations = useCallback(async () => {
-    setLocationsFailed(false);
-    try {
-      setLocations(await listLocations());
-    } catch {
-      setLocationsFailed(true);
-    }
-  }, []);
 
   const loadTags = useCallback(async () => {
     setTagsError(null);
@@ -265,7 +243,6 @@ export function EditPersonPage() {
   useEffect(() => {
     load();
     loadPhoto();
-    loadLocations();
     loadTags();
     loadFloors();
     // Reload everything only when another person is opened.
@@ -297,7 +274,6 @@ export function EditPersonPage() {
   };
 
   const savedTagMap = Object.fromEntries((savedTagValues ?? []).map((row) => [row.tagId, row.tagValue]));
-  const isLocationsDirty = !sameIds(locationIds, savedLocationIds);
   const isTagsDirty = savedTagValues !== null && !sameValues(tagValues, savedTagMap);
   const isFloorsDirty = mappedFloors !== null && !sameIds(floorIds, mappedFloors.map((row) => row.elevatorFloorId));
 
@@ -322,7 +298,7 @@ export function EditPersonPage() {
       }
       const isImageChanged = newPhoto !== null || isPhotoRemoved;
 
-      // 2. The person, with the photo and (when changed) the direct locations.
+      // 2. The person, with the photo.
       const payload: PersonPayload = {
         id: person?.id ?? crypto.randomUUID(),
         personType,
@@ -349,9 +325,6 @@ export function EditPersonPage() {
         positionId: positionId || null,
         inactiveDescription: person?.inactiveDescription ?? null,
         description: description || null,
-        // Without updateLocations the backend keeps the direct locations; with it, locationIds replaces them all.
-        locationIds: isLocationsDirty ? locationIds : null,
-        updateLocations: isLocationsDirty,
         hasImage: newPhoto !== null || (!isPhotoRemoved && savedPhotoUrl !== null),
         imagePath,
         isImageChanged,
@@ -374,13 +347,10 @@ export function EditPersonPage() {
         tabs.setActiveTab('personal');
         return;
       }
-      if (person) {
-        setSavedLocationIds(locationIds);
-        if (isImageChanged) {
-          setNewPhoto(null);
-          setIsPhotoRemoved(false);
-          loadPhoto();
-        }
+      if (person && isImageChanged) {
+        setNewPhoto(null);
+        setIsPhotoRemoved(false);
+        loadPhoto();
       }
 
       // 3. The other parts; the person is saved already, so a failure here is reported per part.
@@ -461,7 +431,7 @@ export function EditPersonPage() {
   // How a new person's contracts and cars name the person until it is saved.
   const newPersonName = [firstName, lastName].filter(Boolean).join(' ') || t('persons.newPerson');
   const tabLabel = (tab: PersonTab) => {
-    const dirty = (tab === 'locations' && isLocationsDirty) || (tab === 'tags' && isTagsDirty) || (tab === 'elevatorFloors' && isFloorsDirty)
+    const dirty = (tab === 'tags' && isTagsDirty) || (tab === 'elevatorFloors' && isFloorsDirty)
       || (tab === 'personal' && (newPhoto !== null || isPhotoRemoved)) || (tab === 'device' && pendingEnrolls.length > 0)
       || (tab === 'cars' && pendingCars.length > 0) || (tab === 'contracts' && pendingContracts.length > 0);
     return dirty ? `${t(`persons.tabs.${tab}`)} •` : t(`persons.tabs.${tab}`);
@@ -670,20 +640,6 @@ export function EditPersonPage() {
           <FormTabPanel state={tabs} tab="device">
             <PersonDeviceTab personId={person?.id ?? null} readOnly={readOnly}
               pendingRows={pendingEnrolls} onPendingRowsChange={setPendingEnrolls} />
-          </FormTabPanel>
-
-          <FormTabPanel state={tabs} tab="locations">
-            <PersonLocationsTab
-              personId={person?.id ?? null}
-              locations={locations}
-              locationsFailed={locationsFailed}
-              onRetryLocations={loadLocations}
-              selectedIds={locationIds}
-              onChange={setLocationIds}
-              readOnly={readOnly}
-              canSeeOtherAccess={canAccess(LOCATION_REPORT_MENU)}
-              isDirty={isLocationsDirty}
-            />
           </FormTabPanel>
 
           {visibleTabs.includes('cars') && (

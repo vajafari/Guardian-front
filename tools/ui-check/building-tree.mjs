@@ -2,7 +2,8 @@
 // and the delete errors (in use / not found) shown inside the confirm dialog on the buildings page, the building
 // detail page (floors) and the floor detail page (units).
 // Test data: building "PW Tree Building" (#9901) with three floors, units 9301 (owns space "PW Tree Space", so it
-// cannot be deleted) and 9302; rebuilt on every run and deleted through the UI at the end.
+// cannot be deleted) and 9302, both with the access level "PW Tree Unit Level" (no doors); rebuilt on every run and deleted
+// at the end (the building through the UI).
 // Needs: dev server, backend, GUARDIAN_UI_USER/PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_view_4).
 // node tools/ui-check/building-tree.mjs
 import { execFileSync } from 'node:child_process';
@@ -16,6 +17,7 @@ const locales = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [languag
 const BUILDING_TITLE = 'PW Tree Building';
 const BUILDING_NUMBER = 9901;
 const SPACE_TITLE = 'PW Tree Space';
+const LEVEL_TITLE = 'PW Tree Unit Level';
 const results = [];
 
 function check(name, ok, detail = '') {
@@ -65,6 +67,8 @@ if (oldBuilding) {
   await tearDown(oldBuilding);
   await api(`/api/core/Building/Delete/${oldBuilding}`, token, {});
 }
+const deleteLevel = () => sql(`DELETE core.GuardianControllerAccessLevel WHERE Title = '${LEVEL_TITLE}'`);
+deleteLevel();
 // The backend assigns its own ids on Add, so they are read back from the DB.
 await api('/api/core/Building/Add', token, { id: crypto.randomUUID(), buildingNumber: BUILDING_NUMBER, title: BUILDING_TITLE });
 const buildingId = idOf(`SELECT CAST(Id AS char(36)) FROM core.Building WHERE BuildingNumber = ${BUILDING_NUMBER}`);
@@ -76,10 +80,13 @@ const floors = [];
 for (const [index, title] of ['PW Tree Floor 1', 'PW Tree Floor 2', 'PW Tree Floor 3'].entries()) {
   floors.push({ id: await addFloor(title, index + 1), title });
 }
-const [locationId] = lines('SELECT TOP 1 CAST(Id AS char(36)) FROM core.Location ORDER BY Title');
+// A bare access level (no doors), so saving the units needs no board.
+sql(`INSERT core.GuardianControllerAccessLevel (Id, AccessLevelNumber, Title, IsActive)
+  SELECT NEWID(), ISNULL(MAX(AccessLevelNumber), 0) + 1, '${LEVEL_TITLE}', 1 FROM core.GuardianControllerAccessLevel`);
+const accessLevelId = idOf(`SELECT CAST(Id AS char(36)) FROM core.GuardianControllerAccessLevel WHERE Title = '${LEVEL_TITLE}'`);
 const unitPayload = (id, floorId, title) => ({
   id, buildingFloorId: floorId, title, description: null, telephoneNumbers: null, postalCode: null, isEmpty: false, unitType: 1,
-  buildingArea: 80, residancePersons: 2, buildingUnitLocations: [{ buildingUnitId: id, locationId }], buildingUnitElevatorFloors: [],
+  buildingArea: 80, residancePersons: 2, accessLevelId, buildingUnitElevatorFloors: [],
 });
 async function addUnit(title, floor) {
   await api('/api/core/BuildingUnit/Add', token, unitPayload('00000000-0000-0000-0000-000000000000', floor.id, title));
@@ -90,10 +97,10 @@ const freeUnit = await addUnit(9302, floors[1]);
 await api('/api/core/BuildingSpace/Add', token, {
   id: crypto.randomUUID(), buildingId, buildingFloorId: usedUnit.floor.id, ownerBuildingUnitId: usedUnit.id, spaceType: 1, spaceNature: 1,
   spaceNumber: 'PW-T1', title: SPACE_TITLE, area: 10, capacity: null, isChargeable: false, isReservable: false, isMembershipEnabled: false,
-  accessLevelId: null, buildingSpaceLocations: [], isActive: true, description: null, settingsInJson: null,
+  accessLevelId: null, isActive: true, description: null, settingsInJson: null,
 });
 const exists = (table, id) => sql(`SELECT COUNT(*) FROM ${table} WHERE Id = '${id}'`) === '1';
-const unitLocations = (id) => sql(`SELECT COUNT(*) FROM core.BuildingUnitLocation WHERE BuildingUnitId = '${id}'`);
+const unitLevel = (id) => idOf(`SELECT CAST(AccessLevelId AS char(36)) FROM core.BuildingUnit WHERE Id = '${id}'`);
 const allBuildings = lines('SELECT LOWER(CAST(Id AS char(36))) FROM core.Building');
 const floorCount = Number(sql('SELECT COUNT(*) FROM core.BuildingFloor'));
 console.log(`building ${buildingId}, floors ${floors.map((floor) => floor.id).join(', ')}; ${allBuildings.length} buildings, ${floorCount} floors`);
@@ -175,7 +182,7 @@ const expandedStates = (locator) => locator.evaluateAll((buttons) => buttons.map
   check('edit floor: DB updated', sql(`SELECT Title FROM core.BuildingFloor WHERE Id = '${floors[1].id}'`) === floors[1].title);
   check('edit floor: floors stay open after the reload', await floorToggle(page, floors[1].id).getAttribute('aria-expanded') === 'true');
 
-  // Edit a unit from the tree (maps are loaded by GetById first, so its location is kept).
+  // Edit a unit from the tree (the unit is loaded by GetById first, so its access level is kept).
   const unitLoaded = page.waitForResponse((r) => r.url().includes(`/BuildingUnit/GetById/${usedUnit.id}`));
   await named(page, fill(t.buildings.tree.editUnit, { number: number(language, usedUnit.title) })).click();
   await unitLoaded;
@@ -188,8 +195,8 @@ const expandedStates = (locator) => locator.evaluateAll((buttons) => buttons.map
   await dialog.waitFor({ state: 'hidden' });
   await reloaded;
   const savedArea = sql(`SELECT CAST(BuildingArea AS int) FROM core.BuildingUnit WHERE Id = '${usedUnit.id}'`);
-  check('edit unit: DB updated, location map kept', savedArea === '95' && unitLocations(usedUnit.id) === '1',
-    `area ${savedArea}, locations ${unitLocations(usedUnit.id)}`);
+  check('edit unit: DB updated, access level kept', savedArea === '95' && unitLevel(usedUnit.id) === accessLevelId,
+    `area ${savedArea}, access level ${unitLevel(usedUnit.id)}`);
 
   // The tree shows no details (user decision): a unit row is plain text, only edit / delete act.
   check('unit row: its name is not a button (no details dialog)', await page.getByRole('button', { name: new RegExp(`^${usedUnitName}`) }).count() === 0
@@ -203,7 +210,7 @@ const expandedStates = (locator) => locator.evaluateAll((buttons) => buttons.map
   await dialog.getByRole('button', { name: t.common.delete, exact: true }).click();
   await dialog.getByText(t.buildingUnits.errors['in-use']).waitFor({ timeout: 10000 }).catch(() => {});
   check('delete unit in use: message shown in the dialog', await dialog.getByText(t.buildingUnits.errors['in-use']).isVisible());
-  check('delete unit in use: unit and its location map still in DB', exists('core.BuildingUnit', usedUnit.id) && unitLocations(usedUnit.id) === '1');
+  check('delete unit in use: unit and its access level still in DB', exists('core.BuildingUnit', usedUnit.id) && unitLevel(usedUnit.id) === accessLevelId);
   await shot('building-tree-unit-in-use-fa');
   await dialog.getByRole('button', { name: t.common.cancel }).click();
   await dialog.waitFor({ state: 'hidden' });
@@ -313,11 +320,12 @@ if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
   await page.locator('button[aria-controls^="building-tree-floor-"]').first().waitFor({ timeout: 10000 }).catch(() => {});
   const floorsShown = await page.locator('button[aria-controls^="building-tree-floor-"]').count();
   const unitItems = await page.locator('[id^="building-tree-floor-"] li').count();
-  const unitButtons = await page.locator('[id^="building-tree-floor-"] li button').count();
+  // the button that opens the spaces of a unit is no action
+  const unitButtons = await page.locator('[id^="building-tree-floor-"] li button:not([aria-controls])').count();
   const writeButtons = await page.locator('ul').first().getByRole('button', { name: /ویرایش|حذف|افزودن/ }).count();
   check('pw_view_4: expand all shows floors', floorsShown > 0, `${floorsShown} floors`);
   check('pw_view_4: no add/edit/delete buttons in the tree', writeButtons === 0, `${writeButtons} found`);
-  check('pw_view_4: each unit row has only the view button', unitItems > 0 && unitButtons === unitItems, `${unitItems} units, ${unitButtons} buttons`);
+  check('pw_view_4: the unit rows have no action button', unitItems > 0 && unitButtons === 0, `${unitItems} units, ${unitButtons} buttons`);
   await close();
 } else {
   console.log('SKIP  permission checks (GUARDIAN_UI_TEST_PASSWORD not set)');
@@ -359,6 +367,7 @@ for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', '
 {
   const t = locales.fa;
   await tearDown(buildingId);
+  deleteLevel();
   const { page, close } = await openSession();
   await openBuildings(page);
   await buildingToggle(page, buildingId).locator('xpath=..').getByRole('button', { name: t.common.delete, exact: true }).click();

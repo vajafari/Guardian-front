@@ -1,7 +1,8 @@
-// "Expand all" / "collapse all" on the locations page and in the location tree of the person form (LocationTreeSelect).
+// "Expand all" / "collapse all" on the locations page and in the location tree of the user group form (LocationTreeSelect).
 // node tools/ui-check/location-expand-all.mjs   (env GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD)
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
+import { chooseOption } from './searchable-select.mjs';
 
 const locales = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
@@ -46,27 +47,26 @@ async function runOne(language, colorScheme) {
     check(`${tag} locations page: one branch toggles by hand after collapse all`, (await toggleStates(list))[0] === 'true');
     await shot(`location-expand-all-page-${language}-${colorScheme}`);
 
-    // ---------- person form: location tree ----------
-    await page.goto(`${BASE_URL}/persons/new`, { waitUntil: 'commit' });
-    const locationsTab = page.getByRole('tab', { name: locales[language].persons.tabs.locations });
-    await locationsTab.waitFor();
-    await locationsTab.click();
-    const tree = page.locator('#personDirectLocations');
-    await tree.waitFor();
-    await page.waitForTimeout(300);
+    // ---------- user group form (a custom access type): location tree ----------
+    await page.goto(`${BASE_URL}/user-groups`, { waitUntil: 'commit' });
+    await page.getByRole('button', { name: locales[language].userGroups.addButton, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: locales[language].userGroups.addTitle });
+    await chooseOption(dialog, '#userGroupAccessType', { value: '4' });
+    const tree = dialog.locator('#userGroupLocations');
+    await tree.locator('input[type=checkbox]').first().waitFor();
     const treeExpandAll = tree.getByRole('button', { name: text.expandAll, exact: true });
     const treeCollapseAll = tree.getByRole('button', { name: text.collapseAll, exact: true });
-    check(`${tag} person form: buttons shown`, (await treeExpandAll.count()) === 1 && (await treeCollapseAll.count()) === 1);
+    check(`${tag} user group form: buttons shown`, (await treeExpandAll.count()) === 1 && (await treeCollapseAll.count()) === 1);
     await treeCollapseAll.click();
     const treeCollapsed = await toggleStates(tree);
-    check(`${tag} person form: collapse all`, treeCollapsed.length > 0 && treeCollapsed.every((v) => v === 'false'), `${treeCollapsed.length} toggles`);
+    check(`${tag} user group form: collapse all`, treeCollapsed.length > 0 && treeCollapsed.every((v) => v === 'false'), `${treeCollapsed.length} toggles`);
     await treeExpandAll.click();
     const treeExpanded = await toggleStates(tree);
-    check(`${tag} person form: expand all`, treeExpanded.every((v) => v === 'true'), `${treeExpanded.length} toggles, ${await rowCount(tree)} rows`);
+    check(`${tag} user group form: expand all`, treeExpanded.every((v) => v === 'true'), `${treeExpanded.length} toggles, ${await rowCount(tree)} rows`);
     // Clicking the buttons must not submit the form or change the selection.
-    check(`${tag} person form: still on the new-person page, nothing ticked`, page.url().endsWith('/persons/new')
+    check(`${tag} user group form: still open, nothing ticked`, await dialog.isVisible()
       && (await tree.locator('input[type=checkbox]:checked').count()) === 0);
-    await shot(`location-expand-all-person-${language}-${colorScheme}`);
+    await shot(`location-expand-all-user-group-${language}-${colorScheme}`);
   } finally {
     await close();
   }

@@ -24,20 +24,17 @@ export interface BuildingSpace {
   isReservable: boolean;
   /** Shared spaces only. */
   isMembershipEnabled: boolean;
-  /** Guardian-controller access level whose doors reservations/memberships open — optional, shared spaces only. */
+  /** The space's one access level: the board doors its residents, reservations and memberships pass. */
   accessLevelId: string | null;
-  /** Access-control locations this space's occupants get into — replaces the old single locationId. */
-  buildingSpaceLocations: { locationId: string }[];
   isActive: boolean;
   description: string | null;
 }
 
 /**
- * GET /api/core/BuildingSpace/GetById/{id} — the space with its location and elevator-floor maps.
- * The GridView rows come without these maps, while Update replaces both with the lists it is sent.
+ * GET /api/core/BuildingSpace/GetById/{id} — the space with its elevator-floor map.
+ * The GridView rows come without this map, while Update replaces it with the list it is sent.
  */
 export interface BuildingSpaceDetails extends BuildingSpace {
-  buildingSpaceLocationsFullInfo: { locationId: string; locationTitle: string }[];
   /** Elevator floors this space's users may call the elevator to. */
   buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
   buildingSpaceElevatorFloorsFullInfo: BuildingSpaceElevatorFloorFullInfo[];
@@ -52,14 +49,13 @@ export interface BuildingSpaceElevatorFloorFullInfo {
   hardwareFloorNumber: number;
 }
 
-/** GridViewData row, with joined display titles. */
+/** A space with the titles of what it belongs to: a GridViewData row (mapped) and the spaces of a building, floor or unit. */
 export interface BuildingSpaceFullInfo extends BuildingSpace {
   buildingTitle: string;
   buildingNumber: number;
   buildingFloorTitle: string | null;
   ownerBuildingUnitTitle: string | null;
   accessLevelTitle: string | null;
-  buildingSpaceLocationsFullInfo: { locationId: string; locationTitle: string }[];
 }
 
 /** POST /api/core/BuildingSpace/Add and /Update body. */
@@ -78,7 +74,6 @@ export interface BuildingSpacePayload {
   isReservable: boolean;
   isMembershipEnabled: boolean;
   accessLevelId: string | null;
-  buildingSpaceLocations: { buildingSpaceId: string; locationId: string }[];
   /** Complete list: Update replaces the space's elevator floors (set on the elevator page) with it. */
   buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
   isActive: boolean;
@@ -109,13 +104,12 @@ export type BuildingSpaceErrorCode =
   | 'chargeable-only-for-exclusive'
   | 'reservable-only-for-shared'
   | 'membership-only-for-shared'
-  | 'access-level-only-for-shared'
   | 'calendar-uses-disabled-usage'
   | 'has-calendar'
   | 'has-dependents'
   | 'area-invalid'
   | 'capacity-invalid'
-  | 'location-not-found'
+  | 'access-level-not-found'
   | 'elevator-floor-not-found'
   | 'load-failed'
   | 'network-error'

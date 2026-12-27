@@ -22,7 +22,7 @@ const layout = (dialog) => dialog.evaluate((element) => {
   const sections = [...panel.querySelectorAll('fieldset')].map((fieldset) => {
     const box = fieldset.getBoundingClientRect();
     return { legend: fieldset.querySelector('legend').textContent.trim(), x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width),
-      fields: [...fieldset.querySelectorAll('input:not([type=checkbox]), select, textarea')].map((field) => field.id).filter(Boolean) };
+      fields: [...fieldset.querySelectorAll('input:not([type=checkbox]), select, textarea, button[aria-haspopup="listbox"]')].map((field) => field.id).filter(Boolean) };
   });
   const tile = panel.querySelector('label:has(input[type=checkbox])').getBoundingClientRect();
   const subject = panel.querySelector('#contractorSubject').getBoundingClientRect();

@@ -36,6 +36,8 @@ interface CarFormDialogProps {
 /** Types a new car can get here: the backend saves personal cars only (visitor cars belong to visitor forms, not built). */
 const NEW_CAR_TYPES: CarType[] = [1];
 const PLATE_TYPE_OPTIONS: CarPlateType[] = [0, 2, 3, 4, 5, 6, 7, 1];
+/** Tag or plate, plate only, tag only. */
+const VERIFICATION_STYLE_OPTIONS: CarVerificationStyle[] = [3, 2, 1];
 const CAR_TABS = ['details', 'traffic'] as const;
 // A checkbox as a full-width tile, the height of an input, so it lines up with the fields beside it.
 const checkTileClass = 'flex h-10 w-full cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200';
@@ -54,6 +56,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
   const [modelName, setModelName] = useState('');
   const [color, setColor] = useState('');
   const [tagNumber, setTagNumber] = useState('');
+  const [verificationStyle, setVerificationStyle] = useState<CarVerificationStyle>(3);
   const [autoOpenDoor, setAutoOpenDoor] = useState(false);
   const [carDescription, setCarDescription] = useState('');
   const [isActive, setIsActive] = useState(true);
@@ -79,6 +82,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
     setModelName(car?.modelName ?? '');
     setColor(car?.color ?? '');
     setTagNumber(car?.tagNumber ?? '');
+    setVerificationStyle(car?.verificationStyle ?? 3);
     setAutoOpenDoor(car?.autoOpenDoor ?? false);
     setCarDescription(car?.carDescription ?? '');
     setIsActive(car?.isActive ?? true);
@@ -125,7 +129,7 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
       carDescription: carDescription || null,
       startDateTime: null,
       endDateTime: null,
-      verificationStyle: 2 as CarVerificationStyle,
+      verificationStyle,
       isActive,
       carParkPlaceGroups: parkPlaceGroupIds.map((parkPlaceGroupId) => ({ parkPlaceGroupId })),
     };
@@ -245,6 +249,17 @@ export function CarFormDialog({ isOpen, car, personId, personDisplayName, lockPe
               <FormItem label={t('cars.fields.tagNumber')} htmlFor="carTagNumber">
                 <Input id="carTagNumber" dir="ltr" value={tagNumber} maxLength={100} onChange={(event) => setTagNumber(event.target.value)} />
               </FormItem>
+              <FormItem label={t('cars.fields.verificationStyle')} htmlFor="carVerificationStyle">
+                <SearchableSelect id="carVerificationStyle" value={verificationStyle} allowEmpty={false}
+                  onChange={(nextValue) => setVerificationStyle(Number(nextValue) as CarVerificationStyle)}>
+                  {VERIFICATION_STYLE_OPTIONS.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`cars.verificationStyles.${value}`)}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+              <p className="text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2">{t('cars.verificationStyleHint')}</p>
               <div className="flex items-end">
                 <label className={checkTileClass}>
                   <input type="checkbox" checked={autoOpenDoor} onChange={(event) => setAutoOpenDoor(event.target.checked)} className="accent-primary" />

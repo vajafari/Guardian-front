@@ -17,7 +17,10 @@ const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_DOOR_ID_IS_NOT_VALID = 36004;
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NUMBER_MUST_BE_UNIQUE = 36202;
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_IS_USED_IN_ACCESS_GROUP = 36203;
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_IS_USED_IN_EASY_ACCESS = 36231;
-const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_IS_USED_IN_BUILDING_SPACE = 36258;
+const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_IS_USED_IN_BUILDING_UNIT_OR_SPACE = 36258;
+/** Also returned for a unit or space the user has no access to. */
+const BUILDING_STATUS_BUILDING_UNIT_NOT_FOUND = 4506;
+const BUILDING_STATUS_BUILDING_SPACE_NOT_FOUND = 4510;
 
 function mapAccessLevelError(err: unknown): AccessLevelError {
   if (!(err instanceof AxiosError)) {
@@ -33,8 +36,11 @@ function mapAccessLevelError(err: unknown): AccessLevelError {
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_IS_USED_IN_EASY_ACCESS)) {
     return new AccessLevelError('used-in-easy-access');
   }
-  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_IS_USED_IN_BUILDING_SPACE)) {
-    return new AccessLevelError('used-in-building-space');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_IS_USED_IN_BUILDING_UNIT_OR_SPACE)) {
+    return new AccessLevelError('used-in-building-place');
+  }
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_UNIT_NOT_FOUND) || errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_NOT_FOUND)) {
+    return new AccessLevelError('place-invalid');
   }
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NUMBER_MUST_BE_UNIQUE)) {
     return new AccessLevelError('number-duplicate');

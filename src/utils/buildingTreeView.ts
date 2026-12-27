@@ -1,6 +1,7 @@
 import type { Building } from '../types/building';
 import type { BuildingFloorFullInfo, BuildingFullInfo } from '../types/buildingFloor';
-import type { BuildingUnit, BuildingUnitSpace } from '../types/buildingUnit';
+import type { BuildingSpaceFullInfo } from '../types/buildingSpace';
+import type { BuildingUnit } from '../types/buildingUnit';
 import { sortSpaces } from './buildingOrder';
 import { matchesSearchTokens } from './searchText';
 
@@ -9,14 +10,14 @@ export interface BuildingTreeLabels {
   building: (building: Building) => string;
   floor: (floor: BuildingFloorFullInfo) => string;
   unit: (unit: BuildingUnit) => string;
-  space: (space: BuildingUnitSpace) => string;
+  space: (space: BuildingSpaceFullInfo) => string;
 }
 
 /** What a node shows. `open`: something below it matched the search itself, so the search opens it. */
 export interface UnitView {
   unit: BuildingUnit;
   /** The spaces the unit owns. */
-  spaces: BuildingUnitSpace[];
+  spaces: BuildingSpaceFullInfo[];
   selfHit: boolean;
   open: boolean;
 }
@@ -25,7 +26,7 @@ export interface FloorView {
   floor: BuildingFloorFullInfo;
   units: UnitView[];
   /** The spaces of the building on this floor (the ones a unit owns are under that unit). */
-  spaces: BuildingUnitSpace[];
+  spaces: BuildingSpaceFullInfo[];
   selfHit: boolean;
   open: boolean;
 }
@@ -33,7 +34,7 @@ export interface FloorView {
 export interface BuildingView {
   floors: FloorView[];
   /** Spaces of the building that have neither a floor nor an owner unit. */
-  looseSpaces: BuildingUnitSpace[];
+  looseSpaces: BuildingSpaceFullInfo[];
   selfHit: boolean;
   open: boolean;
 }
@@ -47,7 +48,7 @@ export function buildBuildingView(building: Building, details: BuildingFullInfo,
   const isSearching = tokens.length > 0;
   // The text of a node is built only when there is a search.
   const hits = (text: () => string) => isSearching && matchesSearchTokens(text(), tokens);
-  const spaceHits = (spaces: readonly BuildingUnitSpace[]) => spaces.filter((space) => hits(() => labels.space(space)));
+  const spaceHits = (spaces: readonly BuildingSpaceFullInfo[]) => spaces.filter((space) => hits(() => labels.space(space)));
 
   const buildingSelf = hits(() => labels.building(building));
   const buildingAll = !isSearching || buildingSelf;

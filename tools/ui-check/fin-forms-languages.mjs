@@ -144,13 +144,14 @@ async function ensureFinUsers(token) {
   const personId = sql(`SELECT TOP 1 LOWER(CONVERT(varchar(36), Id)) FROM core.Person WHERE IsActive = 1 AND FirstName <> 'PW' ORDER BY PersonNumberOnDevice`);
   for (const [username, [title, menus]] of Object.entries(FIN_USERS)) {
     const existing = groups.find((group) => group.title === title);
-    const groupId = existing?.id ?? crypto.randomUUID();
-    await api(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
+    let groupId = existing?.id ?? crypto.randomUUID();
+    const saved = await api(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
       id: groupId, title, accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
       userGroupBuildings: [], userGroupPersons: [], userGroupContractors: [], userGroupAccesses: [],
       userGroupLocations: locations.map(({ id: locationId }) => ({ userGroupId: groupId, locationId })),
       userGroupMenus: menus.map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
     });
+    if (!existing) groupId = saved; // the server gives a new group its own id and answers it
     // a group that was only just added is not always known to the user service yet: try again a few times (1015 = the user exists)
     for (let attempt = 1; attempt <= 6; attempt += 1) {
       try {

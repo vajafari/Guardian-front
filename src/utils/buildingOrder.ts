@@ -1,7 +1,8 @@
 import i18n from '../i18n';
 import type { Building } from '../types/building';
 import type { BuildingFloor, BuildingFloorFullInfo, BuildingFullInfo } from '../types/buildingFloor';
-import type { BuildingUnit, BuildingUnitSpace } from '../types/buildingUnit';
+import type { BuildingSpaceFullInfo } from '../types/buildingSpace';
+import type { BuildingUnit } from '../types/buildingUnit';
 
 /** Order in which the building screens list buildings (alphabetical), floors (by floor number) and units (by number). */
 
@@ -23,7 +24,7 @@ export function sortUnits<T extends Pick<BuildingUnit, 'title'>>(units: readonly
 }
 
 /** Spaces of one kind together (parking, storage, ...), then by space number, numbers compared as numbers. */
-export function sortSpaces<T extends Pick<BuildingUnitSpace, 'spaceType' | 'spaceNumber'>>(spaces: readonly T[]): T[] {
+export function sortSpaces<T extends Pick<BuildingSpaceFullInfo, 'spaceType' | 'spaceNumber'>>(spaces: readonly T[]): T[] {
   const { compare } = collator();
   return [...spaces].sort((a, b) => a.spaceType - b.spaceType || compare(a.spaceNumber, b.spaceNumber));
 }

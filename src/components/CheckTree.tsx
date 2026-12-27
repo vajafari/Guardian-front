@@ -85,8 +85,10 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = 
   const visibleBranches = searching ? filterBranches(branches, tokens) : branches;
   const selected = new Set(selectedIds);
 
-  const setSelected = (ids: readonly string[], checked: boolean) => {
+  /** `path`: the branches above the changed node. They stay open when its last chosen node is cleared. */
+  const setSelected = (ids: readonly string[], checked: boolean, path: readonly string[]) => {
     if (readOnly) return;
+    setExpanded((current) => new Map([...path.map((branchId) => [branchId, true] as const), ...current]));
     const next = new Set(selected);
     for (const nodeId of ids) {
       if (checked) next.add(nodeId);
@@ -95,20 +97,20 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = 
     onChange([...next]);
   };
 
-  const renderBranches = (list: readonly Branch[], nested = false) => (
-    <ul className={nested ? 'ms-3 border-s border-gray-200 ps-2 dark:border-gray-700 sm:ms-5' : 'space-y-1'}>
+  const renderBranches = (list: readonly Branch[], path: readonly string[] = []) => (
+    <ul className={path.length ? 'ms-3 border-s border-gray-200 ps-2 dark:border-gray-700 sm:ms-5' : 'space-y-1'}>
       {list.map(({ node, children, descendantIds }) => {
         const selectable = node.selectable !== false;
         const hasDescendants = descendantIds.length > 0;
         const chosenBelow = descendantIds.filter((childId) => selected.has(childId)).length;
-        const isExpanded = searching || (expanded.get(node.id) ?? (!nested || chosenBelow > 0));
+        const isExpanded = searching || (expanded.get(node.id) ?? (!path.length || chosenBelow > 0));
         // A heading node shows all / some / none of its children; a selectable one shows itself.
         const checked = selectable ? selected.has(node.id) : hasDescendants && chosenBelow === descendantIds.length;
         const indeterminate = !selectable && chosenBelow > 0 && chosenBelow < descendantIds.length;
         const branchIdsToToggle = selectable ? [node.id, ...descendantIds] : descendantIds;
         const allBranchChosen = branchIdsToToggle.every((nodeId) => selected.has(nodeId));
-        const toggleBranch = () => setSelected(branchIdsToToggle, !allBranchChosen);
-        const hint = selectable && hasDescendants && !readOnly ? t('userGroups.locationTree.toggleBranch') : undefined;
+        const toggleBranch = () => setSelected(branchIdsToToggle, !allBranchChosen, [...path, node.id]);
+        const hint = selectable && hasDescendants && !readOnly ? t('checkTree.toggleBranch') : undefined;
         const labelId = `${labelPrefix}-${node.id}`;
 
         return (
@@ -129,7 +131,7 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = 
                     if (input) input.indeterminate = indeterminate;
                   }}
                   aria-description={hint} aria-keyshortcuts={hint ? 'Shift+Enter' : undefined}
-                  onChange={(event) => (selectable ? setSelected([node.id], event.target.checked) : toggleBranch())}
+                  onChange={(event) => (selectable ? setSelected([node.id], event.target.checked, path) : toggleBranch())}
                   onKeyDown={(event) => {
                     if (hint && event.key === 'Enter' && event.shiftKey) {
                       event.preventDefault();
@@ -143,7 +145,7 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = 
                 </span>
               </label>
             </div>
-            {isExpanded && children.length > 0 && renderBranches(children, true)}
+            {isExpanded && children.length > 0 && renderBranches(children, [...path, node.id])}
           </li>
         );
       })}

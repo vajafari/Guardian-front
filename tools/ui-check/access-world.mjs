@@ -1,0 +1,239 @@
+// Test data of the access checks (access-level-form, access-level-places, access-group-form, board-door-form, door-access-report,
+// space-default-access …), made and deleted through the API only, so they run on any backend: a board with doors and a reader,
+// a calendar, a building with units and spaces, access levels, and elevators when a check asks for them. Everything is named
+// «PW <tag> …», so checks with different tags can run at the same time.
+// Nothing is created for people: the checks use the first active people of the database.
+import { readFileSync } from 'node:fs';
+
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+export const API_URL = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
+export const locales = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [language,
+  JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
+export const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key]);
+export const sameIds = (first, second) => JSON.stringify([...first].map(lower).sort()) === JSON.stringify([...second].map(lower).sort());
+const lower = (id) => String(id).toLowerCase();
+
+const PRODUCER_GUARDIAN = 16;
+const NATURE_EXCLUSIVE = 1;
+const NATURE_COMMON = 2;
+export const RENT_CONTRACT = 2;
+export const PRINCIPAL_ROLE = 1;
+
+/** Prints PASS / FAIL lines; `finish` prints the count and sets the exit code. */
+export function createResults() {
+  const results = [];
+  const check = (name, ok, detail = '') => {
+    results.push({ name, ok: Boolean(ok) });
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? `  — ${detail}` : ''}`);
+  };
+  return {
+    check,
+    /** Runs a part of the check; an error in it is one failed line and the next part still runs. */
+    section: async (name, run) => {
+      try {
+        await run();
+      } catch (error) {
+        check(`${name}: finished without an error`, false, String(error.message).split('\n').slice(0, 3).join(' '));
+      }
+    },
+    finish: () => {
+      const failed = results.filter(({ ok }) => !ok);
+      console.log(`--- ${results.length - failed.length}/${results.length} passed`);
+      if (failed.length) process.exitCode = 1;
+    },
+  };
+}
+
+/** Signs in; the returned function posts when it gets a body and gets otherwise, and throws with the server's answer. */
+export async function signIn(userId = process.env.GUARDIAN_UI_USER, secret = process.env.GUARDIAN_UI_PASSWORD) {
+  const request = async (path, token, body) => {
+    const response = await fetch(`${API_URL}${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    if (!response.ok) throw Object.assign(new Error(`${path} ${response.status} ${text.slice(0, 300)}`), { status: response.status });
+    return text ? JSON.parse(text) : null;
+  };
+  const { token } = await request('/api/core/Auth/Token', null, { userId, secret });
+  return (path, body) => request(path, token, body);
+}
+
+/** Two checks at the same time can be given the same free number: the add is tried again with the next one. */
+async function withFreeNumber(api, numberPath, add) {
+  for (let attempt = 1; ; attempt += 1) {
+    const number = await api(numberPath);
+    try {
+      return await add(number);
+    } catch (error) {
+      if (attempt === 6) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 400));
+    }
+  }
+}
+
+const isoDay = (offset) => {
+  const day = new Date(Date.now() + offset * 86_400_000);
+  return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * Makes the data and returns it with `api` (the admin's calls) and `cleanup`. The levels, groups, contracts and doors a check
+ * makes itself are deleted by `cleanup` too: it deletes everything on the board and in the building, and what has the tag in
+ * its title.
+ */
+export async function createWorld(tag) {
+  const api = await signIn();
+  const prefix = `PW ${tag}`;
+  const boardTitle = `${prefix} برد`;
+  const readerTitle = `${prefix} ریدر`;
+  const buildingTitle = `${prefix} برج`;
+  const calendarTitle = `${prefix} تقویم`;
+
+  const grid = async (path) => (await api(`${path}?C=&S=&P=1&I=100000`)).rows;
+  const boardDoors = async () => (await api('/api/core/DeviceDoorBase/SearchDeviceDoorFullInfo', { filter: {} }))
+    .filter((door) => door.deviceTitle === boardTitle || door.deviceTitle.startsWith(prefix));
+  const buildings = async () => (await api('/api/core/Building/Search', {
+    filter: {}, includeFloorsFullInfo: true, includeUnitsFullInfo: true, includeSpacesFullInfo: true,
+  })).filter((building) => building.title.startsWith(prefix));
+
+  /** The main building of the test data; a script may add others whose title has the same prefix. */
+  const ownBuilding = async () => (await buildings()).find((building) => building.title === buildingTitle);
+
+  async function cleanup() {
+    const titled = async (path) => (await grid(path)).filter((row) => row.Title?.startsWith(prefix));
+    for (const row of await titled('/api/core/Contract/GridView')) await api(`/api/core/Contract/AggregateDelete/${row.Id}`, {});
+    for (const row of await titled('/api/core/GuardianControllerAccessGroup/GridViewData')) await api(`/api/core/GuardianControllerAccessGroup/Delete/${row.Id}`, {});
+    for (const building of await buildings()) {
+      const spaces = building.spacesFullInfo ?? [];
+      for (const space of spaces) await api(`/api/core/BuildingSpace/Delete/${space.id}`, {});
+      for (const floor of building.floorsFullInfo) {
+        for (const unit of floor.unitsFullInfo) await api(`/api/core/BuildingUnit/Delete/${unit.id}`, {});
+      }
+      for (const row of await titled('/api/core/Elevator/GridViewData')) {
+        if (row.BuildingId === building.id) await api(`/api/core/Elevator/Delete/${row.Id}`, {});
+      }
+      for (const floor of building.floorsFullInfo) await api(`/api/core/BuildingFloor/Delete/${floor.id}`, {});
+      await api(`/api/core/Building/Delete/${building.id}`, {});
+    }
+    for (const row of await titled('/api/core/GuardianControllerAccessLevel/GridViewData')) await api(`/api/core/GuardianControllerAccessLevel/Delete/${row.Id}`, {});
+    const devices = await titled('/api/core/Device/GridViewData');
+    for (const device of devices) {
+      for (const port of ['Relay', 'Wiegand', 'IoPort']) {
+        const rows = await api(`/api/core/GuardianController${port}/GetAll/${device.Id}`).catch(() => []);
+        for (const row of rows) await api(`/api/core/GuardianController${port}/Delete/${row.id}`, {});
+      }
+    }
+    for (const door of await boardDoors()) await api(`/api/core/GuardianControllerDeviceDoor/Delete/${door.id}`, {});
+    for (const device of devices) await api(`/api/core/Device/Delete/${device.Id}`, {});
+    for (const row of await titled('/api/core/Calendar/GridViewData')) await api(`/api/core/Calendar/Delete/${row.Id}`, {});
+  }
+  await cleanup(); // of a run that was stopped
+
+  // ---------- board, reader, doors, calendar ----------
+  const [model] = await api('/api/core/GuardianControllerBoard/GetModels');
+  const readerType = (await api('/api/core/DeviceType/GetAllDeviceTypes')).find((type) => type.producerNumber !== PRODUCER_GUARDIAN);
+  const [location] = await api('/api/core/Location/GetAll');
+  const addDevice = async (title, deviceTypeId) => {
+    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/Device/Save/0', {
+      id: crypto.randomUUID(), deviceNumber, deviceTypeId, locationId: location.id, title, isActive: true, serialNumber: null, devicePassword: null,
+      connectionMode: 1, connectionType: 1, deviceIp: `10.99.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`, deviceSettingInJson: '{}',
+      tcpPort: 4000, connectTimeout: 5, moduleId: 1, ioType: 1, timeZone: 210, deviceDescription: null,
+    }));
+    return (await grid('/api/core/Device/GridViewData')).find((row) => row.Title === title).Id;
+  };
+  const boardId = await addDevice(boardTitle, model.deviceTypeId);
+  const readerId = await addDevice(readerTitle, readerType.id);
+  const addDoor = async (doorNumber, title, extra = {}) => {
+    await api('/api/core/GuardianControllerDeviceDoor/Save/0', {
+      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, readerDeviceId: readerId, openDoorDelay: 5, doorType: 1, ...extra,
+    });
+    return (await boardDoors()).find((door) => door.doorNumber === doorNumber);
+  };
+  const lobby = await addDoor(1, 'درب لابی');
+  const yard = await addDoor(2, 'درب حیاط');
+
+  await withFreeNumber(api, '/api/core/Calendar/GetFirstUnusedNumber', (calendarNumber) => api('/api/core/Calendar/Save/0', {
+    calendarNumber, title: calendarTitle, isActive: true, calendarType: 1,
+    calendarDetails: Array.from({ length: 10 }, (_, day) => ({ date: isoDay(day), startTime: 0, endTime: 2359 })),
+  }));
+  const calendar = (await api('/api/core/Calendar/GetAll')).find((row) => row.title === calendarTitle);
+
+  // ---------- levels ----------
+  const levelByTitle = async (title) => (await api('/api/core/GuardianControllerAccessLevel/GetAll')).find((row) => row.title === title);
+  const addLevel = async (title, doors, extra = {}) => {
+    await withFreeNumber(api, '/api/core/GuardianControllerAccessLevel/GetFirstUnusedNumber', (accessLevelNumber) => api('/api/core/GuardianControllerAccessLevel/Save/0', {
+      accessLevelNumber, title: `${prefix} ${title}`, isActive: true, accessLevelDoors: doors.map((door) => ({ doorId: door.id })), ...extra,
+    }));
+    return levelByTitle(`${prefix} ${title}`);
+  };
+  const residents = await addLevel('ساکنان', [lobby]);
+  const wholeSite = await addLevel('همه درب ها', [lobby, yard]);
+
+  // ---------- building ----------
+  await withFreeNumber(async () => 9000 + Math.floor(Math.random() * 900), null, (buildingNumber) =>
+    api('/api/core/Building/Add', { buildingNumber, title: buildingTitle }));
+  const buildingId = (await ownBuilding()).id;
+  await api('/api/core/BuildingFloor/Add', { buildingId, title: `${prefix} طبقه یک`, floorActualNumber: 1, floorHardwareNumber: 1 });
+  const floorId = (await ownBuilding()).floorsFullInfo[0].id;
+  const addFloor = async (floorActualNumber, title) => {
+    await api('/api/core/BuildingFloor/Add', { buildingId, title: `${prefix} ${title}`, floorActualNumber, floorHardwareNumber: floorActualNumber });
+    return (await ownBuilding()).floorsFullInfo.find((floor) => floor.floorActualNumber === floorActualNumber);
+  };
+  /** An elevator of the building that stops at these floor numbers; returns it with its floors. */
+  const addElevator = async (title, floorNumbers) => {
+    const id = crypto.randomUUID();
+    await api('/api/core/Elevator/Save/0', {
+      id, title: `${prefix} ${title}`, buildingId, floorCount: floorNumbers.length, locationId: location.id,
+      elevatorFloors: floorNumbers.map((number, index) => ({
+        id: crypto.randomUUID(), title: `${title} ${number}`, actualFloorNumber: number, hardwareFloorNumber: index + 1,
+      })),
+    });
+    return (await api('/api/core/Elevator/Search', { filter: {}, includeElevatorFloors: true })).find((elevator) => elevator.title === `${prefix} ${title}`);
+  };
+  const addUnit = (title, accessLevelId = null) => api('/api/core/BuildingUnit/Add', {
+    buildingFloorId: floorId, title, unitType: 1, buildingArea: 100, residancePersons: 2, isEmpty: false, accessLevelId,
+  });
+  const addSpace = (spaceType, spaceNature, spaceNumber, title, extra = {}) => api('/api/core/BuildingSpace/Add', {
+    buildingId, spaceType, spaceNature, spaceNumber, title: `${prefix} ${title}`, isActive: true, area: 10, ...extra,
+  });
+  await addUnit(101, residents.id);
+  await addUnit(102, wholeSite.id);
+  const unitOf = async (title) => (await ownBuilding()).floorsFullInfo[0].unitsFullInfo.find((unit) => Number(unit.title) === title);
+  await addSpace(2, NATURE_EXCLUSIVE, 'S1', 'انباری', { buildingFloorId: floorId, ownerBuildingUnitId: (await unitOf(101)).id });
+  await addSpace(3, NATURE_COMMON, 'C1', 'سالن', { buildingFloorId: floorId, accessLevelId: residents.id });
+  await addSpace(7, NATURE_COMMON, 'G1', 'باشگاه');
+  const spaceOf = async (number) => (await ownBuilding()).spacesFullInfo.find((space) => space.spaceNumber === number);
+
+  const people = (await api('/api/core/Person/SearchSummaryByFullName/10/1?q=')).filter((person) => person.firstName && person.lastName);
+
+  return {
+    api, cleanup, prefix, tag, isoDay,
+    boardId, boardTitle, readerId, readerTitle, lobby, yard, addDoor, boardDoors,
+    calendar, residents, wholeSite, addLevel, levelByTitle,
+    buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addFloor, addElevator, addUnit, unitOf, addSpace, spaceOf,
+    people,
+  };
+}
+
+/** The title-bar row of a grid whose cell holds this exact text. */
+export const gridRow = (scope, text) => scope.locator('tr.grid-view-row').filter({
+  has: (scope.page ? scope.page() : scope).locator('td', { hasText: new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }),
+});
+
+/** Narrows a grid to a title with its text filter, which is searched on Enter, and waits for the answer. */
+export async function filterGrid(page, t, header, text, urlPart) {
+  const box = page.getByLabel(fill(t.gridView.filterColumn, { column: header }), { exact: true });
+  await box.waitFor();
+  const loaded = page.waitForResponse((response) => response.url().includes(urlPart) && response.request().method() === 'GET');
+  await box.fill(text);
+  await box.press('Enter');
+  await loaded;
+  await page.waitForTimeout(200);
+}
+
+export const openTab = (dialog, name) => dialog.getByRole('tab', { name, exact: true }).click();
+export const selectedTab = async (dialog) => (await dialog.getByRole('tab', { selected: true }).innerText()).trim();
+/** A dialog or a page part never scrolls sideways. */
+export const fitsSideways = (locator) => locator.evaluate((element) => element.scrollWidth <= element.clientWidth + 1);

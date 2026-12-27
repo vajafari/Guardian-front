@@ -1,4 +1,4 @@
-import { chooseOption } from './searchable-select.mjs';
+import { chooseOption, optionTexts } from './searchable-select.mjs';
 // Live check of choosing people on a grid (PersonPickerField / PersonPickerDialog) instead of drop-downs:
 // - car form on /cars: type shows «شخصی» only, the person is chosen in single mode (radios, a row click chooses, a double
 //   click chooses and confirms, required → translated message, reopen shows the chosen person ticked), saved, and fixed on
@@ -6,7 +6,7 @@ import { chooseOption } from './searchable-select.mjs';
 // - user group: multiple mode in add (choices kept between openings) and edit (saved people open ticked, «selected only»);
 // - access group: chips, removing a chip, reopen shows only what is left; Escape closes only the picker;
 // - reservation: the reserver cannot be ticked again as a companion;
-// - location access report: the chosen people are sent with the report;
+// - door access report: the chosen people are sent with the report;
 // - a user with the cars menu but not the persons menu gets the summary grid; en / dark layout.
 // Test data: car «PW Picker Car» (removed before and after), user group «PW Picker Group» (kept, with the first two people).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_check_edit_4: the contracts menu, not the persons menu). node tools/ui-check/person-picker.mjs
@@ -96,7 +96,7 @@ const selectedOnlyRows = async (picker) => {
   const dialog = page.getByRole('dialog').filter({ has: page.locator('#carTitle') });
   await dialog.locator('#carTitle').waitFor();
 
-  const types = await dialog.locator('#carType option').allTextContents();
+  const types = await optionTexts(dialog, '#carType');
   check('car: the standalone form shows the car type, «شخصی» only', types.length === 1 && types[0] === fa.cars.carTypes['1'], types.join(','));
   const summary = dialog.locator('#carPersonSummary');
   check('car: person field is a grid button, nothing chosen', await dialog.locator('select#carPerson').count() === 0
@@ -115,7 +115,7 @@ const selectedOnlyRows = async (picker) => {
   await dialog.locator('button[type=submit]').click();
   await page.waitForTimeout(800);
   page.off('request', onRequest);
-  const message = await dialog.locator('input[required][aria-hidden="true"]').evaluate((input) => input.validationMessage);
+  const message = await dialog.locator('div:has(> div #carPerson) > input[required][aria-hidden="true"]').evaluate((input) => input.validationMessage);
   check('car: no person → save blocked with «choose a person» message', !sent && message === fa.personPicker.required, message);
 
   // Single mode: radios, no «select page» box; a row click chooses, another row replaces it.
@@ -231,9 +231,12 @@ const selectedOnlyRows = async (picker) => {
   await page.goto(`${BASE_URL}/access-groups`, { waitUntil: 'commit' });
   await page.getByRole('button', { name: fa.accessGroups.addButton }).click();
   const accessDialog = page.getByRole('dialog').filter({ has: page.locator('#accessGroupPersons') });
+  await accessDialog.getByRole('tab', { name: fa.accessGroups.tabs.members, exact: true }).click();
   await accessDialog.locator('#accessGroupPersons').waitFor();
   await choosePeople(page, fa, accessDialog.locator('#accessGroupPersons'), fa.accessGroups.fields.persons, [p1, p2]);
   const chips = accessDialog.locator(`ul[aria-label="${fa.accessGroups.fields.persons}"] li`);
+  // the names are read after the choice; until then a chip shows «…»
+  for (const { name } of [p1, p2]) await chips.filter({ hasText: name }).first().waitFor({ timeout: 15000 }).catch(() => {});
   const chipTexts = (await chips.allTextContents()).sort();
   check('access group: both people listed as chips', chipTexts.length === 2 && chipTexts.includes(p1.name) && chipTexts.includes(p2.name), chipTexts.join(','));
   await shot('person-picker-access-group-fa');
@@ -263,13 +266,13 @@ const selectedOnlyRows = async (picker) => {
   await picker.getByRole('button', { name: fa.common.cancel, exact: true }).click();
   await page.keyboard.press('Escape');
 
-  // ---------- location access report ----------
-  await page.goto(`${BASE_URL}/location-access-report`, { waitUntil: 'commit' });
-  await page.locator('#locationAccessReportPerson').waitFor();
-  check('report: no person chosen means «all»', await page.locator('#locationAccessReportPersonSummary').textContent() === fa.gridView.allValues);
-  await choosePeople(page, fa, page.locator('#locationAccessReportPerson'), fa.locationAccessReport.fields.person, [p1, p2]);
-  const report = page.waitForRequest((request) => request.method() === 'POST' && /LocationAccess/i.test(request.url()));
-  await page.getByRole('button', { name: fa.locationAccessReport.runButton }).click();
+  // ---------- door access report ----------
+  await page.goto(`${BASE_URL}/door-access-report`, { waitUntil: 'commit' });
+  await page.locator('#doorAccessReportPeople').waitFor();
+  check('report: no person chosen means «all»', await page.locator('#doorAccessReportPeopleSummary').textContent() === fa.gridView.allValues);
+  await choosePeople(page, fa, page.locator('#doorAccessReportPeople'), fa.doorAccessReport.fields.people, [p1, p2]);
+  const report = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/Person/DoorAccessReport'));
+  await page.getByRole('button', { name: fa.doorAccessReport.runButton }).click();
   const body = JSON.parse((await report).postData() ?? '{}');
   check('report: the chosen people are sent', JSON.stringify([...(body.personIds ?? [])].sort()) === JSON.stringify([p1.id, p2.id].sort()),
     JSON.stringify(body));

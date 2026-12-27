@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildingSpaceById } from '../api/buildingSpaceService';
-import type { BuildingSpaceDetails } from '../types/buildingSpace';
-import type { BuildingUnitSpace } from '../types/buildingUnit';
+import type { BuildingSpaceDetails, BuildingSpaceFullInfo } from '../types/buildingSpace';
 import { Spinner } from './ui';
-import { MappedAccessFields } from './MappedAccessFields';
+import { MappedElevatorFloorsField } from './MappedElevatorFloorsField';
 import { sortSpaces } from '../utils/buildingOrder';
 
 /** A titled group of read-only fields of a space card; the fields sit in two columns, four in a wide card. */
@@ -28,8 +27,8 @@ function SpaceField({ label, children, wide }: { label: string; children: ReactN
 
 const CHIP = 'rounded-md px-2 py-0.5 text-xs font-medium';
 
-/** One space the unit owns: its details in groups. The locations and elevator floors are read from the space itself. */
-function UnitSpaceCard({ space }: { space: BuildingUnitSpace }) {
+/** One space the unit owns: its details in groups. The elevator floors are read from the space itself. */
+function UnitSpaceCard({ space }: { space: BuildingSpaceFullInfo }) {
   const { t } = useTranslation();
   // Kept with the space it was loaded for, so a reused card never shows another space's maps.
   const [loaded, setLoaded] = useState<{ spaceId: string; details?: BuildingSpaceDetails; failed?: boolean } | null>(null);
@@ -81,13 +80,9 @@ function UnitSpaceCard({ space }: { space: BuildingUnitSpace }) {
         <section className="min-w-0">
           <h6 className="mb-2 text-xs font-semibold text-primary">{t('buildingUnits.spaces.groups.access')}</h6>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <MappedAccessFields
-              locationsLabel={t('buildingSpaces.fields.locations')}
-              elevatorFloorsLabel={t('buildingSpaces.fields.elevatorFloors')}
-              locations={current?.details?.buildingSpaceLocationsFullInfo ?? null}
-              elevatorFloors={current?.details?.buildingSpaceElevatorFloorsFullInfo ?? null}
-              failed={Boolean(current?.failed)}
-            />
+            <SpaceField label={t('buildingSpaces.fields.accessLevel')} wide>{space.accessLevelTitle || t('accessLevels.picker.none')}</SpaceField>
+            <MappedElevatorFloorsField label={t('buildingSpaces.fields.elevatorFloors')}
+              elevatorFloors={current?.details?.buildingSpaceElevatorFloorsFullInfo ?? null} failed={Boolean(current?.failed)} />
           </dl>
           {current?.failed && (
             <p role="alert" className="mt-2 text-xs text-error">{t('buildingUnits.spaces.accessLoadError')}</p>
@@ -105,7 +100,7 @@ function UnitSpaceCard({ space }: { space: BuildingUnitSpace }) {
 }
 
 /** The spaces a unit owns, one card each, for the unit form's tab and the unit view dialog. Read-only. `null` = still loading. */
-export function BuildingUnitSpaces({ spaces }: { spaces: readonly BuildingUnitSpace[] | null }) {
+export function BuildingUnitSpaces({ spaces }: { spaces: readonly BuildingSpaceFullInfo[] | null }) {
   const { t } = useTranslation();
 
   if (spaces === null) {

@@ -1,11 +1,12 @@
 // Edit and delete on the space rows of the buildings tree (/buildings), like the unit rows; the tree has no details buttons at all:
 // - every space row (under its unit, under its floor, among the spaces without a floor) ends with edit and delete;
 //   no row (building, floor, unit, space) has a details button or opens details when clicked;
-// - edit opens the space form with the saved space (heading «ویرایش فضا - title»), keeps its location map, and the tree shows the
+// - edit opens the space form with the saved space (heading «ویرایش فضا - title»), keeps its access level, and the tree shows the
 //   change at once — also when the space moves to another floor, out of «spaces without a floor», or to the other building;
 // - delete asks first (cancel keeps it), removes the space, and shows the space errors (calendar, dependents, network) in the dialog;
 // - en (dark), ar and a 360 px window; a view-only user sees no edit / delete, an editor does.
-// Test data: spaces PW-TRACT-1 … PW-TRACT-4 on block A, deleted again at the end (also when a check fails).
+// Test data: spaces PW-TRACT-1 … PW-TRACT-4 on block A and the access level «PW Tree Level» (no doors), deleted again at the
+// end (also when a check fails).
 // Needs: dev server + backend, GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_check_view_4,
 // pw_check_edit_4). node tools/ui-check/building-tree-space-actions.mjs
 import { execFileSync } from 'node:child_process';
@@ -44,11 +45,13 @@ const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) =
 const squash = (text) => text.replace(/\s+/g, ' ').trim();
 
 // ---------- setup ----------
+const LEVEL_TITLE = 'PW Tree Level';
 const { token } = await api('/api/core/Auth/Token', null, { userId: process.env.GUARDIAN_UI_USER, secret: process.env.GUARDIAN_UI_PASSWORD });
 async function cleanup() {
   for (const [id] of rows(`SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingSpace WHERE SpaceNumber LIKE 'PW-TRACT-%'`)) {
     await api(`/api/core/BuildingSpace/Delete/${id}`, token, {});
   }
+  rows(`DELETE core.GuardianControllerAccessLevel WHERE Title = '${LEVEL_TITLE}'`);
 }
 await cleanup();
 const buildings = await api('/api/core/Building/Search', token, {});
@@ -58,7 +61,10 @@ const floor3 = blockA.floorsFullInfo.find((floor) => floor.title === 'طبقه 3
 const floor4 = blockA.floorsFullInfo.find((floor) => floor.title === 'طبقه 4');
 const ownerUnit = floor3.unitsFullInfo[0];
 const floorB = [...blockB.floorsFullInfo].sort((a, b) => a.floorActualNumber - b.floorActualNumber)[0];
-const [locationId] = rows('SELECT TOP 1 LOWER(CAST(Id AS char(36))) FROM core.Location ORDER BY LocationNumber')[0];
+// A bare access level (no doors), so saving the space needs no board.
+const [[accessLevelId]] = rows(`INSERT core.GuardianControllerAccessLevel (Id, AccessLevelNumber, Title, IsActive)
+  SELECT NEWID(), ISNULL(MAX(AccessLevelNumber), 0) + 1, '${LEVEL_TITLE}', 1 FROM core.GuardianControllerAccessLevel;
+  SELECT LOWER(CAST(Id AS char(36))) FROM core.GuardianControllerAccessLevel WHERE Title = '${LEVEL_TITLE}'`);
 
 const SPACES = {
   floor: { number: 'PW-TRACT-1', title: 'PW Tree Action Floor', floorId: floor3.id, ownerId: null, type: 2 },
@@ -70,13 +76,12 @@ for (const space of Object.values(SPACES)) {
   await api('/api/core/BuildingSpace/Add', token, {
     id: crypto.randomUUID(), buildingId: blockA.id, buildingFloorId: space.floorId, ownerBuildingUnitId: space.ownerId,
     spaceType: space.type, spaceNature: 1, spaceNumber: space.number, title: space.title, area: null, capacity: null,
-    isChargeable: false, isReservable: false, isMembershipEnabled: false, accessLevelId: null,
-    buildingSpaceLocations: space === SPACES.floor ? [{ buildingSpaceId: '00000000-0000-0000-0000-000000000000', locationId }] : [],
+    isChargeable: false, isReservable: false, isMembershipEnabled: false, accessLevelId: space === SPACES.floor ? accessLevelId : null,
     buildingSpaceElevatorFloors: [], isActive: true, description: null, settingsInJson: null,
   });
   space.id = rows(`SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingSpace WHERE SpaceNumber = '${space.number}'`)[0][0];
 }
-console.log(`block A floor 3 = ${floor3.id}, owner unit ${ownerUnit.title}, block B first floor ${floorB.title}, location ${locationId}`);
+console.log(`block A floor 3 = ${floor3.id}, owner unit ${ownerUnit.title}, block B first floor ${floorB.title}, access level ${accessLevelId}`);
 
 // ---------- helpers ----------
 const typeLabel = (t, type) => t.buildingSpaces.spaceTypes[type];
@@ -198,8 +203,8 @@ try {
         await page.locator(`#building-tree-floor-${floor4.id} li[data-tree-space="${SPACES.floor.id}"]`).count() === 1
         && await page.locator(`#building-tree-floor-${floor3.id} li[data-tree-space="${SPACES.floor.id}"]`).count() === 0
         && squash(await spaceRow(page, SPACES.floor).innerText()).includes(spaceText(fa, SPACES.floor, 'PW Tree Action Edited')));
-      const [db] = rows(`SELECT Title, LOWER(CAST(BuildingFloorId AS char(36))), (SELECT COUNT(*) FROM core.BuildingSpaceLocation WHERE BuildingSpaceId = s.Id) FROM core.BuildingSpace s WHERE Id = '${SPACES.floor.id}'`);
-      check('DB: new title and floor, the location map is kept', db[0] === 'PW Tree Action Edited' && db[1] === floor4.id && db[2] === '1', db.join(' | '));
+      const [db] = rows(`SELECT Title, LOWER(CAST(BuildingFloorId AS char(36))), LOWER(CAST(AccessLevelId AS char(36))) FROM core.BuildingSpace WHERE Id = '${SPACES.floor.id}'`);
+      check('DB: new title and floor, the access level is kept', db[0] === 'PW Tree Action Edited' && db[1] === floor4.id && db[2] === accessLevelId, db.join(' | '));
       SPACES.floor.title = 'PW Tree Action Edited';
 
       // --- a space without a floor gets one: it leaves «spaces without a floor»

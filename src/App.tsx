@@ -94,7 +94,7 @@ import { AttendancePage } from './pages/AttendancePage';
 import { InvalidAttendancePage } from './pages/InvalidAttendancePage';
 import { ParkingAttendancePage } from './pages/ParkingAttendancePage';
 import { CarsInParkingPage } from './pages/CarsInParkingPage';
-import { LocationAccessReportPage } from './pages/LocationAccessReportPage';
+import { DoorAccessReportPage } from './pages/DoorAccessReportPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
 import { ElevatorDetailPage } from './pages/ElevatorDetailPage';
@@ -238,7 +238,7 @@ function App() {
                 <Route path="/attendance/invalid" element={<InvalidAttendancePage />} />
                 <Route path="/attendance/parking" element={<ParkingAttendancePage />} />
                 <Route path="/attendance/cars-in-parking" element={<CarsInParkingPage />} />
-                <Route path="/location-access-report" element={<LocationAccessReportPage />} />
+                <Route path="/door-access-report" element={<DoorAccessReportPage />} />
                 <Route path="/user-groups" element={<UserGroupsPage />} />
                 <Route path="/users" element={<UsersPage />} />
                 {/* Open to every signed-in user (no menu rule); reached from the footer's copyright text. */}

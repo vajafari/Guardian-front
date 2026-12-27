@@ -74,7 +74,7 @@ export function createBoardNode(kind: BoardNodeKind, deviceId: string, title: st
         data: {
           ...identity, doorNumber, readerDeviceId: null, readerCameraId: null, openDoorDelay: 3, doorType: 1,
           masterAccessPrimerToggleMode: false, masterAccessPrimerResetPeriod: 3, masterAccessPrimerResetTime: 0,
-          masterAccessPrimerApplyToEnterOnly: true, matchOnServerEnabled: false, matchOnServerLocalCheckEnabled: false,
+          masterAccessPrimerApplyToEnterOnly: true, matchOnServerEnabled: false,
           doorHeldTimeoutInSecond: null, calendarCodes: [], masterAccessPrimerGroups: [],
         },
       };
@@ -91,7 +91,8 @@ export async function loadBoardNodes(deviceId: string): Promise<BoardNode[]> {
   const doors = await Promise.all(doorRows.map(async ({ id }): Promise<DoorNode> => {
     const door = await getGuardianControllerDeviceDoorById(id);
     if (!door) throw new Error('not-found');
-    const { calendarCodesFullInfo, masterAccessPrimerGroupsFullInfo, ...data } = door;
+    // The access levels of the door are only shown (door form); they are not part of a save.
+    const { calendarCodesFullInfo, masterAccessPrimerGroupsFullInfo, accessLevelDoorsFullInfo: _accessLevels, ...data } = door;
     return {
       kind: 'door',
       data: {
@@ -183,9 +184,14 @@ async function writeNode(node: BoardNode, isEdit: boolean, resolveId: (id: strin
   const { id, deviceId } = node.data;
   const identity = { id: resolveId(id), deviceId: resolveId(deviceId) };
   switch (node.kind) {
-    case 'door': return saveGuardianControllerDeviceDoor({
-      ...node.data, ...identity, readerDeviceId: node.data.readerDeviceId ? resolveId(node.data.readerDeviceId) : null,
-    }, isEdit);
+    case 'door': {
+      await saveGuardianControllerDeviceDoor({
+        ...node.data, ...identity, readerDeviceId: node.data.readerDeviceId ? resolveId(node.data.readerDeviceId) : null,
+      }, isEdit);
+      if (isEdit) return identity.id;
+      // The server gives a new door its own id and the save answers only device results, so the id is read back by the door's number.
+      return (await searchDeviceDoorsByDevice(identity.deviceId)).find((door) => door.doorNumber === node.data.doorNumber)?.id;
+    }
     case 'wiegand': return saveWiegand({ ...node.data, ...identity, doorId: resolveId(node.data.doorId) }, isEdit);
     case 'relay': return saveRelay({ ...node.data, ...identity, doorId: resolveId(node.data.doorId) }, isEdit);
     case 'gpio': return saveIoPort({

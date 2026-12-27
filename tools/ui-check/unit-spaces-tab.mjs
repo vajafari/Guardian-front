@@ -2,7 +2,7 @@
 // 1. the persons grid: a «پیمانکار» column (the contractor of the person's contract) — values, filter on Enter, sort, backend Excel/CSV;
 // 2. the unit form's «فضاهای واحد» tab and the unit view dialog's section: the spaces a unit owns, read-only, in grouped cards
 //    (only for a unit that owns a space; fa / en dark / ar layout);
-// 3. the building spaces grid: a filter on every column (text, type, nature, active).
+// 3. the building spaces grid: a filter on every column (text, type, nature, access level, active).
 // Test data: unit 9802 on floor 3 of block A with one inactive storage space PW-UNITSP-1; both are deleted again at the end.
 // Needs: dev server (+ backend with the ContractorTitle change), GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), optional
 // GUARDIAN_UI_URL / GUARDIAN_API_URL. node tools/ui-check/unit-spaces-tab.mjs
@@ -213,23 +213,24 @@ try {
     check('edit: the tab is read-only — no field, no button inside', await panel.locator('input, select, textarea, button').count() === 0);
 
     const text = squash(await panel.innerText());
-    const first = [...unit.spacesFullInfo].sort((a, b) => a.spaceType - b.spaceType || a.spaceNumber.localeCompare(b.spaceNumber, undefined, { numeric: true }))[0];
-    const firstCard = squash(await cards.first().innerText());
+    const ordered = [...unit.spacesFullInfo].sort((a, b) => a.spaceType - b.spaceType || a.spaceNumber.localeCompare(b.spaceNumber, undefined, { numeric: true }));
+    const first = ordered[0];
+    const cardTexts = (await cards.allInnerTexts()).map(squash);
+    const firstCard = cardTexts[0];
     check('edit: the first card (by type, then number) shows the space\'s own data',
       [first.title, first.spaceNumber, fa.buildingSpaces.spaceTypes[first.spaceType], fa.buildingSpaces.spaceNatures[first.spaceNature], first.buildingTitle, first.buildingFloorTitle ?? '']
         .every((part) => firstCard.includes(part)), firstCard.slice(0, 200));
     check('edit: the groups are titled',
       Object.values(fa.buildingUnits.spaces.groups).filter((title) => title !== fa.buildingUnits.spaces.groups.description).every((title) => text.includes(title)));
     const withMaps = detailResponses.filter((detail) => detail && unit.spacesFullInfo.some((space) => space.id === detail.id));
-    check('edit: each card read its space\'s access maps (BuildingSpace/GetById once per space)', withMaps.length >= dbSpaces, `${withMaps.length}`);
-    const anyLocated = withMaps.find((detail) => detail.buildingSpaceLocationsFullInfo.length > 0 || detail.buildingSpaceElevatorFloorsFullInfo.length > 0);
-    if (anyLocated) {
-      const index = [...unit.spacesFullInfo].sort((a, b) => a.spaceType - b.spaceType || a.spaceNumber.localeCompare(b.spaceNumber, undefined, { numeric: true }))
-        .findIndex((space) => space.id === anyLocated.id);
-      const cardText = squash(await cards.nth(index).innerText());
-      check('edit: a space\'s locations and elevator floors are listed on its card',
-        anyLocated.buildingSpaceLocationsFullInfo.every((row) => cardText.includes(row.locationTitle))
-        && anyLocated.buildingSpaceElevatorFloorsFullInfo.every((row) => cardText.includes(row.elevatorFloorTitle)));
+    check('edit: each card read its space\'s elevator floors (BuildingSpace/GetById once per space)', withMaps.length >= dbSpaces, `${withMaps.length}`);
+    const levelTexts = ordered.map((space) => `${fa.buildingSpaces.fields.accessLevel} ${space.accessLevelTitle || fa.accessLevels.picker.none}`);
+    check('edit: each card shows the access level of its space, or that it has none', levelTexts.every((level, index) => cardTexts[index].includes(level)), levelTexts.join(' | '));
+    const withFloors = withMaps.find((detail) => detail.buildingSpaceElevatorFloorsFullInfo.length > 0);
+    if (withFloors) {
+      const cardText = cardTexts[ordered.findIndex((space) => space.id === withFloors.id)];
+      check('edit: a space\'s elevator floors are listed on its card',
+        withFloors.buildingSpaceElevatorFloorsFullInfo.every((row) => cardText.includes(row.elevatorFloorTitle)));
     }
     const box = await dialog.boundingBox();
     check('edit: the dialog fits the window and the tab does not scroll sideways',
@@ -258,7 +259,7 @@ try {
     // a unit without a space has no tab; a unit with one inactive storage space shows its chips, '—' and the description group
     await api('/api/core/BuildingUnit/Add', token, {
       id: crypto.randomUUID(), buildingFloorId: floor3Id, title: Number(UNIT_TITLE), description: null, telephoneNumbers: null, postalCode: null, isEmpty: true,
-      unitType: 1, buildingArea: 40, residancePersons: 0, buildingUnitLocations: [], buildingUnitElevatorFloors: [],
+      unitType: 1, buildingArea: 40, residancePersons: 0, accessLevelId: null, buildingUnitElevatorFloors: [],
     });
     const newUnitId = scalar(`SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingUnit WHERE Title = '${UNIT_TITLE}'`);
     const unitRowOf = () => page.locator('tbody tr.grid-view-row', { hasText: UNIT_TITLE });
@@ -293,7 +294,7 @@ try {
     await api('/api/core/BuildingSpace/Add', token, {
       id: crypto.randomUUID(), buildingId: blockAId, buildingFloorId: floor3Id, ownerBuildingUnitId: newUnitId, spaceType: 2, spaceNature: 1, spaceNumber: SPACE_NUMBER,
       title: 'PW Unit Spaces Tab', area: null, capacity: null, isChargeable: true, isReservable: false, isMembershipEnabled: false, accessLevelId: null,
-      buildingSpaceLocations: [], buildingSpaceElevatorFloors: [], isActive: false, description: 'PW unit space description', settingsInJson: null,
+      buildingSpaceElevatorFloors: [], isActive: false, description: 'PW unit space description', settingsInJson: null,
     });
     await openNew(fa.buildingUnits.editTitle);
     dialog = page.getByRole('dialog').filter({ has: page.locator('#unitTitle') });
@@ -307,7 +308,8 @@ try {
     check('edit: empty area and capacity are «—»; charge is «بله»; the description group is shown',
       onlyText.includes(fa.buildingUnits.spaces.groups.description) && onlyText.includes('PW unit space description')
       && /—/u.test(onlyText) && onlyText.includes(`${fa.buildingSpaces.fields.isChargeable} ${fa.persons.detail.yes}`), onlyText.slice(0, 400));
-    check('edit: this space has no locations and no elevator floors (both «—», no error)', !onlyText.includes(fa.buildingUnits.spaces.accessLoadError));
+    check('edit: this space has no access level and no elevator floors (no error)', onlyText.includes(`${fa.buildingSpaces.fields.accessLevel} ${fa.accessLevels.picker.none}`)
+      && !onlyText.includes(fa.buildingUnits.spaces.accessLoadError));
     await shot('unit-spaces-tab-one-space-fa');
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
@@ -360,11 +362,11 @@ try {
     await loaded;
     await page.locator('tbody tr.grid-view-row').first().waitFor();
     const f = fa.buildingSpaces.fields;
-    const headers = [f.title, f.spaceNumber, f.spaceType, f.spaceNature, f.building, f.buildingFloor, f.ownerBuildingUnit, f.isActive];
+    const headers = [f.title, f.spaceNumber, f.spaceType, f.spaceNature, f.building, f.buildingFloor, f.ownerBuildingUnit, f.accessLevel, f.isActive];
     const headings = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map(squash).filter(Boolean);
-    check('spaces grid: the eight columns', same(headings.map((text) => text.replace(/\s*[0-9۰-۹٠-٩]+$/u, '')), headers), headings.join(' | '));
+    check('spaces grid: the nine columns', same(headings.map((text) => text.replace(/\s*[0-9۰-۹٠-٩]+$/u, '')), headers), headings.join(' | '));
     const filterCells = await page.locator('thead tr.grid-view-filters td').evaluateAll((cells) => cells.map((cell) => cell.querySelectorAll('input, select, button.grid-view-filter-trigger').length));
-    check('spaces grid: every column has a filter (the actions cell only the clear button)', filterCells.slice(0, 8).every((count) => count >= 1), filterCells.join(','));
+    check('spaces grid: every column has a filter (the actions cell only the clear button)', filterCells.slice(0, headers.length).every((count) => count >= 1), filterCells.join(','));
     for (const header of headers) {
       check(`spaces grid: filter «${header}» is there`, await page.getByLabel(fill(fa.gridView.filterColumn, { column: header }), { exact: true }).first().isVisible());
     }
@@ -382,9 +384,10 @@ try {
       if (await button.isEnabled()) await apply(() => button.click());
     };
 
-    // text filters: the title, number, building, floor and owner unit — compared with the unfiltered rows
+    // text filters: the title, number, building, floor, owner unit and access level — compared with the unfiltered rows
     const textColumns = [
       [f.title, 'Title', 0], [f.spaceNumber, 'SpaceNumber', 1], [f.building, 'BuildingTitle', 4], [f.buildingFloor, 'BuildingFloorTitle', 5], [f.ownerBuildingUnit, 'OwnerBuildingUnitTitle', 6],
+      [f.accessLevel, 'AccessLevelTitle', 7],
     ];
     for (const [header, property, index] of textColumns) {
       const sample = String(all.find((row) => row[property])[property]);
@@ -406,8 +409,8 @@ try {
       [f.spaceType, '1', fa.buildingSpaces.spaceTypes[1], 'SpaceType', 2, (row) => row.SpaceType === 1],
       [f.spaceNature, '2', fa.buildingSpaces.spaceNatures[2], 'SpaceNature', 3, (row) => row.SpaceNature === 2],
       [f.spaceNature, '1', fa.buildingSpaces.spaceNatures[1], 'SpaceNature', 3, (row) => row.SpaceNature === 1],
-      [f.isActive, '1', fa.common.yes, 'IsActive', 7, (row) => row.IsActive === true],
-      [f.isActive, '0', fa.common.no, 'IsActive', 7, (row) => row.IsActive === false],
+      [f.isActive, '1', fa.common.yes, 'IsActive', 8, (row) => row.IsActive === true],
+      [f.isActive, '0', fa.common.no, 'IsActive', 8, (row) => row.IsActive === false],
     ];
     for (const [header, value, label, , index, test] of listFilters) {
       const expected = all.filter(test).length;

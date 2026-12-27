@@ -73,7 +73,7 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 9004, backendKeyName: 'MembershipApproval', section: '9000 رزرو و عضویت فضاها', title: 'تأیید درخواست‌های عضویت' },
   { code: 9005, backendKeyName: 'MyMembership', section: '9000 رزرو و عضویت فضاها', title: 'عضویت‌های من' },
   { code: 10001, backendKeyName: 'PersonAttendanceReport', section: '10_000 گزارشات', title: 'گزارش تردد افراد' },
-  { code: 10002, backendKeyName: 'PersonLocationReport', section: '10_000 گزارشات', title: 'گزارش نواحی مجاز افراد' },
+  { code: 10002, backendKeyName: 'PersonDoorAccessReport', section: '10_000 گزارشات', title: 'گزارش دسترسی افراد به درب‌ها' },
   { code: 10004, backendKeyName: 'PersonChangeHistoryReport', section: '10_000 گزارشات', title: 'گزارش تغییرات مشخصات افراد' },
   { code: 10060, backendKeyName: 'ParkingAttendanceGridViewReport', section: '10_000 گزارشات', title: 'گزارش ترددهای پارکینگ' },
   { code: 10061, backendKeyName: 'ParkingCarsInTheParkingLotReport', section: '10_000 گزارشات', title: 'گزارش خودروهای پارکینگ' },

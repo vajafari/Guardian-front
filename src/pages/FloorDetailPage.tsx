@@ -153,9 +153,12 @@ export function FloorDetailPage() {
                       <td className="py-2 px-3">{unit.isEmpty ? t('persons.detail.yes') : t('persons.detail.no')}</td>
                       <td className="py-2 px-3 text-end">
                         <div className="flex items-center justify-end gap-1">
-                          <Button variant="plain" size="xs" icon={<HiOutlineEye />} onClick={() => openView(unit)} />
-                          <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(unit)} />
-                          <Button variant="plain" size="xs" icon={<HiOutlineTrash />} onClick={() => openDeleteUnit(unit)} />
+                          <Button variant="plain" size="xs" icon={<HiOutlineEye />} aria-label={t('buildingUnits.viewTitle')}
+                            title={t('buildingUnits.viewTitle')} onClick={() => openView(unit)} />
+                          <Button variant="plain" size="xs" icon={<HiOutlinePencil />} aria-label={t('buildingUnits.editTitle')}
+                            title={t('buildingUnits.editTitle')} onClick={() => openEdit(unit)} />
+                          <Button variant="plain" size="xs" icon={<HiOutlineTrash />} aria-label={t('common.delete')}
+                            title={t('common.delete')} onClick={() => openDeleteUnit(unit)} />
                         </div>
                       </td>
                     </tr>

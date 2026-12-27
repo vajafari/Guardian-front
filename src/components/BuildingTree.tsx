@@ -20,7 +20,7 @@ import { useTreeExpansion } from '../hooks/useTreeExpansion';
 import type { Building } from '../types/building';
 import { BuildingFloorError, type BuildingFloor, type BuildingFullInfo } from '../types/buildingFloor';
 import { BuildingSpaceError, type BuildingSpaceFullInfo } from '../types/buildingSpace';
-import { BuildingUnitError, type BuildingUnit, type BuildingUnitSpace } from '../types/buildingUnit';
+import { BuildingUnitError, type BuildingUnit } from '../types/buildingUnit';
 import { buildBuildingView, type BuildingTreeLabels, type BuildingView } from '../utils/buildingTreeView';
 import { toSearchTokens } from '../utils/searchText';
 import { OTHER_SPACE_ICON, SPACE_TYPE_ICONS } from '../utils/spaceTypeIcon';
@@ -50,22 +50,12 @@ type BranchDialog =
   | { type: 'edit-unit'; floorId: string; unit: BuildingUnit }
   | { type: 'delete-unit'; unit: BuildingUnit }
   | { type: 'edit-space'; space: BuildingSpaceFullInfo }
-  | { type: 'delete-space'; space: BuildingUnitSpace };
+  | { type: 'delete-space'; space: BuildingSpaceFullInfo };
 
 interface SpaceActions {
-  onEdit: (space: BuildingUnitSpace) => void;
-  onDelete: (space: BuildingUnitSpace) => void;
+  onEdit: (space: BuildingSpaceFullInfo) => void;
+  onDelete: (space: BuildingSpaceFullInfo) => void;
 }
-
-/**
- * The space form takes the record of the spaces grid. The tree's space has every field of it but the location map, which the form
- * reads itself with `BuildingSpace/GetById` (and blocks Save until it has), so it starts empty here.
- */
-const toSpaceFullInfo = (space: BuildingUnitSpace): BuildingSpaceFullInfo => ({
-  ...space,
-  buildingSpaceLocations: [],
-  buildingSpaceLocationsFullInfo: [],
-});
 
 // Each level gets its own icon and a step down in weight, so buildings, floors and units read apart at a glance.
 const LEVEL_STYLES = {
@@ -112,7 +102,7 @@ function BranchToggle({ level, title, summary, expanded, controls, onToggle }: {
  * A space as the tree lists it: its type's icon and «title (type)»; a space that is switched off is dimmed and marked.
  * Like a unit row it ends with edit and delete.
  */
-function SpaceRow({ space, onEdit, onDelete }: { space: BuildingUnitSpace } & SpaceActions) {
+function SpaceRow({ space, onEdit, onDelete }: { space: BuildingSpaceFullInfo } & SpaceActions) {
   const { t } = useTranslation();
   const Icon = SPACE_TYPE_ICONS[space.spaceType] ?? OTHER_SPACE_ICON;
   const label = t('buildings.tree.spaceLabel', { title: space.title, type: t(`buildingSpaces.spaceTypes.${space.spaceType}`) });
@@ -141,7 +131,7 @@ function SpaceRow({ space, onEdit, onDelete }: { space: BuildingUnitSpace } & Sp
   );
 }
 
-function SpaceList({ spaces, ...actions }: { spaces: readonly BuildingUnitSpace[] } & SpaceActions) {
+function SpaceList({ spaces, ...actions }: { spaces: readonly BuildingSpaceFullInfo[] } & SpaceActions) {
   return (
     <ul className={nestedListClass}>
       {spaces.map((space) => <SpaceRow key={space.id} space={space} {...actions} />)}
@@ -190,7 +180,7 @@ function BuildingBranch({ building, details, view, expanded, onExpandedChange, i
   };
 
   const spaceActions: SpaceActions = {
-    onEdit: (space) => openDialog({ type: 'edit-space', space: toSpaceFullInfo(space) }),
+    onEdit: (space) => openDialog({ type: 'edit-space', space }),
     onDelete: (space) => openDialog({ type: 'delete-space', space }),
   };
 

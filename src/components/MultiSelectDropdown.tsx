@@ -18,6 +18,8 @@ interface MultiSelectDropdownProps {
   options: MultiSelectOption[];
   selectedValues: string[];
   onChange: (values: string[]) => void;
+  /** Text of the field when nothing is chosen (default «انتخاب کنید»), for example «همه» in a filter. */
+  emptyText?: string;
 }
 
 /**
@@ -25,7 +27,7 @@ interface MultiSelectDropdownProps {
  * single-choice `SearchableSelect`: a field button that names the chosen ones and a checkbox per row, with search
  * and a match count for longer lists. Escape closes the list and returns focus to the field.
  */
-export function MultiSelectDropdown({ id, inline = false, disabled = false, options, selectedValues, onChange }: MultiSelectDropdownProps) {
+export function MultiSelectDropdown({ id, inline = false, disabled = false, options, selectedValues, onChange, emptyText }: MultiSelectDropdownProps) {
   const { t, i18n } = useTranslation();
   const controlHeight = useControlHeightClass();
   const [open, setIsOpen] = useState(false);
@@ -75,7 +77,7 @@ export function MultiSelectDropdown({ id, inline = false, disabled = false, opti
         title={chosenLabels.join(separator) || undefined}
         onClick={() => setIsOpen((open) => !open)}>
         <span className={`min-w-0 truncate ${selectedValues.length ? '' : 'font-normal text-gray-400'}`}>
-          {selectedValues.length === 0 ? t('searchableSelect.placeholder') : chosenLabels.join(separator) || t('common.selectedCount', { count: selectedValues.length })}
+          {selectedValues.length === 0 ? emptyText ?? t('searchableSelect.placeholder') : chosenLabels.join(separator) || t('common.selectedCount', { count: selectedValues.length })}
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-gray-400">
           {selectedValues.length > 0 && (

@@ -104,15 +104,15 @@ try {
       && await selectedLabel(page, '#editPersonPosition') === fa.searchableSelect.placeholder);
     check('the saved value was not touched in the database (nothing saved)', sql(`SELECT ISNULL(LOWER(CAST(PositionId AS char(36))), '') FROM core.Person WHERE Id = '${person}'`) === (saved ?? ''));
 
-    // ---------- a page filter outside any dialog (location access report) ----------
-    await page.goto(`${BASE_URL}/location-access-report`, { waitUntil: 'commit' });
-    await waitForOptions(page, '#locationAccessReportLocation', 1);
-    const locations = await optionEntries(page, '#locationAccessReportLocation');
-    await page.locator('#locationAccessReportLocation').click();
-    check('report page (no dialog): the list opens with every location', await list(page).isVisible()
-      && await options(page).count() === locations.length + 1, `${locations.length}`);
+    // ---------- a page filter outside any dialog (the account of the ledger report) ----------
+    await page.goto(`${BASE_URL}/fin/reports/ledger`, { waitUntil: 'commit' });
+    await waitForOptions(page, '#ledgerAccount', 1);
+    const accounts = await optionEntries(page, '#ledgerAccount');
+    await page.locator('#ledgerAccount').click();
+    check('report page (no dialog): the list opens with every account', await list(page).isVisible()
+      && await options(page).count() === accounts.length + 1, `${accounts.length}`);
     await options(page).nth(1).click();
-    check('report page: the choice is taken', await selectedValue(page, '#locationAccessReportLocation') === locations[0].value);
+    check('report page: the choice is taken', await selectedValue(page, '#ledgerAccount') === accounts[0].value);
 
     // ---------- a required field in a dialog (camera location) ----------
     const cameras = page.waitForResponse((response) => response.url().includes('Camera/'));

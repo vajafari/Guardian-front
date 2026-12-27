@@ -1,7 +1,8 @@
-import { chooseOption } from './searchable-select.mjs';
+import { chooseOption, selectedValue } from './searchable-select.mjs';
 // Live check of the car form's «تردد و پارکینگ» tab: three titled sections (parking, entry, notes) like the details tab, and
-// «فعال» on the details tab beside the colour; the park place groups in the shared picker card (count, chips, the picker button on the summary line); the tag number beside the auto-open
-// checkbox, both the height of a field; a car saved with these values and shown again on edit; en (dark), ar, 390 px.
+// «فعال» on the details tab beside the colour; the park place groups in the shared picker card (count, chips, the picker button on the summary line); the tag number beside the way the
+// car is recognised («روش شناسایی خودرو», tag or plate by default) with its hint, the auto-open checkbox under them, all the height of a field; a car saved with these values and
+// shown again on edit; en (dark), ar, 390 px.
 // Test data (removed before and after the run): car «PW Traffic Car» of the person with device number 3.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin). node tools/ui-check/car-traffic-tab.mjs
 import { execFileSync } from 'node:child_process';
@@ -36,13 +37,15 @@ const visibleLegends = (dialog) => dialog.locator('[role=tabpanel]:not([hidden])
 const layout = (dialog) => dialog.evaluate((element) => {
   const rect = (selector) => element.querySelector(selector)?.getBoundingClientRect();
   const tag = rect('#carTagNumber');
+  const way = rect('#carVerificationStyle');
   const autoOpen = element.querySelector('#carTagNumber').closest('fieldset').querySelector('label:has(input[type=checkbox])').getBoundingClientRect();
   const picker = rect('#carParkPlaceGroups');
   const summary = rect('#carParkPlaceGroupsSummary');
   const box = element.querySelector('#carParkPlaceGroupsSummary').closest('.rounded-xl').getBoundingClientRect();
   return {
-    tagBesideAutoOpen: Math.abs(tag.bottom - autoOpen.bottom) <= 2 && Math.abs(tag.left - autoOpen.left) > 50,
-    autoOpenHeight: Math.round(autoOpen.height), tagHeight: Math.round(tag.height),
+    tagBesideWay: Math.abs(tag.bottom - way.bottom) <= 2 && Math.abs(tag.left - way.left) > 50,
+    autoOpenUnderTag: autoOpen.top >= tag.bottom && Math.abs(autoOpen.left - tag.left) <= 2 && Math.abs(autoOpen.width - tag.width) <= 2,
+    autoOpenHeight: Math.round(autoOpen.height), tagHeight: Math.round(tag.height), wayHeight: Math.round(way.height),
     pickerInCard: picker.top >= box.top && picker.bottom <= box.bottom && Math.abs((picker.top + picker.bottom) / 2 - (summary.top + summary.bottom) / 2) <= 4,
     fits: element.scrollWidth <= element.clientWidth + 1,
   };
@@ -68,8 +71,10 @@ try {
     check('traffic tab: three titled sections — parking, entry, notes', same(await visibleLegends(dialog), [s.parking, s.entry, s.notes]), (await visibleLegends(dialog)).join(' | '));
     check('traffic tab: no «فعال» checkbox any more', await dialog.locator('[role=tabpanel]:not([hidden])').getByLabel(fa.cars.fields.isActive).count() === 0);
     let box = await layout(dialog);
-    check('entry: tag number and «باز شدن خودکار درب» side by side, the checkbox as high as the field',
-      box.tagBesideAutoOpen && Math.abs(box.autoOpenHeight - box.tagHeight) <= 2, JSON.stringify(box));
+    check('entry: tag number and «روش شناسایی خودرو» side by side, «باز شدن خودکار درب» under the tag, all as high as a field',
+      box.tagBesideWay && box.autoOpenUnderTag && Math.abs(box.autoOpenHeight - box.tagHeight) <= 2 && Math.abs(box.wayHeight - box.tagHeight) <= 2, JSON.stringify(box));
+    check('entry: a new car is recognised by tag or plate, the hint says what the choice does', await selectedValue(dialog, '#carVerificationStyle') === '3'
+      && await dialog.getByText(fa.cars.verificationStyleHint, { exact: true }).isVisible());
     check('parking: the picker button in the card, on the line of the summary', box.pickerInCard, JSON.stringify(box));
     check('parking: an empty box says no group is chosen', await dialog.locator('#carParkPlaceGroupsSummary').innerText() === fa.cars.parkPlaceGroupPicker.none);
     check('no sideways overflow', box.fits);
@@ -91,6 +96,7 @@ try {
 
     // fill and save
     await dialog.locator('#carTagNumber').fill('PW-TAG-77');
+    await chooseOption(dialog, '#carVerificationStyle', { value: '1' });
     await dialog.getByLabel(fa.cars.fields.autoOpenDoor).check();
     await dialog.locator('#carDescription').fill('PW traffic description');
     await shot('car-traffic-filled-fa');
@@ -118,9 +124,9 @@ try {
     await dialog.locator('button[type=submit]').click();
     check('save: Car/AddPersonCar 200', (await saved).status() === 200);
     await dialog.waitFor({ state: 'detached' });
-    const db = sql(`SELECT CONCAT(TagNumber, '|', AutoOpenDoor, '|', IsActive, '|', CarDescription, '|',
+    const db = sql(`SELECT CONCAT(TagNumber, '|', VerificationStyle, '|', AutoOpenDoor, '|', IsActive, '|', CarDescription, '|',
       (SELECT COUNT(*) FROM core.CarParkPlaceGroup g WHERE g.CarId = c.Id)) FROM core.Car c WHERE Title = 'PW Traffic Car'`);
-    check('DB: tag, auto open, inactive, description and the group saved', db === 'PW-TAG-77|1|0|PW traffic description|1', db);
+    check('DB: tag, recognised by the tag only, auto open, inactive, description and the group saved', db === 'PW-TAG-77|1|1|0|PW traffic description|1', db);
 
     // reopen on edit
     const filtered = page.waitForResponse((response) => response.url().includes('Car/GridView'));
@@ -132,6 +138,7 @@ try {
     await edit.getByRole('tab', { name: fa.cars.formSections.traffic, exact: true }).click();
     await edit.locator(`ul[aria-label="${fa.cars.fields.parkPlaceGroups}"] li`).first().waitFor({ timeout: 10000 });
     check('edit: the saved values come back on the traffic tab', await edit.locator('#carTagNumber').inputValue() === 'PW-TAG-77'
+      && await selectedValue(edit, '#carVerificationStyle') === '1'
       && await edit.getByLabel(fa.cars.fields.autoOpenDoor).isChecked()
       && await edit.locator('#carDescription').inputValue() === 'PW traffic description'
       && (await edit.locator(`ul[aria-label="${fa.cars.fields.parkPlaceGroups}"] li`).allTextContents()).includes(firstGroup));
@@ -151,7 +158,7 @@ try {
     const s = t.cars.formSections;
     const box = await layout(dialog);
     check(`${language}: section titles translated`, same(await visibleLegends(dialog), [s.parking, s.entry, s.notes]), (await visibleLegends(dialog)).join(' | '));
-    check(`${language}: same layout, no overflow`, box.tagBesideAutoOpen && box.pickerInCard && box.fits, JSON.stringify(box));
+    check(`${language}: same layout, no overflow`, box.tagBesideWay && box.autoOpenUnderTag && box.pickerInCard && box.fits, JSON.stringify(box));
     await shot(`car-traffic-${language}`);
     await close();
   }
@@ -161,10 +168,11 @@ try {
     const dialog = await openAdd(page, fa);
     const stacked = await dialog.evaluate((element) => {
       const tag = element.querySelector('#carTagNumber').getBoundingClientRect();
+      const way = element.querySelector('#carVerificationStyle').getBoundingClientRect();
       const autoOpen = element.querySelector('#carTagNumber').closest('fieldset').querySelector('label:has(input[type=checkbox])').getBoundingClientRect();
-      return { under: autoOpen.top >= tag.bottom - 1, fits: element.scrollWidth <= element.clientWidth + 1 };
+      return { under: way.top >= tag.bottom - 1 && autoOpen.top >= way.bottom - 1, fits: element.scrollWidth <= element.clientWidth + 1 };
     });
-    check('390 px: the checkbox goes under the tag number, nothing overflows', stacked.under && stacked.fits, JSON.stringify(stacked));
+    check('390 px: the fields go one under the other, nothing overflows', stacked.under && stacked.fits, JSON.stringify(stacked));
     await shot('car-traffic-narrow');
     await close();
   }

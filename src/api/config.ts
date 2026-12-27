@@ -346,8 +346,8 @@ export const ATTENDANCE_ENDPOINTS = {
   gridViewCarsInParking: '/api/core/Attendance/GridViewCarsInParking',
 } as const;
 
-export const PERSON_LOCATION_ACCESS_REPORT_ENDPOINTS = {
-  report: '/api/core/Person/LocationAccessReport',
+export const PERSON_DOOR_ACCESS_REPORT_ENDPOINTS = {
+  report: '/api/core/Person/DoorAccessReport',
 } as const;
 
 /** Temporary uploads: the answer is the temp path that a later save (e.g. Person/Update ImagePath) takes over. */
@@ -416,7 +416,6 @@ export const CONTRACTOR_CONTRACT_ENDPOINTS = {
 
 export const LOCATION_ENDPOINTS = {
   getAll: '/api/core/Location/GetAll',
-  getWithAccess: (id: string) => `/api/core/Location/GetById/${id}/1`,
   add: '/api/core/Location/Add',
   update: '/api/core/Location/Update',
 } as const;

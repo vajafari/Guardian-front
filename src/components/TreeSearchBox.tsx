@@ -4,7 +4,8 @@ import { Spinner } from './ui';
 
 /**
  * The search box above a tree (buildings, locations). It filters the tree in the browser, so it works on every typed character;
- * Escape and the × button clear it (the × gives the focus back to the box). `busy` shows a spinner while the data to search is still being read.
+ * Escape and the × button clear it (the × gives the focus back to the box). In a form, Escape with a text and Enter stay in the box: the form is
+ * neither closed nor saved. `busy` shows a spinner while the data to search is still being read.
  */
 export function TreeSearchBox({ value, label, clearLabel, busy, className = 'sm:w-96', onChange }: {
   value: string;
@@ -22,9 +23,12 @@ export function TreeSearchBox({ value, label, clearLabel, busy, className = 'sm:
       <HiOutlineSearch aria-hidden="true" />
       <input ref={input} type="text" value={value} onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          // Escape that ends an IME composition is not a request to clear the box.
+          // Enter in the box must not submit the form the tree is in.
+          if (event.key === 'Enter') event.preventDefault();
+          // Escape clears the box only, not the dialog the tree is in. Escape that ends an IME composition is not a request to clear the box.
           if (event.key === 'Escape' && value && !event.nativeEvent.isComposing) {
             event.preventDefault();
+            event.stopPropagation();
             onChange('');
           }
         }}

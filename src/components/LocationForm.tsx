@@ -1,8 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HiOutlineUsers } from 'react-icons/hi';
 import { addLocation, updateLocation } from '../api/locationService';
-import { LocationError, type Location, type LocationErrorCode, type LocationPayload, type LocationPeopleChanges } from '../types/location';
+import { LocationError, type Location, type LocationErrorCode, type LocationPayload } from '../types/location';
 import { getLocationSubtreeIds } from '../utils/locationHierarchy';
 import { Alert, Button, FormContainer, FormItem, Input } from './ui';
 import { SearchableSelect } from './SearchableSelect';
@@ -14,13 +13,9 @@ interface LocationFormProps {
   readOnly?: boolean;
   onCancel: () => void;
   onSaved: () => void;
-  onPeople?: () => void;
-  peopleChanges?: LocationPeopleChanges;
 }
 
-export function LocationForm({
-  location, parentLocation, locations, readOnly = false, onCancel, onSaved, onPeople, peopleChanges,
-}: LocationFormProps) {
+export function LocationForm({ location, parentLocation, locations, readOnly = false, onCancel, onSaved }: LocationFormProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(location?.title ?? '');
   const [locationNumber, setLocationNumber] = useState(location ? String(location.locationNumber) : '');
@@ -43,14 +38,11 @@ export function LocationForm({
       description: description || null,
       parentLocationId: (parentLocation?.id ?? parentLocationId) || null,
       isAutoSyncDisabled,
-      personLocations: [],
-      buildingUnitLocations: [],
-      buildingSpaceLocations: [],
     };
 
     try {
       if (location) {
-        await updateLocation(payload, peopleChanges);
+        await updateLocation(payload);
       } else {
         await addLocation(payload);
       }
@@ -133,26 +125,14 @@ export function LocationForm({
           </label>
         </FormContainer>
       </fieldset>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">
-        {onPeople && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" icon={<HiOutlineUsers />} disabled={isSubmitting} onClick={onPeople}>
-              {t(readOnly ? 'locations.people.viewButton' : 'locations.people.editButton')}
-            </Button>
-            {peopleChanges && (
-              <span className="text-sm text-gray-600 dark:text-gray-300" role="status">{t('locations.people.pending')}</span>
-            )}
-          </div>
-        )}
-        {!readOnly && (
-          <div className="ms-auto flex flex-wrap gap-2">
-            <Button type="button" disabled={isSubmitting} onClick={onCancel}>{t('common.cancel')}</Button>
-            <Button variant="solid" type="submit" loading={isSubmitting}>
-              {t(isSubmitting ? 'locations.saving' : 'locations.save')}
-            </Button>
-          </div>
-        )}
-      </div>
+      {!readOnly && (
+        <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700">
+          <Button type="button" disabled={isSubmitting} onClick={onCancel}>{t('common.cancel')}</Button>
+          <Button variant="solid" type="submit" loading={isSubmitting}>
+            {t(isSubmitting ? 'locations.saving' : 'locations.save')}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

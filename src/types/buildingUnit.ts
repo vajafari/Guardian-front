@@ -1,20 +1,7 @@
-import type { BuildingSpace } from './buildingSpace';
+import type { BuildingSpaceFullInfo } from './buildingSpace';
 
 /** UnitTypeEnumeration — "ماهیت واحد". */
 export type UnitType = 1 | 2 | 3 | 4 | 5;
-
-/**
- * A space the unit owns, as BuildingUnit/GetById lists it in `spacesFullInfo`: the space with the titles of its building, floor
- * and access level, but not its location and elevator-floor maps (BuildingSpace/GetById has them).
- */
-export interface BuildingUnitSpace extends Omit<BuildingSpace, 'buildingSpaceLocations'> {
-  buildingTitle: string;
-  buildingNumber: number;
-  buildingFloorTitle: string | null;
-  ownerBuildingUnitTitle: string | null;
-  accessLevelNumber: number | null;
-  accessLevelTitle: string | null;
-}
 
 /** Nested inside GET /api/core/BuildingFloor/GetById/{id}'s unitsFullInfo. */
 export interface BuildingUnit {
@@ -28,14 +15,18 @@ export interface BuildingUnit {
   unitType: UnitType;
   buildingArea: number;
   residancePersons: number;
-  /** Access-control locations this unit's occupants get into. Filled only by BuildingUnit/GetById. */
-  buildingUnitLocations: { locationId: string }[];
-  buildingUnitLocationsFullInfo: { locationId: string; locationTitle: string }[];
+  /** The unit's one access level: the board doors its residents pass. */
+  accessLevelId: string | null;
+  /** Comes with the lists (grid, tree, floor); BuildingUnit/GetById gives only the id. */
+  accessLevelTitle?: string | null;
   /** Elevator floors this unit's occupants may call the elevator to. Filled only by BuildingUnit/GetById. */
   buildingUnitElevatorFloors: { elevatorFloorId: string }[];
   buildingUnitElevatorFloorsFullInfo: BuildingUnitElevatorFloorFullInfo[];
-  /** The spaces this unit owns (parking, storage, ...). Filled only by BuildingUnit/GetById; read-only here. */
-  spacesFullInfo?: BuildingUnitSpace[];
+  /**
+   * The spaces this unit owns (parking, storage, ...), without their elevator-floor maps (BuildingSpace/GetById has them).
+   * Filled by BuildingUnit/GetById and the building tree; read-only here.
+   */
+  spacesFullInfo?: BuildingSpaceFullInfo[];
 }
 
 /** A unit with where it is: a row of the units grid (mapped), which names the unit's building and floor. */
@@ -68,14 +59,14 @@ export interface BuildingUnitPayload {
   unitType: UnitType;
   buildingArea: number;
   residancePersons: number;
-  buildingUnitLocations: { buildingUnitId: string; locationId: string }[];
+  accessLevelId: string | null;
   buildingUnitElevatorFloors: { elevatorFloorId: string }[];
 }
 
 export type BuildingUnitErrorCode =
   | 'missing-fields'
   | 'not-found'
-  | 'location-not-found'
+  | 'access-level-not-found'
   | 'elevator-floor-not-found'
   | 'load-failed'
   | 'in-use'

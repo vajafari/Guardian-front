@@ -7,7 +7,7 @@
 //   in a narrow column), Escape / a click outside close it and Escape gives the focus back;
 // - building spaces (13 types: a search box in the list), building units, contractors (15 types: search, three types chosen,
 //   the CSV export holds every row of the filter);
-// - local grid: the «مناطق» tab of a person (other access, source column) filters in the browser with no request;
+// - local grid: the door access report (source column: access group, contract, easy access) filters in the browser with no request;
 // - the yes/no filter of the units grid is still the native select (and as wide as a list filter), en dark / ar / 390 px.
 // Read-only: nothing is saved. Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD. node tools/ui-check/grid-multiselect-filter.mjs
 import { execFileSync } from 'node:child_process';
@@ -237,49 +237,43 @@ const columnTexts = (header) => page.evaluate((name) => {
   check('contractors: the CSV holds every row of the filter (and its header)', lines.length === expected + 1, `${lines.length - 1} rows / ${expected}`);
 }
 
-// ---------- local grid: a person's «مناطق» tab, other access ----------
+// ---------- local grid: the door access report ----------
 {
   const { token } = await (await fetch(`${API}/api/core/Auth/Token`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ userId: process.env.GUARDIAN_UI_USER, secret: process.env.GUARDIAN_UI_PASSWORD }) })).json();
-  const gridUrl = new URL(`${API}/api/core/Person/GridViewPersonFullInfo`);
-  for (const [key, value] of Object.entries({ C: '', S: '', P: 1, I: 60 })) gridUrl.searchParams.set(key, String(value));
-  const persons = (await (await fetch(gridUrl, { headers: { Authorization: `Bearer ${token}` } })).json()).rows;
-  const reportOf = async (personIds) => (await fetch(`${API}/api/core/Person/LocationAccessReport`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ personIds }),
+  const report = await (await fetch(`${API}/api/core/Person/DoorAccessReport`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: '{}',
   })).json();
-  const report = await reportOf(persons.map((row) => row.Id));
-  const bySource = new Map();
-  for (const row of report.filter((entry) => entry.sourceType !== 1)) {
-    const counts = bySource.get(row.personId) ?? {};
-    counts[row.sourceType] = (counts[row.sourceType] ?? 0) + 1;
-    bySource.set(row.personId, counts);
-  }
-  const [personId] = [...bySource].find(([, entry]) => Object.keys(entry).length >= 2) ?? [];
-  // the person's own report, as the tab asks for it (the rows other than the direct ones)
   const counts = {};
-  if (personId) for (const row of (await reportOf([personId])).filter((entry) => entry.sourceType !== 1)) counts[row.sourceType] = (counts[row.sourceType] ?? 0) + 1;
-  check('local grid: found a person with two kinds of other access', Boolean(personId), JSON.stringify(counts ?? {}));
-  if (personId) {
-    const sources = Object.keys(counts);
-    const sourceHeader = fa.persons.locations.columns.source;
+  for (const row of report) counts[row.sourceType] = (counts[row.sourceType] ?? 0) + 1;
+  const sources = Object.keys(counts);
+  check('local grid: the report has two kinds of access', sources.length >= 2, JSON.stringify(counts));
+  if (sources.length >= 2) {
+    const sourceHeader = fa.doorAccessReport.columns.source;
     const sourceLabel = filterName(fa, sourceHeader);
-    await page.goto(`${BASE_URL}/persons/${personId}/edit`, { waitUntil: 'commit' });
-    await page.getByRole('tab', { name: fa.persons.tabs.locations, exact: true }).click();
-    await page.getByLabel(sourceLabel, { exact: true }).waitFor();
-    await page.waitForTimeout(1200);
-    const allRows = (await columnTexts(sourceHeader)).length;
-    const expectedAll = Object.values(counts).reduce((sum, value) => sum + value, 0);
-    check('local grid: the tab lists the person\'s other access rows', allRows === expectedAll, `${allRows} / ${expectedAll}`);
+    /** The number of rows the grid says it has («ردیف ۱ تا ۱۵ از ۵۷»); it shows one page of them. */
+    const total = async () => {
+      const footer = page.locator('.grid-view-row-range');
+      if (!await footer.count()) return 0;
+      const text = (await footer.innerText()).replace(/[۰-۹]/gu, (digit) => String(digit.charCodeAt(0) - 0x06f0)).replace(/[٬,]/gu, '');
+      return Number(text.match(/\d+/gu).at(-1));
+    };
+    await page.goto(`${BASE_URL}/door-access-report`, { waitUntil: 'commit' });
+    await page.getByRole('button', { name: fa.doorAccessReport.runButton, exact: true }).click();
+    await page.locator('tr.grid-view-row').first().waitFor();
+    await page.waitForTimeout(600);
+    check('local grid: the grid holds every row of the report', await total() === report.length, `${await total()} / ${report.length}`);
     requests.length = 0;
     await setFilterValues(page, sourceLabel, [sources[0]]);
     await page.waitForTimeout(900);
-    const firstRows = (await columnTexts(sourceHeader)).length;
-    await setFilterValues(page, sourceLabel, sources);
+    const [firstTotal, firstTexts] = [await total(), await columnTexts(sourceHeader)];
+    await setFilterValues(page, sourceLabel, sources.slice(0, 2));
     await page.waitForTimeout(900);
-    const bothRows = await columnTexts(sourceHeader);
+    const bothTotal = await total();
     check('local grid: one source → its rows; two sources → both, filtered in the browser',
-      firstRows === counts[sources[0]] && bothRows.length === expectedAll && new Set(bothRows).size === 2 && requests.filter((url) => /LocationAccessReport|GridView/u.test(url)).length === 0,
-      `${firstRows} / ${counts[sources[0]]}; ${bothRows.length} / ${expectedAll}; requests ${requests.length}`);
+      firstTotal === counts[sources[0]] && new Set(firstTexts).size === 1 && firstTexts[0] === fa.doorAccessReport.sources[sources[0]]
+        && bothTotal === counts[sources[0]] + counts[sources[1]] && requests.filter((url) => /DoorAccessReport|GridView/u.test(url)).length === 0,
+      `${firstTotal} / ${counts[sources[0]]}; ${bothTotal} / ${counts[sources[0]] + counts[sources[1]]}; requests ${requests.length}`);
     await shot('multiselect-local-grid-fa');
   }
 }

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildingUnitById } from '../api/buildingUnitService';
 import {
   BuildingUnitError, type BuildingUnit, type BuildingUnitErrorCode, type BuildingUnitFullInfo,
 } from '../types/buildingUnit';
 import { Alert, Dialog } from './ui';
-import { MappedAccessFields } from './MappedAccessFields';
+import { MappedElevatorFloorsField } from './MappedElevatorFloorsField';
 import { BuildingUnitSpaces } from './BuildingUnitSpaces';
 
 interface BuildingUnitViewDialogProps {
@@ -17,7 +17,8 @@ interface BuildingUnitViewDialogProps {
 
 export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitViewDialogProps) {
   const { t } = useTranslation();
-  // The units of a floor list come without their location and elevator-floor maps; GetById has them.
+  const titleId = useId();
+  // The units of a floor list come without their elevator-floor map; GetById has it.
   // The result is kept with the unit it was loaded for, so another unit never shows it.
   const [loaded, setLoaded] = useState<{ source: BuildingUnit; details?: BuildingUnit; error?: BuildingUnitErrorCode } | null>(null);
 
@@ -53,13 +54,15 @@ export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitVi
     { label: t('buildingUnits.fields.telephoneNumbers'), value: shown.telephoneNumbers || '—' },
     { label: t('buildingUnits.fields.postalCode'), value: shown.postalCode || '—' },
     { label: t('buildingUnits.fields.isEmpty'), value: shown.isEmpty ? t('persons.detail.yes') : t('persons.detail.no') },
+    // The title of the level comes with the lists, not with GetById.
+    { label: t('buildingUnits.fields.accessLevel'), value: unit.accessLevelTitle || t('accessLevels.picker.none') },
     { label: t('buildingUnits.fields.description'), value: shown.description || '—' },
   ];
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680}
+    <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={680} aria={{ labelledby: titleId }}
       contentClassName="my-4 flex max-h-[calc(100dvh-2rem)] flex-col sm:my-6 sm:max-h-[calc(100dvh-3rem)]">
-      <h4 className="mb-4 shrink-0">{t('buildingUnits.viewTitle')}</h4>
+      <h4 id={titleId} className="mb-4 shrink-0">{t('buildingUnits.viewTitle')}</h4>
 
       {/* The unit's spaces can make the dialog long: its body scrolls, the heading stays. */}
       <div className="min-h-0 flex-1 overflow-y-auto pe-1">
@@ -71,13 +74,8 @@ export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitVi
             </div>
           ))}
 
-          <MappedAccessFields
-            locationsLabel={t('buildingUnits.fields.locations')}
-            elevatorFloorsLabel={t('buildingUnits.fields.elevatorFloors')}
-            locations={details?.buildingUnitLocationsFullInfo ?? null}
-            elevatorFloors={details?.buildingUnitElevatorFloorsFullInfo ?? null}
-            failed={Boolean(loadError)}
-          />
+          <MappedElevatorFloorsField label={t('buildingUnits.fields.elevatorFloors')}
+            elevatorFloors={details?.buildingUnitElevatorFloorsFullInfo ?? null} failed={Boolean(loadError)} />
         </dl>
 
         {spaces.length > 0 && (

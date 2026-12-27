@@ -40,7 +40,7 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   ['/attendance/invalid', [10062, 10063]],
   ['/attendance/parking', [10060, 4004]],
   ['/attendance/cars-in-parking', [10061]],
-  ['/location-access-report', [10002]],
+  ['/door-access-report', [10002]],
   // space reservation & membership
   ['/reservations', [9000, 9001]],
   ['/memberships', [9003, 9004]],

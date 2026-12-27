@@ -51,6 +51,17 @@ async function cleanup() {
     await api(`/api/core/BuildingSpace/Delete/${id}`, token, {});
   }
 }
+/**
+ * Saves the new space of the open form. The save waits (a dimmed button ignores the click) until the default elevator floors
+ * of the space are read: they are ticked on their tab when they are.
+ */
+async function saveSpace(page) {
+  await page.locator('#spaceElevatorFloors input:checked').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
+  await page.locator('form button[type=submit]:not(.cursor-not-allowed)').waitFor();
+  const saved = page.waitForResponse((r) => r.url().includes('/BuildingSpace/Add'));
+  await page.getByRole('dialog').getByRole('button', { name: fa.buildingSpaces.save, exact: true }).click();
+  await saved;
+}
 await cleanup();
 const buildings = await api('/api/core/Building/Search', token, {});
 const details = new Map();
@@ -220,9 +231,7 @@ try {
     await page.locator('#spaceTitle').waitFor();
     await page.fill('#spaceTitle', 'PW Tree Space Added');
     await page.fill('#spaceNumber', SPACE_NUMBER);
-    const saved = page.waitForResponse((r) => r.url().includes('/BuildingSpace/Add'));
-    await page.getByRole('dialog').getByRole('button', { name: fa.buildingSpaces.save, exact: true }).click();
-    await saved;
+    await saveSpace(page);
     await page.waitForFunction((args) => document.querySelectorAll(`#building-tree-floor-${args.floorId} > ul > li[data-tree-space]`).length === args.expected, { floorId: floor3.id, expected: before + 1 }, { timeout: 15000 }).catch(() => {});
     const after = await page.locator(`#building-tree-floor-${floor3.id} > ul > li[data-tree-space]`).count();
     check('a space saved from the floor row appears under that floor without reloading the page', after === before + 1, `${before} → ${after}`);
@@ -289,13 +298,12 @@ try {
     await page.locator('#spaceTitle').waitFor();
     await page.fill('#spaceTitle', 'PW Tree Space Searching');
     await page.fill('#spaceNumber', SPACE_NUMBER);
+    await page.locator('#spaceElevatorFloors input:checked').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
     await page.route(`**/api/core/Building/GetById/${blockA.id}`, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       await route.continue();
     });
-    const savedAdd = page.waitForResponse((r) => r.url().includes('/BuildingSpace/Add'));
-    await page.getByRole('dialog').getByRole('button', { name: fa.buildingSpaces.save, exact: true }).click();
-    await savedAdd;
+    await saveSpace(page);
     await page.waitForTimeout(700);
     check('both the floor and its building are open after the save (two changes in one handler both count)',
       await floorToggle.getAttribute('aria-expanded') === 'true' && await page.locator(`button[aria-controls="building-tree-${blockA.id}"]`).getAttribute('aria-expanded') === 'true');

@@ -29,9 +29,8 @@ const BUILDING_STATUS_BUILDING_SPACE_CAPACITY_IS_NOT_VALID = 4521;
 const BUILDING_STATUS_BUILDING_SPACE_IS_MEMBERSHIP_ENABLED_IS_ONLY_ALLOWED_FOR_SHARED_SPACE = 4522;
 const BUILDING_STATUS_BUILDING_SPACE_CALENDAR_USES_THE_DISABLED_USAGE = 4523;
 const BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR = 4524;
-const BUILDING_STATUS_BUILDING_SPACE_ACCESS_LEVEL_IS_ONLY_ALLOWED_FOR_SHARED_SPACE = 4525;
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
-const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
+const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NOT_FOUND_IN_DATABASE = 36000;
 const ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS = 33500;
 
 /**
@@ -61,7 +60,6 @@ export interface BuildingSpaceGridRow {
   BuildingNumber: number;
   BuildingFloorTitle: string;
   OwnerBuildingUnitTitle: string;
-  BuildingSpaceLocationsFullInfo: Array<{ LocationId: string; LocationTitle: string }>;
 }
 
 function emptyToNull(value: string): string | null {
@@ -88,7 +86,6 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     isReservable: row.IsReservable,
     isMembershipEnabled: row.IsMembershipEnabled,
     accessLevelId: row.AccessLevelId,
-    buildingSpaceLocations: row.BuildingSpaceLocationsFullInfo.map((location) => ({ locationId: location.LocationId })),
     isActive: row.IsActive,
     description: emptyToNull(row.Description),
     buildingTitle: row.BuildingTitle,
@@ -96,10 +93,6 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     ownerBuildingUnitTitle: emptyToNull(row.OwnerBuildingUnitTitle),
     accessLevelTitle: row.AccessLevelTitle ? row.AccessLevelTitle : null,
-    buildingSpaceLocationsFullInfo: row.BuildingSpaceLocationsFullInfo.map((location) => ({
-      locationId: location.LocationId,
-      locationTitle: location.LocationTitle,
-    })),
   };
 }
 
@@ -156,17 +149,14 @@ function mapBuildingSpaceError(err: unknown, fallback: BuildingSpaceErrorCode = 
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_IS_MEMBERSHIP_ENABLED_IS_ONLY_ALLOWED_FOR_SHARED_SPACE)) {
     return new BuildingSpaceError('membership-only-for-shared');
   }
-  if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_ACCESS_LEVEL_IS_ONLY_ALLOWED_FOR_SHARED_SPACE)) {
-    return new BuildingSpaceError('access-level-only-for-shared');
-  }
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_CALENDAR_USES_THE_DISABLED_USAGE)) {
     return new BuildingSpaceError('calendar-uses-disabled-usage');
   }
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR)) {
     return new BuildingSpaceError('has-calendar');
   }
-  if (errorCodes.includes(LOCATION_STATUS_LOCATION_NOT_FOUND)) {
-    return new BuildingSpaceError('location-not-found');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NOT_FOUND_IN_DATABASE)) {
+    return new BuildingSpaceError('access-level-not-found');
   }
   if (errorCodes.includes(ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS)) {
     return new BuildingSpaceError('elevator-floor-not-found');
@@ -183,7 +173,7 @@ export async function searchBuildingSpaces(filter: BuildingSpaceSearchFilter): P
   return data;
 }
 
-/** GET /api/core/BuildingSpace/GetById/{id} — the space with its location and elevator-floor maps (see BuildingSpaceDetails). */
+/** GET /api/core/BuildingSpace/GetById/{id} — the space with its elevator-floor map (see BuildingSpaceDetails). */
 export async function getBuildingSpaceById(id: string): Promise<BuildingSpaceDetails> {
   try {
     const { data } = await httpClient.get<BuildingSpaceDetails | null>(BUILDING_SPACE_ENDPOINTS.getById(id));

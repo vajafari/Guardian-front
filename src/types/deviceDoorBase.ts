@@ -13,6 +13,10 @@ export interface DeviceDoorBase {
 
 /** Full-info row, with joined display titles. */
 export interface DeviceDoorBaseFullInfo extends DeviceDoorBase {
+  /** The device the door belongs to; a door of a Guardian board has producer PRODUCER_GUARDIAN. */
+  deviceNumber: number;
+  deviceTitle: string;
+  producerNumber: number;
   readerDeviceTitle: string | null;
   readerCameraTitle: string | null;
 }
