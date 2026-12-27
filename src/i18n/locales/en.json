@@ -178,6 +178,7 @@
     "devices": "Devices",
     "boardDesigner": "Visual board designer",
     "cameras": "Cameras",
+    "cameraMonitoring": "Camera monitoring",
     "fieldOfStudies": "Fields of study",
     "positions": "Positions",
     "finSetup": "Financial setup",
@@ -1442,6 +1443,107 @@
       "notFound": "Device not found"
     }
   },
+  "cameraMonitoring": {
+    "title": "Camera monitoring",
+    "hint": "The live picture of the cameras you may watch is shown here.",
+    "summaryAll": "All {{total}} cameras are on the wall · {{live}} live",
+    "summarySome": "{{shown}} of {{total}} cameras are on the wall · {{live}} live",
+    "loadError": "Couldn't load the camera list.",
+    "retry": "Try again",
+    "unsupported": "This browser can't play live pictures. Use a recent version of Edge, Chrome or Firefox.",
+    "empty": {
+      "title": "No active camera to show",
+      "hint": "Cameras are defined in the “Cameras” form; only the active cameras of the locations you may see appear here."
+    },
+    "liveServer": {
+      "checking": "Checking the live server…",
+      "up": "Live server is available",
+      "down": "Live server is unavailable",
+      "downHint": "The live picture server doesn't answer; no camera picture is received until it is back. Contact the system administrator.",
+      "retry": "Check again"
+    },
+    "toolbar": {
+      "cameras": "Camera list",
+      "columns": "Columns",
+      "columnsAuto": "Auto",
+      "reloadAll": "Reload all",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen"
+    },
+    "list": {
+      "title": "Cameras",
+      "search": "Search camera or location",
+      "all": "All cameras",
+      "noMatch": "No camera matches"
+    },
+    "status": {
+      "live": "Live",
+      "connecting": "Connecting",
+      "error": "No picture (error)",
+      "no-address": "No picture address",
+      "off-wall": "Not on the wall"
+    },
+    "tile": {
+      "live": "LIVE",
+      "connecting": "Receiving the camera's live picture…",
+      "connectingShort": "Connecting",
+      "offline": "Offline",
+      "noPicture": "No picture",
+      "plate": "Plate reader",
+      "reload": "Reload picture",
+      "reloadOf": "Reload the picture of {{title}}",
+      "focus": "Enlarge",
+      "unfocus": "Back to the grid",
+      "focusOf": "Enlarge {{title}}",
+      "unfocusOf": "Put {{title}} back in the grid"
+    },
+    "errors": {
+      "noAddress": {
+        "title": "No picture address is saved",
+        "hint": "Fill “RTSP stream URL” of this camera in the “Cameras” form."
+      },
+      "cameraUnreachable": {
+        "title": "Couldn't connect to the camera",
+        "hint": "Check that the camera is on and its network works."
+      },
+      "liveServerError": {
+        "title": "The live server didn't answer",
+        "hint": "The live picture server can't be reached by the server."
+      },
+      "notFound": {
+        "title": "Camera not found",
+        "hint": "This camera was deleted or you may not watch it."
+      },
+      "networkError": {
+        "title": "Couldn't reach the server",
+        "hint": "Check your network connection."
+      },
+      "unknown": {
+        "title": "The live picture can't be received",
+        "hint": "Try again."
+      },
+      "streamUnavailable": {
+        "title": "No picture came from the camera",
+        "hint": "Check the camera's picture address, user name and password."
+      },
+      "serverUnreachable": {
+        "title": "The browser can't reach the live server",
+        "hint": "The address or port of the live server can't be reached from this computer."
+      },
+      "forbidden": {
+        "title": "The live server refused the picture",
+        "hint": "The playback user name and password in the server settings are wrong."
+      },
+      "playback": {
+        "title": "The browser couldn't show the picture",
+        "hint": "The camera's video codec must be H.264."
+      },
+      "receive": {
+        "title": "The live picture was cut off",
+        "hint": "Try again."
+      }
+    }
+  },
   "cameras": {
     "formSections": {
       "identity": "Camera details",
@@ -1481,8 +1583,7 @@
     },
     "cameraTasks": {
       "1": "Monitoring",
-      "2": "License plate recognition",
-      "3": "Face recognition"
+      "2": "License plate recognition"
     },
     "ioTypes": {
       "0": "None",

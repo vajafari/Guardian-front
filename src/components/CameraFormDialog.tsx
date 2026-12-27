@@ -27,7 +27,7 @@ interface CameraFormDialogProps {
 }
 
 const CAMERA_PRODUCER_OPTIONS: CameraProducer[] = [1, 2, 3];
-const CAMERA_TASK_OPTIONS: CameraTask[] = [1, 2, 3];
+const CAMERA_TASK_OPTIONS: CameraTask[] = [1, 2];
 const IO_TYPE_OPTIONS: IoType[] = [0, 1, 2, 3];
 const MODULE_FLAG_VALUES: ModuleFlag[] = [1, 2, 4, 8, 16, 64, 256];
 const CAMERA_TABS = ['identity', 'connection', 'authentication', 'configuration'] as const;

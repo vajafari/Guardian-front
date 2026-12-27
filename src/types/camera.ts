@@ -6,7 +6,7 @@ export type { ModuleFlag };
 export type CameraProducer = 1 | 2 | 3;
 
 /** CameraTaskEnumeration. */
-export type CameraTask = 1 | 2 | 3;
+export type CameraTask = 1 | 2;
 
 /** Row shape from GET /api/core/Camera/GetById/{id} and the mapped grid row. */
 export interface Camera {

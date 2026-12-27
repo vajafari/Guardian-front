@@ -288,6 +288,10 @@ export const CAMERA_ENDPOINTS = {
   getById: (id: string) => `/api/core/Camera/GetById/${id}`,
   save: (editMode: 0 | 1) => `/api/core/Camera/Save/${editMode}`,
   delete: (id: string) => `/api/core/Camera/Delete/${id}`,
+  /** Cameras of the current user for the live monitoring page (no credentials, no RTSP string). */
+  getAllForMonitoring: '/api/core/Camera/GetAllCameras',
+  liveView: (id: string) => `/api/core/Camera/GetLiveViewModel/${id}`,
+  pingLiveServer: '/api/core/Camera/PingMediaMtx',
 } as const;
 
 export const DEVICE_TYPE_ENDPOINTS = {

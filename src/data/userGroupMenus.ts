@@ -34,6 +34,7 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 1002, backendKeyName: 'DeviceSendData', section: '1000 ارتباطات', title: 'ارسال اطلاعات به دستگاه' },
   { code: 1003, backendKeyName: 'DeviceReceiveData', section: '1000 ارتباطات', title: 'دریافت اطلاعات از دستگاه' },
   { code: 1005, backendKeyName: 'MonitoringGeneralByDevice', section: '1000 ارتباطات', title: 'مانیتورینگ به تفکیک دستگاه' },
+  { code: 1007, backendKeyName: 'MonitoringGeneralCamera', section: '1000 ارتباطات', title: 'مانیتورینگ دوربین' },
   { code: 1010, backendKeyName: 'AttendanceExpiredManagement', section: '1000 ارتباطات', title: 'ترددهای ارسال نشده' },
   { code: 2060, backendKeyName: 'CalendarTemplateManagement', section: '2000 کنترل دسترسی > GuardianController 2060-2079', title: 'قالب‌های تقویم' },
   { code: 2061, backendKeyName: 'CalendarManagement', section: '2000 کنترل دسترسی > GuardianController 2060-2079', title: 'تقویم‌ها' },

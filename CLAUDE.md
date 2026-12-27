@@ -51,7 +51,7 @@ npm run lint       # oxlint (.oxlintrc.json: react, typescript, oxc plugins)
 React 19, TypeScript ~6 (strict-ish: `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` → use `import type`,
 `erasableSyntaxOnly` → no enums/namespaces/parameter properties), Vite 8, react-router-dom 7, axios, i18next/react-i18next,
 Tailwind CSS v4 (`tailwind.config.cjs`, `darkMode: 'class'`), react-icons (`hi`/`hi2`), react-modal, framer-motion,
-@floating-ui/react, classnames + tailwind-merge, lodash. No state library — React state + Context only. No form library.
+@floating-ui/react, classnames + tailwind-merge, lodash, hls.js (live camera pictures only). No state library — React state + Context only. No form library.
 
 ## Layout of `src/`
 
@@ -199,6 +199,19 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 - **Hardware & access**: Device (+ doors), Camera, Elevator (floors → persons/units/spaces), Calendar,
   CalendarTemplate, Guardian controller board: AccessLevel, AccessGroup, IoPort, Relay, Wiegand, board door form,
   Easy Access (person, car), hardware-config/full-sync, permanent door commands.
+  Camera monitoring «مانیتورینگ دوربین» `/camera-monitoring` (menu 1007 `MonitoringGeneralCamera`, also open with the cameras menu 1001;
+  `pages/CameraMonitoringPage`, `components/CameraWallTile` + `CameraWallCameraList`, `api/cameraMonitoringService`,
+  `utils/hlsLivePlayer`): a wall of the live pictures of the active cameras the user may see. The backend only gives each camera's HLS
+  address and a watch-only Basic credential (`Camera/GetLiveViewModel/{id}`, asked only for the cameras on the wall); the picture itself
+  comes from the live server (MediaMTX, installed from `C:\Projects\Nesa\Guardian-Assets\MediaMTX`) and is played by hls.js.
+  `HlsLivePlayer` is a port of Padis's `HlsService`, keep its rules: at most three connects at a time; a picture that never played is not
+  asked for again by itself (a wrong camera password would lock the camera's account), one that played reconnects with growing waits; an
+  HTTP 404 of a camera that was playing means the live server was restarted, so the page asks the backend for a new address once. The
+  videos are started with `play()`, not the `autoplay` attribute (the browser pauses an autoplaying muted video that is scrolled out of
+  view), and a tile is "live" from the `playing` event, never changed by `waiting` (it fires for tiny stalls and the tile would flicker). A
+  picture the browser cannot decode (an H.265 camera on a computer without that decoder: hls.js's incompatible codecs error) is
+  reported at once as the playback error, other media errors are recovered inside the browser. The user's view (chosen cameras — none chosen = all —, columns, list open or hidden) is saved in the user profile setting
+  `MonitoringSettings` (code 2) under key `7`, other keys of that JSON are kept.
 - **Parking & reports**: Parking, ParkPlaceGroup, Car, Attendance / invalid / parking / cars-in-parking, LocationAccessReport.
 - **Reservation & membership (`rsv`)**: manager pages + resident "My" pages, calendar-conflict check.
 - **fin**: setup wizard, charge plans/components/coefficients/discounts, charge issue, service billing (+types), late-fee run,
@@ -467,7 +480,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      forms that share FormSection/FormTabs), `building-units-page.mjs` (the `/building-units` grid: columns, default and clicked
      sorts, filters, paging, Excel/CSV, view / add with the placement tab / edit / delete incl. the in-use refusal, load
      failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
-     mirror the side menu, all 61 codes once, add / edit round trip of grants, en/ar layout),
+     mirror the side menu, all 62 codes once, add / edit round trip of grants, en/ar layout; it reads and deletes rows with `sqlcmd` on the
+     `Guardian` database of server `.`, so it runs only against that dev database),
      `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
      tab: parking / entry / notes sections, «فعال» on the details tab, save and edit round trip, en/ar/390 px), `car-park-place-groups.mjs` (the car form's
      park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all
@@ -516,7 +530,13 @@ The user expects Claude to test new or changed code itself, against the real Bac
      required and the numbers it sends — reservation settings, membership plans, the contract instalments —, the finance grids, detail
      pages and the charge plan boxes, the plain reservation / membership tables fed with mocked rows, Excel / CSV holding numbers,
      en dark / ar / 390 px, and view-only / edit / no-menu users — the `permissions` stage needs `GUARDIAN_UI_TEST_PASSWORD` and the
-     users of `setup-permission-users.mjs 4 8008`; stages by name; the finance part reads the «PW» data `fin-forms.mjs` leaves).
+     users of `setup-permission-users.mjs 4 8008`; stages by name; the finance part reads the «PW» data `fin-forms.mjs` leaves),
+     `camera-monitoring.mjs` (the camera wall `/camera-monitoring`: pictures that really play, the error tiles — unreachable camera,
+     wrong stream path, wrong password, no address —, no automatic retry of a camera that never played, the camera list and its search,
+     chosen cameras / columns / hidden list saved in the profile, focus, tile reload, a second viewer, full screen, 390 px and four
+     columns, the live server down and restarted, empty and failed lists, en dark / ar / fa dark, permissions; it needs real RTSP sources
+     and a live server — the cameras, users and environment variables it expects are listed at the top of the script; with
+     `MEDIAMTX_DIR` it runs MediaMTX itself for the down / restart parts).
      A check that works a database drop-down uses the helpers of
      `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
      `selectOption` only works on a native select.

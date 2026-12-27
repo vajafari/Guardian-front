@@ -14,6 +14,7 @@ import { ContractsPage } from './pages/ContractsPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { BoardDesignerPage } from './pages/BoardDesignerPage';
 import { CamerasPage } from './pages/CamerasPage';
+import { CameraMonitoringPage } from './pages/CameraMonitoringPage';
 import { FieldOfStudiesPage } from './pages/FieldOfStudiesPage';
 import { PositionsPage } from './pages/PositionsPage';
 import { FinSetupPage } from './pages/FinSetupPage';
@@ -144,6 +145,7 @@ function App() {
                 <Route path="/devices/board-designer/:boardId?" element={<BoardDesignerPage />} />
                 <Route path="/devices/:id" element={<DeviceDetailPage />} />
                 <Route path="/cameras" element={<CamerasPage />} />
+                <Route path="/camera-monitoring" element={<CameraMonitoringPage />} />
                 <Route path="/field-of-studies" element={<FieldOfStudiesPage />} />
                 <Route path="/positions" element={<PositionsPage />} />
                 <Route path="/fin-setup" element={<FinSetupPage />} />

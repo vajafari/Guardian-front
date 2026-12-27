@@ -49,7 +49,7 @@ async function cleanup() {
 }
 await cleanup();
 
-// The menus as they were before the change: the same codes, only moved (61 menus; the survey module has its own section
+// The menus as they were before the change: the same codes, only moved (62 menus since the camera monitoring menu 1007; the survey module has its own section
 // «11000 نظرسنجی» at the end). The first three sections are the new arrangement.
 const EXPECTED_SECTIONS = [
   ['اطلاعات پایه', ['مدیریت افراد', 'مدیریت پیمانکاران', 'رشته‌های تحصیلی', 'سمت‌ها']],
@@ -108,7 +108,7 @@ async function adminFa() {
     // No menu lost or listed twice: the same codes as the catalog file, each once.
     const listed = sections.flatMap((section) => section.codes).sort((a, b) => a - b);
     const inCatalog = [...catalogSource.matchAll(/code: (\d+),/gu)].map((match) => Number(match[1])).sort((a, b) => a - b);
-    check('every menu code of the catalog is listed exactly once (61 menus)', same(listed, inCatalog) && new Set(listed).size === listed.length && listed.length === 61, `${listed.length} listed, ${inCatalog.length} in the catalog`);
+    check('every menu code of the catalog is listed exactly once (62 menus)', same(listed, inCatalog) && new Set(listed).size === listed.length && listed.length === 62, `${listed.length} listed, ${inCatalog.length} in the catalog`);
     check('every row has its own select with "no access" chosen on a new group', await dialog.locator('button[id^="userGroupMenu-"]').evaluateAll(
       (selects) => selects.every((select) => select.dataset.value === '0')));
     await shot('user-group-menus-add-fa');

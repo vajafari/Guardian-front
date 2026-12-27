@@ -2,7 +2,7 @@ import type { GuardianControllerBoardCapacity } from '../types/guardianControlle
 
 /** Default numbering in the standalone C3 forms. The designer uses the board model catalogue. */
 export const GUARDIAN_C3_CAPACITY: GuardianControllerBoardCapacity = {
-  doorCount: 2,
+  doorCount: 4,
   relayCount: 4,
   ioPortCount: 4,
   wiegandCount: 4,
