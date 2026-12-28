@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getIoPortsByDevice, saveIoPort } from '../api/guardianControllerPortService';
+import { searchBuildingDoorsByBoards } from '../api/buildingDoorService';
 import { listAllDevices } from '../api/deviceService';
 import { listDeviceTypes } from '../api/deviceTypeService';
-import { searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { PRODUCER_GUARDIAN, type DeviceFullInfo } from '../types/device';
 import { IoPortError, type ContactType, type GpioType, type IoPort, type IoPortErrorCode } from '../types/guardianControllerPort';
-import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
+import type { BuildingDoorFullInfo } from '../types/buildingDoor';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
@@ -27,7 +27,7 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
   const { t } = useTranslation();
   const [boards, setBoards] = useState<DeviceFullInfo[]>([]);
   const [deviceId, setDeviceId] = useState('');
-  const [doors, setDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
+  const [doors, setDoors] = useState<BuildingDoorFullInfo[]>([]);
   const [doorId, setDoorId] = useState('');
   const [ioNumber, setIoNumber] = useState('');
   const [title, setTitle] = useState('');
@@ -71,7 +71,7 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
       setDoors([]);
       return;
     }
-    searchDeviceDoorsByDevice(deviceId).then(setDoors);
+    searchBuildingDoorsByBoards([deviceId]).then(setDoors);
     if (!ioPort) {
       getIoPortsByDevice(deviceId).then((existing) => {
         const firstFree = firstUnusedPortNumber(existing.map((p) => p.ioNumber), GUARDIAN_C3_CAPACITY.ioPortCount);

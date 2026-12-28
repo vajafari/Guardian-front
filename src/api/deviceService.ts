@@ -2,10 +2,12 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { DEVICE_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { DeviceError, type DeviceFullInfo, type DevicePayload } from '../types/device';
+import { DeviceError, type DeviceErrorCode, type DeviceFullInfo, type DevicePayload } from '../types/device';
 import { validateDevicePayload } from '../utils/deviceValidation';
 
+const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const DEVICE_LIMIT = 33;
+const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
 const DEVICE_STATUS_DEVICE_NUMBER_IS_NOT_VALID = 13500;
 const DEVICE_STATUS_TITLE_IS_NOT_VALID = 13501;
 const DEVICE_STATUS_DEVICE_IP_IS_NOT_VALID = 13502;
@@ -15,6 +17,28 @@ const DEVICE_STATUS_DEVICE_NOT_FOUND = 13507;
 const DEVICE_STATUS_DEVICE_CONNECTION_MODE_IS_NOT_VALID = 13521;
 const DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE = 13541;
 const DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE = 13545;
+const DEVICE_STATUS_READER_DEVICE_IS_SAVED_WITH_ITS_DOOR = 13547;
+const GUARDIAN_CONTROLLER_STATUS_DEVICE_HAS_PORTS = 36213;
+const GUARDIAN_CONTROLLER_STATUS_BOARD_CONTENT_DOES_NOT_FIT_DEVICE_TYPE = 36243;
+
+/** By priority: the first code of the answer that is listed here names the error. */
+const CODE_TO_ERROR: Array<[number, DeviceErrorCode]> = [
+  [DEVICE_STATUS_DEVICE_NUMBER_IS_NOT_VALID, 'number-invalid'],
+  [DEVICE_STATUS_TITLE_IS_NOT_VALID, 'title-invalid'],
+  [DEVICE_STATUS_DEVICE_IP_IS_NOT_VALID, 'ip-invalid'],
+  [DEVICE_STATUS_TCP_PORT_IS_NOT_VALID, 'tcp-port-invalid'],
+  [DEVICE_STATUS_DEVICE_TYPE_NOT_FOUND_IN_DATABASE, 'device-type-not-found'],
+  [DEVICE_STATUS_DEVICE_NOT_FOUND, 'not-found'],
+  [DEVICE_STATUS_DEVICE_CONNECTION_MODE_IS_NOT_VALID, 'connection-mode-invalid'],
+  [DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE, 'serial-number-must-be-unique'],
+  [DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE, 'device-number-already-exists'],
+  [DEVICE_LIMIT, 'device-limit-reached'],
+  [LOCATION_STATUS_LOCATION_NOT_FOUND, 'location-not-found'],
+  [DEVICE_STATUS_READER_DEVICE_IS_SAVED_WITH_ITS_DOOR, 'saved-with-its-door'],
+  [GUARDIAN_CONTROLLER_STATUS_BOARD_CONTENT_DOES_NOT_FIT_DEVICE_TYPE, 'board-model-does-not-fit'],
+  [GUARDIAN_CONTROLLER_STATUS_DEVICE_HAS_PORTS, 'has-doors-or-ports'],
+  [GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT, 'in-use'],
+];
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
@@ -32,15 +56,17 @@ export interface DeviceGridRow {
   DevicePassword: string;
   ConnectionMode: number;
   DeviceIp: string;
+  DeviceSettingInJson: string;
   TcpPort: number;
   ConnectTimeout: number;
-  ModuleId: number;
-  IoType: number;
   TimeZone: number;
   DeviceDescription: string;
   DeviceTypeTitle: string;
+  ProducerNumber: number;
   LocationNumber: number;
   LocationTitle: string;
+  DoorId: string;
+  DoorTitle: string;
 }
 
 function emptyToNull(value: string): string | null {
@@ -59,57 +85,26 @@ export function mapDeviceGridRow(row: DeviceGridRow): DeviceFullInfo {
     devicePassword: emptyToNull(row.DevicePassword),
     connectionMode: row.ConnectionMode as DeviceFullInfo['connectionMode'],
     deviceIp: emptyToNull(row.DeviceIp),
+    deviceSettingInJson: emptyToNull(row.DeviceSettingInJson),
     tcpPort: row.TcpPort,
     connectTimeout: row.ConnectTimeout,
-    moduleId: row.ModuleId,
-    ioType: row.IoType as DeviceFullInfo['ioType'],
     timeZone: row.TimeZone,
     deviceDescription: emptyToNull(row.DeviceDescription),
     deviceTypeTitle: row.DeviceTypeTitle,
+    producerNumber: row.ProducerNumber as DeviceFullInfo['producerNumber'],
     locationNumber: row.LocationNumber,
     locationTitle: row.LocationTitle,
+    doorId: emptyToNull(row.DoorId),
+    doorTitle: emptyToNull(row.DoorTitle),
   };
 }
 
-function mapDeviceError(err: unknown): DeviceError {
-  if (!(err instanceof AxiosError)) {
-    return new DeviceError('unknown');
-  }
-  if (!err.response) {
-    return new DeviceError('network-error');
-  }
-  const errorCodes = extractErrorCodes(err.response.data);
-  if (errorCodes.includes(DEVICE_STATUS_DEVICE_NUMBER_IS_NOT_VALID)) {
-    return new DeviceError('number-invalid');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_TITLE_IS_NOT_VALID)) {
-    return new DeviceError('title-invalid');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_DEVICE_IP_IS_NOT_VALID)) {
-    return new DeviceError('ip-invalid');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_TCP_PORT_IS_NOT_VALID)) {
-    return new DeviceError('tcp-port-invalid');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_DEVICE_TYPE_NOT_FOUND_IN_DATABASE)) {
-    return new DeviceError('device-type-not-found');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_DEVICE_NOT_FOUND)) {
-    return new DeviceError('not-found');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_DEVICE_CONNECTION_MODE_IS_NOT_VALID)) {
-    return new DeviceError('connection-mode-invalid');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE)) {
-    return new DeviceError('serial-number-must-be-unique');
-  }
-  if (errorCodes.includes(DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE)) {
-    return new DeviceError('device-number-already-exists');
-  }
-  if (errorCodes.includes(DEVICE_LIMIT)) {
-    return new DeviceError('device-limit-reached');
-  }
-  return new DeviceError('unknown');
+/** Also for the door form: the reader of a door is a device that is saved with the door. */
+export function mapDeviceError(err: unknown): DeviceError {
+  if (!(err instanceof AxiosError)) return new DeviceError('unknown');
+  if (!err.response) return new DeviceError('network-error');
+  const codes = extractErrorCodes(err.response.data);
+  return new DeviceError(CODE_TO_ERROR.find(([code]) => codes.includes(code))?.[1] ?? 'unknown');
 }
 
 /** No plain "search all" endpoint exists with normal admin auth — reuses GridViewData with a large page size. */
@@ -131,11 +126,13 @@ export async function getActiveProducers(): Promise<number> {
   return data;
 }
 
-export async function getDeviceById(id: string): Promise<DeviceFullInfo | null> {
-  const { data } = await httpClient.get<DeviceFullInfo | null>(DEVICE_ENDPOINTS.getById(id));
-  return data ?? null;
+/** One device with its titles; null when there is no such device or the user may not see it. */
+export async function getDeviceFullInfo(id: string): Promise<DeviceFullInfo | null> {
+  const { data } = await httpClient.post<DeviceFullInfo[]>(DEVICE_ENDPOINTS.getFullInfoByIds, { ids: [id] });
+  return data[0] ?? null;
 }
 
+/** Saves a board. A reader is saved with its door (buildingDoorService). */
 export async function saveDevice(payload: DevicePayload, isEdit: boolean): Promise<void> {
   const issue = validateDevicePayload(payload);
   if (issue) throw new DeviceError(issue);

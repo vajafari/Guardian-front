@@ -432,7 +432,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
               <FormSection title={t('buildingSpaces.formSections.counting')} disabled={isSpaceLoading}>
                 <p className="text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2">{t('buildingSpaces.countingHint')}</p>
                 <CountingDoorsField id="spaceCountingDoors" accessLevelId={accessLevelId} levelDoors={levelDoors} savedDoors={savedCountingDoors}
-                  selectedIds={selectedCountingDoorIds} onChange={setCountingDoorIds} />
+                  selectedIds={selectedCountingDoorIds} onChange={setCountingDoorIds} countingIoType={countingIoType} />
                 <CountingIoTypeField id="spaceCountingIoType" value={countingIoType} onChange={setCountingIoType} />
               </FormSection>
             )}

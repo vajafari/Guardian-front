@@ -7,6 +7,8 @@ interface InvalidAttendanceGridRow {
   Id: string;
   AttendanceDateTime: string;
   LocationTitle: string;
+  DoorTitle: string;
+  RfCardNumber: string;
   AttendanceDescription: string;
   FirstName: string;
   LastName: string;
@@ -28,7 +30,7 @@ export function InvalidAttendancePage() {
           {
             propertyName: 'FirstName',
             header: t('attendanceReports.fields.person'),
-            render: (row) => [row.FirstName, row.LastName].filter(Boolean).join(' ') || String(row.PersonCurrentNumberOnDevice),
+            render: (row) => [row.FirstName, row.LastName].filter(Boolean).join(' ') || row.PersonCurrentNumberOnDevice || '—',
           },
           {
             propertyName: 'AttendanceDateTime',
@@ -41,6 +43,18 @@ export function InvalidAttendancePage() {
             header: t('attendanceReports.fields.location'),
             filterOperator: 'like',
             render: (row) => row.LocationTitle || '—',
+          },
+          {
+            propertyName: 'DoorTitle',
+            header: t('attendanceReports.fields.door'),
+            filterOperator: 'like',
+            render: (row) => row.DoorTitle || '—',
+          },
+          {
+            propertyName: 'RfCardNumber',
+            header: t('attendanceReports.fields.cardNumber'),
+            filterOperator: 'like',
+            render: (row) => row.RfCardNumber || '—',
           },
           {
             propertyName: 'AttendanceDescription',

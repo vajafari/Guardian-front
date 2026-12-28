@@ -186,7 +186,8 @@ export function TempAccessPersonFormDialog({ isOpen, tempAccess, onClose, onSave
           <>
             <CountingIoTypeField id="tempAccessPersonCountingIoType" value={countingIoType} onChange={setCountingIoType} />
             <CountingDoorsField id="tempAccessPersonCountingDoors" accessLevelId={accessLevelId} levelDoors={levelDoors}
-              savedDoors={tempAccess?.countingDoorsFullInfo ?? []} selectedIds={selectedDoorIds} onChange={setCountingDoorIds} disabled={onlyDoor !== null} />
+              savedDoors={tempAccess?.countingDoorsFullInfo ?? []} selectedIds={selectedDoorIds} onChange={setCountingDoorIds}
+              countingIoType={countingIoType} disabled={onlyDoor !== null} />
           </>
         )}
       </FormSection>

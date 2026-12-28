@@ -23,7 +23,7 @@ export function GuardianControllerBoardActions({ deviceId }: GuardianControllerB
     const code = err instanceof GuardianControllerBoardError ? err.code : 'unknown';
     const details = err instanceof GuardianControllerBoardError ? err.details : null;
     const message = t(`guardianBoard.errors.${code}`);
-    return code === 'door-settings-required' || code === 'main-lock-relay-required' ? `${message} (${details ?? '—'})` : message;
+    return code === 'main-lock-relay-required' ? `${message} (${details ?? '—'})` : message;
   };
 
   const sendConfig = async () => {

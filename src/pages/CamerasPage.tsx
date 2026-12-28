@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteCamera, mapCameraGridRow, type CameraGridRow } from '../api/cameraService';
 import { CAMERA_ENDPOINTS } from '../api/config';
-import type { CameraFullInfo } from '../types/camera';
-import { Alert, Button, Card } from '../components/ui';
+import { CameraError, type CameraErrorCode, type CameraFullInfo } from '../types/camera';
+import { Button, Card } from '../components/ui';
 import { CameraFormDialog } from '../components/CameraFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
@@ -16,7 +16,7 @@ export function CamerasPage() {
   const [editingCamera, setEditingCamera] = useState<CameraFullInfo | null>(null);
   const [deletingCamera, setDeletingCamera] = useState<CameraFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [deleteError, setDeleteError] = useState<CameraErrorCode | null>(null);
 
   const openAdd = () => {
     setEditingCamera(null);
@@ -31,12 +31,13 @@ export function CamerasPage() {
   const confirmDelete = async () => {
     if (!deletingCamera) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteCamera(deletingCamera.id);
       setDeletingCamera(null);
       gridRef.current?.reload();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(err instanceof CameraError ? err.code : 'unknown');
     } finally {
       setIsDeleting(false);
     }
@@ -92,6 +93,12 @@ export function CamerasPage() {
             render: (row) => t(`cameras.cameraTasks.${row.CameraTask}`),
           },
           {
+            propertyName: 'DoorTitle',
+            header: t('cameras.fields.door'),
+            sortable: true,
+            filterOperator: 'like',
+          },
+          {
             propertyName: 'IsActive',
             header: t('cameras.fields.isActive'),
             sortable: true,
@@ -105,17 +112,14 @@ export function CamerasPage() {
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
-              onClick={() => setDeletingCamera(mapCameraGridRow(row))}
+              onClick={() => {
+                setDeleteError(null);
+                setDeletingCamera(mapCameraGridRow(row));
+              }}
             />
           </>
         )}
       />
-
-      {hasError && (
-        <Alert type="danger" className="mt-2">
-          {t('cameras.loadError')}
-        </Alert>
-      )}
 
       <CameraFormDialog
         isOpen={isFormOpen}
@@ -127,6 +131,7 @@ export function CamerasPage() {
       <ConfirmDialog
         isOpen={!!deletingCamera}
         message={t('cameras.deleteConfirm', { title: deletingCamera?.title })}
+        error={deleteError && t(`cameras.errors.${deleteError}`)}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
         onClose={() => setDeletingCamera(null)}

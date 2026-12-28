@@ -114,6 +114,9 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   they load or cannot be read, and marks an inactive level), AccessLevelPlacesTree (CheckTree of the units and spaces
                   of an access level: building → floor → unit with the spaces it owns, other spaces under their floor; beside each one
                   the level it has now and what the choice does: «از سطح … به این سطح می‌آید», «بدون سطح دسترسی می‌شود»),
+                  BuildingDoorFormDialog (the one form of a door with its reader; tabs «مشخصات درب», «ریدر», «ویژگی ویژه درب» —
+                  `DoorAccessFeatureFields` — and the read-only «سطوح دسترسی»), DeviceFields (the fields of a device, state in
+                  `hooks/useDeviceFields`; the board form and the reader tab of the door form share it),
                   PartyPickerField, PersonPickerField / PersonPickerDialog (choosing people on the full person grid, single or multiple:
                   **every place that chooses people uses it, never a drop-down**; it opens with the current choice ticked, in add and edit
                   mode alike),
@@ -147,7 +150,8 @@ data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog o
               code 4, is named in that row's title), operationResultMessages.ts (device/communication result code → Persian
               text), timeZones.ts
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
-              useFormTabs, useProducerLabel (device producer + Suprema SDK → label),
+              useFormTabs, useProducerLabel (device producer + Suprema SDK → label), useBuildingDoorForm (opens the door form for a new
+              or a saved door), useDoorChoices (elevators, parkings and plate cameras a door may point to), useAccessLevelDoors,
               useTreeExpansion (open/closed nodes of a tree with a search box: the browsed tree and, apart, the found tree — a
               search starts afresh with each change of its text, so "collapse all" before a search never hides its matches)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
@@ -159,6 +163,7 @@ utils/        gridViewFilters, gridProfile (read/write column layout in the prof
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               locationHierarchy (buildLocationTree, getLocationSubtreeIds), reportExport (openPrintView, downloadBlob),
               calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
+              deviceSettings (reads and writes a device's settings JSON), doorAccessFeature (calendars or master groups of a door),
               money (`formatMoney` for every shown amount; the parsing `MoneyInput` is built on),
               searchText (Persian/Arabic-tolerant matching for client-side search boxes — letter variants and Persian/Arabic digits),
               elevatorFloorGroups,
@@ -205,21 +210,31 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   Location (hierarchical list with a search box over title / number / description, full edit page `/locations/:id/edit`; a location is
   only a name for devices, it gives nobody access). The side-menu group
   «ساختمان و ملک» holds buildings, units, spaces, locations, elevators and contracts.
-- **Hardware & access**: Device (+ doors), Camera, Elevator (floors → persons/units/spaces), Calendar,
-  CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces it belongs to), AccessGroup (level + calendar rows,
-  members are people only), IoPort, Relay, Wiegand, board door form, Temp Access «دسترسی موقت» (people only: the backend also has one for
-  cars, which has no page by the user's decision), hardware-config/full-sync, permanent door
-  commands. **Who passes a door**: only someone with an access level that has the door, through an access group, an active contract of a unit
-  or space, or a temp access. Nothing gives a person a door or an area directly. In the board door form the online check with the server is
-  offered only for a parking door (the save clears it on any other), and the «سطوح دسترسی» tab lists the levels the door is in, read-only
-  (doors are chosen in the level's form). While the building tree could not be read the access level form sends `null` for its units and
+- **Hardware & access**: Door «درب‌ها» `/doors` (menus 1000 and 2065), Device (the Guardian boards and the list of every reader), Camera,
+  Elevator (floors → persons/units/spaces), Calendar, CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces
+  it belongs to), AccessGroup (level + calendar rows, members are people only), IoPort, Relay, Wiegand, board designer, Temp Access
+  «دسترسی موقت» (people only: the backend also has one for cars, which has no page by the user's decision), hardware-config/full-sync,
+  permanent door commands. **Who passes a door**: only someone with an access level that has the door, through an access group, an active
+  contract of a unit or space, or a temp access. Nothing gives a person a door or an area directly.
+  **One door, one reader**: every door is a door of a Guardian board and has one form, `BuildingDoorFormDialog`, opened from the doors page,
+  the page of a board and the board designer. The direction («نوع ورود و خروج») and the usage («کاربری درب»: people / elevator / parking, the
+  last two only when the licence has the module) are on the door; a device and a camera have neither. The reader device is typed in the
+  «ریدر» tab and saved with the door — a reader has no form of its own: on the devices page the pencil of a reader opens its door on that
+  tab, and «افزودن» there adds a board only (`13547`). Only a parking door may take a plate camera, beside the reader or instead of it; the
+  camera is defined on the cameras page and reads for one door. A changed reader keeps its row, so nothing in the form changes its number
+  or connect timeout after the add. Asking the server is not a setting: a parking door does it by itself, and the form only says so. The
+  «سطوح دسترسی» tab lists the levels the door is in, read-only (doors are chosen in the level's form). **Device settings**
+  («جمع‌آوری خودکار ترددها», «عدم ذخیره‌سازی ترددهای مجاز», …) are check tiles from `utils/deviceSettings`, only those the producer uses;
+  the JSON is read, changed and sent back whole, so a key the form does not know stays as it is.
+  While the building tree could not be read the access level form sends `null` for its units and
   spaces (the backend then leaves them), never an empty list.
   **Counting doors** «درب‌های شمارش»: a traffic count always says on which doors and in which direction («نوع تردد»: in / out / both) the
   passes are counted. Both fields are `components/CountingDoorFields`, used in the temp access form (only while it has a count) and in the
   space form for its memberships (a membership space, or one that still has counting doors). The doors to choose from are those of the
   chosen access level (`hooks/useAccessLevelDoors` → `GuardianControllerAccessLevel/GetDoors/{id}`); another level drops the doors it does
   not have (`utils/countingDoors`), and the save waits while the doors are being read. The temp access form takes the door by itself when a
-  new count is on a level with one door; the space form never chooses by itself. A missing door is not checked in the client: the backend
+  new count is on a level with one door; the space form never chooses by itself. Each door in the list shows its own direction, and a warning names the chosen doors whose passes the
+  chosen direction never counts (`isDoorCounted`). A missing door is not checked in the client: the backend
   says it (`36260`; `36261` a door outside the level; `36262` the level form would take a counting door away from a space; `39016` a plan
   with a traffic count in a space without a counting door).
   Camera monitoring «مانیتورینگ دوربین» `/camera-monitoring` (menu 1007 `MonitoringGeneralCamera`, also open with the cameras menu 1001;
@@ -430,8 +445,9 @@ coefficients, days or a share.
 - `Person/SearchSummaryByFullName` `q` must be base64-encoded (`encodeSearchQuery()` in `personService.ts`); empty `q` = no filter.
 - Report Print/Excel endpoints need the bearer token: fetch via `httpClient` (`responseType: 'text' | 'blob'`) and use
   `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
-- Guardian board = a `Device` (producer 16, type 400); its doors are saved only via `GuardianControllerDeviceDoor` (`36248`). The server
-  gives every new door its own id, so the board designer reads the doors back after a save before it connects a relay, wiegand or IO
+- Guardian board = a `Device` (producer 16, type 400), and only a board is saved with `Device/Save`. A door is saved with `BuildingDoor/Save`
+  together with its reader (`readerDevice`; null deletes the reader of a parking door that keeps only its camera), and deleting a door
+  deletes its reader. A door or reader with traffic is refused (code 10 → `in-use`): deactivate it. The server gives every new door its own id, so the board designer reads the doors back after a save before it connects a relay, wiegand or IO
   port to a door added on the same page (`utils/guardianBoardLayout`).
 - Pending reservations/memberships can only be created through the resident `My*` endpoints.
 - Units nested in `BuildingFloor/GetById` / `Building/GetById` and the `BuildingSpace` GridView rows come **without** their
@@ -533,7 +549,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      tree, en/ar/360 px, `pw_check_view_4` / `pw_check_edit_4`),
      `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
      `elevator-floor-order.mjs`, `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
-     `device-type-order.mjs`, `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
+     `device-type-order.mjs` (only board models on the devices page, every other licensed model in the reader tab of the door form, both in order), `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
      `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
      `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, the local grid of the door access report; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
      `calendar-template-form.mjs` (the calendar template form and the calendar form: only the rows scroll at 1366×650 — title, fields, «افزودن بازه» and «ذخیره» stay in view —, a row added is in view, deleting rows down to none, a space template, the pool's 12 rows, en dark / ar / 390 px; and the drop-down height = text box height in those forms, the reservations toolbar and the car form; nothing is saved),
@@ -569,16 +585,22 @@ The user expects Claude to test new or changed code itself, against the real Bac
      level each one has now, moving a unit between levels, lists that could not be read, delete refused while in use; the level in the
      unit and space forms, grids and view dialogs; a view-only user), `access-level-places.mjs` (the same level on the floor page, in the
      building tree and in the unit / space grids of the contract form), `access-group-form.mjs` (rules and people of a group),
-     `board-door-form.mjs` (the board door form: online check only for a parking door, special feature, read-only levels tab, delete refused),
-     `board-designer-door-id.mjs` (a lock and a card reader connected to a door added on the same page), `door-access-report.mjs` (the
+     `building-door-form.mjs` (the door form: usages with their elevator / parking / plate camera, the reader and its settings, calendars or
+     master groups, read-only levels tab, every refusal of the backend, lists that fail), `doors-page.mjs` (the `/doors` grid: columns,
+     filters, exports, add / edit / delete with the reader, a door with traffic, restricted users), `devices-page.mjs` (boards and readers
+     in one list: a board's own form with its settings, the pencil of a reader opens its door, refusals), `board-designer.mjs` (a lock and
+     a card reader connected to a door added on the same page, the reader of a door, exits), `cameras-page.mjs` (the camera form without
+     direction and module, the door it reads for, a camera in use), `attendance-pages.mjs` (it only reads: the text filters of the traffic
+     reports, the elevators and the parkings against the API, the door and card columns of a refused traffic), `door-access-report.mjs` (the
      report: contract / group / temporary rows, another moment, filters, a user with only that menu), `person-location-car-forms.mjs` (no
      access on the person page and the location form, the car's «روش شناسایی خودرو»), `temp-access-form.mjs` (the temp access form and grid:
      the counting fields, one door taken by itself, another level, doors that come late, fail or leave the level, filters, a user with only
      that menu), `space-counting-doors.mjs` (the same fields of a space, the view dialog, a plan with a traffic count, the level form that
      would take a counting door away; both use `counting-door-helpers.mjs`). They and `space-default-access.mjs` make and delete
-     their own data through the API with **`access-world.mjs`** (`createWorld(tag)`: a board with a reader and two doors, a calendar, two
+     their own data through the API with **`access-world.mjs`** (`createWorld(tag)`: a board with two doors and their readers, a calendar, two
      levels, a building with units and spaces, elevators on request), so they run on any backend, at the same time as each other, and need
-     no SQL. Write new checks this way; the older ones read and clean the dev database with `sqlcmd`.
+     no SQL. The restricted users of `doors-page.mjs` and `devices-page.mjs` come from environment variables (named at the top of each
+     script). Write new checks this way; the older ones read and clean the dev database with `sqlcmd`.
      A check that works a database drop-down uses the helpers of
      `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
      `selectOption` only works on a native select.

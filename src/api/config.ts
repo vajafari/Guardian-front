@@ -185,7 +185,9 @@ export const DEVICE_ENDPOINTS = {
   getFirstUnusedNumber: '/api/core/Device/GetFirstUnusedNumber',
   getActiveProducer: '/api/core/Device/GetActiveProducer',
   gridView: '/api/core/Device/GridViewData',
-  getById: (id: string) => `/api/core/Device/GetById/${id}`,
+  /** Devices with their titles, by id. */
+  getFullInfoByIds: '/api/core/Device/GetFullInfoByIds',
+  /** Boards only; a reader is saved with its door (BuildingDoor/Save). */
   save: (editMode: 0 | 1) => `/api/core/Device/Save/${editMode}`,
   delete: (id: string) => `/api/core/Device/Delete/${id}`,
 } as const;
@@ -245,10 +247,15 @@ export const GUARDIAN_CONTROLLER_ACCESS_GROUP_ENDPOINTS = {
   sendToDevice: (deviceId: string, id: string) => `/api/core/GuardianControllerAccessGroup/SendToDevice/${deviceId}/${id}`,
 } as const;
 
-export const GUARDIAN_CONTROLLER_DEVICE_DOOR_ENDPOINTS = {
-  getById: (id: string) => `/api/core/GuardianControllerDeviceDoor/GetById/${id}`,
-  save: (editMode: 0 | 1) => `/api/core/GuardianControllerDeviceDoor/Save/${editMode}`,
-  delete: (id: string) => `/api/core/GuardianControllerDeviceDoor/Delete/${id}`,
+/** The doors, each with its board settings, its reader and (for a parking door) its plate camera. */
+export const BUILDING_DOOR_ENDPOINTS = {
+  getById: (id: string) => `/api/core/BuildingDoor/GetById/${id}`,
+  searchFullInfo: '/api/core/BuildingDoor/SearchFullInfo',
+  gridView: '/api/core/BuildingDoor/GridViewData',
+  gridViewExcel: '/api/core/BuildingDoor/GridViewDataExcel',
+  gridViewCsv: '/api/core/BuildingDoor/GridViewDataCsv',
+  save: (editMode: 0 | 1) => `/api/core/BuildingDoor/Save/${editMode}`,
+  delete: (id: string) => `/api/core/BuildingDoor/Delete/${id}`,
 } as const;
 
 export const GUARDIAN_CONTROLLER_BOARD_ENDPOINTS = {
@@ -282,8 +289,8 @@ export const CAMERA_ENDPOINTS = {
   getById: (id: string) => `/api/core/Camera/GetById/${id}`,
   save: (editMode: 0 | 1) => `/api/core/Camera/Save/${editMode}`,
   delete: (id: string) => `/api/core/Camera/Delete/${id}`,
-  /** Cameras of the current user for the live monitoring page (no credentials, no RTSP string). */
-  getAllForMonitoring: '/api/core/Camera/GetAllCameras',
+  /** Cameras of the current user for the live monitoring page and the door form (no credentials, no RTSP string). */
+  getAll: '/api/core/Camera/GetAllCameras',
   liveView: (id: string) => `/api/core/Camera/GetLiveViewModel/${id}`,
   pingLiveServer: '/api/core/Camera/PingMediaMtx',
 } as const;
@@ -292,13 +299,9 @@ export const DEVICE_TYPE_ENDPOINTS = {
   getAll: '/api/core/DeviceType/GetAllDeviceTypes',
 } as const;
 
-export const DEVICE_DOOR_BASE_ENDPOINTS = {
-  searchFullInfo: '/api/core/DeviceDoorBase/SearchDeviceDoorFullInfo',
-  save: (editMode: 0 | 1) => `/api/core/DeviceDoorBase/SaveDeviceDoor/${editMode}`,
-  delete: (id: string) => `/api/core/DeviceDoorBase/DeleteDeviceDoor/${id}`,
-} as const;
-
 export const ELEVATOR_ENDPOINTS = {
+  /** Every elevator the user may see, without its floors; also open to the menus of the door form. */
+  getAll: '/api/core/Elevator/GetAll',
   gridView: '/api/core/Elevator/GridViewData',
   search: '/api/core/Elevator/Search',
   searchFullInfo: '/api/core/Elevator/SearchFullInfo',

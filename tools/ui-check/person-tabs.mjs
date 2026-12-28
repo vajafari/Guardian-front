@@ -1,8 +1,8 @@
 // Live check of the person form tabs (/persons/:id/edit): personal info with the photo, device profile (general and per-device
 // rows), cars, tags, contracts and elevator floors; the staged save; permissions; en/dark.
 // Also the persons grid (date-time filters by SQL type, attendance-device sync icon) and the door access report.
-// Test data (removed before and after the run): tags «PW Tab …», device «PW Tabs Device», contract «PW Tabs Contract»,
-// car «PW Tabs Car», user group «PW Person Mix» + user pw_person_mix (kept). Person: the one with device number 3.
+// Test data (removed before and after the run): tags «PW Tab …», board «PW Tabs Board» with a door and its reader «PW Tabs Device»,
+// contract «PW Tabs Contract», car «PW Tabs Car», user group «PW Person Mix» + user pw_person_mix (kept). Person: the one with device number 3.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin) and GUARDIAN_UI_TEST_PASSWORD (pw_* users; pw_view_6 from
 // `setup-permission-users.mjs 6`).
 // node tools/ui-check/person-tabs.mjs
@@ -18,8 +18,10 @@ const L = Object.fromEntries(['fa', 'en', 'ar'].map((language) => [language,
   JSON.parse(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), 'utf8'))]));
 const fa = L.fa;
 const EMPTY = '00000000-0000-0000-0000-000000000000';
-// The id of the device type «ZK» differs from one database to another; its number does not.
-const ZK_DEVICE_TYPE = sql('SELECT LOWER(CAST(Id AS char(36))) FROM core.DeviceType WHERE DeviceTypeNumber = 200');
+// The id of a device type differs from one database to another; its number does not.
+const deviceTypeId = (number) => sql(`SELECT LOWER(CAST(Id AS char(36))) FROM core.DeviceType WHERE DeviceTypeNumber = ${number}`);
+const ZK_DEVICE_TYPE = deviceTypeId(200);
+const BOARD_DEVICE_TYPE = deviceTypeId(400);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const results = [];
 
@@ -67,7 +69,11 @@ async function cleanup() {
   sql(`DELETE core.PersonTemplate WHERE PersonId = '${PERSON}' AND CheckSum = ${TEMPLATE_MARK}`);
   // What an interrupted run may have left on the person (the run itself removes these through the form).
   sql(`DELETE core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'; DELETE core.Attachment WHERE EntityId = '${PERSON}'`);
-  for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Device'").split(/\s+/).filter(Boolean)) {
+  // A door takes its reader along.
+  for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingDoor WHERE Title = 'PW Tabs Door'").split(/\s+/).filter(Boolean)) {
+    await api(`/api/core/BuildingDoor/Delete/${id}`, token, {});
+  }
+  for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Board'").split(/\s+/).filter(Boolean)) {
     await api(`/api/core/Device/Delete/${id}`, token, {});
   }
   for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Contract WHERE Title = 'PW Tabs Contract'").split(/\s+/).filter(Boolean)) {
@@ -97,10 +103,15 @@ for (const tag of await api('/api/core/Tag/GetByEntityType/1', token)) {
 
 const deviceNumber = await api('/api/core/Device/GetFirstUnusedNumber', token);
 const locations = await api('/api/core/Location/GetAll', token);
-await api('/api/core/Device/Save/0', token, {
-  id: crypto.randomUUID(), deviceNumber, deviceTypeId: ZK_DEVICE_TYPE, locationId: locations[0].id, title: 'PW Tabs Device', isActive: true,
-  serialNumber: null, devicePassword: null, connectionMode: 1, connectionType: 1, deviceIp: '192.0.2.10', deviceSettingInJson: '{}',
-  tcpPort: 4370, connectTimeout: 5, moduleId: 1, ioType: 0, timeZone: 330, deviceDescription: null,
+const deviceBody = (number, typeId, title, deviceIp) => ({
+  id: crypto.randomUUID(), deviceNumber: number, deviceTypeId: typeId, locationId: locations[0].id, title, isActive: true,
+  serialNumber: null, devicePassword: null, connectionMode: 1, connectionType: 1, deviceIp, deviceSettingInJson: '{}',
+  tcpPort: 4370, connectTimeout: 5, timeZone: 330, deviceDescription: null,
+});
+await api('/api/core/Device/Save/0', token, deviceBody(deviceNumber, BOARD_DEVICE_TYPE, 'PW Tabs Board', '192.0.2.9'));
+await api('/api/core/BuildingDoor/Save/0', token, {
+  deviceId: sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Board'"), doorNumber: 1, title: 'PW Tabs Door', isActive: true,
+  ioType: 1, doorUsage: 1, openDoorDelay: 5, readerDevice: deviceBody(deviceNumber + 1, ZK_DEVICE_TYPE, 'PW Tabs Device', '192.0.2.10'),
 });
 const DEVICE = sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Device'");
 
@@ -558,7 +569,7 @@ if (TEST_PASSWORD) {
 
 await cleanup();
 check('cleanup: test data removed', count(`SELECT COUNT(*) FROM core.Tags WHERE Title LIKE 'PW Tab%'`) === 0
-  && count("SELECT COUNT(*) FROM core.Device WHERE Title = 'PW Tabs Device'") === 0);
+  && count("SELECT COUNT(*) FROM core.Device WHERE Title IN ('PW Tabs Device', 'PW Tabs Board')") === 0);
 check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 const failed = results.filter((result) => !result.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

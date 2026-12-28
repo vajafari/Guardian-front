@@ -10,7 +10,6 @@ import {
 
 const COMMUNICATION_STATUS_SYNC_IS_NOT_ACTIVE = 23010;
 const GUARDIAN_CONTROLLER_STATUS_DOOR_MAIN_LOCK_RELAY_IS_REQUIRED = 36080;
-const GUARDIAN_CONTROLLER_STATUS_DOOR_BOARD_SETTINGS_ARE_REQUIRED = 36236;
 const COMMUNICATION_STATUS_NOT_SUPPORT = 10000005;
 
 export async function getGuardianControllerBoardModels(): Promise<GuardianControllerBoardModel[]> {
@@ -25,7 +24,6 @@ function mapGuardianControllerBoardError(err: unknown): GuardianControllerBoardE
   const additionalInfo = (err.response.data as { additionalInfo?: unknown } | null)?.additionalInfo;
   const details = typeof additionalInfo === 'string' ? additionalInfo : null;
   if (errorCodes.includes(COMMUNICATION_STATUS_SYNC_IS_NOT_ACTIVE)) return new GuardianControllerBoardError('sync-not-active');
-  if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_BOARD_SETTINGS_ARE_REQUIRED)) return new GuardianControllerBoardError('door-settings-required', details);
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_MAIN_LOCK_RELAY_IS_REQUIRED)) return new GuardianControllerBoardError('main-lock-relay-required', details);
   if (errorCodes.includes(COMMUNICATION_STATUS_NOT_SUPPORT)) return new GuardianControllerBoardError('not-supported');
   return new GuardianControllerBoardError('unknown', details);

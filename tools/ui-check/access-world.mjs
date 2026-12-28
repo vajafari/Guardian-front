@@ -1,5 +1,5 @@
-// Test data of the access checks (access-level-form, access-level-places, access-group-form, board-door-form, door-access-report,
-// space-default-access …), made and deleted through the API only, so they run on any backend: a board with doors and a reader,
+// Test data of the access checks (access-level-form, access-level-places, access-group-form, building-door-form, door-access-report,
+// space-default-access …), made and deleted through the API only, so they run on any backend: a board with doors and their readers,
 // a calendar, a building with units and spaces, access levels, and elevators when a check asks for them. Everything is named
 // «PW <tag> …», so checks with different tags can run at the same time.
 // Nothing is created for people: the checks use the first active people of the database.
@@ -87,13 +87,11 @@ export async function createWorld(tag) {
   const api = await signIn();
   const prefix = `PW ${tag}`;
   const boardTitle = `${prefix} برد`;
-  const readerTitle = `${prefix} ریدر`;
   const buildingTitle = `${prefix} برج`;
   const calendarTitle = `${prefix} تقویم`;
 
   const grid = async (path) => (await api(`${path}?C=&S=&P=1&I=100000`)).rows;
-  const boardDoors = async () => (await api('/api/core/DeviceDoorBase/SearchDeviceDoorFullInfo', { filter: {} }))
-    .filter((door) => door.deviceTitle === boardTitle || door.deviceTitle.startsWith(prefix));
+  const boardDoors = async () => (await api('/api/core/BuildingDoor/SearchFullInfo', { filter: {} })).filter((door) => door.deviceTitle.startsWith(prefix));
   const buildings = async () => (await api('/api/core/Building/Search', {
     filter: {}, includeFloorsFullInfo: true, includeUnitsFullInfo: true, includeSpacesFullInfo: true,
   })).filter((building) => building.title.startsWith(prefix));
@@ -108,6 +106,12 @@ export async function createWorld(tag) {
     const titled = async (path) => (await grid(path)).filter((row) => row.Title?.startsWith(prefix));
     for (const row of await tempAccesses()) await api(`/api/core/GuardianControllerTempAccessPerson/Delete/${row.Id}`, {});
     for (const row of await titled('/api/core/Contract/GridView')) await api(`/api/core/Contract/AggregateDelete/${row.Id}`, {});
+    for (const { id } of await boardDoors()) { // a group or a calendar that a door uses is not deleted
+      const door = await api(`/api/core/BuildingDoor/GetById/${id}`);
+      if (door.calendarCodesFullInfo.length + door.masterAccessPrimerGroupsFullInfo.length > 0) {
+        await api('/api/core/BuildingDoor/Save/1', { ...door, calendarCodes: [], masterAccessPrimerGroups: [] });
+      }
+    }
     for (const row of await titled('/api/core/GuardianControllerAccessGroup/GridViewData')) await api(`/api/core/GuardianControllerAccessGroup/Delete/${row.Id}`, {});
     for (const building of await buildings()) {
       const spaces = building.spacesFullInfo ?? [];
@@ -119,48 +123,53 @@ export async function createWorld(tag) {
       for (const floor of building.floorsFullInfo) {
         for (const unit of floor.unitsFullInfo) await api(`/api/core/BuildingUnit/Delete/${unit.id}`, {});
       }
+    }
+    for (const row of await titled('/api/core/GuardianControllerAccessLevel/GridViewData')) await api(`/api/core/GuardianControllerAccessLevel/Delete/${row.Id}`, {});
+    const boards = (await titled('/api/core/Device/GridViewData')).filter((device) => device.ProducerNumber === PRODUCER_GUARDIAN);
+    for (const device of boards) {
+      for (const port of ['Relay', 'Wiegand', 'IoPort']) {
+        const rows = await api(`/api/core/GuardianController${port}/GetAll/${device.Id}`).catch(() => []);
+        for (const row of rows) await api(`/api/core/GuardianController${port}/Delete/${row.id}`, {});
+      }
+    }
+    // A door takes its reader along.
+    for (const door of await boardDoors()) await api(`/api/core/BuildingDoor/Delete/${door.id}`, {});
+    for (const device of boards) await api(`/api/core/Device/Delete/${device.Id}`, {});
+    for (const building of await buildings()) { // after the doors: an elevator door points to its elevator
       for (const row of await titled('/api/core/Elevator/GridViewData')) {
         if (row.BuildingId === building.id) await api(`/api/core/Elevator/Delete/${row.Id}`, {});
       }
       for (const floor of building.floorsFullInfo) await api(`/api/core/BuildingFloor/Delete/${floor.id}`, {});
       await api(`/api/core/Building/Delete/${building.id}`, {});
     }
-    for (const row of await titled('/api/core/GuardianControllerAccessLevel/GridViewData')) await api(`/api/core/GuardianControllerAccessLevel/Delete/${row.Id}`, {});
-    const devices = await titled('/api/core/Device/GridViewData');
-    for (const device of devices) {
-      for (const port of ['Relay', 'Wiegand', 'IoPort']) {
-        const rows = await api(`/api/core/GuardianController${port}/GetAll/${device.Id}`).catch(() => []);
-        for (const row of rows) await api(`/api/core/GuardianController${port}/Delete/${row.id}`, {});
-      }
-    }
-    for (const door of await boardDoors()) await api(`/api/core/GuardianControllerDeviceDoor/Delete/${door.id}`, {});
-    for (const device of devices) await api(`/api/core/Device/Delete/${device.Id}`, {});
     for (const row of await titled('/api/core/Calendar/GridViewData')) await api(`/api/core/Calendar/Delete/${row.Id}`, {});
   }
   await cleanup(); // of a run that was stopped
 
-  // ---------- board, reader, doors, calendar ----------
+  // ---------- board, doors with their readers, calendar ----------
   const [model] = await api('/api/core/GuardianControllerBoard/GetModels');
   const readerType = (await api('/api/core/DeviceType/GetAllDeviceTypes')).find((type) => type.producerNumber !== PRODUCER_GUARDIAN);
   const [location] = await api('/api/core/Location/GetAll');
-  const addDevice = async (title, deviceTypeId) => {
-    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/Device/Save/0', {
-      id: crypto.randomUUID(), deviceNumber, deviceTypeId, locationId: location.id, title, isActive: true, serialNumber: null, devicePassword: null,
-      connectionMode: 1, connectionType: 1, deviceIp: `10.99.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`, deviceSettingInJson: '{}',
-      tcpPort: 4000, connectTimeout: 5, moduleId: 1, ioType: 1, timeZone: 210, deviceDescription: null,
-    }));
+  const deviceBody = (deviceNumber, title, deviceTypeId) => ({
+    id: crypto.randomUUID(), deviceNumber, deviceTypeId, locationId: location.id, title, isActive: true, serialNumber: null, devicePassword: null,
+    connectionMode: 1, connectionType: 1, deviceIp: `10.99.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`, deviceSettingInJson: '{}',
+    tcpPort: 4000, connectTimeout: 5000, timeZone: 330, deviceDescription: null,
+  });
+  const addBoardDevice = async (title) => {
+    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/Device/Save/0', deviceBody(deviceNumber, title, model.deviceTypeId)));
     return (await grid('/api/core/Device/GridViewData')).find((row) => row.Title === title).Id;
   };
-  const boardId = await addDevice(boardTitle, model.deviceTypeId);
-  const readerId = await addDevice(readerTitle, readerType.id);
+  const boardId = await addBoardDevice(boardTitle);
+  /** A door with a reader of its own, named after the door; `extra` changes any field of the door's save. */
   const addDoor = async (doorNumber, title, extra = {}) => {
-    await api('/api/core/GuardianControllerDeviceDoor/Save/0', {
-      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, readerDeviceId: readerId, openDoorDelay: 5, doorType: 1, ...extra,
-    });
+    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/BuildingDoor/Save/0', {
+      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, ioType: 1, doorUsage: 1, openDoorDelay: 5,
+      readerDevice: deviceBody(deviceNumber, `${prefix} ریدر ${title}`, readerType.id), ...extra,
+    }));
     return (await boardDoors()).find((door) => door.title === `${prefix} ${title}`);
   };
   /** Another board, for doors on several boards: `addDoor(1, title, { deviceId: (await addBoard(title)).id })`. */
-  const addBoard = async (title) => ({ id: await addDevice(`${prefix} ${title}`, model.deviceTypeId), title: `${prefix} ${title}` });
+  const addBoard = async (title) => ({ id: await addBoardDevice(`${prefix} ${title}`), title: `${prefix} ${title}` });
   const lobby = await addDoor(1, 'درب لابی');
   const yard = await addDoor(2, 'درب حیاط');
 
@@ -177,6 +186,13 @@ export async function createWorld(tag) {
       accessLevelNumber, title: `${prefix} ${title}`, isActive: true, accessLevelDoors: doors.map((door) => ({ doorId: door.id })), ...extra,
     }));
     return levelByTitle(`${prefix} ${title}`);
+  };
+  /** An access group that gives these levels in the calendar of the test data, without persons. */
+  const addGroup = async (title, levels) => {
+    await withFreeNumber(api, '/api/core/GuardianControllerAccessGroup/GetFirstUnusedNumber', (accessGroupNumber) => api('/api/core/GuardianControllerAccessGroup/Save/0', {
+      accessGroupNumber, title: `${prefix} ${title}`, isActive: true, accessGroupAccessData: levels.map((level) => ({ accessLevelId: level.id, calendarId: calendar.id })), accessGroupPersons: [],
+    }));
+    return (await api('/api/core/GuardianControllerAccessGroup/GetAll')).find((row) => row.title === `${prefix} ${title}`);
   };
   const residents = await addLevel('ساکنان', [lobby]);
   const wholeSite = await addLevel('همه درب ها', [lobby, yard]);
@@ -220,8 +236,8 @@ export async function createWorld(tag) {
 
   return {
     api, cleanup, prefix, tag, isoDay,
-    boardId, boardTitle, readerId, readerTitle, lobby, yard, addDoor, addBoard, boardDoors, tempAccesses,
-    calendar, residents, wholeSite, addLevel, levelByTitle,
+    boardId, boardTitle, readerType, location, lobby, yard, addDoor, addBoard, boardDoors, tempAccesses,
+    calendar, residents, wholeSite, addLevel, levelByTitle, addGroup,
     buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addFloor, addElevator, addUnit, unitOf, addSpace, spaceOf,
     people,
   };

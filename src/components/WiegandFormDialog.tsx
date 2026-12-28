@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getWiegandsByDevice, saveWiegand } from '../api/guardianControllerPortService';
+import { searchBuildingDoorsByBoards } from '../api/buildingDoorService';
 import { listAllDevices } from '../api/deviceService';
 import { listDeviceTypes } from '../api/deviceTypeService';
-import { searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
 import { PRODUCER_GUARDIAN, type DeviceFullInfo } from '../types/device';
 import { WiegandError, type Wiegand, type WiegandDataType, type WiegandErrorCode } from '../types/guardianControllerPort';
-import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
+import type { BuildingDoorFullInfo } from '../types/buildingDoor';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
@@ -25,7 +25,7 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
   const { t } = useTranslation();
   const [boards, setBoards] = useState<DeviceFullInfo[]>([]);
   const [deviceId, setDeviceId] = useState('');
-  const [doors, setDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
+  const [doors, setDoors] = useState<BuildingDoorFullInfo[]>([]);
   const [doorId, setDoorId] = useState('');
   const [wiegandNumber, setWiegandNumber] = useState('');
   const [title, setTitle] = useState('');
@@ -66,7 +66,7 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
       setDoors([]);
       return;
     }
-    searchDeviceDoorsByDevice(deviceId).then(setDoors);
+    searchBuildingDoorsByBoards([deviceId]).then(setDoors);
     if (!wiegand) {
       getWiegandsByDevice(deviceId).then((existing) => {
         const firstFree = firstUnusedPortNumber(existing.map((w) => w.wiegandNumber), GUARDIAN_C3_CAPACITY.wiegandCount);

@@ -113,7 +113,7 @@ try {
   });
 
   await section('errors', async () => {
-    await page.route('**/DeviceDoorBase/SearchDeviceDoorFullInfo', (route) => route.abort());
+    await page.route('**/BuildingDoor/SearchFullInfo', (route) => route.abort());
     await page.route('**/Person/DoorAccessReport', (route) => route.abort());
     await openReport(page);
     await page.getByText(r.doorsLoadError).waitFor();
@@ -121,7 +121,7 @@ try {
     await page.getByRole('button', { name: r.runButton }).click();
     await page.getByText(r.loadError).waitFor();
     check('report unreadable: its message', await page.getByText(r.loadError).isVisible());
-    await page.unroute('**/DeviceDoorBase/SearchDeviceDoorFullInfo');
+    await page.unroute('**/BuildingDoor/SearchFullInfo');
     await page.unroute('**/Person/DoorAccessReport');
   });
   check('no page error', pageErrors.length === 0, pageErrors.join(' | '));

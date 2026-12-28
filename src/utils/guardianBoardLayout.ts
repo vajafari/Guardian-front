@@ -1,19 +1,20 @@
 import isEqual from 'lodash/isEqual';
+import { deleteBuildingDoor, getBuildingDoorById, saveBuildingDoor, searchBuildingDoorsByBoards } from '../api/buildingDoorService';
 import { listAllDevices, saveDevice } from '../api/deviceService';
-import { searchDeviceDoorsByDevice } from '../api/deviceDoorBaseService';
-import { deleteGuardianControllerDeviceDoor, getGuardianControllerDeviceDoorById, saveGuardianControllerDeviceDoor } from '../api/guardianControllerDeviceDoorService';
 import {
   deleteIoPort, deleteRelay, deleteWiegand,
   getIoPortsByDevice, getRelaysByDevice, getWiegandsByDevice,
   saveIoPort, saveRelay, saveWiegand,
 } from '../api/guardianControllerPortService';
-import type { GuardianControllerDeviceDoorSavePayload } from '../types/guardianControllerDeviceDoor';
+import { ELEVATOR_DOOR, NORMAL_DOOR, PARKING_DOOR, type BuildingDoor, type BuildingDoorSavePayload } from '../types/buildingDoor';
 import type { IoPortSavePayload, RelaySavePayload, WiegandSavePayload } from '../types/guardianControllerPort';
-import { DeviceError, type DeviceDraft } from '../types/device';
+import { DeviceError, type DevicePayload } from '../types/device';
 import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
 import { MAX_DEVICE_INTEGER } from './deviceValidation';
+import { readDoorAccessFeature, toDoorAccessFeaturePayload } from './doorAccessFeature';
 
-type DoorNode = { kind: 'door'; data: GuardianControllerDeviceDoorSavePayload };
+/** `saved` is the door as it was read, for the names of what it points to; only `data` is saved. */
+export type DoorNode = { kind: 'door'; data: BuildingDoorSavePayload; saved?: BuildingDoor };
 type PortNode =
   | { kind: 'wiegand'; data: WiegandSavePayload }
   | { kind: 'relay'; data: RelaySavePayload }
@@ -35,7 +36,7 @@ export const BOARD_NODE_CAPACITY_KEYS = {
   gpio: 'ioPortCount',
 } as const satisfies Record<BoardNodeKind, keyof GuardianControllerBoardCapacity>;
 
-export const NODE_LOCALES = { door: 'guardianDoors', wiegand: 'wiegands', relay: 'relays', gpio: 'ioPorts' } as const;
+export const NODE_LOCALES = { door: 'buildingDoors', wiegand: 'wiegands', relay: 'relays', gpio: 'ioPorts' } as const;
 
 export function channelNumber(node: BoardNode) {
   switch (node.kind) {
@@ -72,10 +73,9 @@ export function createBoardNode(kind: BoardNodeKind, deviceId: string, title: st
       return {
         kind,
         data: {
-          ...identity, doorNumber, readerDeviceId: null, readerCameraId: null, openDoorDelay: 3, doorType: 1,
-          masterAccessPrimerToggleMode: false, masterAccessPrimerResetPeriod: 3, masterAccessPrimerResetTime: 0,
-          masterAccessPrimerApplyToEnterOnly: true, matchOnServerEnabled: false,
-          doorHeldTimeoutInSecond: null, calendarCodes: [], masterAccessPrimerGroups: [],
+          ...identity, doorNumber, ioType: 1, doorUsage: NORMAL_DOOR, elevatorId: null, parkingId: null,
+          readerDevice: null, readerCameraId: null, openDoorDelay: 3, doorHeldTimeoutInSecond: null,
+          ...toDoorAccessFeaturePayload(readDoorAccessFeature(null)),
         },
       };
     case 'wiegand': return { kind, data: { ...port, wiegandNumber: 0, wiegandDataType: 1 } };
@@ -84,23 +84,27 @@ export function createBoardNode(kind: BoardNodeKind, deviceId: string, title: st
   }
 }
 
+function toDoorNode(door: BuildingDoor): DoorNode {
+  const { id, deviceId, doorNumber, title, isActive, ioType, doorUsage, elevatorId, parkingId, readerCameraId, openDoorDelay, doorHeldTimeoutInSecond } = door;
+  return {
+    kind: 'door',
+    data: {
+      id, deviceId, doorNumber, title, isActive, ioType, doorUsage, elevatorId, parkingId, readerCameraId, openDoorDelay, doorHeldTimeoutInSecond,
+      readerDevice: door.readerDevice && { ...door.readerDevice, connectionType: 1, deviceSettingInJson: door.readerDevice.deviceSettingInJson || '{}' },
+      ...toDoorAccessFeaturePayload(readDoorAccessFeature(door)),
+    },
+    saved: door,
+  };
+}
+
 export async function loadBoardNodes(deviceId: string): Promise<BoardNode[]> {
   const [doorRows, wiegands, relays, gpios] = await Promise.all([
-    searchDeviceDoorsByDevice(deviceId), getWiegandsByDevice(deviceId), getRelaysByDevice(deviceId), getIoPortsByDevice(deviceId),
+    searchBuildingDoorsByBoards([deviceId]), getWiegandsByDevice(deviceId), getRelaysByDevice(deviceId), getIoPortsByDevice(deviceId),
   ]);
   const doors = await Promise.all(doorRows.map(async ({ id }): Promise<DoorNode> => {
-    const door = await getGuardianControllerDeviceDoorById(id);
+    const door = await getBuildingDoorById(id);
     if (!door) throw new Error('not-found');
-    // The access levels of the door are only shown (door form); they are not part of a save.
-    const { calendarCodesFullInfo, masterAccessPrimerGroupsFullInfo, accessLevelDoorsFullInfo: _accessLevels, ...data } = door;
-    return {
-      kind: 'door',
-      data: {
-        ...data,
-        calendarCodes: (calendarCodesFullInfo ?? []).map(({ calendarMode, calendarId, accessGroupId }) => ({ calendarMode, calendarId, accessGroupId })),
-        masterAccessPrimerGroups: (masterAccessPrimerGroupsFullInfo ?? []).map(({ accessGroupId }) => ({ accessGroupId })),
-      },
-    };
+    return toDoorNode(door);
   }));
   return [
     ...doors,
@@ -129,7 +133,10 @@ export function validateBoardNodes(nodes: BoardNode[], capacity: GuardianControl
     if (channels.has(channel)) return issue('occupied');
     channels.add(channel);
     if (kind === 'door') {
-      if (Boolean(data.readerDeviceId) === Boolean(data.readerCameraId)) return issue('readerRequired');
+      // Only a parking door may be read by its camera alone.
+      if (!data.readerDevice && !(data.doorUsage === PARKING_DOOR && data.readerCameraId)) return issue('readerRequired');
+      if (data.doorUsage === ELEVATOR_DOOR && !data.elevatorId) return issue('elevatorRequired');
+      if (data.doorUsage === PARKING_DOOR && !data.parkingId) return issue('parkingRequired');
       if (!isBoardDoorDelayValid(data.openDoorDelay)) return issue('invalidTime');
       continue;
     }
@@ -153,8 +160,8 @@ export class BoardSaveError extends Error {
   }
 }
 
-export async function registerBoardDevice(draft: DeviceDraft, submitted: Set<string>) {
-  const { payload } = draft;
+/** Registers a new board and gives it back with the id the server gave it. */
+export async function registerBoardDevice(payload: DevicePayload, submitted: Set<string>) {
   const findSavedDevice = async () => (await listAllDevices()).find((device) =>
     device.deviceNumber === payload.deviceNumber
     && device.deviceTypeId === payload.deviceTypeId
@@ -185,12 +192,10 @@ async function writeNode(node: BoardNode, isEdit: boolean, resolveId: (id: strin
   const identity = { id: resolveId(id), deviceId: resolveId(deviceId) };
   switch (node.kind) {
     case 'door': {
-      await saveGuardianControllerDeviceDoor({
-        ...node.data, ...identity, readerDeviceId: node.data.readerDeviceId ? resolveId(node.data.readerDeviceId) : null,
-      }, isEdit);
+      await saveBuildingDoor({ ...node.data, ...identity }, isEdit);
       if (isEdit) return identity.id;
       // The server gives a new door its own id and the save answers only device results, so the id is read back by the door's number.
-      return (await searchDeviceDoorsByDevice(identity.deviceId)).find((door) => door.doorNumber === node.data.doorNumber)?.id;
+      return (await searchBuildingDoorsByBoards([identity.deviceId])).find((door) => door.doorNumber === node.data.doorNumber)?.id;
     }
     case 'wiegand': return saveWiegand({ ...node.data, ...identity, doorId: resolveId(node.data.doorId) }, isEdit);
     case 'relay': return saveRelay({ ...node.data, ...identity, doorId: resolveId(node.data.doorId) }, isEdit);
@@ -201,7 +206,7 @@ async function writeNode(node: BoardNode, isEdit: boolean, resolveId: (id: strin
 }
 
 const deleteNode = {
-  door: deleteGuardianControllerDeviceDoor, wiegand: deleteWiegand, relay: deleteRelay, gpio: deleteIoPort,
+  door: deleteBuildingDoor, wiegand: deleteWiegand, relay: deleteRelay, gpio: deleteIoPort,
 };
 
 export async function saveBoardNodes(

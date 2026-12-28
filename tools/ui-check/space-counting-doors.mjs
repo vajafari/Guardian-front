@@ -100,7 +100,7 @@ try {
     await chooseOption(dialog, LEVEL, { value: residents.id });
     await doorsField.waitForDoors(dialog, DOORS);
     check('the only door of a level is offered, not taken by itself', await doorsField.chosenDoorCount(dialog, DOORS) === 0
-      && JSON.stringify(await doorsField.doorOptions(dialog, DOORS)) === JSON.stringify([doorName(lobby)]));
+      && JSON.stringify(await doorsField.doorOptions(dialog, DOORS)) === JSON.stringify([doorsField.optionName(lobby, world.boardTitle, c)]));
     await chooseOption(dialog, LEVEL, { value: wholeSite.id });
     await doorsField.waitForDoors(dialog, DOORS);
     await doorsField.chooseDoors(dialog, DOORS, [doorName(lobby), doorName(yard)]);

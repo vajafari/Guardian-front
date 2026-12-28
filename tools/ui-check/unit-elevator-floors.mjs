@@ -199,10 +199,11 @@ async function checkedFloors(dialog) {
   check('edit: access level kept', maps.accessLevelId === accessLevelId, maps.accessLevelId);
 
   // Edit only a detail field: the elevator floors and the access level stay as they are.
+  const edit2Load = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
   await unitRow(page).getByRole('button').nth(1).click();
   const edit2 = page.getByRole('dialog');
+  await edit2Load;
   await edit2.getByLabel(t.buildingUnits.fields.telephoneNumbers).fill('02100000000');
-  await page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/')).catch(() => {});
   await edit2.getByRole('button', { name: t.buildingUnits.save }).click();
   await edit2.waitFor({ state: 'hidden' });
   maps = unitMaps();
@@ -231,9 +232,10 @@ async function checkedFloors(dialog) {
     body.buildingUnitElevatorFloors.push({ elevatorFloorId: crypto.randomUUID() });
     route.continue({ postData: JSON.stringify(body) });
   });
+  const edit3Load = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
   await unitRow(page).getByRole('button').nth(1).click();
   const edit3 = page.getByRole('dialog');
-  await page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
+  await edit3Load;
   await edit3.getByRole('button', { name: t.buildingUnits.save }).click();
   const alert = edit3.getByText(t.buildingUnits.errors['elevator-floor-not-found']);
   await alert.waitFor({ timeout: 10000 }).catch(() => {});
@@ -334,9 +336,10 @@ for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', '
   const t = locales[language];
   const { page, shot, close } = await openSession({ locale, colorScheme });
   await openFloor(page, floorA);
+  const unitLoaded = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
   await unitRow(page).getByRole('button').nth(1).click();
   const edit = page.getByRole('dialog');
-  await page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
+  await unitLoaded;
   await openTab(edit, t, 'elevatorFloors');
   await floorBox(edit, elevatorFloors[0]).waitFor();
   check(`${language}: floors checked`, same(await checkedFloors(edit), idsOf(2, 3)));

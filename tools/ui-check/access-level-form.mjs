@@ -143,7 +143,7 @@ try {
 
   await section('the tree or the doors cannot be read', async () => {
     await page.route('**/Building/Search', (route) => route.abort());
-    await page.route('**/DeviceDoorBase/SearchDeviceDoorFullInfo', (route) => route.abort());
+    await page.route('**/BuildingDoor/SearchFullInfo', (route) => route.abort());
     const dialog = await openLevel(page, t, freshTitle);
     check('doors unreadable: a warning, and the saved door stays named', await dialog.getByText(t.accessLevels.doorsLoadError).isVisible()
       && (await dialog.locator('#accessLevelDoors').innerText()).includes(world.yard.title));
@@ -153,7 +153,7 @@ try {
     const saved = await saveAndRead(page, dialog, t, `${LEVEL_URL}/Save/1`);
     await dialog.waitFor({ state: 'detached' });
     await page.unroute('**/Building/Search');
-    await page.unroute('**/DeviceDoorBase/SearchDeviceDoorFullInfo');
+    await page.unroute('**/BuildingDoor/SearchFullInfo');
     const full = await levelOf(fresh.id);
     check('tree unreadable: the save sends no places and changes none', saved.body.buildingUnitIds === null && saved.body.buildingSpaceIds === null
       && sameIds(full.buildingSpacesFullInfo.map((space) => space.id), [gym.id]) && sameIds(full.accessLevelDoorsFullInfo.map((door) => door.doorId), [world.yard.id]),

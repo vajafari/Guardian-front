@@ -1,4 +1,4 @@
-import { DEVICE_MODULE_FLAGS, DEVICE_PRODUCERS, PRODUCER_SUPREMA, type DeviceType } from './device';
+import { DEVICE_PRODUCERS, PRODUCER_SUPREMA, type DeviceType } from './device';
 
 /**
  * The licence settings of this installation (GeneralInfo/GetApplicationInfo, backend ApplicationEmbeddedInfo).
@@ -26,7 +26,9 @@ export interface ApplicationInfo {
 }
 
 /** ModuleEnumeration flags, in the order they are listed; labels in applicationInfo.modules.<flag>. */
-export const APPLICATION_MODULES = DEVICE_MODULE_FLAGS;
+export const APPLICATION_MODULES = [1, 2, 4, 8, 16, 64, 256] as const;
+export const MODULE_ELEVATOR = 16;
+export const MODULE_PARKING = 256;
 
 /** ProducerEnumeration flags; labels in applicationInfo.producers.<flag>. */
 export const APPLICATION_PRODUCERS = DEVICE_PRODUCERS;

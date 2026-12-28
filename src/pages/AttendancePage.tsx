@@ -49,11 +49,13 @@ export function AttendancePage() {
           {
             propertyName: 'DeviceTitle',
             header: t('attendanceReports.fields.device'),
+            filterOperator: 'like',
             render: (row) => row.DeviceTitle || '—',
           },
           {
             propertyName: 'DoorTitle',
             header: t('attendanceReports.fields.door'),
+            filterOperator: 'like',
             render: (row) => row.DoorTitle || '—',
           },
           {

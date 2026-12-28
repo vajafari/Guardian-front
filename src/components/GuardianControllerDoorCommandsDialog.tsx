@@ -7,11 +7,10 @@ import {
   returnGuardianControllerDoorToNormal,
 } from '../api/guardianControllerBoardService';
 import { GuardianControllerBoardError } from '../types/guardianControllerBoard';
-import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { Alert, Button, Dialog } from './ui';
 
 interface GuardianControllerDoorCommandsDialogProps {
-  door: DeviceDoorBaseFullInfo | null;
+  door: { id: string; title: string } | null;
   onClose: () => void;
 }
 

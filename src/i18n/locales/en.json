@@ -176,6 +176,7 @@
     "buildingSpaces": "Building spaces",
     "contracts": "Contracts",
     "devices": "Devices",
+    "doors": "Doors",
     "boardDesigner": "Visual board designer",
     "cameras": "Cameras",
     "cameraMonitoring": "Camera monitoring",
@@ -1278,26 +1279,34 @@
   "devices": {
     "deviceLicenceUnavailable": "The list of licensed producers could not be loaded.",
     "noLicensedDeviceTypes": "No device types are enabled by this licence.",
-    "moduleLicenceUnavailable": "The list of licensed modules could not be loaded.",
-    "noLicensedDeviceModules": "No modules are available to select under this licence.",
+    "catalogError": "The device types and locations couldn't be loaded.",
     "sections": {
       "identity": "Device details",
       "connection": "Connection and network",
       "configuration": "Device configuration"
     },
     "title": "Devices",
-    "addButton": "Add device",
-    "addTitle": "Add device",
-    "editTitle": "Edit device",
+    "readersHint": "This list shows the boards and the readers. Add a board here; the reader of a door is defined in the form of that door.",
+    "addButton": "Add board",
+    "board": {
+      "addTitle": "Add board",
+      "editTitle": "Edit board"
+    },
+    "reader": {
+      "addTitle": "Define reader",
+      "editTitle": "Edit reader"
+    },
     "save": "Save",
     "saving": "Saving...",
     "empty": "No devices found",
     "loadError": "Couldn't load devices. Try again.",
     "retry": "Retry",
-    "deleteConfirm": "Delete device \"{{title}}\"?",
+    "deleteConfirm": "Delete board \"{{title}}\"?",
     "fields": {
       "deviceNumber": "Device #",
       "deviceType": "Device type",
+      "producer": "Producer",
+      "door": "Door",
       "location": "Access control location",
       "title": "Title",
       "serialNumber": "Serial number",
@@ -1306,30 +1315,13 @@
       "deviceIp": "IP address",
       "tcpPort": "TCP port",
       "connectTimeout": "Connect timeout (ms)",
-      "ioType": "I/O type",
       "timeZone": "Time zone",
-      "moduleId": "Modules",
       "deviceDescription": "Description",
       "isActive": "Active"
     },
     "connectionModes": {
       "1": "Standalone",
       "2": "Push"
-    },
-    "ioTypes": {
-      "0": "None",
-      "1": "Input",
-      "2": "Output",
-      "3": "Input and output"
-    },
-    "moduleFlags": {
-      "1": "Base system",
-      "2": "Access control",
-      "4": "Attendance",
-      "8": "Visitors",
-      "16": "Elevator",
-      "64": "Report builder",
-      "256": "Parking"
     },
     "timeZones": {
       "-1200": "Eniwetok, Kwajalein",
@@ -1373,6 +1365,24 @@
       "1300": "Apia, Nuku'alofa",
       "1400": "Line Islands, Tokelau"
     },
+    "chooseTypeForSettings": "Choose the device type to see its settings.",
+    "settings": {
+      "isAutomaticDataCollectActive": "Collect traffic automatically",
+      "dontSaveAttendance": "Don't save valid traffic",
+      "dontSaveInvalidAttendance": "Don't save invalid traffic",
+      "dontSaveEvents": "Don't save events",
+      "isHookActive": "Send traffic to other systems",
+      "isMasterDevice": "Enrollment device",
+      "isSendProfileImageActive": "Send profile pictures to the device",
+      "isOldVersion": "Old device version",
+      "isZkOldName": "Send names the old ZK way",
+      "isUserId32Bit": "32-bit user number",
+      "useHttps": "Secure connection (HTTPS)"
+    },
+    "settingHints": {
+      "isAutomaticDataCollectActive": "“Collect traffic automatically”: the communication service regularly reads the traffic recorded on the device by itself.",
+      "isMasterDevice": "“Enrollment device”: what is enrolled on this device (face, fingerprint, card, …) is saved on the server too."
+    },
     "errors": {
       "missing-fields": "Device #, device type, location and title are required",
       "number-invalid": "Device # is not valid",
@@ -1385,18 +1395,24 @@
       "description-too-long": "The device description can have at most 4000 characters.",
       "device-type-not-found": "Device type not found in the database",
       "device-type-not-licensed": "The selected device type is not enabled by this licence.",
+      "location-not-found": "The selected location wasn't found or you can't access it",
       "not-found": "Device not found or you're not authorized to access it",
       "connection-mode-invalid": "Connection mode is not valid",
       "serial-number-must-be-unique": "This serial number is already used by another active device",
       "device-number-already-exists": "This device number is already in use",
       "device-limit-reached": "You've reached the allowed device limit",
+      "saved-with-its-door": "This device is the reader of a door: it is added, edited and deleted only in the form of that door.",
+      "board-model-does-not-fit": "The doors or ports of this board don't fit the selected model.",
+      "has-doors-or-ports": "This board has doors or ports. Delete them first.",
+      "in-use": "This device is used in recorded traffic or elsewhere, so it can't be deleted. Deactivate it instead.",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
     "detail": {
       "back": "Back",
       "loadError": "Couldn't load this device. Try again.",
-      "notFound": "Device not found"
+      "notFound": "Device not found",
+      "withoutDoor": "This device is the reader of no door, so it can be viewed but not edited."
     }
   },
   "cameraMonitoring": {
@@ -1504,8 +1520,7 @@
     "formSections": {
       "identity": "Camera details",
       "connection": "Connection and network",
-      "authentication": "Authentication",
-      "configuration": "Camera configuration"
+      "authentication": "Authentication"
     },
     "title": "Cameras",
     "addButton": "Add camera",
@@ -1514,7 +1529,6 @@
     "save": "Save",
     "saving": "Saving...",
     "empty": "No cameras found",
-    "loadError": "Couldn't load cameras. Try again.",
     "deleteConfirm": "Delete camera \"{{title}}\"?",
     "fields": {
       "title": "Title",
@@ -1525,11 +1539,10 @@
       "location": "Location",
       "cameraProducer": "Manufacturer",
       "cameraTask": "Task",
+      "door": "Door",
       "rtspString": "RTSP stream URL",
       "apiBasicAuthUsername": "API basic-auth username",
       "apiBasicAuthPassword": "API basic-auth password",
-      "moduleId": "Modules",
-      "ioType": "I/O type",
       "isActive": "Active"
     },
     "cameraProducers": {
@@ -1541,21 +1554,6 @@
       "1": "Monitoring",
       "2": "License plate recognition"
     },
-    "ioTypes": {
-      "0": "None",
-      "1": "Input",
-      "2": "Output",
-      "3": "Input and output"
-    },
-    "moduleFlags": {
-      "1": "Base system",
-      "2": "Access control",
-      "4": "Attendance",
-      "8": "Visitors",
-      "16": "Elevator",
-      "64": "Report builder",
-      "256": "Parking"
-    },
     "errors": {
       "missing-fields": "Title, IP address, port and location are required",
       "title-invalid": "Title is not valid",
@@ -1563,6 +1561,8 @@
       "port-invalid": "Port is not valid",
       "camera-task-invalid": "Camera task is not valid",
       "location-not-found": "Location not found in the database",
+      "reads-for-a-door": "This camera reads plates for a door, so its task can't change. Take it off the door in the door form first.",
+      "in-use": "This camera reads for a door or is used in recorded traffic, so it can't be deleted. Deactivate it instead.",
       "not-found": "Camera not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -1784,6 +1784,7 @@
       "location": "Location",
       "device": "Device",
       "door": "Door",
+      "cardNumber": "Card number",
       "ioType": "Direction",
       "source": "Source",
       "reason": "Reason",
@@ -3346,6 +3347,7 @@
     "loadError": "The doors of this level couldn't be loaded; only the saved counting doors are shown.",
     "hint": "Only passes of these doors are counted. When the count is used up, the person can no longer pass these doors, but the other doors of the access level stay open to them.",
     "severalBoardsHint": "These doors are on several boards, and each board counts on its own.",
+    "uncountedDoors": "With “{{ioType}}” chosen, passes of these doors are not counted: {{doors}}",
     "ioTypeHint": "A pass has the direction of its door. An “In & out” door is counted only when “In & out” is chosen here too."
   },
   "ioPorts": {
@@ -3480,8 +3482,10 @@
     "title": "Visual board designer",
     "addBoard": "Add new board",
     "editBoard": "Edit board details",
-    "addReader": "Add new reader",
-    "editReader": "Edit reader {{title}}",
+    "addReader": "Define reader",
+    "editReader": "Edit reader",
+    "removeReader": "Remove reader",
+    "noReader": "No reader",
     "useDevice": "Add to design",
     "chooseBoard": "Select a board to open its design.",
     "noBoards": "No Guardian boards are registered in Devices.",
@@ -3512,8 +3516,6 @@
     "selectItem": "Select an item to edit its settings.",
     "terminal": "Board terminal",
     "unconnected": "Disconnected",
-    "chooseReader": "Select a reader device",
-    "currentReader": "Current reader device",
     "doorSocket": "Door connection for {{title}}",
     "deviceSocket": "Board connection for {{title}}",
     "assignSocket": "Door assignment for {{title}}",
@@ -3530,7 +3532,9 @@
     "titleTooLong": "The item title can have at most 200 characters.",
     "descriptionTooLong": "The item description can have at most 4000 characters.",
     "terminalRequired": "Connect the selected equipment to a free board terminal.",
-    "readerRequired": "Select a reader device for the selected door.",
+    "readerRequired": "The selected door has no reader. Define its reader.",
+    "elevatorRequired": "Choose the elevator of the selected door.",
+    "parkingRequired": "Choose the parking of the selected door.",
     "doorRequired": "Connect the selected equipment to a door.",
     "duplicateRole": "This door already has equipment of the same kind and role.",
     "invalidTime": "Enter a valid opening delay.",
@@ -3545,86 +3549,6 @@
     "confirmRemoval": "Save the board configuration and delete the marked items?",
     "discard": "Discard the unsaved changes and go back?",
     "discardButton": "Discard changes"
-  },
-  "guardianDoors": {
-    "addTitle": "Add controller board door",
-    "editTitle": "Edit controller board door",
-    "tabs": {
-      "details": "Door details",
-      "accessFeature": "Special feature",
-      "accessLevels": "Access levels"
-    },
-    "save": "Save",
-    "saving": "Saving...",
-    "fields": {
-      "doorNumber": "Door number",
-      "title": "Title",
-      "readerDevice": "Reader device",
-      "openDoorDelay": "Open door delay (seconds)",
-      "doorType": "Door type",
-      "doorHeldTimeoutInSecond": "Held-open alarm timeout (seconds)",
-      "doorHeldTimeoutDefault": "Board default",
-      "openCalendars": "Open-mode calendars",
-      "closeCalendars": "Closed-mode calendars",
-      "calendar": "Calendar",
-      "accessGroup": "Allowed access group",
-      "accessFeature": "Door special feature",
-      "masterAccessPrimerResetPeriod": "Master access primer reset period",
-      "masterAccessPrimerResetTime": "Reset time",
-      "masterAccessPrimerToggleMode": "Toggle mode",
-      "masterAccessPrimerApplyToEnterOnly": "Apply to entry only",
-      "masterAccessPrimerGroups": "Manager groups",
-      "hours": "Hours",
-      "minutes": "Minutes",
-      "isActive": "Active",
-      "matchOnServerEnabled": "Match access on server"
-    },
-    "doorTypes": {
-      "1": "Normal traffic",
-      "2": "Elevator",
-      "3": "Parking"
-    },
-    "accessFeatures": {
-      "none": "No special feature",
-      "calendar": "Open/closed calendars",
-      "masterAccessPrimer": "Master Access Primer"
-    },
-    "accessFeatureHint": "A door can only have one of \"open/closed calendars\" and \"master access primer\" active at a time. Closed calendar mode needs an allowed access group.",
-    "matchOnServerHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",
-    "accessLevels": {
-      "title": "Access levels of this door",
-      "hint": "This list is only shown here. The doors of a level are chosen in the access level form.",
-      "empty": "This door is in no access level, so nobody has access to it."
-    },
-    "resetPeriods": {
-      "1": "No automatic reset",
-      "2": "After a fixed duration",
-      "3": "Daily at a set time",
-      "4": "Weekly at a set time"
-    },
-    "addRow": "Add row",
-    "errors": {
-      "title-invalid": "Title is invalid",
-      "door-number-invalid": "Door number is invalid",
-      "door-number-duplicate": "This door number is already used on this board",
-      "door-number-out-of-board-model": "This number is outside the board model's capacity",
-      "reader-invalid": "A reader device is required",
-      "door-type-invalid": "Door type is invalid",
-      "device-not-guardian-controller": "This device is not a Guardian controller board",
-      "calendar-not-found": "The selected calendar wasn't found",
-      "space-calendar-not-allowed": "A space calendar can't be used for door calendar mode",
-      "calendar-mode-invalid": "Calendar mode is invalid",
-      "open-close-same-calendar": "A calendar can't be in both open and closed mode",
-      "close-needs-access-group": "Closed calendar mode needs an access group",
-      "open-can-not-have-access-group": "Open calendar mode can't have an access group",
-      "conflicting-features": "Calendar mode and master access primer can't both be active on one door",
-      "access-group-not-found": "The selected access group wasn't found",
-      "master-access-primer-reset-period-invalid": "Master access primer reset period is invalid",
-      "master-access-primer-reset-time-invalid": "Master access primer reset time is invalid",
-      "not-found": "Door not found or you're not authorized to access it",
-      "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
-    }
   },
   "accessGroups": {
     "tabs": {
@@ -3696,7 +3620,6 @@
     },
     "errors": {
       "sync-not-active": "Auto-sync is turned off; turn it on first",
-      "door-settings-required": "These active doors have no board settings",
       "main-lock-relay-required": "These doors have no main lock relay",
       "not-supported": "This operation isn't supported for this device",
       "network-error": "Couldn't reach the server. Check your connection and try again",
@@ -4091,7 +4014,7 @@
       }
     }
   },
-  "deviceDoors": {
+  "buildingDoors": {
     "title": "Doors",
     "addButton": "Add door",
     "addTitle": "Add door",
@@ -4099,21 +4022,115 @@
     "save": "Save",
     "saving": "Saving...",
     "empty": "No doors found",
-    "deleteConfirm": "Delete door \"{{title}}\"?",
+    "deleteConfirm": "Delete door \"{{title}}\"? If it has a reader device, that device is deleted too.",
+    "tabs": {
+      "details": "Door details",
+      "reader": "Reader",
+      "accessFeature": "Special feature",
+      "accessLevels": "Access levels"
+    },
     "fields": {
-      "doorNumber": "Door #",
+      "board": "Board",
+      "doorNumber": "Door number",
       "title": "Title",
+      "ioType": "Direction",
+      "usage": "Door usage",
+      "elevator": "Elevator",
+      "parking": "Parking",
       "readerDevice": "Reader device",
-      "openDoorDelay": "Open door delay (s)",
-      "isActive": "Active"
+      "readerCamera": "Plate camera",
+      "readerLocation": "Reader location",
+      "openDoorDelay": "Open door delay (seconds)",
+      "doorHeldTimeoutInSecond": "Held-open alarm timeout (seconds)",
+      "doorHeldTimeoutDefault": "Board default",
+      "isActive": "Active",
+      "accessFeature": "Door special feature",
+      "openCalendars": "Open-mode calendars",
+      "closeCalendars": "Closed-mode calendars",
+      "calendar": "Calendar",
+      "accessGroup": "Allowed access group",
+      "masterAccessPrimerGroups": "Manager groups",
+      "masterAccessPrimerResetPeriod": "Master access primer reset period",
+      "masterAccessPrimerResetTime": "Reset time",
+      "masterAccessPrimerToggleMode": "Toggle mode",
+      "masterAccessPrimerApplyToEnterOnly": "Apply to entry only",
+      "hours": "Hours",
+      "minutes": "Minutes"
+    },
+    "ioTypes": {
+      "1": "Entry",
+      "2": "Exit",
+      "3": "Entry and exit"
+    },
+    "usages": {
+      "1": "People entry and exit",
+      "2": "Elevator",
+      "3": "Parking"
+    },
+    "listsError": "The lists of this form (boards, elevators, parkings, cameras, calendars or access groups) couldn't be loaded.",
+    "boardIsFull": "Every door number of this board is in use.",
+    "parkingHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",
+    "parkingReaders": "How cars are recognized",
+    "noCamera": "No camera",
+    "hasReaderDevice": "This door has a reader device",
+    "parkingReadersHint": "A parking door has a plate camera, a reader device or both. With both, whichever recognizes the car first opens the door.",
+    "readerWillBeDeleted": "Saving deletes the reader device \"{{title}}\".",
+    "savedReaderHint": "If the reader was replaced with another device, enter the details of the new device here. The past traffic of this door stays as it is.",
+    "newReaderHint": "The reader device of a door is defined here and saved together with the door.",
+    "cameraOfDoor": "Reads for door \"{{title}}\"",
+    "cameraOfAnotherDoor": "Reads for another door",
+    "accessFeatures": {
+      "none": "No special feature",
+      "calendar": "Open/closed calendars",
+      "masterAccessPrimer": "Master Access Primer"
+    },
+    "accessFeatureHint": "A door can only have one of \"open/closed calendars\" and \"master access primer\" active at a time. Closed calendar mode needs an allowed access group.",
+    "resetPeriods": {
+      "1": "No automatic reset",
+      "2": "After a fixed duration",
+      "3": "Daily at a set time",
+      "4": "Weekly at a set time"
+    },
+    "addRow": "Add row",
+    "accessLevels": {
+      "title": "Access levels of this door",
+      "hint": "This list is only shown here. The doors of a level are chosen in the access level form.",
+      "empty": "This door is in no access level, so nobody has access to it."
     },
     "errors": {
-      "missing-fields": "Door #, title and reader device are required",
-      "title-invalid": "Title is not valid",
-      "number-invalid": "Door # is not valid",
-      "number-already-exists": "This door # is already used on this device",
-      "reader-invalid": "Exactly one of reader device or reader camera must be set",
-      "not-found": "Door not found or you're not authorized to access it",
+      "title-invalid": "The door title is invalid",
+      "door-number-invalid": "The door number is invalid",
+      "door-number-duplicate": "This door number is already used on this board",
+      "door-number-out-of-board-model": "This number is outside the board model's capacity",
+      "io-type-invalid": "The direction of the door is invalid",
+      "usage-invalid": "The door usage is invalid",
+      "elevator-required": "Choose the elevator of an elevator door",
+      "elevator-not-found": "The selected elevator wasn't found or you can't access it",
+      "parking-required": "Choose the parking of a parking door",
+      "parking-not-found": "The selected parking wasn't found or you can't access it",
+      "held-timeout-invalid": "The held-open alarm timeout is invalid",
+      "board-not-found": "The board wasn't found or you can't access it",
+      "device-not-board": "This device is not a Guardian controller board",
+      "reader-required": "The door needs a reader. Only a parking door with a plate camera can be without a reader device.",
+      "reader-is-board": "A board cannot be the reader of a door",
+      "camera-only-for-parking": "A plate camera is only for a parking door",
+      "camera-not-found": "The selected camera wasn't found or you can't access it",
+      "camera-not-plate-recognition": "The selected camera does not recognize plates",
+      "camera-used-by-another-door": "This camera reads for another door",
+      "calendar-not-found": "The selected calendar wasn't found",
+      "space-calendar-not-allowed": "A space calendar can't be used for door calendar mode",
+      "calendar-mode-invalid": "Calendar mode is invalid",
+      "open-close-same-calendar": "A calendar can't be in both open and closed mode",
+      "close-needs-access-group": "Closed calendar mode needs an access group",
+      "open-can-not-have-access-group": "Open calendar mode can't have an access group",
+      "conflicting-features": "Calendar mode and master access primer can't both be active on one door",
+      "access-group-not-found": "The selected access group wasn't found",
+      "master-access-primer-reset-period-invalid": "Master access primer reset period is invalid",
+      "master-access-primer-reset-time-invalid": "Master access primer reset time is invalid",
+      "used-in-access-level": "This door is in an access level. Take it out of the level first.",
+      "connected-to-port": "A relay, wiegand or IO port is connected to this door. Disconnect or delete it first.",
+      "in-use": "The door or its reader device is used in recorded traffic or elsewhere, so it can't be deleted. Deactivate it instead.",
+      "not-found": "The door wasn't found or you can't access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }

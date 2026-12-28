@@ -51,7 +51,7 @@ function mapCameraLiveError(err: unknown): CameraLiveError {
 /** The cameras the signed-in user may watch, in title order. */
 export async function getMonitoringCameras(signal: AbortSignal): Promise<MonitoringCamera[]> {
   try {
-    const { data } = await httpClient.get<MonitoringCamera[]>(CAMERA_ENDPOINTS.getAllForMonitoring, { signal });
+    const { data } = await httpClient.get<MonitoringCamera[]>(CAMERA_ENDPOINTS.getAll, { signal });
     return data;
   } catch (err) {
     throw mapCameraLiveError(err);

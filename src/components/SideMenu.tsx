@@ -63,6 +63,7 @@ import {
   HiOutlinePresentationChartBar,
 } from 'react-icons/hi';
 import { HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
+import { MdOutlineSensorDoor } from 'react-icons/md';
 import { Input, Menu, MenuItem } from './ui';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useMenuAccess } from '../context/useMenuAccess';
@@ -102,6 +103,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
     icon: HiOutlineServer,
     items: [
       { key: 'devices', icon: HiOutlineServer, path: '/devices' },
+      { key: 'doors', icon: MdOutlineSensorDoor, path: '/doors' },
       { key: 'boardDesigner', icon: HiOutlineChip, path: '/devices/board-designer', matchSubpaths: true },
       { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
       { key: 'cameraMonitoring', icon: HiOutlineDesktopComputer, path: '/camera-monitoring' },

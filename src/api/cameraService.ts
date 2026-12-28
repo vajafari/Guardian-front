@@ -2,14 +2,17 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { CAMERA_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { CameraError, type CameraFullInfo, type CameraPayload } from '../types/camera';
+import { CameraError, PLATE_RECOGNITION, type CameraFullInfo, type CameraListItem, type CameraPayload } from '../types/camera';
 
+const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const CAMERA_STATUS_NOT_FOUND = 13600;
 const CAMERA_STATUS_TITLE_IS_NOT_VALID = 13601;
 const CAMERA_STATUS_IP_ADDRESS_IS_NOT_VALID = 13602;
 const CAMERA_STATUS_PORT_IS_NOT_VALID = 13603;
 const CAMERA_STATUS_CAMERA_TASK_IS_NOT_VALID = 13604;
 const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
+/** The camera reads for a parking door, so it stays a plate recognition camera. */
+const BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION = 36267;
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
@@ -29,11 +32,11 @@ export interface CameraGridRow {
   ApiBasicAuthUsername: string;
   ApiBasicAuthPassword: string;
   LocationId: string;
-  IoType: number;
-  ModuleId: number;
   IsActive: boolean;
   LocationNumber: number;
   LocationTitle: string;
+  DoorId: string;
+  DoorTitle: string;
 }
 
 function emptyToNull(value: string): string | null {
@@ -54,11 +57,11 @@ export function mapCameraGridRow(row: CameraGridRow): CameraFullInfo {
     apiBasicAuthUsername: emptyToNull(row.ApiBasicAuthUsername),
     apiBasicAuthPassword: emptyToNull(row.ApiBasicAuthPassword),
     locationId: row.LocationId,
-    ioType: row.IoType as CameraFullInfo['ioType'],
-    moduleId: row.ModuleId,
     isActive: row.IsActive,
     locationNumber: row.LocationNumber,
     locationTitle: row.LocationTitle,
+    doorId: emptyToNull(row.DoorId),
+    doorTitle: emptyToNull(row.DoorTitle),
   };
 }
 
@@ -82,6 +85,12 @@ function mapCameraError(err: unknown): CameraError {
   if (errorCodes.includes(CAMERA_STATUS_CAMERA_TASK_IS_NOT_VALID)) {
     return new CameraError('camera-task-invalid');
   }
+  if (errorCodes.includes(BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION)) {
+    return new CameraError('reads-for-a-door');
+  }
+  if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
+    return new CameraError('in-use');
+  }
   if (errorCodes.includes(LOCATION_STATUS_LOCATION_NOT_FOUND)) {
     return new CameraError('location-not-found');
   }
@@ -89,6 +98,12 @@ function mapCameraError(err: unknown): CameraError {
     return new CameraError('not-found');
   }
   return new CameraError('unknown');
+}
+
+/** The plate recognition cameras the user may see, each with the door it reads for: the choices of a parking door. */
+export async function listPlateCameras(): Promise<CameraListItem[]> {
+  const { data } = await httpClient.get<CameraListItem[]>(CAMERA_ENDPOINTS.getAll);
+  return data.filter((camera) => camera.cameraTask === PLATE_RECOGNITION);
 }
 
 export async function saveCamera(payload: CameraPayload, isEdit: boolean): Promise<void> {

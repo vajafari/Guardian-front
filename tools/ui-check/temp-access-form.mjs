@@ -27,6 +27,7 @@ const COUNT = '#tempAccessPersonAttendanceCount';
 const DOORS = '#tempAccessPersonCountingDoors';
 const KIND = '#tempAccessPersonCountingIoType';
 const doorName = (door, board = world.boardTitle) => doorsField.doorName(door, board);
+const optionName = (door, board = world.boardTitle) => doorsField.optionName(door, board, locales.fa.countingDoors);
 const doorsText = (dialog) => doorsField.doorsText(dialog, DOORS);
 const doorOptions = (dialog) => doorsField.doorOptions(dialog, DOORS);
 const chooseDoors = (dialog, names) => doorsField.chooseDoors(dialog, DOORS, names);
@@ -84,7 +85,7 @@ const persianDateTime = (daysAhead) => `${new Intl.DateTimeFormat('fa-IR-u-nu-la
 try {
   const closed = await world.addDoor(3, 'درب بسته', { isActive: false });
   const otherBoard = await world.addBoard('برد دو');
-  const gate = await world.addDoor(1, 'درب پشتی', { deviceId: otherBoard.id });
+  const gate = await world.addDoor(1, 'درب پشتی', { deviceId: otherBoard.id, ioType: 2 });
   const withClosed = await world.addLevel('با درب بسته', [lobby, closed]);
   const twoBoards = await world.addLevel('دو برد', [lobby, yard, gate]);
   const changing = await world.addLevel('در حال تغییر', [lobby, yard]);
@@ -114,7 +115,7 @@ try {
     await chooseLevel(dialog, wholeSite);
     await waitForDoors(dialog);
     check('a level with two doors: both are offered, none is chosen', await doorsField.chosenDoorCount(dialog, DOORS) === 0
-      && JSON.stringify(await doorOptions(dialog)) === JSON.stringify([doorName(lobby), doorName(yard)]), await doorOptions(dialog));
+      && JSON.stringify(await doorOptions(dialog)) === JSON.stringify([optionName(lobby), optionName(yard)]), await doorOptions(dialog));
     check('the hints are there, without the one about boards', await dialog.getByText(c.hint, { exact: true }).isVisible() && await dialog.getByText(c.ioTypeHint, { exact: true }).isVisible()
       && await dialog.getByText(c.severalBoardsHint).count() === 0);
 
@@ -124,11 +125,18 @@ try {
     check('another level that has the chosen door keeps it', await doorsField.chosenDoorCount(dialog, DOORS) === 1 && (await doorsText(dialog)).startsWith(doorName(yard)), await doorsText(dialog));
     await chooseDoors(dialog, [doorName(yard), doorName(gate, otherBoard.title)]);
     check('doors on two boards: each board counts on its own', await dialog.getByText(c.severalBoardsHint).isVisible());
+    const uncounted = (kind, ...doors) => fill(c.uncountedDoors, { ioType: c.ioTypes[kind], doors: doors.map((door) => door.title).join('، ') });
+    check('«ورود» does not count an exit door: a warning names it', await dialog.getByText(uncounted(1, gate), { exact: true }).isVisible());
+    await chooseOption(dialog, KIND, { value: '2' });
+    check('«خروج» does not count an entry door', await dialog.getByText(uncounted(2, yard), { exact: true }).isVisible());
+    await chooseOption(dialog, KIND, { value: '3' });
+    check('«ورود و خروج» counts every door: no warning', await dialog.getByText(c.uncountedDoors.split('{{')[0]).count() === 0);
+    await chooseOption(dialog, KIND, { value: '1' });
     await shot('temp-access-form-fa');
     await chooseLevel(dialog, withClosed);
     await waitForDoorCount(dialog, 0);
     check('a level without the chosen doors drops them; an inactive door is marked', JSON.stringify(await doorOptions(dialog))
-      === JSON.stringify([doorName(lobby), fill(t.accessLevels.picker.inactive, { title: doorName(closed) })]), await doorOptions(dialog));
+      === JSON.stringify([optionName(lobby), fill(t.accessLevels.picker.inactive, { title: optionName(closed) })]), await doorOptions(dialog));
     await dialog.locator(COUNT).fill('');
     check('emptying the count takes the fields away', await dialog.locator(DOORS).count() === 0 && await dialog.locator(KIND).count() === 0);
     reads.length = 0;
@@ -287,7 +295,7 @@ try {
       const dialog = await openAdd(session.page);
       await chooseLevel(dialog, wholeSite);
       await dialog.locator(COUNT).fill('4');
-      check('he reads the levels, the calendars and the doors of the level', JSON.stringify(await doorOptions(dialog)) === JSON.stringify([doorName(lobby), doorName(yard)])
+      check('he reads the levels, the calendars and the doors of the level', JSON.stringify(await doorOptions(dialog)) === JSON.stringify([optionName(lobby), optionName(yard)])
         && (await optionTexts(dialog, '#tempAccessPersonCalendar')).includes(world.calendar.title));
       await choosePeople(session.page, t, dialog.locator('#tempAccessPersonPerson'), f.fields.person, [second]);
       await dialog.locator('#tempAccessPersonDescription').fill(`${prefix} سه`);

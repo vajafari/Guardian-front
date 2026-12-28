@@ -4,54 +4,77 @@ import { useNavigate } from 'react-router-dom';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteDevice, mapDeviceGridRow, type DeviceGridRow } from '../api/deviceService';
 import { DEVICE_ENDPOINTS } from '../api/config';
-import type { DeviceFullInfo } from '../types/device';
+import { DEVICE_PRODUCERS, DeviceError, deviceKindOf, type DeviceFullInfo } from '../types/device';
 import { Alert, Button, Card } from '../components/ui';
+import { BuildingDoorFormDialog } from '../components/BuildingDoorFormDialog';
 import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useBuildingDoorForm } from '../hooks/useBuildingDoorForm';
 
+/** The boards and the readers. A board is registered here; a reader belongs to a door and is edited in the form of that door. */
 export function DevicesPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const gridRef = useRef<GridViewHandle>(null);
+  const doorForm = useBuildingDoorForm();
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingDevice, setEditingDevice] = useState<DeviceFullInfo | null>(null);
-  const [deletingDevice, setDeletingDevice] = useState<DeviceFullInfo | null>(null);
+  const [editingBoard, setEditingBoard] = useState<DeviceFullInfo | null>(null);
+  const [deletingBoard, setDeletingBoard] = useState<{ id: string; title: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const openAdd = () => {
-    setEditingDevice(null);
-    setIsFormOpen(true);
-  };
-
-  const openEdit = (row: DeviceGridRow) => {
-    setEditingDevice(mapDeviceGridRow(row));
+  const openBoardForm = (board: DeviceFullInfo | null) => {
+    setEditingBoard(board);
     setIsFormOpen(true);
   };
 
   const confirmDelete = async () => {
-    if (!deletingDevice) return;
+    if (!deletingBoard) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
-      await deleteDevice(deletingDevice.id);
-      setDeletingDevice(null);
+      await deleteDevice(deletingBoard.id);
+      setDeletingBoard(null);
       gridRef.current?.reload();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(t(`devices.errors.${err instanceof DeviceError ? err.code : 'unknown'}`));
     } finally {
       setIsDeleting(false);
     }
   };
 
+  const rowActions = (row: DeviceGridRow) => {
+    const isBoard = deviceKindOf(row.ProducerNumber) === 'board';
+    const editLabel = t(isBoard ? 'devices.board.editTitle' : 'devices.reader.editTitle');
+    // A device that reads for no door has no form to be edited in.
+    if (!isBoard && !row.DoorId) return null;
+    return (
+      <>
+        <Button variant="plain" size="xs" icon={<HiOutlinePencil />} title={editLabel} aria-label={editLabel}
+          onClick={() => (isBoard ? openBoardForm(mapDeviceGridRow(row)) : doorForm.openEdit(row.DoorId, 'reader'))} />
+        {isBoard && (
+          <Button variant="plain" size="xs" icon={<HiOutlineTrash />} title={t('common.delete')} aria-label={t('common.delete')}
+            onClick={() => {
+              setDeleteError(null);
+              setDeletingBoard({ id: row.Id, title: row.Title });
+            }} />
+        )}
+      </>
+    );
+  };
+
   return (
     <Card>
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h1>{t('devices.title')}</h1>
-        <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={openAdd}>
+        <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={() => openBoardForm(null)}>
           {t('devices.addButton')}
         </Button>
       </div>
+      <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">{t('devices.readersHint')}</p>
+
+      {doorForm.error && <Alert type="danger" className="mb-3">{t(`buildingDoors.errors.${doorForm.error}`)}</Alert>}
 
       <GridView<DeviceGridRow>
         ref={gridRef}
@@ -73,10 +96,27 @@ export function DevicesPage() {
             filterOperator: 'equal',
           },
           {
+            propertyName: 'ProducerNumber',
+            header: t('devices.fields.producer'),
+            sortable: true,
+            filter: {
+              type: 'multiSelect',
+              options: DEVICE_PRODUCERS.map((producer) => ({ value: String(producer), label: t(`applicationInfo.producers.${producer}`) })),
+            },
+            render: (row) => t(`applicationInfo.producers.${row.ProducerNumber}`),
+          },
+          {
             propertyName: 'DeviceTypeTitle',
             header: t('devices.fields.deviceType'),
             sortable: true,
             filterOperator: 'like',
+          },
+          {
+            propertyName: 'DoorTitle',
+            header: t('devices.fields.door'),
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.DoorTitle || '—',
           },
           {
             propertyName: 'LocationTitle',
@@ -96,38 +136,25 @@ export function DevicesPage() {
             render: (row) => (row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')),
           },
         ]}
-        actions={(row) => (
-          <>
-            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(row)} />
-            <Button
-              variant="plain"
-              size="xs"
-              icon={<HiOutlineTrash />}
-              onClick={() => setDeletingDevice(mapDeviceGridRow(row))}
-            />
-          </>
-        )}
+        actions={rowActions}
       />
-
-      {hasError && (
-        <Alert type="danger" className="mt-2">
-          {t('devices.loadError')}
-        </Alert>
-      )}
 
       <DeviceFormDialog
         isOpen={isFormOpen}
-        device={editingDevice}
+        kind="board"
+        device={editingBoard}
         onClose={() => setIsFormOpen(false)}
         onSaved={() => gridRef.current?.reload()}
       />
+      <BuildingDoorFormDialog {...doorForm.dialog} onSaved={() => gridRef.current?.reload()} />
 
       <ConfirmDialog
-        isOpen={!!deletingDevice}
-        message={t('devices.deleteConfirm', { title: deletingDevice?.title })}
+        isOpen={!!deletingBoard}
+        message={t('devices.deleteConfirm', { title: deletingBoard?.title })}
+        error={deleteError}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
-        onClose={() => setDeletingDevice(null)}
+        onClose={() => setDeletingBoard(null)}
       />
     </Card>
   );

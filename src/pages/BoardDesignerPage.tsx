@@ -7,7 +7,7 @@ import { getGuardianControllerBoardModels } from '../api/guardianControllerBoard
 import { GuardianBoardDesigner } from '../components/GuardianBoardDesigner';
 import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { Alert, Button, Card, Spinner } from '../components/ui';
-import type { DeviceDraft, DeviceFullInfo } from '../types/device';
+import type { DeviceFullInfo, DevicePayload } from '../types/device';
 import type { GuardianControllerBoardModel } from '../types/guardianControllerBoard';
 
 type BoardSelectorState =
@@ -24,7 +24,7 @@ export function BoardDesignerPage() {
   const [result, setResult] = useState<BoardSelectorState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [addingBoard, setAddingBoard] = useState(false);
-  const [newBoard, setNewBoard] = useState<DeviceDraft | null>(null);
+  const [newBoard, setNewBoard] = useState<DevicePayload | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -37,16 +37,16 @@ export function BoardDesignerPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  const draftModel = newBoard && result.status === 'ready' ? result.models.get(newBoard.payload.deviceTypeId) : undefined;
+  const draftModel = newBoard && result.status === 'ready' ? result.models.get(newBoard.deviceTypeId) : undefined;
   if (!boardId && newBoard && draftModel && result.status === 'ready') {
     return (
       <GuardianBoardDesigner
-        key={newBoard.payload.id}
-        board={newBoard.payload}
+        key={newBoard.id}
+        board={newBoard}
         model={draftModel}
         models={result.models}
         initialBoardDraft={newBoard}
-        readers={result.devices}
+        devices={result.devices}
         onBack={() => {
           setNewBoard(null);
           setResult({ status: 'loading' });
@@ -84,7 +84,7 @@ export function BoardDesignerPage() {
         board={board}
         model={model}
         models={result.models}
-        readers={result.devices.filter((device) => device.id !== board.id)}
+        devices={result.devices}
         onBack={goBack}
         backLabel={t(fromDevice ? 'boardDesigner.backToDevice' : 'boardDesigner.backToBoards')}
       />
@@ -144,7 +144,7 @@ export function BoardDesignerPage() {
         )
       )}
       {result.status === 'ready' && addingBoard && (
-        <DeviceFormDialog isOpen device={null} allowedDeviceTypeIds={[...result.models.keys()]}
+        <DeviceFormDialog isOpen kind="board" device={null} allowedDeviceTypeIds={[...result.models.keys()]}
           reservedDevices={result.devices}
           onClose={() => setAddingBoard(false)} onPrepare={setNewBoard} />
       )}

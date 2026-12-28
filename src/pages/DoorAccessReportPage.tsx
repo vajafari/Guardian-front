@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { searchBoardDoors } from '../api/deviceDoorBaseService';
+import { searchAllBuildingDoors } from '../api/buildingDoorService';
 import { getPersonDoorAccessReport } from '../api/personDoorAccessService';
-import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
+import type { BuildingDoorFullInfo } from '../types/buildingDoor';
 import type { GridViewColumn } from '../types/gridView';
 import type { PersonDoorAccess, PersonDoorAccessSource } from '../types/personDoorAccess';
 import { Alert, Button, Card, FormItem, Spinner } from '../components/ui';
@@ -34,7 +34,7 @@ interface ReportRow extends PersonDoorAccess {
 export function DoorAccessReportPage() {
   const { t } = useTranslation();
   const { formatDate, formatDateTime } = useDateFormat();
-  const [doors, setDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
+  const [doors, setDoors] = useState<BuildingDoorFullInfo[]>([]);
   const [doorsFailed, setDoorsFailed] = useState(false);
   const [personIds, setPersonIds] = useState<string[]>([]);
   const [doorIds, setDoorIds] = useState<string[]>([]);
@@ -44,7 +44,7 @@ export function DoorAccessReportPage() {
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    searchBoardDoors().then(setDoors).catch(() => setDoorsFailed(true));
+    searchAllBuildingDoors().then(setDoors).catch(() => setDoorsFailed(true));
   }, []);
 
   const runReport = async () => {

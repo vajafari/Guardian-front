@@ -1,3 +1,4 @@
+import type { CountingIoType } from '../types/countingDoor';
 import type { AccessLevelDoorFullInfo } from '../types/guardianControllerAccessLevel';
 
 /**
@@ -6,4 +7,9 @@ import type { AccessLevelDoorFullInfo } from '../types/guardianControllerAccessL
  */
 export function countingDoorIdsOfLevel(chosenIds: string[], levelDoors: readonly AccessLevelDoorFullInfo[] | null): string[] {
   return levelDoors ? chosenIds.filter((id) => levelDoors.some((door) => door.doorId === id)) : chosenIds;
+}
+
+/** Whether passes of a door are counted under a counted direction: a pass has the direction of its door, and 3 (both) counts every pass. */
+export function isDoorCounted(door: AccessLevelDoorFullInfo, countingIoType: CountingIoType): boolean {
+  return countingIoType === 3 || door.doorIoType === countingIoType;
 }

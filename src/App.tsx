@@ -12,6 +12,7 @@ import { BuildingUnitsPage } from './pages/BuildingUnitsPage';
 import { BuildingSpacesPage } from './pages/BuildingSpacesPage';
 import { ContractsPage } from './pages/ContractsPage';
 import { DevicesPage } from './pages/DevicesPage';
+import { DoorsPage } from './pages/DoorsPage';
 import { BoardDesignerPage } from './pages/BoardDesignerPage';
 import { CamerasPage } from './pages/CamerasPage';
 import { CameraMonitoringPage } from './pages/CameraMonitoringPage';
@@ -143,6 +144,7 @@ function App() {
                 <Route path="/devices" element={<DevicesPage />} />
                 <Route path="/devices/board-designer/:boardId?" element={<BoardDesignerPage />} />
                 <Route path="/devices/:id" element={<DeviceDetailPage />} />
+                <Route path="/doors" element={<DoorsPage />} />
                 <Route path="/cameras" element={<CamerasPage />} />
                 <Route path="/camera-monitoring" element={<CameraMonitoringPage />} />
                 <Route path="/field-of-studies" element={<FieldOfStudiesPage />} />

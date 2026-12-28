@@ -8,12 +8,9 @@ import {
   type CameraErrorCode,
   type CameraProducer,
   type CameraTask,
-  type ModuleFlag,
 } from '../types/camera';
-import type { IoType } from '../types/device';
 import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
-import { MultiSelectDropdown } from './MultiSelectDropdown';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { withObjectName } from '../utils/objectTitle';
@@ -28,9 +25,8 @@ interface CameraFormDialogProps {
 
 const CAMERA_PRODUCER_OPTIONS: CameraProducer[] = [1, 2, 3];
 const CAMERA_TASK_OPTIONS: CameraTask[] = [1, 2];
-const IO_TYPE_OPTIONS: IoType[] = [0, 1, 2, 3];
-const MODULE_FLAG_VALUES: ModuleFlag[] = [1, 2, 4, 8, 16, 64, 256];
-const CAMERA_TABS = ['identity', 'connection', 'authentication', 'configuration'] as const;
+const CAMERA_TABS = ['identity', 'connection', 'authentication'] as const;
+const IDENTITY_ERRORS: ReadonlySet<CameraErrorCode> = new Set(['title-invalid', 'camera-task-invalid', 'reads-for-a-door', 'location-not-found']);
 const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
 
 export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFormDialogProps) {
@@ -48,8 +44,6 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
   const [rtspString, setRtspString] = useState('');
   const [apiBasicAuthUsername, setApiBasicAuthUsername] = useState('');
   const [apiBasicAuthPassword, setApiBasicAuthPassword] = useState('');
-  const [moduleFlags, setModuleFlags] = useState<string[]>(['1']);
-  const [ioType, setIoType] = useState<IoType>(0);
   const [isActive, setIsActive] = useState(true);
 
   const [locations, setLocations] = useState<Location[]>([]);
@@ -72,10 +66,6 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
     setRtspString(camera?.rtspString ?? '');
     setApiBasicAuthUsername(camera?.apiBasicAuthUsername ?? '');
     setApiBasicAuthPassword(camera?.apiBasicAuthPassword ?? '');
-    setModuleFlags(
-      camera ? MODULE_FLAG_VALUES.filter((flag) => (camera.moduleId & flag) === flag).map(String) : ['1'],
-    );
-    setIoType(camera?.ioType ?? 0);
     setIsActive(camera?.isActive ?? true);
     setError(null);
   };
@@ -107,8 +97,6 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
       apiBasicAuthUsername: apiBasicAuthUsername || null,
       apiBasicAuthPassword: apiBasicAuthPassword || null,
       cameraSettingsInJson: '{}',
-      ioType,
-      moduleId: moduleFlags.reduce((mask, flag) => mask | Number(flag), 0),
       isActive,
     };
 
@@ -119,9 +107,8 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
     } catch (err) {
       const code = err instanceof CameraError ? err.code : 'unknown';
       setError(code);
-      if (code === 'ip-invalid' || code === 'port-invalid') {
-        tabs.setActiveTab('connection');
-      }
+      if (code === 'ip-invalid' || code === 'port-invalid') tabs.setActiveTab('connection');
+      else if (IDENTITY_ERRORS.has(code)) tabs.setActiveTab('identity');
     } finally {
       setIsSubmitting(false);
     }
@@ -228,29 +215,6 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
                   id="cameraApiBasicAuthPassword"
                   value={apiBasicAuthPassword}
                   onChange={(event) => setApiBasicAuthPassword(event.target.value)}
-                />
-              </FormItem>
-            </div>
-          </FormTabPanel>
-
-          <FormTabPanel state={tabs} tab="configuration">
-            <div className={FIELD_GRID_CLASS}>
-              <FormItem label={t('cameras.fields.ioType')} htmlFor="cameraIoType">
-                <SearchableSelect id="cameraIoType" value={ioType} onChange={(nextValue) => setIoType(Number(nextValue) as IoType)} allowEmpty={false}>
-                  {IO_TYPE_OPTIONS.map((value) => (
-                    <option key={value} value={value}>
-                      {t(`cameras.ioTypes.${value}`)}
-                    </option>
-                  ))}
-                </SearchableSelect>
-              </FormItem>
-              <FormItem label={t('cameras.fields.moduleId')} htmlFor="cameraModuleId">
-                <MultiSelectDropdown
-                  id="cameraModuleId"
-                  inline
-                  options={MODULE_FLAG_VALUES.map((value) => ({ value: String(value), label: t(`cameras.moduleFlags.${value}`) }))}
-                  selectedValues={moduleFlags}
-                  onChange={setModuleFlags}
                 />
               </FormItem>
             </div>

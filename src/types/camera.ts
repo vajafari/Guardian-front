@@ -1,12 +1,9 @@
-import type { IoType, ModuleFlag } from './device';
-
-export type { ModuleFlag };
-
 /** CameraProducerEnumeration. */
 export type CameraProducer = 1 | 2 | 3;
 
-/** CameraTaskEnumeration. */
+/** CameraTaskEnumeration: 1 monitoring, 2 plate recognition. */
 export type CameraTask = 1 | 2;
+export const PLATE_RECOGNITION: CameraTask = 2;
 
 /** Row shape from GET /api/core/Camera/GetById/{id} and the mapped grid row. */
 export interface Camera {
@@ -22,8 +19,6 @@ export interface Camera {
   apiBasicAuthUsername: string | null;
   apiBasicAuthPassword: string | null;
   locationId: string;
-  ioType: IoType;
-  moduleId: number;
   isActive: boolean;
 }
 
@@ -31,7 +26,13 @@ export interface Camera {
 export interface CameraFullInfo extends Camera {
   locationNumber: number;
   locationTitle: string;
+  /** The parking door that a plate recognition camera reads for. */
+  doorId: string | null;
+  doorTitle: string | null;
 }
+
+/** Row of GET /api/core/Camera/GetAllCameras: a camera without its user names, passwords and RTSP address. */
+export type CameraListItem = Pick<CameraFullInfo, 'id' | 'title' | 'cameraTask' | 'isActive' | 'locationTitle' | 'doorId' | 'doorTitle'>;
 
 /** POST /api/core/Camera/Save/{editMode} body. */
 export interface CameraPayload {
@@ -49,8 +50,6 @@ export interface CameraPayload {
   /** NOT NULL in the database — this form doesn't expose per-vendor settings, so always "{}". */
   cameraSettingsInJson: string;
   locationId: string;
-  ioType: IoType;
-  moduleId: number;
   isActive: boolean;
 }
 
@@ -60,6 +59,8 @@ export type CameraErrorCode =
   | 'ip-invalid'
   | 'port-invalid'
   | 'camera-task-invalid'
+  | 'reads-for-a-door'
+  | 'in-use'
   | 'location-not-found'
   | 'not-found'
   | 'network-error'

@@ -74,6 +74,12 @@ function mapElevatorError(err: unknown): ElevatorError {
   return new ElevatorError('unknown');
 }
 
+/** Every elevator the user may see, without its floors: the choices of an elevator door. Open to the menus of the door form. */
+export async function listElevators(): Promise<ElevatorFullInfo[]> {
+  const { data } = await httpClient.get<ElevatorFullInfo[]>(ELEVATOR_ENDPOINTS.getAll);
+  return data;
+}
+
 /** POST /api/core/Elevator/Search with IncludeElevatorFloors — used for the detail/edit load. */
 export async function getElevatorById(id: string): Promise<Elevator | null> {
   const { data } = await httpClient.post<Elevator[]>(ELEVATOR_ENDPOINTS.search, {

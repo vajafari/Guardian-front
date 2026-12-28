@@ -1,10 +1,10 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { searchBuildingTrees } from '../api/buildingService';
-import { searchBoardDoors } from '../api/deviceDoorBaseService';
+import { searchAllBuildingDoors } from '../api/buildingDoorService';
 import { getFirstUnusedAccessLevelNumber, saveAccessLevel } from '../api/guardianControllerAccessLevelService';
+import type { BuildingDoorFullInfo } from '../types/buildingDoor';
 import type { BuildingFullInfo } from '../types/buildingFloor';
-import type { DeviceDoorBaseFullInfo } from '../types/deviceDoorBase';
 import { AccessLevelError, type AccessLevelErrorCode, type AccessLevelFullInfo } from '../types/guardianControllerAccessLevel';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { AccessLevelPlacesTree } from './AccessLevelPlacesTree';
@@ -40,7 +40,7 @@ export function AccessLevelFormDialog({ isOpen, accessLevel, onClose, onSaved }:
   const [title, setTitle] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [doorIds, setDoorIds] = useState<string[]>([]);
-  const [boardDoors, setBoardDoors] = useState<DeviceDoorBaseFullInfo[]>([]);
+  const [boardDoors, setBoardDoors] = useState<BuildingDoorFullInfo[]>([]);
   const [doorsFailed, setDoorsFailed] = useState(false);
   // Ids of units and spaces together: the tree chooses both.
   const [placeIds, setPlaceIds] = useState<string[]>([]);
@@ -70,7 +70,7 @@ export function AccessLevelFormDialog({ isOpen, accessLevel, onClose, onSaved }:
     if (!isOpen) return;
     let isCurrent = true;
     reset();
-    searchBoardDoors()
+    searchAllBuildingDoors()
       .then((doors) => isCurrent && setBoardDoors(doors))
       .catch(() => isCurrent && setDoorsFailed(true));
     searchBuildingTrees()

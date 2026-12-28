@@ -1,16 +1,5 @@
-/** DeviceConnectionModeEnumeration. */
+/** DeviceConnectionModeEnumeration: 1 Standalone, 2 Push. */
 export type ConnectionMode = 1 | 2;
-
-/** IoTypeEnumeration. */
-export type IoType = 0 | 1 | 2 | 3;
-
-/**
- * ModuleEnumeration — a [Flags] bitmask. Only the individually-selectable
- * bits are listed here; the `All` sentinel (int.MaxValue) is not a pickable
- * option.
- */
-export type ModuleFlag = 1 | 2 | 4 | 8 | 16 | 64 | 256;
-export const DEVICE_MODULE_FLAGS: readonly ModuleFlag[] = [1, 2, 4, 8, 16, 64, 256];
 
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;
@@ -18,9 +7,21 @@ export type TimeZone = number;
 /** ProducerEnumeration: 1 ZK, 2 Suprema, 4 Virdi, 8 Timy, 16 Guardian. */
 export const DEVICE_PRODUCERS = [1, 2, 4, 8, 16] as const;
 export type Producer = typeof DEVICE_PRODUCERS[number];
+export const PRODUCER_ZK: Producer = 1;
 export const PRODUCER_SUPREMA: Producer = 2;
 export const PRODUCER_VIRDI: Producer = 4;
+export const PRODUCER_TIMY: Producer = 8;
 export const PRODUCER_GUARDIAN: Producer = 16;
+
+/**
+ * What a device is: a Guardian `board` is registered on the devices page; every other device is the `reader` of a door and is
+ * registered inside the form of that door.
+ */
+export type DeviceKind = 'board' | 'reader';
+
+export function deviceKindOf(producer: number): DeviceKind {
+  return producer === PRODUCER_GUARDIAN ? 'board' : 'reader';
+}
 
 /** Read-only catalog row from GET /api/core/DeviceType/GetAllDeviceTypes. */
 export interface DeviceType {
@@ -31,7 +32,7 @@ export interface DeviceType {
   sdkVersion: 1 | 2;
 }
 
-/** Row shape from GET /api/core/Device/GetById/{id} and the mapped grid row. */
+/** The device of a door answer (`readerDevice`) and the common part of the mapped grid row. */
 export interface Device {
   id: string;
   deviceNumber: number;
@@ -43,47 +44,33 @@ export interface Device {
   devicePassword: string | null;
   connectionMode: ConnectionMode;
   deviceIp: string | null;
+  /** The yes/no settings of the device as JSON text; read and written by utils/deviceSettings.ts. */
+  deviceSettingInJson: string | null;
   tcpPort: number;
   connectTimeout: number;
-  moduleId: number;
-  ioType: IoType;
   timeZone: TimeZone;
   deviceDescription: string | null;
 }
 
-/** GridViewData row, with joined display titles. */
+/** A device with its display titles: GridViewData (mapped) and POST /api/core/Device/GetFullInfoByIds. */
 export interface DeviceFullInfo extends Device {
   deviceTypeTitle: string;
+  producerNumber: Producer;
   locationNumber: number;
   locationTitle: string;
+  /** The door whose reader this device is; empty for a board, and for a device that is no reader. */
+  doorId: string | null;
+  doorTitle: string | null;
 }
 
-/** POST /api/core/Device/Save/{editMode} body. ConnectionType is always 1 (Ethernet, the enum's only value). */
-export interface DevicePayload {
-  id: string;
-  deviceNumber: number;
-  deviceTypeId: string;
-  locationId: string;
-  title: string;
-  isActive: boolean;
-  serialNumber: string | null;
-  devicePassword: string | null;
-  connectionMode: ConnectionMode;
+/**
+ * Body of POST /api/core/Device/Save/{editMode} (boards) and `readerDevice` of the door save (readers).
+ * ConnectionType is always 1 (Ethernet, the enum's only value).
+ */
+export interface DevicePayload extends Device {
   connectionType: 1;
-  deviceIp: string | null;
-  /** NOT NULL in the database — this form doesn't expose per-vendor settings, so always "{}". */
+  /** NOT NULL in the database: "{}" when nothing is set. */
   deviceSettingInJson: string;
-  tcpPort: number;
-  connectTimeout: number;
-  moduleId: number;
-  ioType: IoType;
-  timeZone: TimeZone;
-  deviceDescription: string | null;
-}
-
-export interface DeviceDraft {
-  payload: DevicePayload;
-  deviceTypeTitle: string;
 }
 
 export type DeviceErrorCode =
@@ -98,11 +85,16 @@ export type DeviceErrorCode =
   | 'description-too-long'
   | 'device-type-not-found'
   | 'device-type-not-licensed'
+  | 'location-not-found'
   | 'not-found'
   | 'connection-mode-invalid'
   | 'serial-number-must-be-unique'
   | 'device-number-already-exists'
   | 'device-limit-reached'
+  | 'saved-with-its-door'
+  | 'board-model-does-not-fit'
+  | 'has-doors-or-ports'
+  | 'in-use'
   | 'network-error'
   | 'unknown';
 

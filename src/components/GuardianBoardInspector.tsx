@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { cloneElement, useId, type ReactElement } from 'react';
-import type { DeviceFullInfo } from '../types/device';
+import type { DoorChoices } from '../hooks/useDoorChoices';
+import { DOOR_IO_TYPE_OPTIONS, ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoorSavePayload, type DoorIoType, type DoorUsage } from '../types/buildingDoor';
 import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
-import type { GuardianDoorType } from '../types/guardianControllerDeviceDoor';
 import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
 import {
   BOARD_NODE_CAPACITY_KEYS, BOARD_NODE_DESCRIPTION_LIMIT, BOARD_NODE_TITLE_LIMIT,
-  channelNumber, isBoardDoorDelayValid, NODE_LOCALES, requiresDoor, type BoardNode,
+  channelNumber, isBoardDoorDelayValid, NODE_LOCALES, requiresDoor, type BoardNode, type DoorNode,
 } from '../utils/guardianBoardLayout';
 import { MAX_DEVICE_INTEGER } from '../utils/deviceValidation';
 import { GPIO_COMPONENT_TYPES, gpioComponent } from '../utils/guardianBoardCanvasModel';
@@ -18,8 +18,9 @@ type Props = {
   nodes: BoardNode[];
   capacity: GuardianControllerBoardCapacity;
   removedDoorNumbers: readonly number[];
-  readers: Pick<DeviceFullInfo, 'id' | 'title'>[];
-  onAddReader: () => void;
+  doorChoices: DoorChoices;
+  /** Opens the device form for the reader of the selected door. */
+  onEditReader: () => void;
   isSaved: boolean;
   onUpdate: (node: BoardNode) => void;
   onTerminal: (number: number) => void;
@@ -40,7 +41,7 @@ function Field({ label, children }: { label: string; children: ReactElement<{ id
 function EnumField({ label, labels, values, value, onChange }: {
   label: string;
   labels: (value: number) => string;
-  values: number[];
+  values: readonly number[];
   value: number;
   onChange: (value: number) => void;
 }) {
@@ -51,7 +52,73 @@ function EnumField({ label, labels, values, value, onChange }: {
   </Field>;
 }
 
-export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbers, readers, onAddReader, isSaved, onUpdate, onTerminal, onDoor, onRemove }: Props) {
+/** The fields of a door: what it is used for and what reads for it. */
+function DoorFields({ node, nodes, doorChoices, onEditReader, onUpdate }: Pick<Props, 'nodes' | 'doorChoices' | 'onEditReader' | 'onUpdate'> & { node: DoorNode }) {
+  const { t } = useTranslation();
+  const { data } = node;
+  const isParking = data.doorUsage === PARKING_DOOR;
+  const change = (patch: Partial<BuildingDoorSavePayload>) => onUpdate({ ...node, data: { ...data, ...patch } });
+  const takenCameraIds = new Set(nodes.flatMap((entry) => entry.kind === 'door' && entry.data.id !== data.id ? entry.data.readerCameraId ?? [] : []));
+  const { usages, elevators, parkings, cameras } = doorChoices.of(node.saved ?? null, takenCameraIds);
+  const isLoading = doorChoices.status === 'loading';
+
+  return (
+    <>
+      <EnumField label={t('buildingDoors.fields.ioType')} labels={(value) => t(`buildingDoors.ioTypes.${value}`)}
+        values={DOOR_IO_TYPE_OPTIONS} value={data.ioType} onChange={(value) => change({ ioType: value as DoorIoType })} />
+      {/* What belongs to the other usages goes away with the usage. */}
+      <EnumField label={t('buildingDoors.fields.usage')} labels={(value) => t(`buildingDoors.usages.${value}`)}
+        values={usages} value={data.doorUsage}
+        onChange={(value) => change({ doorUsage: value as DoorUsage, elevatorId: null, parkingId: null, readerCameraId: null })} />
+      {data.doorUsage === ELEVATOR_DOOR && (
+        <Field label={`${t('buildingDoors.fields.elevator')} *`}>
+          <SearchableSelect options={elevators} value={data.elevatorId ?? ''} loading={isLoading} onChange={(value) => change({ elevatorId: value || null })} />
+        </Field>
+      )}
+      {isParking && (
+        <>
+          <Field label={`${t('buildingDoors.fields.parking')} *`}>
+            <SearchableSelect options={parkings} value={data.parkingId ?? ''} loading={isLoading} onChange={(value) => change({ parkingId: value || null })} />
+          </Field>
+          <Field label={t('buildingDoors.fields.readerCamera')}>
+            <SearchableSelect options={cameras} value={data.readerCameraId ?? ''} loading={isLoading} placeholder={t('buildingDoors.noCamera')}
+              onChange={(value) => change({ readerCameraId: value || null })} />
+          </Field>
+        </>
+      )}
+      {doorChoices.status === 'failed' && (
+        <div className="flex flex-wrap items-center gap-x-2 text-xs text-red-600 dark:text-red-400">
+          <span>{t('buildingDoors.listsError')}</span>
+          <button className="underline" type="button" onClick={doorChoices.retry}>{t('devices.retry')}</button>
+        </div>
+      )}
+      <div className="grid gap-1">
+        <span className="text-xs font-medium">{t('buildingDoors.fields.readerDevice')}</span>
+        <p className="text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">
+          {data.readerDevice ? <bdi>{data.readerDevice.title}</bdi> : t('boardDesigner.noReader')}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="xs" onClick={onEditReader}>{t(data.readerDevice ? 'boardDesigner.editReader' : 'boardDesigner.addReader')}</Button>
+          {isParking && data.readerDevice && (
+            <Button type="button" size="xs" onClick={() => change({ readerDevice: null })}>{t('boardDesigner.removeReader')}</Button>
+          )}
+        </div>
+      </div>
+      <Field label={t('buildingDoors.fields.openDoorDelay')}>
+        <Input type="number" min={0} max={MAX_DEVICE_INTEGER} required
+          value={Number.isNaN(data.openDoorDelay) ? '' : data.openDoorDelay}
+          invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
+          aria-invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
+          onChange={(event) => change({ openDoorDelay: event.target.value === '' ? NaN : Number(event.target.value) })} />
+      </Field>
+      {!isBoardDoorDelayValid(data.openDoorDelay) && <p className="text-xs text-red-600 dark:text-red-400">{t('boardDesigner.invalidTime')}</p>}
+    </>
+  );
+}
+
+export function GuardianBoardInspector({
+  node, nodes, capacity, removedDoorNumbers, doorChoices, onEditReader, isSaved, onUpdate, onTerminal, onDoor, onRemove,
+}: Props) {
   const { t } = useTranslation();
   const { kind, data } = node;
   const locale = NODE_LOCALES[kind];
@@ -65,10 +132,10 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
   return (
     <div className="grid gap-3">
       <h5>{t(kind === 'gpio' ? gpioComponent(data.gpioType).labelKey : `boardDesigner.kinds.${kind}`)}</h5>
-      <Field label={t('deviceDoors.fields.title')}>
+      <Field label={t('buildingDoors.fields.title')}>
         <Input value={data.title} maxLength={BOARD_NODE_TITLE_LIMIT} required onChange={(event) => updateCommon({ title: event.target.value })} />
       </Field>
-      <Field label={t(kind === 'door' ? 'guardianDoors.fields.doorNumber' : 'boardDesigner.terminal')}>
+      <Field label={t(kind === 'door' ? 'buildingDoors.fields.doorNumber' : 'boardDesigner.terminal')}>
         <SearchableSelect value={number} disabled={isSaved} onChange={(value) => onTerminal(Number(value))} allowEmpty={false}>
           <option value={0}>{t('boardDesigner.unconnected')}</option>
           {Array.from({ length: capacity[BOARD_NODE_CAPACITY_KEYS[kind]] }, (_, index) => {
@@ -80,33 +147,7 @@ export function GuardianBoardInspector({ node, nodes, capacity, removedDoorNumbe
         </SearchableSelect>
       </Field>
       {kind === 'door' ? (
-        <>
-          <Field label={t('guardianDoors.fields.readerDevice')}>
-            <SearchableSelect
-              value={data.readerDeviceId ?? ''}
-              onChange={(value) => onUpdate({ kind, data: { ...data, readerDeviceId: value || null, readerCameraId: value ? null : data.readerCameraId } })}
-            >
-              <option value="">{t('boardDesigner.chooseReader')}</option>
-              {data.readerDeviceId && !readers.some((reader) => reader.id === data.readerDeviceId) &&
-                <option value={data.readerDeviceId}>{t('boardDesigner.currentReader')}</option>}
-              {readers.map((reader) => <option key={reader.id} value={reader.id}>{reader.title}</option>)}
-            </SearchableSelect>
-          </Field>
-          <Button type="button" size="xs" onClick={onAddReader}>{t('boardDesigner.addReader')}</Button>
-          <EnumField label={t('guardianDoors.fields.doorType')} labels={(value) => t(`guardianDoors.doorTypes.${value}`)}
-            values={[1, 2, 3]} value={data.doorType} onChange={(value) => onUpdate({ kind, data: { ...data, doorType: value as GuardianDoorType } })} />
-          <Field label={t('guardianDoors.fields.openDoorDelay')}>
-            <Input type="number" min={0} max={MAX_DEVICE_INTEGER} required
-              value={Number.isNaN(data.openDoorDelay) ? '' : data.openDoorDelay}
-              invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
-              aria-invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
-              onChange={(event) => {
-                const { value } = event.target;
-                onUpdate({ kind, data: { ...data, openDoorDelay: value === '' ? NaN : Number(value) } });
-              }} />
-          </Field>
-          {!isBoardDoorDelayValid(data.openDoorDelay) && <p className="text-xs text-red-600 dark:text-red-400">{t('boardDesigner.invalidTime')}</p>}
-        </>
+        <DoorFields node={node} nodes={nodes} doorChoices={doorChoices} onEditReader={onEditReader} onUpdate={onUpdate} />
       ) : (
         <>
           <Field label={t('boardDesigner.kinds.door') + (requiresDoor(node) ? ' *' : '')}>

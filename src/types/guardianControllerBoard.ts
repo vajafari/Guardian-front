@@ -24,7 +24,6 @@ export interface PersonAndDeviceOperationResult {
 
 export type GuardianControllerBoardErrorCode =
   | 'sync-not-active'
-  | 'door-settings-required'
   | 'main-lock-relay-required'
   | 'not-supported'
   | 'network-error'
@@ -32,7 +31,7 @@ export type GuardianControllerBoardErrorCode =
 
 export class GuardianControllerBoardError extends Error {
   code: GuardianControllerBoardErrorCode;
-  /** Backend's additionalInfo — for the two door-config errors it's the offending door numbers; otherwise a raw technical message. */
+  /** Backend's additionalInfo — for `main-lock-relay-required` it's the offending door numbers; otherwise a raw technical message. */
   details: string | null;
   constructor(code: GuardianControllerBoardErrorCode, details: string | null = null) {
     super(code);
