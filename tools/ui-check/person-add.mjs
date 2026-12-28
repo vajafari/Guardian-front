@@ -1,5 +1,5 @@
 // Live check of adding a person on the full person page (/persons/new) instead of a dialog: the same tabs as the edit page,
-// with everything filled before the first save — photo, elevator floor, device profile, car, contract — and
+// with everything filled before the first save — photo, device profile, car, contract — and
 // all of it saved with «ذخیره». Also: required fields, a duplicate person number, a part that fails after the person is saved
 // (the page goes on as the new person's edit page with the message), view-only users, en/dark.
 // Test data (persons cannot be deleted): persons «PW Add …» (left inactive), their cars «PW Add Car …» and contracts
@@ -83,8 +83,8 @@ const cleanupCarsAndContracts = () => sql(`
   check('add: the list opens the full page, not a dialog', page.url().endsWith('/persons/new') && await page.getByRole('dialog').count() === 0, page.url());
   check('add: title «افزودن فرد»', (await page.locator('#personFormTitle').textContent()).trim() === fa.persons.addTitle);
   const tabs = await page.getByRole('tab').allTextContents();
-  check('add: the seven tabs of the edit page', JSON.stringify(tabs) === JSON.stringify(
-    ['personal', 'contact', 'device', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), tabs.join(' | '));
+  check('add: the six tabs of the edit page', JSON.stringify(tabs) === JSON.stringify(
+    ['personal', 'contact', 'device', 'cars', 'tags', 'contracts'].map((tab) => fa.persons.tabs[tab])), tabs.join(' | '));
   await page.waitForFunction(() => document.getElementById('editPersonNumberOnDevice')?.value !== '');
   check('add: person number and start date filled in', Number(await page.locator('#editPersonNumberOnDevice').inputValue()) > 0
     && (await page.locator('#editPersonStartDate').inputValue()) !== '');
@@ -101,13 +101,6 @@ const cleanupCarsAndContracts = () => sql(`
   // Personal info and photo.
   await fillPersonal(page, FULL);
   await page.locator('#personForm-panel-personal input[type=file]').setInputFiles({ name: 'pw.png', mimeType: 'image/png', buffer: PNG });
-
-  // An elevator floor.
-  const floors = await openTab(page, 'elevatorFloors');
-  // The first box of each elevator is its heading (it ticks all its floors): tick one floor under it.
-  const floorBox = floors.locator('li[role=group] > ul input[type=checkbox]').first();
-  await floorBox.waitFor();
-  await floorBox.check();
 
   // Device profile: the first producer's general settings, kept until the save.
   const device = await openTab(page, 'device');
@@ -162,7 +155,7 @@ const cleanupCarsAndContracts = () => sql(`
     .getByText(fa.contracts.contractPersonRoles['1']).isVisible());
 
   const marked = (await page.getByRole('tab').allTextContents()).filter((text) => text.endsWith('•')).length;
-  check('tabs: every tab with kept changes is marked', marked === 5, String(marked));
+  check('tabs: every tab with kept changes is marked', marked === 4, String(marked));
   await shot('person-add-contracts-fa');
 
   // Save: the person, then every kept part; back to the list.
@@ -175,7 +168,6 @@ const cleanupCarsAndContracts = () => sql(`
   check('DB: person added (active, number, start date)', Boolean(id)
     && sql(`SELECT CONCAT(IsActive, '|', Gender) FROM core.Person WHERE Id = '${id}'`) === '1|1');
   check('DB: photo attachment saved', sql(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${id}'`) === '1');
-  check('DB: elevator floor saved', sql(`SELECT COUNT(*) FROM core.ElevatorFloorPerson WHERE PersonId = '${id}'`) === '1');
   check('DB: device profile saved with the card number', sql(`SELECT CONCAT(COUNT(*), '|', MAX(RfCardNumber)) FROM core.PersonDeviceEnrollData WHERE PersonId = '${id}' AND DeviceId IS NULL`) === `1|9${STAMP}`);
   check('DB: car saved for the person (edited model)', sql(`SELECT CONCAT(c.PlateString, '|', c.ModelName) FROM core.Car c JOIN core.CarPerson p ON p.CarId = c.Id WHERE p.PersonId = '${id}'`) === `${PLATE}|PW Model`);
   check('DB: contract saved with the person as principal', sql(`SELECT COUNT(*) FROM core.ContractPerson cp JOIN core.Contract c ON c.Id = cp.ContractId WHERE cp.PersonId = '${id}' AND cp.PersonRole = 1 AND c.Title = 'PW Add Contract ${STAMP}'`) === '1');

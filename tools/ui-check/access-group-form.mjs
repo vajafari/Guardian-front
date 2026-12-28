@@ -1,10 +1,12 @@
-// Live check of the access group form: the rules (level + calendar) and the «اعضا» tab, where the people of the group are
-// chosen on the person grid; cars are not part of a group. Test data: access-world.mjs (made and deleted through the API; the
-// first two active people of the database are put in the test group and leave it when it is deleted).
-// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
+// Live check of the access group form: the rules (level + calendar), the «طبقات آسانسور» tab, which is there while one of the
+// levels has an elevator door, and the «اعضا» tab, where the people of the group are chosen on the person grid; cars are not part
+// of a group. Test data: access-world.mjs (made and deleted through the API; the first two active people of the database are put in
+// the test group and leave it when it is deleted). One elevator stands in the first building that is not a test building.
+// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_GROUP_USER / _PASSWORD (write on the access groups menu only; sees
+// that first building and not the ones the check makes), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/access-group-form.mjs
 import { BASE_URL, openSession } from './session.mjs';
-import { createResults, createWorld, fitsSideways, gridRow, locales, openTab, sameIds, selectedTab } from './access-world.mjs';
+import { createResults, createWorld, fill, fitsSideways, gridRow, locales, openTab, sameIds, selectedTab, signIn } from './access-world.mjs';
 import { choosePeople } from './person-picker-helpers.mjs';
 import { chooseOption, optionTexts } from './searchable-select.mjs';
 
@@ -39,6 +41,36 @@ async function saveAndRead(page, dialog, t) {
 }
 const t = locales.fa;
 const tabs = t.accessGroups.tabs;
+
+// ---------- elevators: two in the test building, one in a building of the database ----------
+const lift = await world.addElevator('آسانسور', [1, -1, 0], { alwaysFree: [0] });
+const cargo = await world.addElevator('باربر', [0, 1]);
+const publicBuilding = (await api('/api/core/Building/Search', { filter: {} })).find((building) => !building.title.startsWith('PW '));
+const shared = await world.addElevator('مشترک', [0, 1], { inBuildingId: publicBuilding.id });
+const elevatorDoor = (number, elevator) => world.addDoor(number, `درب ${elevator.title}`, { doorUsage: 2, elevatorId: elevator.id });
+const liftLevel = await world.addLevel('آسانسور', [world.lobby, await elevatorDoor(3, lift)]);
+const cargoDoor = await elevatorDoor(4, cargo);
+const cargoLevel = await world.addLevel('باربر', [cargoDoor]);
+const otherBoard = await world.addBoard('برد دوم');
+const sharedLevel = await world.addLevel('مشترک', [await world.addDoor(1, 'درب مشترک', { deviceId: otherBoard.id, doorUsage: 2, elevatorId: shared.id })]);
+const floorId = (elevator, number) => elevator.elevatorFloors.find((floor) => floor.actualFloorNumber === number).id;
+const names = (...elevators) => elevators.map((elevator) => `«${elevator.title}»`).join('، ');
+const floorIds = (group) => group.accessGroupElevatorFloorsFullInfo.map(({ elevatorFloorId }) => elevatorFloorId);
+const sentFloors = (saved) => saved.body.accessGroupElevatorFloors.map(({ elevatorFloorId }) => elevatorFloorId);
+
+const FLOORS = '#accessGroupElevatorFloors';
+const floorBox = (dialog, id) => dialog.locator(`${FLOORS} [data-tree-node="${id}"] input[type=checkbox]`).first();
+const tickedFloors = (dialog) => dialog.locator(`${FLOORS} li[data-tree-node]`).evaluateAll((items) => items
+  .filter((item) => !item.dataset.treeNode.startsWith('elevator-') && item.querySelector('input').checked).map((item) => item.dataset.treeNode));
+const shownElevators = (dialog) => dialog.locator(`${FLOORS} li[data-tree-node^=elevator-]`).evaluateAll((items) => items.map((item) => item.dataset.treeNode.replace('elevator-', '')));
+const tabNames = (dialog) => dialog.getByRole('tab').allInnerTexts();
+const levelField = (dialog, index = 0) => dialog.locator(`button[aria-label="${t.accessGroups.fields.accessLevel}"]`).nth(index);
+const calendarField = (dialog, index = 0) => dialog.locator(`button[aria-label="${t.accessGroups.fields.calendar}"]`).nth(index);
+const chooseLevel = async (dialog, level, index = 0) => {
+  await openTab(dialog, tabs.rules);
+  await chooseOption(dialog, levelField(dialog, index), { label: level.title });
+};
+const floorsTab = (dialog) => dialog.getByRole('tab', { name: tabs.elevatorFloors, exact: true });
 const chips = (dialog, person) => dialog.locator('[role=tabpanel]:not([hidden])').getByText(person.last, { exact: false });
 
 try {
@@ -107,13 +139,130 @@ try {
     check('edit: a person is taken out', saved.status === 200 && sameIds(memberIds(await groupByTitle(groupTitle)), people.slice(1).map(({ id }) => id)));
   });
 
+  const refuseSave = (errorCodes) => page.route(`**${GROUP_URL}/Save/1`, (route) => route.fulfill({
+    status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': new URL(BASE_URL).origin, 'access-control-allow-credentials': 'true' },
+    body: JSON.stringify({ errorCodes }),
+  }));
+  const floorsHint = t.accessGroups.elevatorFloors;
+
+  await section('elevator floors', async () => {
+    let dialog = await openGroup(page, t, groupTitle);
+    check('floors: no tab while no level has an elevator door', !(await tabNames(dialog)).includes(tabs.elevatorFloors));
+    await chooseLevel(dialog, liftLevel);
+    await floorsTab(dialog).waitFor();
+    check('floors: the tab stands before the members', JSON.stringify(await tabNames(dialog)) === JSON.stringify([tabs.identity, tabs.rules, tabs.elevatorFloors, tabs.members]));
+    check('floors: the rules name the elevator and the tab', await dialog.getByText(fill(floorsHint.rulesNote, { elevators: names(lift), tab: tabs.elevatorFloors })).isVisible());
+    await shot('access-group-elevator-rules');
+    await floorsTab(dialog).click();
+    check('floors: the elevator of the level with its floors in floor order', sameIds(await shownElevators(dialog), [lift.id])
+      && (await dialog.locator(`${FLOORS} li[data-tree-node]:not([data-tree-node^=elevator-]) label`).allInnerTexts()).map((text) => /\((-?\d+)\)/.exec(text)[1]).join() === '-1,0,1');
+    check('floors: a hint while none is chosen', await dialog.getByText(fill(floorsHint.noFloor, { elevators: names(lift) })).isVisible());
+    await shot('access-group-elevator-floors-empty');
+    let saved = await saveAndRead(page, dialog, t);
+    await dialog.waitFor({ state: 'detached' });
+    check('floors: a group without a floor is saved too', saved.status === 200 && sentFloors(saved).length === 0 && floorIds(await groupByTitle(groupTitle)).length === 0);
+
+    dialog = await openGroup(page, t, groupTitle);
+    await floorsTab(dialog).click();
+    await floorBox(dialog, floorId(lift, 0)).check();
+    await floorBox(dialog, floorId(lift, 1)).check();
+    check('floors: the hint goes', await dialog.getByText(fill(floorsHint.noFloor, { elevators: names(lift) })).count() === 0);
+    await shot('access-group-elevator-floors');
+    saved = await saveAndRead(page, dialog, t);
+    await dialog.waitFor({ state: 'detached' });
+    check('floors: saved, the always free one too', saved.status === 200 && sameIds(floorIds(await groupByTitle(groupTitle)), [floorId(lift, 0), floorId(lift, 1)]));
+
+    dialog = await openGroup(page, t, groupTitle);
+    await openTab(dialog, tabs.rules);
+    await dialog.getByRole('button', { name: t.accessGroups.addRow }).click();
+    await chooseOption(dialog, levelField(dialog, 1), { label: cargoLevel.title });
+    await chooseOption(dialog, calendarField(dialog, 1), { label: world.calendar.title });
+    await floorsTab(dialog).click();
+    await dialog.locator(`${FLOORS} [data-tree-node="elevator-${cargo.id}"]`).waitFor();
+    check('floors: a second elevator joins, the chosen floors stay', sameIds(await shownElevators(dialog), [lift.id, cargo.id]) && sameIds(await tickedFloors(dialog), [floorId(lift, 0), floorId(lift, 1)]));
+    check('floors: the hint names only the elevator without a floor', await dialog.getByText(fill(floorsHint.noFloor, { elevators: names(cargo) })).isVisible());
+    await floorBox(dialog, `elevator-${cargo.id}`).check();
+    await floorBox(dialog, floorId(lift, 0)).uncheck();
+    saved = await saveAndRead(page, dialog, t);
+    await dialog.waitFor({ state: 'detached' });
+    check('floors: of both elevators', saved.status === 200 && sameIds(floorIds(await groupByTitle(groupTitle)), [floorId(lift, 1), floorId(cargo, 0), floorId(cargo, 1)]));
+  });
+
+  await section('a level that is taken out', async () => {
+    let dialog = await openGroup(page, t, groupTitle);
+    await floorsTab(dialog).waitFor();
+    await openTab(dialog, tabs.rules);
+    const cargoRow = dialog.locator('tbody tr').filter({ has: page.locator('button', { hasText: cargoLevel.title }) });
+    await cargoRow.getByRole('button', { name: t.common.delete, exact: true }).click();
+    await dialog.getByText(fill(floorsHint.rulesNote, { elevators: names(lift), tab: tabs.elevatorFloors })).waitFor();
+    let saved = await saveAndRead(page, dialog, t);
+    await dialog.waitFor({ state: 'detached' });
+    check('taken out: its elevator takes its floors along', saved.status === 200 && sameIds(floorIds(await groupByTitle(groupTitle)), [floorId(lift, 1)]));
+
+    dialog = await openGroup(page, t, groupTitle);
+    await floorsTab(dialog).waitFor();
+    await chooseLevel(dialog, world.wholeSite);
+    await floorsTab(dialog).waitFor({ state: 'detached' });
+    await chooseLevel(dialog, liftLevel);
+    await floorsTab(dialog).click();
+    check('put back before the save: its floors are still chosen', sameIds(await tickedFloors(dialog), [floorId(lift, 1)]));
+    // The tab is opened while the doors of the new level are still being read, and it goes with their answer.
+    let answerDoors;
+    const isAsked = new Promise((asked) => {
+      page.route('**/api/core/GuardianControllerAccessLevel/GetDoors/**', async (route) => {
+        await new Promise((answer) => {
+          answerDoors = answer;
+          asked();
+        });
+        await route.continue();
+      });
+    });
+    await chooseLevel(dialog, world.wholeSite);
+    await isAsked;
+    await floorsTab(dialog).click();
+    answerDoors();
+    await floorsTab(dialog).waitFor({ state: 'detached' });
+    check('the open tab goes: the first one takes its place', await selectedTab(dialog) === tabs.identity && await dialog.locator('#accessGroupTitle').isVisible());
+    await page.unroute('**/api/core/GuardianControllerAccessLevel/GetDoors/**');
+    saved = await saveAndRead(page, dialog, t);
+    await dialog.waitFor({ state: 'detached' });
+    check('no elevator any more: no floors', saved.status === 200 && floorIds(await groupByTitle(groupTitle)).length === 0);
+  });
+
+  await section('doors that cannot be read', async () => {
+    const group = await groupByTitle(groupTitle);
+    await api(`${GROUP_URL}/Save/1`, { ...group, accessGroupAccessData: [{ accessLevelId: liftLevel.id, calendarId: world.calendar.id }], accessGroupPersons: null,
+      accessGroupElevatorFloors: [{ elevatorFloorId: floorId(lift, -1) }] });
+    await page.route('**/api/core/GuardianControllerAccessLevel/GetDoors/**', (route) => route.abort());
+    let dialog = await openGroup(page, t, groupTitle);
+    await openTab(dialog, tabs.rules);
+    await dialog.getByText(floorsHint.loadError).waitFor();
+    await shot('access-group-elevator-error');
+    let saved = await saveAndRead(page, dialog, t);
+    await dialog.waitFor({ state: 'detached' });
+    check('not read: a save leaves the floors as they are', saved.status === 200 && sameIds(floorIds(await groupByTitle(groupTitle)), [floorId(lift, -1)]));
+    dialog = await openGroup(page, t, groupTitle);
+    await openTab(dialog, tabs.rules);
+    await dialog.getByText(floorsHint.loadError).waitFor();
+    await page.unroute('**/api/core/GuardianControllerAccessLevel/GetDoors/**');
+    await dialog.getByRole('button', { name: t.elevators.retry, exact: true }).click();
+    await floorsTab(dialog).click();
+    check('the retry reads them', sameIds(await tickedFloors(dialog), [floorId(lift, -1)]) && await dialog.getByText(floorsHint.loadError).count() === 0);
+
+    await refuseSave([33500]);
+    await openTab(dialog, tabs.identity);
+    saved = await saveAndRead(page, dialog, t);
+    await dialog.getByText(t.accessGroups.errors['elevator-floor-not-found']).waitFor();
+    check('error 33500: its message, on the floors tab', saved.status === 500 && await selectedTab(dialog) === tabs.elevatorFloors);
+    await page.unroute(`**${GROUP_URL}/Save/1`);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+  });
+
   await section('errors', async () => {
     const dialog = await openGroup(page, t, groupTitle);
     await openTab(dialog, tabs.members);
-    await page.route(`**${GROUP_URL}/Save/1`, (route) => route.fulfill({
-      status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': new URL(BASE_URL).origin, 'access-control-allow-credentials': 'true' },
-      body: JSON.stringify({ errorCodes: [6001] }),
-    }));
+    await refuseSave([6001]);
     await openTab(dialog, tabs.identity);
     await dialog.getByRole('button', { name: t.accessGroups.save, exact: true }).click();
     await dialog.getByText(t.accessGroups.errors['person-invalid']).waitFor();
@@ -133,6 +282,27 @@ try {
   check('no page error', pageErrors.length === 0, pageErrors.join(' | '));
   await close();
 
+  await section('a user who does not see every elevator', async () => {
+    const limited = await signIn(process.env.GUARDIAN_UI_GROUP_USER, process.env.GUARDIAN_UI_GROUP_PASSWORD);
+    const visible = (await limited('/api/core/Elevator/GetAll')).map(({ id }) => id);
+    check('he sees the elevator of the public building only', visible.includes(shared.id) && !visible.includes(lift.id) && !visible.includes(cargo.id), `${publicBuilding.title}: ${visible.length}`);
+    const title = `${prefix} مشترک`;
+    await world.addGroup('مشترک', [liftLevel, sharedLevel], { accessGroupElevatorFloors: [lift, shared].map((elevator) => ({ elevatorFloorId: floorId(elevator, 0) })) });
+    const session = await openSession({ user: process.env.GUARDIAN_UI_GROUP_USER, password: process.env.GUARDIAN_UI_GROUP_PASSWORD });
+    session.page.setDefaultTimeout(8000);
+    const forbidden = [];
+    session.page.on('response', (response) => response.status() === 403 && forbidden.push(new URL(response.url()).pathname));
+    const dialog = await openGroup(session.page, t, title);
+    await floorsTab(dialog).click();
+    check('the tab shows only that elevator with its chosen floor', sameIds(await shownElevators(dialog), [shared.id]) && sameIds(await tickedFloors(dialog), [floorId(shared, 0)]));
+    await floorBox(dialog, floorId(shared, 1)).check();
+    const saved = await saveAndRead(session.page, dialog, t);
+    check('his save keeps the floor he does not see', saved.status === 200 && sameIds(floorIds(await groupByTitle(title)), [floorId(lift, 0), floorId(shared, 0), floorId(shared, 1)]), JSON.stringify(floorIds(await groupByTitle(title))));
+    check('nothing the form reads is refused', forbidden.length === 0, forbidden.join());
+    await session.close();
+  });
+
+  await world.addGroup('زبان ها', [liftLevel], { accessGroupElevatorFloors: [{ elevatorFloorId: floorId(lift, 1) }] });
   await Promise.all([['en', 'en-US', 'dark', 1440], ['ar', 'ar-SA', 'light', 390]].map(([language, locale, colorScheme, width]) =>
     section(`${language} ${width}`, async () => {
       const session = await openSession({ locale, colorScheme });
@@ -146,6 +316,13 @@ try {
       await openTab(dialog, texts.accessGroups.tabs.members);
       check(`${language} ${width}: the form fits`, await fitsSideways(dialog));
       await session.shot(`access-group-${language}-${colorScheme}-${width}-members`);
+      await session.page.keyboard.press('Escape');
+      const edit = await openGroup(session.page, texts, `${prefix} زبان ها`);
+      for (const tab of ['rules', 'elevatorFloors']) {
+        await openTab(edit, texts.accessGroups.tabs[tab]);
+        check(`${language} ${width}: the tab ${tab} fits`, await fitsSideways(edit) && await fitsSideways(edit.locator('[role=tabpanel]:not([hidden])')));
+        await session.shot(`access-group-${language}-${colorScheme}-${width}-${tab}`);
+      }
       await session.close();
     })));
 } finally {

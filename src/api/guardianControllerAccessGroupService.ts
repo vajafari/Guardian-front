@@ -18,6 +18,8 @@ const GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_ACCESS_LEVEL_NUMBERS_NOT_VALID = 3
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NUMBER_MUST_BE_UNIQUE = 36204;
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_IS_USED_IN_DOOR = 36216;
 const PERSON_STATUS_PERSON_NOT_FOUND_AUTHORIZED_TO_ACCESS_TO_IT = 6001;
+/** Also returned for a floor of an elevator that the user has no access to. */
+const ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS = 33500;
 
 function mapAccessGroupError(err: unknown): AccessGroupError {
   if (!(err instanceof AxiosError)) return new AccessGroupError('unknown');
@@ -26,6 +28,7 @@ function mapAccessGroupError(err: unknown): AccessGroupError {
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_IS_USED_IN_DOOR)) return new AccessGroupError('used-in-door');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NUMBER_MUST_BE_UNIQUE)) return new AccessGroupError('number-duplicate');
   if (errorCodes.includes(PERSON_STATUS_PERSON_NOT_FOUND_AUTHORIZED_TO_ACCESS_TO_IT)) return new AccessGroupError('person-invalid');
+  if (errorCodes.includes(ELEVATOR_STATUS_NOT_FOUND_OR_NO_ACCESS)) return new AccessGroupError('elevator-floor-not-found');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_CALENDAR_NUMBER_IS_NOT_VALID)) return new AccessGroupError('calendar-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_ACCESS_LEVEL_NUMBERS_NOT_VALID)) return new AccessGroupError('access-level-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NUMBER_IS_NOT_VALID)) return new AccessGroupError('number-invalid');

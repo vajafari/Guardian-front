@@ -5,7 +5,8 @@ export interface ElevatorFloorGroup {
   elevatorTitle: string;
   /** The elevator's building, to tell same-named elevators apart; unknown for a mapped floor whose elevator is not in the list. */
   buildingTitle?: string;
-  floors: Array<{ id: string; title: string; actualFloorNumber: number }>;
+  /** `isAlwaysFree` is unknown for a mapped floor whose elevator is not in the list. */
+  floors: Array<{ id: string; title: string; actualFloorNumber: number; isAlwaysFree?: boolean }>;
 }
 
 /** An elevator floor already mapped to the entity, as the backend's *ElevatorFloorFullInfo rows give it. */
@@ -30,7 +31,7 @@ export function toElevatorFloorGroups(
     elevatorId: elevator.id,
     elevatorTitle: elevator.title,
     buildingTitle: elevator.buildingTitle,
-    floors: elevator.elevatorFloors.map(({ id, title, actualFloorNumber }) => ({ id, title, actualFloorNumber })),
+    floors: elevator.elevatorFloors.map(({ id, title, actualFloorNumber, isAlwaysFree }) => ({ id, title, actualFloorNumber, isAlwaysFree })),
   }]));
   for (const row of mapped) {
     const group = groups.get(row.elevatorId) ?? { elevatorId: row.elevatorId, elevatorTitle: row.elevatorTitle, floors: [] };

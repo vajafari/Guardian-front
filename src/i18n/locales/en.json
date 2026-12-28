@@ -461,16 +461,14 @@
       "device": "Device profile",
       "cars": "Cars",
       "tags": "Tags",
-      "contracts": "Contracts",
-      "elevatorFloors": "Elevator floors"
+      "contracts": "Contracts"
     },
     "partialSave": {
       "device": "The person was saved, but the device settings «{{name}}» were not: {{reason}}",
       "car": "The person was saved, but the car «{{name}}» was not: {{reason}}",
       "contract": "The person was saved, but the contract «{{name}}» was not: {{reason}}",
       "idNotFound": "The person was added, but its id could not be read and the other parts were not saved. Open the person from the persons list to complete it.",
-      "tags": "The person was saved, but the tags were not: {{reason}}",
-      "elevatorFloors": "The person was saved, but the elevator floors were not: {{reason}}"
+      "tags": "The person was saved, but the tags were not: {{reason}}"
     },
     "cars": {
       "pendingHint": "This person's cars are saved with «Save», after the person.",
@@ -493,15 +491,6 @@
       "empty": "This person is not in any contract.",
       "role": "Person's role",
       "edit": "Edit contract"
-    },
-    "elevatorFloors": {
-      "label": "Allowed floors",
-      "hint": "Floors given to this person directly; floors that come through a contract are not listed. «Save» stores the changes.",
-      "hintReadOnly": "Floors given to this person directly; floors that come through a contract are not listed.",
-      "unsaved": "Floor changes are not saved yet; «Save» stores them.",
-      "empty": "No elevator is defined.",
-      "loadError": "Could not load the person's elevator floors.",
-      "elevatorsLoadError": "Could not load the elevator list; only the person's current floors are shown."
     },
     "device": {
       "pendingHint": "Used on every device of that maker. The settings are saved with «Save», after the person, and synced to the devices.",
@@ -774,6 +763,7 @@
     },
     "placementLocked": "A unit's placement can't be changed after it is saved.",
     "accessLevelHint": "Residents of this unit with an active contract pass the doors of this level.",
+    "elevatorFloorsHint": "With their card, the residents of this unit can go to these floors in the elevator, if the elevator door is in the access level of the unit.",
     "save": "Save",
     "saving": "Saving...",
     "empty": "No units found",
@@ -826,6 +816,7 @@
     "deleteConfirm": "Delete space \"{{title}}\"?",
     "ownedByBuilding": "Owned by the building",
     "accessLevelHint": "Whoever uses this space through a contract, a reservation or a membership passes the doors of this level.",
+    "elevatorFloorsHint": "With their card, whoever uses this space can go to these floors in the elevator, if the elevator door is in the access level of the space (or of the unit that owns it).",
     "countingHint": "The traffic count of this space’s memberships is taken on the counting doors. Without a counting door, a plan with a traffic count cannot be saved and its memberships get no access.",
     "elevatorFloorsEmpty": "No elevator is defined",
     "elevatorsLoadError": "The elevators couldn't be loaded; only the floors already given to this space are shown",
@@ -3554,11 +3545,19 @@
     "tabs": {
       "identity": "Group details",
       "rules": "Access rules",
+      "elevatorFloors": "Elevator floors",
       "members": "Members"
     },
     "identitySection": "Basic information",
     "choosePersons": "Choose persons",
     "personsHint": "Members pass the doors of the access level of each row, in the time ranges of its calendar.",
+    "elevatorFloors": {
+      "label": "Floors the members may go to",
+      "hint": "In the elevator, a member's card makes the buttons of these floors work, in the hours when the rules of the group allow the elevator door.",
+      "noFloor": "No floor is chosen for {{elevators}}: the members' cards are accepted there, but only the buttons of the «Always free» floors work.",
+      "rulesNote": "These levels have an elevator door: {{elevators}}. Choose the floors of the members on the «{{tab}}» tab.",
+      "loadError": "Couldn't read the elevator doors of these levels. The floors the group has stay as they are when you save."
+    },
     "title": "Controller board access groups",
     "addButton": "New group",
     "addTitle": "Add access group",
@@ -3593,6 +3592,7 @@
       "access-level-invalid": "One of the selected access levels is invalid",
       "calendar-invalid": "One of the selected calendars is invalid",
       "person-invalid": "One of the selected persons is invalid or not accessible to you",
+      "elevator-floor-not-found": "One of the chosen floors was not found, or you're not authorized to access its elevator",
       "used-in-door": "This group is used by a door's settings and can't be deleted",
       "not-found": "Access group not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
@@ -4067,6 +4067,7 @@
       "2": "Elevator",
       "3": "Parking"
     },
+    "elevatorHint": "An accepted card makes the buttons of that person's floors work for as long as the «Open door delay». The floors are defined on the «Elevators» page.",
     "listsError": "The lists of this form (boards, elevators, parkings, cameras, calendars or access groups) couldn't be loaded.",
     "boardIsFull": "Every door number of this board is in use.",
     "parkingHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",
@@ -4138,11 +4139,8 @@
   "elevators": {
     "formSections": {
       "details": "Details",
-      "identity": "Elevator details",
-      "access": "Access control",
-      "floorSettings": "Floor settings"
+      "identity": "Elevator details"
     },
-    "searchLocation": "Search locations",
     "chooseOption": "Select an option",
     "title": "Elevators",
     "addButton": "Add elevator",
@@ -4151,13 +4149,11 @@
     "save": "Save",
     "saving": "Saving...",
     "empty": "No elevators found",
-    "floorsEmpty": "This elevator has no floors",
     "loadError": "Couldn't load elevators. Try again.",
     "retry": "Retry",
     "deleteConfirm": "Delete elevator \"{{title}}\"?",
     "fields": {
       "building": "Building",
-      "location": "Access control location",
       "floorCount": "Floor count",
       "title": "Title"
     },
@@ -4167,12 +4163,24 @@
       "floorTitle": "Floor title",
       "actualFloorNumber": "Actual floor #",
       "hardwareFloorNumber": "Hardware floor #",
-      "personCount": "People"
+      "isAlwaysFree": "Always free",
+      "alwaysFreeHint": "The button of an «Always free» floor works for everyone, without a card.",
+      "definedCount": "{{count}} of {{total}} floors defined."
     },
-    "floorPersons": {
-      "title": "People on floor \"{{floor}}\"",
-      "persons": "People with access",
-      "manageButton": "Manage people"
+    "floorCommands": {
+      "title": "Lock and free floors",
+      "states": {
+        "2": "Free",
+        "3": "Lock",
+        "4": "Back to normal"
+      },
+      "done": {
+        "2": "The free command was sent: {{floors}}",
+        "3": "The lock command was sent: {{floors}}",
+        "4": "The back to normal command was sent: {{floors}}"
+      },
+      "hint": "The button of a free floor works for everyone without a card, the button of a locked floor for nobody. Both stay until the next command; «Back to normal» cancels them. The present state of the floors is not read from the board, so it is not shown here.",
+      "sendError": "The command was not sent (the board is not available or did not answer)"
     },
     "floorBuildingUnits": {
       "title": "Units on floor \"{{floor}}\"",
@@ -4185,8 +4193,11 @@
       "manageButton": "Manage spaces"
     },
     "errors": {
-      "missing-fields": "Building, location, title and floor count are required",
+      "missing-fields": "Building, title and floor count are required",
       "not-found": "Elevator not found or you're not authorized to access it",
+      "building-not-found": "The chosen building was not found, or you're not authorized to access it",
+      "in-use": "This elevator has a door, so it cannot be deleted. First delete its door on the «Doors» page, or change what the door is used for.",
+      "no-active-door": "This elevator has no active door on an active board, so the command was not sent.",
       "number-invalid": "Elevator # is not valid",
       "title-invalid": "Title is not valid",
       "floors-invalid": "The number of floors defined must be between 1 and the total floor count",

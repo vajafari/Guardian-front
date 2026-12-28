@@ -133,7 +133,7 @@ async function checkedFloors(dialog) {
   });
   check('add: space between the section title and the first elevator', gap >= 6, `${gap.toFixed(1)}px`);
   const labels = await elevatorGroup(dialog).locator(':scope > ul label').allInnerTexts();
-  check('add: floors of the building elevator in floor order', same(labels.map((text) => text.replace(/\s*\(.*\)\s*$/, '').trim()),
+  check('add: floors of the building elevator in floor order', same(labels.map((text) => text.replace(/\s*\([\s\S]*$/, '').trim()),
     elevatorFloors.map((floor) => floor.title)), labels.join(' | '));
   check('add: nothing checked for a new unit', (await checkedFloors(dialog)).length === 0);
   await floorBox(dialog, elevatorFloors[0]).check();
@@ -301,13 +301,27 @@ async function checkedFloors(dialog) {
 if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
   const t = locales.fa;
   {
+    // The elevators are readable with the buildings menu, without the elevator menu. When they are not (here the read is cut),
+    // the form shows a notice, lists the unit's own floors and keeps them.
     const { page, shot, close } = await openSession({ user: 'pw_check_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
+    const openUnit = async () => {
+      const unitLoaded = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
+      await unitRow(page).getByRole('button').nth(1).click();
+      await unitLoaded;
+      const dialog = page.getByRole('dialog');
+      await openTab(dialog, t, 'elevatorFloors');
+      return dialog;
+    };
     await openFloor(page, floorA);
-    const unitLoaded = page.waitForResponse((r) => r.url().includes('/BuildingUnit/GetById/'));
-    await unitRow(page).getByRole('button').nth(1).click();
-    const edit = page.getByRole('dialog');
-    await unitLoaded;
-    await openTab(edit, t, 'elevatorFloors');
+    let edit = await openUnit();
+    await floorBox(edit, elevatorFloors[0]).waitFor({ timeout: 10000 }).catch(() => {});
+    check('pw_check_edit_4: every elevator listed without the elevator menu', await groupHeadings(edit).count() === elevatorCount
+      && await edit.getByText(t.buildingUnits.elevatorsLoadError).count() === 0 && same(await checkedFloors(edit), idsOf(2, 3)));
+    await edit.getByRole('button', { name: t.common.cancel }).click();
+    await edit.waitFor({ state: 'hidden' });
+
+    await page.route('**/Elevator/GetAll', (route) => route.abort());
+    edit = await openUnit();
     await edit.getByText(t.buildingUnits.elevatorsLoadError).waitFor({ timeout: 10000 }).catch(() => {});
     check('pw_check_edit_4: notice that the elevators could not be loaded', await edit.getByText(t.buildingUnits.elevatorsLoadError).isVisible());
     check('pw_check_edit_4: the unit\'s own floors still listed and checked', same(await checkedFloors(edit), idsOf(2, 3)));

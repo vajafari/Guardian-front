@@ -135,10 +135,9 @@ export async function createWorld(tag) {
     // A door takes its reader along.
     for (const door of await boardDoors()) await api(`/api/core/BuildingDoor/Delete/${door.id}`, {});
     for (const device of boards) await api(`/api/core/Device/Delete/${device.Id}`, {});
-    for (const building of await buildings()) { // after the doors: an elevator door points to its elevator
-      for (const row of await titled('/api/core/Elevator/GridViewData')) {
-        if (row.BuildingId === building.id) await api(`/api/core/Elevator/Delete/${row.Id}`, {});
-      }
+    // After the doors and the groups: a door points to its elevator, a group to its floors.
+    for (const row of await titled('/api/core/Elevator/GridViewData')) await api(`/api/core/Elevator/Delete/${row.Id}`, {});
+    for (const building of await buildings()) {
       for (const floor of building.floorsFullInfo) await api(`/api/core/BuildingFloor/Delete/${floor.id}`, {});
       await api(`/api/core/Building/Delete/${building.id}`, {});
     }
@@ -187,10 +186,10 @@ export async function createWorld(tag) {
     }));
     return levelByTitle(`${prefix} ${title}`);
   };
-  /** An access group that gives these levels in the calendar of the test data, without persons. */
-  const addGroup = async (title, levels) => {
+  /** An access group that gives these levels in the calendar of the test data, without persons; `extra` changes any field of the save. */
+  const addGroup = async (title, levels, extra = {}) => {
     await withFreeNumber(api, '/api/core/GuardianControllerAccessGroup/GetFirstUnusedNumber', (accessGroupNumber) => api('/api/core/GuardianControllerAccessGroup/Save/0', {
-      accessGroupNumber, title: `${prefix} ${title}`, isActive: true, accessGroupAccessData: levels.map((level) => ({ accessLevelId: level.id, calendarId: calendar.id })), accessGroupPersons: [],
+      accessGroupNumber, title: `${prefix} ${title}`, isActive: true, accessGroupAccessData: levels.map((level) => ({ accessLevelId: level.id, calendarId: calendar.id })), accessGroupPersons: [], ...extra,
     }));
     return (await api('/api/core/GuardianControllerAccessGroup/GetAll')).find((row) => row.title === `${prefix} ${title}`);
   };
@@ -207,13 +206,12 @@ export async function createWorld(tag) {
     await api('/api/core/BuildingFloor/Add', { buildingId, title: `${prefix} ${title}`, floorActualNumber, floorHardwareNumber: floorActualNumber });
     return (await ownBuilding()).floorsFullInfo.find((floor) => floor.floorActualNumber === floorActualNumber);
   };
-  /** An elevator of the building that stops at these floor numbers; returns it with its floors. */
-  const addElevator = async (title, floorNumbers) => {
-    const id = crypto.randomUUID();
+  /** An elevator of the building that stops at these floor numbers; returns it with its floors. Its building and the floors that are always free are optional. */
+  const addElevator = async (title, floorNumbers, { inBuildingId = buildingId, alwaysFree = [] } = {}) => {
     await api('/api/core/Elevator/Save/0', {
-      id, title: `${prefix} ${title}`, buildingId, floorCount: floorNumbers.length, locationId: location.id,
+      title: `${prefix} ${title}`, buildingId: inBuildingId, floorCount: floorNumbers.length,
       elevatorFloors: floorNumbers.map((number, index) => ({
-        id: crypto.randomUUID(), title: `${title} ${number}`, actualFloorNumber: number, hardwareFloorNumber: index + 1,
+        title: `${title} ${number}`, actualFloorNumber: number, hardwareFloorNumber: index + 1, isAlwaysFree: alwaysFree.includes(number),
       })),
     });
     return (await api('/api/core/Elevator/Search', { filter: {}, includeElevatorFloors: true })).find((elevator) => elevator.title === `${prefix} ${title}`);

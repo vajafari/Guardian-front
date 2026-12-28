@@ -399,9 +399,8 @@ async function noHorizontalOverflow(dialog) {
 if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
   const t = locales.fa;
   {
-    // Without the elevator menu the elevator list cannot be loaded; the space's own floors stay and are kept.
-    // The access levels are readable with the buildings menu, without the board menus. When they are not (here the read is cut),
-    // the form still loads, shows the space's level by its saved title and keeps it.
+    // The access levels and the elevators are readable with the buildings menu, without the board and elevator menus. When they are
+    // not (here the reads are cut), the form still loads, shows the space's level by its saved title and its own floors, and keeps them.
     const { page, shot, close } = await openSession({ user: 'pw_check_edit_4', password: process.env.GUARDIAN_UI_TEST_PASSWORD });
     await openSpaces(page, t);
     let dialog = await openEdit(page, t);
@@ -410,10 +409,15 @@ if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
     check('pw_check_edit_4: the access levels are listed without the board menus, the saved one chosen',
       (await optionValues(dialog, '#spaceAccessLevel')).map((value) => value.toLowerCase()).includes(accessLevelId)
       && await selectedLabel(dialog, '#spaceAccessLevel') === ACCESS_LEVEL_TITLE && await dialog.getByText(t.accessLevels.picker.loadError).count() === 0);
+    await openTab(dialog, t, 'elevatorFloors');
+    await floorBox(dialog, 0).waitFor({ timeout: 10000 }).catch(() => {});
+    check('pw_check_edit_4: every elevator listed without the elevator menu', await dialog.locator('#spaceElevatorFloors [role=group]').count() === allElevators.length
+      && await dialog.getByText(t.buildingSpaces.elevatorsLoadError).count() === 0 && same(await checkedFloors(dialog), floorIds(1, 2)));
     await dialog.getByRole('button', { name: t.common.cancel }).click();
     await dialog.waitFor({ state: 'hidden' });
 
     await page.route('**/GuardianControllerAccessLevel/GetAll', (route) => route.abort());
+    await page.route('**/Elevator/GetAll', (route) => route.abort());
     dialog = await openEdit(page, t);
     await waitForOptions(dialog, '#spaceBuilding', 1, 10000).catch(() => {});
     check('pw_check_edit_4: buildings listed although the access levels are not readable', await selectedValue(dialog, '#spaceBuilding') === buildingId);

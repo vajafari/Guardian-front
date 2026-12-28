@@ -27,8 +27,6 @@ interface CheckTreeProps {
   nodes: readonly CheckTreeNode[];
   selectedIds: readonly string[];
   onChange: (selected: string[]) => void;
-  /** Shows the choice without changing it; the tree can still be searched and opened. */
-  readOnly?: boolean;
   isLoading?: boolean;
   /** Shown when there is nothing to choose from. */
   emptyText: string;
@@ -73,7 +71,7 @@ const branchIds = (branches: readonly Branch[]): string[] =>
  * every branch that leads to a match. A selectable parent with children is chosen alone; a double click (or Shift+Enter on
  * its checkbox) chooses or clears it with everything below it.
  */
-export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = false, isLoading = false, emptyText, notice, searchLabel }: CheckTreeProps) {
+export function CheckTree({ id, label, nodes, selectedIds, onChange, isLoading = false, emptyText, notice, searchLabel }: CheckTreeProps) {
   const { t } = useTranslation();
   const labelPrefix = useId();
   const [query, setQuery] = useState('');
@@ -87,7 +85,6 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = 
 
   /** `path`: the branches above the changed node. They stay open when its last chosen node is cleared. */
   const setSelected = (ids: readonly string[], checked: boolean, path: readonly string[]) => {
-    if (readOnly) return;
     setExpanded((current) => new Map([...path.map((branchId) => [branchId, true] as const), ...current]));
     const next = new Set(selected);
     for (const nodeId of ids) {
@@ -110,7 +107,7 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = 
         const branchIdsToToggle = selectable ? [node.id, ...descendantIds] : descendantIds;
         const allBranchChosen = branchIdsToToggle.every((nodeId) => selected.has(nodeId));
         const toggleBranch = () => setSelected(branchIdsToToggle, !allBranchChosen, [...path, node.id]);
-        const hint = selectable && hasDescendants && !readOnly ? t('checkTree.toggleBranch') : undefined;
+        const hint = selectable && hasDescendants ? t('checkTree.toggleBranch') : undefined;
         const labelId = `${labelPrefix}-${node.id}`;
 
         return (
@@ -125,8 +122,8 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, readOnly = 
                   {isExpanded ? <HiChevronDown aria-hidden="true" /> : <HiChevronRight className="rtl:rotate-180" aria-hidden="true" />}
                 </button>
               ) : <span aria-hidden="true" className="w-7 shrink-0" />}
-              <label className={`flex min-w-0 items-start gap-2 py-1 text-sm ${readOnly ? '' : 'cursor-pointer'}`}>
-                <input type="checkbox" className="mt-0.5 shrink-0 accent-primary" checked={checked} disabled={readOnly || (!selectable && !hasDescendants)}
+              <label className="flex min-w-0 cursor-pointer items-start gap-2 py-1 text-sm">
+                <input type="checkbox" className="mt-0.5 shrink-0 accent-primary" checked={checked} disabled={!selectable && !hasDescendants}
                   ref={(input) => {
                     if (input) input.indeterminate = indeterminate;
                   }}

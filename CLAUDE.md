@@ -88,7 +88,7 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   `PickerDialog` (the frame: 1280 wide, title + hint, the grid with `PickerSelectedOnly` in its toolbar, footer with what
                   is chosen and «انصراف» / «تایید»); trees and flat record lists to tick use `CheckTree` (titled frame, one toolbar row —
                   `TreeSearchBox` always at the start (named by `searchLabel`, «جست‌وجو در مناطق» on location trees), `LocationTreeExpandButtons` at the end —, checkboxes, «N مورد انتخاب شده»,
-                  `readOnly` still browses; a non-selectable heading node's checkbox chooses / clears its children; a branch opens by
+                  a non-selectable heading node's checkbox chooses / clears its children; a branch opens by
                   itself while something in it is chosen and stays open when its last choice is unticked). Never build a
                   chooser of DB records another way.
                   CheckTree, LocationTreeSelect (CheckTree over the location hierarchy), BuildingTree (building → floor → unit tree with
@@ -103,12 +103,13 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   a unit owns, grouped; the unit form's «فضاهای واحد» tab and a section of the unit view dialog),
                   DateInput / DateTimeInput (calendar field in the language's calendar), GridViewDateRangeFilter,
                   MoneyInput (the box of an amount of money, grouped by thousands as it is typed — **every money field uses it**, see «Money»),
-                  ElevatorFloorChecklist (CheckTree: each elevator heads its floors),
+                  ElevatorFloorChecklist (CheckTree: each elevator heads its floors; an always free floor says so and can still be chosen),
+                  ElevatorFloorCommandsDialog (frees or locks the chosen floors of an elevator or sets them back to normal; it only sends),
                   FormSection (titled two-column fieldset of a form; `FormSectionColumns` / `FormSectionColumn` set two sections side by
                   side in a wide dialog, `CheckTile` is the boxed checkbox of a form), FormDialogFrame (the frame of a form dialog made of
                   sections: pinned title, pinned error alert, the sections scrolling between them, pinned save button — every finance
                   form uses it), FormTabList / FormTabPanel (form dialog tabs, with
-                  hooks/useFormTabs: opens the tab of the first invalid field), MappedElevatorFloorsField (read-only elevator
+                  hooks/useFormTabs: opens the tab of the first invalid field; a tab that goes gives way to the first one), MappedElevatorFloorsField (read-only elevator
                   floors of a unit or space in a details <dl>),
                   AccessLevelSelect (the one access level of a unit or space; it reads the levels itself, keeps the saved title while
                   they load or cannot be read, and marks an inactive level), AccessLevelPlacesTree (CheckTree of the units and spaces
@@ -133,7 +134,7 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   the current page's menu grants)
   Person*Tab.tsx      the tabs of EditPersonPage: PersonPhotoField, PersonDeviceTab (+ PersonDeviceEnrollDialog: general
                       settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonCarsTab,
-                      PersonTagsTab, PersonContractsTab, PersonElevatorFloorsTab
+                      PersonTagsTab, PersonContractsTab
   Contractor*.tsx     the contractor form's parts: ContractorContractsTab, ContractorPersonsTab (+ ContractorPersonAssignDialog: people chosen
                       on the person grid + a contract, saved one by one with `setPersonContractorContract`), ContractorContractFormDialog
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
@@ -152,6 +153,7 @@ data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog o
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
               useFormTabs, useProducerLabel (device producer + Suprema SDK → label), useBuildingDoorForm (opens the door form for a new
               or a saved door), useDoorChoices (elevators, parkings and plate cameras a door may point to), useAccessLevelDoors,
+              useLevelElevators (the elevators whose door is in the chosen access levels: the floors of an access group),
               useTreeExpansion (open/closed nodes of a tree with a search box: the browsed tree and, apart, the found tree — a
               search starts afresh with each change of its text, so "collapse all" before a search never hides its matches)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
@@ -180,9 +182,9 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 - **Personnel**: Person (list with device columns and a sync-to-devices button, activate/inactivate dialogs, gender mandatory;
   `/persons/:id` redirects to the edit page, read-only for view-only users; adding a person uses the same page at `/persons/new`
   (no add dialog), with every tab usable before the first save. Its tabs: personal info + photo (identity beside registration, the notes
-  under registration), contact details, device profile, cars, tags, contracts, elevator floors — the last three only with their own menu;
-  a person has no access tab: his access groups are edited only in the access group form (user decision), and the door access report
-  shows every door he passes), FieldOfStudy, Position,
+  under registration), contact details, device profile, cars, tags, contracts — cars and contracts only with their own menu;
+  a person has no access tab and no elevator floors of his own: his access groups are edited only in the access group form (user
+  decision), and the door access report shows every door he passes), FieldOfStudy, Position,
   Contractor (add/edit form, a 1120 px dialog, in three tabs: «مشخصات» — sections «مشخصات پیمانکار» (title on its own row, the
   contractor-type drop-down, economic code, subject, «فعال») and «دورهٔ همکاری» beside «اطلاعات تماس» and «توضیحات», no scroll bar on a
   1366×650 screen — with the contractor-type drop-down — `ContactorType`, the backend's spelling,
@@ -211,11 +213,20 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   only a name for devices, it gives nobody access). The side-menu group
   «ساختمان و ملک» holds buildings, units, spaces, locations, elevators and contracts.
 - **Hardware & access**: Door «درب‌ها» `/doors` (menus 1000 and 2065), Device (the Guardian boards and the list of every reader), Camera,
-  Elevator (floors → persons/units/spaces), Calendar, CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces
-  it belongs to), AccessGroup (level + calendar rows, members are people only), IoPort, Relay, Wiegand, board designer, Temp Access
+  Elevator, Calendar, CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces
+  it belongs to), AccessGroup (level + calendar rows, elevator floors, members are people only), IoPort, Relay, Wiegand, board designer, Temp Access
   «دسترسی موقت» (people only: the backend also has one for cars, which has no page by the user's decision), hardware-config/full-sync,
   permanent door commands. **Who passes a door**: only someone with an access level that has the door, through an access group, an active
   contract of a unit or space, or a temp access. Nothing gives a person a door or an area directly.
+  **Elevator floors**: the reader in a cabin is the reader of a door with the usage «آسانسور», and the board turns the floor buttons on. An
+  elevator belongs to one building (no area) and has its floors in the elevator form: a row is edited in place and keeps its id, and
+  «همیشه آزاد» makes a floor free for everyone. A person gets floors from two places only: the floors of the unit or space (their forms, or
+  «مدیریت واحدها / فضاها» of a floor on the elevator page) through a contract, reservation or membership, and the floors of an access group.
+  The group form shows its «طبقات آسانسور» tab while one of the chosen levels has an elevator door (`hooks/useLevelElevators`); the tab
+  only hints, never refuses: every floor can be chosen, and an elevator without a chosen floor is named. The floors of a level that is
+  taken out go with the save; those of an elevator that could not be read or that the user does not see stay. A manual temp access has
+  no floors (user decision). «قفل و آزاد کردن طبقات» (`ElevatorFloorCommandsDialog`, on the elevators list and the elevator page) sends
+  «آزاد», «قفل» or «عادی» for the chosen floors: no duration, and the present state is neither read nor shown (user decision).
   **One door, one reader**: every door is a door of a Guardian board and has one form, `BuildingDoorFormDialog`, opened from the doors page,
   the page of a board and the board designer. The direction («نوع ورود و خروج») and the usage («کاربری درب»: people / elevator / parking, the
   last two only when the licence has the module) are on the door; a device and a camera have neither. The reader device is typed in the
@@ -357,8 +368,8 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   backend `url` (persons, users: `…Excel` / `…Csv` with `includeVisibleColumns`) replaces the built-in one of its format. When
   adding or changing a grid, check both files.
 
-**Device-sync results**: saves that touch person access (person, device, contract, location, elevator, board, reservation,
-membership, ...) return `DtoPersonAndDeviceOperationResult[]`. `httpClient` detects that shape and `DeviceResultsDialog` shows it
+**Device-sync results**: saves that touch person access (person, device, door, contract, access level, access group, reservation,
+membership, ...) return `DtoPersonAndDeviceOperationResult[]` (an elevator save has none: only the setup of its boards is sent). `httpClient` detects that shape and `DeviceResultsDialog` shows it
 centrally — pages do nothing extra. Result-code texts are in `data/operationResultMessages.ts`. A call whose own dialog shows the
 results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in the axios config, so the central dialog stays closed.
 
@@ -526,7 +537,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
      mirror the side menu, all 62 codes once, add / edit round trip of grants, en/ar layout; it reads and deletes rows with `sqlcmd` on the
      `Guardian` database of server `.`, so it runs only against that dev database),
-     `elevator.mjs`, `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
+     `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
      tab: parking / entry / notes sections, «فعال» on the details tab, save and edit round trip, en/ar/390 px), `car-park-place-groups.mjs` (the car form's
      park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all
      pages, rendered values, local grid, backend exports), `person-add.mjs` (adding a person on `/persons/new`: every tab
@@ -548,7 +559,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      floor / out of «without a floor» / to the other building, delete with cancel and the space errors, no details anywhere in the
      tree, en/ar/360 px, `pw_check_view_4` / `pw_check_edit_4`),
      `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
-     `elevator-floor-order.mjs`, `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
+     `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
      `device-type-order.mjs` (only board models on the devices page, every other licensed model in the reader tab of the door form, both in order), `location-expand-all.mjs`, `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
      `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
      `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, the local grid of the door access report; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
@@ -564,8 +575,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      numbered «PW-SP-…», removed before and after; `GUARDIAN_UI_DB` names the database, default Guardian),
      `searchable-select-forms.mjs` (the database drop-down: search with letter variants, count, nothing found, keyboard, «none»,
      required in a dialog, RTL alignment, en dark/ar/390 px), `pickers-unified.mjs` (one model for every chooser: an elevator floor's
-     units / spaces on the grid picker, the user-group form's trees and people field, the unit form's elevator-floor tree, a
-     read-only tree, the multi drop-down, one dialog frame, en/ar), `fin-forms.mjs` (the finance forms in titled sections, fa at
+     units / spaces on the grid picker, the user-group form's trees and people field, the unit form's elevator-floor tree,
+     the multi drop-down, one dialog frame, en/ar), `fin-forms.mjs` (the finance forms in titled sections, fa at
      1366×650: headings, sections and field labels in order, the pinned save button, an empty form is not sent, a real save confirmed in
      the DB, the edit-by-id load of cash accounts / billing types / cheques with a slow and a failed read, the preview-then-save forms,
      the months in order; stages by name, helpers in `fin-forms-helpers.mjs`), `fin-forms-languages.mjs` (the same forms in en/dark
@@ -584,7 +595,11 @@ The user expects Claude to test new or changed code itself, against the real Bac
      **Access checks** (who passes which door): `access-level-form.mjs` (the level form: doors, the tree of units and spaces with the
      level each one has now, moving a unit between levels, lists that could not be read, delete refused while in use; the level in the
      unit and space forms, grids and view dialogs; a view-only user), `access-level-places.mjs` (the same level on the floor page, in the
-     building tree and in the unit / space grids of the contract form), `access-group-form.mjs` (rules and people of a group),
+     building tree and in the unit / space grids of the contract form), `access-group-form.mjs` (rules and people of a group, and its elevator
+     floors: the tab comes and goes with the levels, hints, floors of a level taken out, an elevator the user does not see, a failed read),
+     `elevator.mjs` (the elevator form — floors added, edited in place, always free, removed, a floor typed only in part, every refusal —, the
+     list, the elevator page with its floors in order, an elevator in use, a view-only user and one with only that menu),
+     `elevator-floor-commands.mjs` (free, lock and normal for one and several floors, an elevator without a door, a failed send),
      `building-door-form.mjs` (the door form: usages with their elevator / parking / plate camera, the reader and its settings, calendars or
      master groups, read-only levels tab, every refusal of the backend, lists that fail), `doors-page.mjs` (the `/doors` grid: columns,
      filters, exports, add / edit / delete with the reader, a door with traffic, restricted users), `devices-page.mjs` (boards and readers

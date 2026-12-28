@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildingById, searchBuildings } from '../api/buildingService';
 import { addBuildingUnit, getBuildingUnitById, updateBuildingUnit } from '../api/buildingUnitService';
-import { searchAllElevatorsWithFloors } from '../api/elevatorService';
+import { listElevators } from '../api/elevatorService';
 import type { Building } from '../types/building';
 import type { BuildingFloor } from '../types/buildingFloor';
 import {
@@ -128,7 +128,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setElevators([]);
     setElevatorsFailed(false);
     setAreElevatorsLoading(true);
-    searchAllElevatorsWithFloors()
+    listElevators()
       .then((result) => isCurrent && setElevators(result))
       .catch(() => isCurrent && setElevatorsFailed(true))
       .finally(() => isCurrent && setAreElevatorsLoading(false));
@@ -337,6 +337,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
         </FormTabPanel>
 
         <FormTabPanel state={tabs} tab="elevatorFloors" busy={isUnitLoading || areElevatorsLoading}>
+          <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('buildingUnits.elevatorFloorsHint')}</p>
           <ElevatorFloorChecklist
             id="unitElevatorFloors"
             label={t('buildingUnits.fields.elevatorFloors')}

@@ -5,13 +5,11 @@ import { chooseOption } from './searchable-select.mjs';
 // - the user-group form (add): locations tree and the flat lists in the same tree look, people in the card field;
 // - the access level form: the units and spaces tree; the unit form: the elevator-floors tree (elevator checkbox = all its
 //   floors, partial state);
-// - a view-only user (sample_viewer) browses the person page's elevator-floors tree but cannot tick it;
 // - the access level form's doors drop-down: search with a letter variant, chosen names on the button;
 // - the picker dialogs have one frame: width, title + hint, footer with the count, cancel / confirm;
 // - en (dark) and ar labels of the card field.
 // Test data: elevator «PW Picker Elevator» on block A (deleted at the end). Needs: dev server + backend, six board doors or more
-// (a shorter list has no search box), GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), SAMPLE_PASSWORD (sample_viewer: persons
-// and elevators, view only). node tools/ui-check/pickers-unified.mjs
+// (a shorter list has no search box), GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin). node tools/ui-check/pickers-unified.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -61,15 +59,13 @@ function deleteElevator() {
   rows(`DECLARE @e TABLE (Id uniqueidentifier); INSERT @e SELECT Id FROM core.Elevator WHERE Title = N'${ELEVATOR_TITLE}';
     DELETE FROM core.BuildingUnitElevatorFloor WHERE ElevatorFloorId IN (SELECT Id FROM core.ElevatorFloor WHERE ElevatorId IN (SELECT Id FROM @e));
     DELETE FROM core.BuildingSpaceElevatorFloor WHERE ElevatorFloorId IN (SELECT Id FROM core.ElevatorFloor WHERE ElevatorId IN (SELECT Id FROM @e));
-    DELETE FROM core.ElevatorFloorPerson WHERE ElevatorFloorId IN (SELECT Id FROM core.ElevatorFloor WHERE ElevatorId IN (SELECT Id FROM @e));
     DELETE FROM core.ElevatorFloor WHERE ElevatorId IN (SELECT Id FROM @e); DELETE FROM core.Elevator WHERE Id IN (SELECT Id FROM @e);`);
 }
 deleteElevator();
 const buildings = await api('/api/core/Building/Search', token, {});
 const blockA = buildings.find((building) => building.buildingNumber === 1);
-const [locationId] = rows('SELECT TOP 1 LOWER(CAST(Id AS char(36))) FROM core.Location ORDER BY LocationNumber')[0];
 await api('/api/core/Elevator/Save/0', token, {
-  id: crypto.randomUUID(), title: ELEVATOR_TITLE, buildingId: blockA.id, floorCount: 2, locationId,
+  id: crypto.randomUUID(), title: ELEVATOR_TITLE, buildingId: blockA.id, floorCount: 2,
   elevatorFloors: [{ id: EMPTY_ID, title: 'PW PF1', actualFloorNumber: 1, hardwareFloorNumber: 1 }, { id: EMPTY_ID, title: 'PW PF2', actualFloorNumber: 2, hardwareFloorNumber: 2 }],
 });
 const [elevatorId] = rows(`SELECT LOWER(CAST(Id AS char(36))) FROM core.Elevator WHERE Title = N'${ELEVATOR_TITLE}'`)[0];
@@ -287,27 +283,6 @@ try {
   } finally {
     await close();
   }
-
-  // ===================================================================== view-only person page tree
-  await section('view-only tree', async () => {
-    if (!process.env.SAMPLE_PASSWORD) throw new Error('SAMPLE_PASSWORD is not set');
-    const session = await openSession({ user: 'sample_viewer', password: process.env.SAMPLE_PASSWORD });
-    try {
-      const [personId] = rows('SELECT TOP 1 LOWER(CAST(Id AS char(36))) FROM core.Person WHERE IsActive = 1 ORDER BY PersonNumberOnDevice')[0];
-      await session.page.goto(`${BASE_URL}/persons/${personId}/edit`, { waitUntil: 'commit' });
-      await session.page.getByRole('tab', { name: fa.persons.tabs.elevatorFloors }).click();
-      const tree = session.page.locator('fieldset#personElevatorFloors');
-      await tree.waitFor({ timeout: 20000 });
-      const boxes = tree.locator('input[type=checkbox]');
-      await boxes.first().waitFor({ timeout: 20000 });
-      check('view-only: the tree\'s checkboxes are read-only', await boxes.count() > 0 && await boxes.evaluateAll((nodes) => nodes.every((node) => node.disabled)));
-      const search = tree.getByRole('textbox', { name: fa.checkTree.search, exact: true });
-      check('view-only: the search box and expand buttons still work', await search.isEnabled() && await tree.getByRole('button', { name: fa.locations.expandAll }).isEnabled());
-      await session.shot('pickers-viewonly-tree');
-    } finally {
-      await session.close();
-    }
-  });
 
   // ===================================================================== en / ar
   for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', 'ar-SA', 'light']]) {

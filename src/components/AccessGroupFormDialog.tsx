@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineTrash } from 'react-icons/hi';
 import { getFirstUnusedAccessGroupNumber, saveAccessGroup } from '../api/guardianControllerAccessGroupService';
@@ -8,21 +8,28 @@ import { AccessGroupError, type AccessGroupErrorCode, type AccessGroupFullInfo }
 import type { AccessLevelListItem } from '../types/guardianControllerAccessLevel';
 import type { CalendarListItem } from '../types/calendar';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { ElevatorFloorChecklist } from './ElevatorFloorChecklist';
 import { PersonPickerField } from './PersonPickerField';
 import { useFormTabs } from '../hooks/useFormTabs';
+import { useLevelElevators } from '../hooks/useLevelElevators';
+import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
 import { CheckTile, FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
 
-const ACCESS_GROUP_TABS = ['identity', 'rules', 'members'] as const;
-const ERROR_TABS: Partial<Record<AccessGroupErrorCode, typeof ACCESS_GROUP_TABS[number]>> = {
+type AccessGroupTab = 'identity' | 'rules' | 'elevatorFloors' | 'members';
+const ACCESS_GROUP_TABS: readonly AccessGroupTab[] = ['identity', 'rules', 'members'];
+/** The floors of the members are asked only when one of the levels has an elevator door. */
+const TABS_WITH_ELEVATOR_FLOORS: readonly AccessGroupTab[] = ['identity', 'rules', 'elevatorFloors', 'members'];
+const ERROR_TABS: Partial<Record<AccessGroupErrorCode, AccessGroupTab>> = {
   'title-invalid': 'identity',
   'number-invalid': 'identity',
   'number-duplicate': 'identity',
   'details-required': 'rules',
   'access-level-invalid': 'rules',
   'calendar-invalid': 'rules',
+  'elevator-floor-not-found': 'elevatorFloors',
   'person-invalid': 'members',
 };
 
@@ -44,14 +51,15 @@ function createEmptyAccessDataRow(): AccessDataRow {
 }
 
 export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }: AccessGroupFormDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const titleId = useId();
-  const tabs = useFormTabs(titleId, ACCESS_GROUP_TABS);
   const [accessGroupNumber, setAccessGroupNumber] = useState('');
   const [title, setTitle] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [accessDataRows, setAccessDataRows] = useState<AccessDataRow[]>([createEmptyAccessDataRow()]);
   const [personIds, setPersonIds] = useState<string[]>([]);
+  // Every floor the group has, also of the elevators that are not on the screen: those stay as they are.
+  const [floorIds, setFloorIds] = useState<string[]>([]);
 
   const [accessLevels, setAccessLevels] = useState<AccessLevelListItem[]>([]);
   const [calendars, setCalendars] = useState<CalendarListItem[]>([]);
@@ -60,6 +68,15 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
   const [error, setError] = useState<AccessGroupErrorCode | null>(null);
 
   const isEdit = accessGroup !== null;
+
+  const levelElevators = useLevelElevators(isOpen, accessDataRows.map((row) => row.accessLevelId).filter(Boolean));
+  const { elevators } = levelElevators;
+  const tabs = useFormTabs(titleId, elevators.length > 0 ? TABS_WITH_ELEVATOR_FLOORS : ACCESS_GROUP_TABS);
+  const floorGroups = useMemo(() => toElevatorFloorGroups(elevators, []), [elevators]);
+  const shownFloorIds = new Set(floorGroups.flatMap((group) => group.floors.map((floor) => floor.id)));
+  const elevatorNames = (groups: readonly { elevatorTitle: string }[]) =>
+    groups.map((group) => `«${group.elevatorTitle}»`).join(i18n.dir() === 'rtl' ? '، ' : ', ');
+  const elevatorsWithoutFloor = floorGroups.filter((group) => !group.floors.some((floor) => floorIds.includes(floor.id)));
 
   const reset = () => {
     tabs.setActiveTab('identity');
@@ -72,6 +89,7 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
         : [createEmptyAccessDataRow()],
     );
     setPersonIds(accessGroup ? accessGroup.accessGroupPersonsFullInfo.map((row) => row.personId) : []);
+    setFloorIds(accessGroup ? accessGroup.accessGroupElevatorFloorsFullInfo.map((row) => row.elevatorFloorId) : []);
     setError(null);
   };
 
@@ -115,6 +133,8 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
             .filter((row) => row.accessLevelId && row.calendarId)
             .map((row) => ({ accessLevelId: row.accessLevelId, calendarId: row.calendarId })),
           accessGroupPersons: personIds.map((personId) => ({ personId })),
+          // A level that was taken out takes the floors of its elevator along.
+          accessGroupElevatorFloors: floorIds.filter((id) => !levelElevators.leftFloorIds.includes(id)).map((elevatorFloorId) => ({ elevatorFloorId })),
         },
         isEdit,
       );
@@ -219,8 +239,37 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
               <Button type="button" size="sm" className="justify-self-start" onClick={addAccessDataRow}>
                 {t('accessGroups.addRow')}
               </Button>
+              {elevators.length > 0 && (
+                <p className="text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2">
+                  {t('accessGroups.elevatorFloors.rulesNote', { elevators: elevatorNames(floorGroups), tab: t('accessGroups.tabs.elevatorFloors') })}
+                </p>
+              )}
+              {levelElevators.failed && (
+                <Alert type="warning" showIcon className="@sm:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{t('accessGroups.elevatorFloors.loadError')}</span>
+                    <Button type="button" size="xs" onClick={levelElevators.retry}>{t('elevators.retry')}</Button>
+                  </div>
+                </Alert>
+              )}
             </FormSection>
           </FormTabPanel>
+
+          {elevators.length > 0 && (
+            <FormTabPanel state={tabs} tab="elevatorFloors" busy={levelElevators.isReading}>
+              <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('accessGroups.elevatorFloors.hint')}</p>
+              <ElevatorFloorChecklist
+                id="accessGroupElevatorFloors"
+                label={t('accessGroups.elevatorFloors.label')}
+                groups={floorGroups}
+                selectedIds={floorIds.filter((id) => shownFloorIds.has(id))}
+                onChange={(ids) => setFloorIds([...floorIds.filter((id) => !shownFloorIds.has(id)), ...ids])}
+                emptyText={t('elevators.floors.empty')}
+                notice={elevatorsWithoutFloor.length > 0
+                  ? t('accessGroups.elevatorFloors.noFloor', { elevators: elevatorNames(elevatorsWithoutFloor) }) : null}
+              />
+            </FormTabPanel>
+          )}
 
           <FormTabPanel state={tabs} tab="members">
             <FormSection title={t('accessGroups.fields.persons')}>
@@ -239,7 +288,7 @@ export function AccessGroupFormDialog({ isOpen, accessGroup, onClose, onSaved }:
           </FormTabPanel>
 
           <div className="mt-3 shrink-0 border-t border-gray-200 pt-3 dark:border-gray-700">
-            <Button variant="solid" block type="submit" loading={isSubmitting}>
+            <Button variant="solid" block type="submit" loading={isSubmitting || levelElevators.isReading}>
               {isSubmitting ? t('accessGroups.saving') : t('accessGroups.save')}
             </Button>
           </div>

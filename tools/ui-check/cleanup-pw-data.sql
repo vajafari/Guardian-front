@@ -133,7 +133,6 @@ BEGIN
   -- audit-log rows that record changes to PW test records
   DELETE FROM core.DetailedLogChangeData WHERE PrevValue LIKE N'PW%' OR NewValue LIKE N'PW%' OR PrevValueTitle LIKE N'PW%' OR NewValueTitle LIKE N'PW%' OR Description LIKE N'PW%';
   -- rows that point at a person without a foreign key (the persons are gone now)
-  DELETE FROM core.ElevatorFloorPerson WHERE NOT EXISTS (SELECT 1 FROM core.Person p WHERE p.Id = core.ElevatorFloorPerson.PersonId);
   DELETE FROM core.Attachment WHERE EntityType = 1 AND NOT EXISTS (SELECT 1 FROM core.Person p WHERE p.Id = core.Attachment.EntityId);
 END
 IF @exec = 1 COMMIT; ELSE ROLLBACK;

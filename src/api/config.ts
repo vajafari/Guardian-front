@@ -300,22 +300,16 @@ export const DEVICE_TYPE_ENDPOINTS = {
 } as const;
 
 export const ELEVATOR_ENDPOINTS = {
-  /** Every elevator the user may see, without its floors; also open to the menus of the door form. */
+  /** Every elevator the user may see, with its floors; also open to the menus of the door, unit, space and access group forms. */
   getAll: '/api/core/Elevator/GetAll',
   gridView: '/api/core/Elevator/GridViewData',
   search: '/api/core/Elevator/Search',
   searchFullInfo: '/api/core/Elevator/SearchFullInfo',
   save: (editMode: 0 | 1) => `/api/core/Elevator/Save/${editMode}`,
   delete: (id: string) => `/api/core/Elevator/Delete/${id}`,
-  saveElevatorFloorPersons: '/api/core/Elevator/SaveElevatorFloorPersons',
   saveElevatorFloorBuildingUnits: '/api/core/Elevator/SaveElevatorFloorBuildingUnits',
   saveElevatorFloorBuildingSpaces: '/api/core/Elevator/SaveElevatorFloorBuildingSpaces',
-  /** Person-centric full replacement of the person's manual elevator floors (keeps floors of elevators the user can't see). */
-  savePersonElevatorFloors: '/api/core/Elevator/SavePersonElevatorFloors',
-} as const;
-
-export const ELEVATOR_FLOOR_PERSON_ENDPOINTS = {
-  searchFullInfo: '/api/core/ElevatorFloorPerson/SearchFullInfo',
+  setFloorState: '/api/core/Communication/ElevatorFloorSetState',
 } as const;
 
 export const PARKING_ENDPOINTS = {

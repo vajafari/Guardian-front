@@ -1,5 +1,5 @@
 // Live check of the person form tabs (/persons/:id/edit): personal info with the photo, device profile (general and per-device
-// rows), cars, tags, contracts and elevator floors; the staged save; permissions; en/dark.
+// rows), cars, tags and contracts; the staged save; permissions; en/dark.
 // Also the persons grid (date-time filters by SQL type, attendance-device sync icon) and the door access report.
 // Test data (removed before and after the run): tags «PW Tab …», board «PW Tabs Board» with a door and its reader «PW Tabs Device»,
 // contract «PW Tabs Contract», car «PW Tabs Car», user group «PW Person Mix» + user pw_person_mix (kept). Person: the one with device number 3.
@@ -68,7 +68,7 @@ async function cleanup() {
   sql(`DELETE core.PersonDeviceEnrollData WHERE PersonId = '${PERSON}'`);
   sql(`DELETE core.PersonTemplate WHERE PersonId = '${PERSON}' AND CheckSum = ${TEMPLATE_MARK}`);
   // What an interrupted run may have left on the person (the run itself removes these through the form).
-  sql(`DELETE core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'; DELETE core.Attachment WHERE EntityId = '${PERSON}'`);
+  sql(`DELETE core.Attachment WHERE EntityId = '${PERSON}'`);
   // A door takes its reader along.
   for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingDoor WHERE Title = 'PW Tabs Door'").split(/\s+/).filter(Boolean)) {
     await api(`/api/core/BuildingDoor/Delete/${id}`, token, {});
@@ -84,9 +84,7 @@ async function cleanup() {
   }
 }
 await cleanup();
-check('setup: person #3 starts without photo, floors, enroll rows',
-  count(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${PERSON}'`) === 0
-  && count(`SELECT COUNT(*) FROM core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'`) === 0, personName);
+check('setup: person #3 starts without photo and enroll rows', count(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${PERSON}'`) === 0, personName);
 
 const firstTagNumber = await api('/api/core/Tag/GetFirstUnusedNumber', token);
 const TAGS = {
@@ -126,7 +124,7 @@ await api('/api/core/Contract/AggregateSave', token, {
 const CONTRACT = sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Contract WHERE Title = 'PW Tabs Contract'");
 check('setup: tags, device, contract created', Object.values(TAGS).every((tag) => tag.id) && DEVICE.length === 36 && CONTRACT.length === 36);
 
-// A user with persons edit but only view on cars and contracts, edit on elevators.
+// A user with persons edit but only view on cars and contracts.
 const MIX_USER = 'pw_person_mix';
 if (TEST_PASSWORD) {
   const groups = await api('/api/core/UserGroup/GetAll', token);
@@ -136,7 +134,7 @@ if (TEST_PASSWORD) {
     id: groupId, title: 'PW Person Mix', accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
     userGroupBuildings: [], userGroupPersons: [], userGroupContractors: [], userGroupAccesses: [],
     userGroupLocations: locations.map(({ id }) => ({ userGroupId: groupId, locationId: id })),
-    userGroupMenus: [[6, 2], [4000, 1], [4, 1], [2105, 2]].map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
+    userGroupMenus: [[6, 2], [4000, 1], [4, 1]].map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
   });
   if (!existing) groupId = saved; // the server gives a new group its own id and answers it
   try {
@@ -159,8 +157,6 @@ async function openEdit(page, { waitForPhoto = false } = {}) {
 async function tabNames(page) {
   return (await page.getByRole('tab').allTextContents()).map((text) => text.replace(/\s*•$/, '').trim());
 }
-/** The first floor's box in the elevator-floors tab (CheckTree: each elevator heads its floors). */
-const firstFloorBox = (panel) => panel.locator('li[role=group] > ul input[type=checkbox]').first();
 async function openTab(page, t, tab) {
   await page.getByRole('tab', { name: tabName(t, tab) }).click();
   return page.locator(`#personForm-panel-${tab}`);
@@ -184,8 +180,8 @@ const pageErrors = [];
   const { page, apiLog, shot, close } = await openSession();
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await openEdit(page);
-  check('fa: seven tabs in order', JSON.stringify(await tabNames(page)) === JSON.stringify(
-    ['personal', 'contact', 'device', 'cars', 'tags', 'contracts', 'elevatorFloors'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
+  check('fa: six tabs in order', JSON.stringify(await tabNames(page)) === JSON.stringify(
+    ['personal', 'contact', 'device', 'cars', 'tags', 'contracts'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
   check('fa: person name in the title', (await page.locator('#personFormTitle').textContent()).includes(personName));
 
   // Photo: a wrong file type is refused in the browser; a PNG shows as a preview and marks the tab.
@@ -216,25 +212,18 @@ const pageErrors = [];
   await enable(TAGS.check).check();
   check('tags: unsaved note', await tagsPanel.getByText(fa.persons.tags.unsaved).isVisible());
 
-  // Elevator floors: tick the first floor (the first box of each elevator is its heading, which ticks all its floors).
-  const floorsPanel = await openTab(page, fa, 'elevatorFloors');
-  await firstFloorBox(floorsPanel).check();
-  check('floors: unsaved note', await floorsPanel.getByText(fa.persons.elevatorFloors.unsaved).isVisible());
-  await shot('person-tabs-floors-fa');
-
-  // Save: upload, person (with its photo), tags, floors — in this order — then back to the list.
+  // Save: upload, person (with its photo), tags — in this order — then back to the list.
   const saveStart = apiLog.length;
   await page.getByRole('button', { name: fa.persons.save }).click();
   await page.waitForURL('**/persons', { timeout: 30000 });
   const resultsShown = await closeDeviceResults(page);
   const calls = apiLog.slice(saveStart).filter((row) => row.method === 'POST').map((row) => `${row.url.split('/api/core/')[1]} ${row.status}`);
-  const order = ['Upload/Image 200', 'Person/Update 200', 'Tag/SaveTagValue/1 200', 'Elevator/SavePersonElevatorFloors 200'];
-  check('save: upload → person → tags → floors, all 200', order.every((call, index) => calls.indexOf(call) >= 0 && (index === 0 || calls.indexOf(call) > calls.indexOf(order[index - 1]))), calls.join(', '));
+  const order = ['Upload/Image 200', 'Person/Update 200', 'Tag/SaveTagValue/1 200'];
+  check('save: upload → person → tags, all 200', order.every((call, index) => calls.indexOf(call) >= 0 && (index === 0 || calls.indexOf(call) > calls.indexOf(order[index - 1]))), calls.join(', '));
   check('save: device results dialog handled', true, resultsShown ? 'shown (sync failures on the test device)' : 'not shown');
   check('db: photo attachment saved', count(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${PERSON}'`) === 1);
   const tagRows = sql(`SELECT t.Title + '=' + v.TagValue FROM core.EntityTagValue v JOIN core.Tags t ON t.Id = v.TagId WHERE v.EntityId = '${PERSON}' ORDER BY t.TagNumber`);
   check('db: three tag values saved', tagRows.split(/\r?\n/).length === 3 && tagRows.includes('PW Tab Combo=ب') && tagRows.includes('PW Tab Check=true'), tagRows.replace(/\r?\n/g, ' | '));
-  check('db: elevator floor saved', count(`SELECT COUNT(*) FROM core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'`) === 1);
 
   // Reopen: everything comes back.
   await openEdit(page, { waitForPhoto: true });
@@ -242,8 +231,6 @@ const pageErrors = [];
   await openTab(page, fa, 'tags');
   check('reopen: tag values', await page.locator(`#personTag-${TAGS.text.id}`).inputValue() === 'PW مقدار'
     && await selectedValue(page, `#personTag-${TAGS.combo.id}`) === 'ب');
-  await openTab(page, fa, 'elevatorFloors');
-  check('reopen: floor ticked', await firstFloorBox(page.locator('#personForm-panel-elevatorFloors')).isChecked());
   check('reopen: no tab marked as changed', (await page.getByRole('tab').allTextContents()).every((text) => !text.endsWith('•')));
 
   // ---------- device profile ----------
@@ -442,20 +429,17 @@ const pageErrors = [];
   await contractsPanel.getByText(fa.persons.contracts.empty).waitFor();
   check('contracts: deleted, empty state shown', count(`SELECT COUNT(*) FROM core.Contract WHERE Id = '${CONTRACT}'`) === 0);
 
-  // ---------- remove everything staged again: photo, tags, floor ----------
+  // ---------- remove everything staged again: photo, tags ----------
   await openEdit(page, { waitForPhoto: true });
   await page.locator('#personForm-panel-personal').getByRole('button', { name: fa.persons.photo.remove }).click();
   await openTab(page, fa, 'tags');
   for (const tag of Object.values(TAGS)) await page.locator('#personForm-panel-tags').getByRole('checkbox', { name: fa.persons.tags.enable.replace('{{title}}', tag.title) }).uncheck();
-  await openTab(page, fa, 'elevatorFloors');
-  await firstFloorBox(page.locator('#personForm-panel-elevatorFloors')).uncheck();
   await page.getByRole('button', { name: fa.persons.save }).click();
   await page.waitForURL('**/persons', { timeout: 30000 });
   await closeDeviceResults(page);
-  check('remove: photo, tags and floor cleared in the DB',
+  check('remove: photo and tags cleared in the DB',
     count(`SELECT COUNT(*) FROM core.Attachment WHERE EntityId = '${PERSON}'`) === 0
-    && count(`SELECT COUNT(*) FROM core.EntityTagValue WHERE EntityId = '${PERSON}'`) === 0
-    && count(`SELECT COUNT(*) FROM core.ElevatorFloorPerson WHERE PersonId = '${PERSON}'`) === 0);
+    && count(`SELECT COUNT(*) FROM core.EntityTagValue WHERE EntityId = '${PERSON}'`) === 0);
 
   // ---------- persons grid: date filters by SQL type, sync icon ----------
   await page.goto(`${BASE_URL}/persons`, { waitUntil: 'commit' });
@@ -508,8 +492,6 @@ const pageErrors = [];
     (await licensedCards.allTextContents()).join(' | '));
   check('en: no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
   await shot('person-tabs-device-en-dark');
-  await openTab(page, L.en, 'elevatorFloors');
-  await shot('person-tabs-floors-en-dark');
   await close();
 }
 
@@ -519,7 +501,7 @@ if (TEST_PASSWORD) {
   {
     const { page, apiLog, shot, close } = await openSession({ user: 'pw_view_6', password: TEST_PASSWORD });
     await openEdit(page);
-    check('view-only: four tabs (no cars, contracts, floors)', JSON.stringify(await tabNames(page)) === JSON.stringify(
+    check('view-only: four tabs (no cars, contracts)', JSON.stringify(await tabNames(page)) === JSON.stringify(
       ['personal', 'contact', 'device', 'tags'].map((tab) => fa.persons.tabs[tab])), (await tabNames(page)).join(' | '));
     check('view-only: no save button, no photo buttons', await page.getByRole('button', { name: fa.persons.save }).count() === 0
       && await page.getByRole('button', { name: fa.persons.photo.choose }).count() === 0);
@@ -544,11 +526,11 @@ if (TEST_PASSWORD) {
       await page.getByRole('button', { name: new RegExp(escape(fa.persons.actions.sync.split('{{')[0].trim())) }).count() === 0);
     await close();
   }
-  // Persons edit, cars and contracts view-only, elevators edit.
+  // Persons edit, cars and contracts view-only.
   {
     const { page, shot, close } = await openSession({ user: MIX_USER, password: TEST_PASSWORD });
     await openEdit(page);
-    check('mixed: seven tabs', (await tabNames(page)).length === 7, (await tabNames(page)).join(' | '));
+    check('mixed: six tabs', (await tabNames(page)).length === 6, (await tabNames(page)).join(' | '));
     check('mixed: save button shown', await page.getByRole('button', { name: fa.persons.save }).isVisible());
     const cars = await openTab(page, fa, 'cars');
     await cars.locator('p').first().waitFor();
@@ -557,9 +539,6 @@ if (TEST_PASSWORD) {
     const contracts = await openTab(page, fa, 'contracts');
     await contracts.locator('p').first().waitFor();
     check('mixed: contracts view-only (no add)', await contracts.getByRole('button', { name: fa.contracts.addButton }).count() === 0);
-    const floors = await openTab(page, fa, 'elevatorFloors');
-    await firstFloorBox(floors).waitFor();
-    check('mixed: floors editable (elevator edit)', !(await firstFloorBox(floors).isDisabled()));
     await shot('person-tabs-mixed');
     await close();
   }

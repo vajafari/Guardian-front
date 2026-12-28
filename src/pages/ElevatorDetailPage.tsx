@@ -1,26 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlineUserGroup, HiOutlineOfficeBuilding, HiOutlineCube } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlineCube, HiOutlineLightningBolt, HiOutlineOfficeBuilding, HiOutlinePencil } from 'react-icons/hi';
 import { getElevatorFullInfoById } from '../api/elevatorService';
 import { searchElevatorFloorsByElevator } from '../api/elevatorFloorService';
 import type { ElevatorFloorFullInfo, ElevatorFullInfo } from '../types/elevator';
 import { Alert, Button, Card, Spinner } from '../components/ui';
+import { ElevatorFloorCommandsDialog } from '../components/ElevatorFloorCommandsDialog';
 import { ElevatorFormDialog } from '../components/ElevatorFormDialog';
-import { ElevatorFloorPersonsDialog } from '../components/ElevatorFloorPersonsDialog';
 import { ElevatorFloorBuildingUnitsDialog } from '../components/ElevatorFloorBuildingUnitsDialog';
 import { ElevatorFloorBuildingSpacesDialog } from '../components/ElevatorFloorBuildingSpacesDialog';
+import { useMenuAccess } from '../context/useMenuAccess';
+import { menuCodesForPath } from '../data/menuAccess';
 
 export function ElevatorDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { canEdit } = useMenuAccess();
   const { id } = useParams<{ id: string }>();
   const [elevator, setElevator] = useState<ElevatorFullInfo | null>(null);
   const [floors, setFloors] = useState<ElevatorFloorFullInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [managingFloor, setManagingFloor] = useState<ElevatorFloorFullInfo | null>(null);
+  const [isCommandsOpen, setIsCommandsOpen] = useState(false);
   const [managingUnitsFloor, setManagingUnitsFloor] = useState<ElevatorFloorFullInfo | null>(null);
   const [managingSpacesFloor, setManagingSpacesFloor] = useState<ElevatorFloorFullInfo | null>(null);
 
@@ -48,7 +51,6 @@ export function ElevatorDetailPage() {
     ? [
         { label: t('elevators.fields.floorCount'), value: String(elevator.floorCount) },
         { label: t('elevators.fields.building'), value: elevator.buildingTitle || '—' },
-        { label: t('elevators.fields.location'), value: elevator.locationTitle || '—' },
       ]
     : [];
 
@@ -62,9 +64,16 @@ export function ElevatorDetailPage() {
           <h1>{elevator ? elevator.title : t('elevators.title')}</h1>
         </div>
         {elevator && (
-          <Button size="sm" icon={<HiOutlinePencil />} onClick={() => setIsEditOpen(true)}>
-            {t('elevators.editTitle')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit(menuCodesForPath('/elevators')) && (
+              <Button size="sm" icon={<HiOutlineLightningBolt />} onClick={() => setIsCommandsOpen(true)}>
+                {t('elevators.floorCommands.title')}
+              </Button>
+            )}
+            <Button size="sm" icon={<HiOutlinePencil />} onClick={() => setIsEditOpen(true)}>
+              {t('elevators.editTitle')}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -113,7 +122,7 @@ export function ElevatorDetailPage() {
                       {t('elevators.floors.hardwareFloorNumber')}
                     </th>
                     <th className="py-2 px-3 text-start font-semibold text-gray-500 dark:text-gray-400">
-                      {t('elevators.floors.personCount')}
+                      {t('elevators.floors.isAlwaysFree')}
                     </th>
                     <th className="py-2 px-3 text-end font-semibold text-gray-500 dark:text-gray-400" />
                   </tr>
@@ -127,16 +136,8 @@ export function ElevatorDetailPage() {
                       <td className="py-2 px-3">{floor.title}</td>
                       <td className="py-2 px-3">{floor.actualFloorNumber}</td>
                       <td className="py-2 px-3">{floor.hardwareFloorNumber}</td>
-                      <td className="py-2 px-3">{floor.personCount}</td>
+                      <td className="py-2 px-3">{t(floor.isAlwaysFree ? 'common.yes' : 'common.no')}</td>
                       <td className="py-2 px-3 text-end">
-                        <Button
-                          variant="plain"
-                          size="xs"
-                          icon={<HiOutlineUserGroup />}
-                          onClick={() => setManagingFloor(floor)}
-                        >
-                          {t('elevators.floorPersons.manageButton')}
-                        </Button>
                         <Button
                           variant="plain"
                           size="xs"
@@ -162,13 +163,7 @@ export function ElevatorDetailPage() {
           )}
 
           <ElevatorFormDialog isOpen={isEditOpen} elevator={elevator} onClose={() => setIsEditOpen(false)} onSaved={load} />
-          <ElevatorFloorPersonsDialog
-            isOpen={!!managingFloor}
-            elevatorFloorId={managingFloor?.id ?? null}
-            floorTitle={managingFloor?.title ?? ''}
-            onClose={() => setManagingFloor(null)}
-            onSaved={load}
-          />
+          <ElevatorFloorCommandsDialog elevator={isCommandsOpen ? elevator : null} onClose={() => setIsCommandsOpen(false)} />
           <ElevatorFloorBuildingUnitsDialog
             isOpen={!!managingUnitsFloor}
             elevatorFloorId={managingUnitsFloor?.id ?? null}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { addBuildingSpace, getBuildingSpaceById, updateBuildingSpace } from '../api/buildingSpaceService';
 import { getBuildingById, searchBuildings } from '../api/buildingService';
 import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
-import { searchAllElevatorsWithFloors } from '../api/elevatorService';
+import { listElevators } from '../api/elevatorService';
 import {
   BuildingSpaceError,
   type BuildingSpace,
@@ -168,7 +168,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
     setElevators([]);
     setElevatorsFailed(false);
     setAreElevatorsLoading(true);
-    searchAllElevatorsWithFloors()
+    listElevators()
       .then((result) => isCurrent && setElevators(result))
       .catch(() => isCurrent && setElevatorsFailed(true))
       .finally(() => isCurrent && setAreElevatorsLoading(false));
@@ -440,6 +440,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
         </FormTabPanel>
 
         <FormTabPanel state={tabs} tab="elevatorFloors" busy={isSpaceLoading || areElevatorsLoading}>
+          <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{t('buildingSpaces.elevatorFloorsHint')}</p>
           {!isSpaceLoading && (
             <SpaceDefaultAccessNote spaceType={spaceType} buildingTitle={building?.title} access={defaultAccess} applied={isDefaultAccessApplied}
               isLoading={isDefaultAccessLoading} hasFloor={floor !== undefined}

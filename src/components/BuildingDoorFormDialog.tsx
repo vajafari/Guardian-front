@@ -284,6 +284,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
                   onChange={(event) => setDoorHeldTimeout(event.target.value)} />
               </FormItem>
               <CheckTile checked={isActive} onChange={setIsActive}>{t('buildingDoors.fields.isActive')}</CheckTile>
+              {doorUsage === ELEVATOR_DOOR && <p className={HINT_CLASS}>{t('buildingDoors.elevatorHint')}</p>}
               {isParking && <p className={HINT_CLASS}>{t('buildingDoors.parkingHint')}</p>}
             </FormSection>
           </FormTabPanel>

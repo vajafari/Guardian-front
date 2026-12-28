@@ -1,4 +1,4 @@
-import type { DoorIoType } from './buildingDoor';
+import type { DoorIoType, DoorUsage } from './buildingDoor';
 
 /** Nested in GET AccessLevel/GetById and the items of AccessLevel/GetDoors — camelCase, matches DtoGuardianControllerAccessLevelDoorFullInfo. */
 export interface AccessLevelDoorFullInfo {
@@ -7,6 +7,9 @@ export interface AccessLevelDoorFullInfo {
   doorTitle: string;
   doorIsActive: boolean;
   doorIoType: DoorIoType;
+  doorUsage: DoorUsage;
+  /** Only (and always) of an elevator door. */
+  elevatorId: string | null;
   deviceId: string;
   deviceNumber: number;
   deviceTitle: string;

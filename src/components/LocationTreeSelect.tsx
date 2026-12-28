@@ -15,16 +15,14 @@ interface LocationTreeSelectProps {
   locations: readonly LocationTreeNode[];
   selectedIds: readonly string[];
   onChange: (selected: string[]) => void;
-  /** Shows the chosen locations without changing them; the tree can still be searched and opened. */
-  readOnly?: boolean;
 }
 
 /** Locations chosen on their hierarchy: the app's one checkbox tree (`CheckTree`). */
-export function LocationTreeSelect({ id = 'userGroupLocations', label, locations, selectedIds, onChange, readOnly }: LocationTreeSelectProps) {
+export function LocationTreeSelect({ id = 'userGroupLocations', label, locations, selectedIds, onChange }: LocationTreeSelectProps) {
   const { t } = useTranslation();
   const nodes = useMemo(() => buildLocationTree(locations).map(toNode), [locations]);
   return (
     <CheckTree id={id} label={label ?? t('userGroups.fields.locations')} nodes={nodes} selectedIds={selectedIds} onChange={onChange}
-      readOnly={readOnly} emptyText={t('userGroups.noAccessOptions')} searchLabel={t('locations.searchLabel')} />
+      emptyText={t('userGroups.noAccessOptions')} searchLabel={t('locations.searchLabel')} />
   );
 }

@@ -12,7 +12,9 @@ export interface FormTabsState<T extends string> {
 
 /** State and element ids of the tabs of a form dialog; render them with FormTabList and FormTabPanel. */
 export function useFormTabs<T extends string>(baseId: string, tabs: readonly T[]): FormTabsState<T> {
-  const [activeTab, setActiveTab] = useState<T>(tabs[0]);
+  const [chosenTab, setActiveTab] = useState<T>(tabs[0]);
+  // A tab that the form no longer has gives way to the first one, so a panel is always open.
+  const activeTab = tabs.includes(chosenTab) ? chosenTab : tabs[0];
   const tabId = (tab: T) => `${baseId}-tab-${tab}`;
   const panelId = (tab: T) => `${baseId}-panel-${tab}`;
 

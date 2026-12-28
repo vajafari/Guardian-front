@@ -16,7 +16,7 @@ const PAGES = [
   ['/attendance/invalid', '/api/core/Attendance/GridViewInvalidAttendance', [[r.location, 'LocationTitle'], [r.door, 'DoorTitle'], [r.cardNumber, 'RfCardNumber']]],
   ['/attendance/parking', '/api/core/Attendance/GridViewParkingAttendance', [[r.plate, 'PlateString']]],
   ['/attendance/cars-in-parking', '/api/core/Attendance/GridViewCarsInParking', [[r.plate, 'PlateString']]],
-  ['/elevators', '/api/core/Elevator/GridViewData', [[t.elevators.fields.title, 'Title'], [t.elevators.fields.building, 'BuildingTitle'], [t.elevators.fields.location, 'LocationTitle']]],
+  ['/elevators', '/api/core/Elevator/GridViewData', [[t.elevators.fields.title, 'Title'], [t.elevators.fields.building, 'BuildingTitle']]],
   ['/parkings', '/api/core/Parking/GridViewData', [[t.parkings.fields.title, 'Title'], [t.parkings.fields.location, 'LocationTitle']]],
 ];
 const untested = [];

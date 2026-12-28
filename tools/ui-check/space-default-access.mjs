@@ -180,7 +180,7 @@ try {
   });
 
   await section('elevators that fail or come late', async () => {
-    await page.route('**/api/core/Elevator/SearchFullInfo', (route) => route.fulfill({ status: 403, contentType: 'application/json', body: '' }));
+    await page.route('**/api/core/Elevator/GetAll', (route) => route.fulfill({ status: 403, contentType: 'application/json', body: '' }));
     const denied = await openAdd(page, t);
     await choosePlace(denied, t, basement);
     await openFloors(denied, t);
@@ -189,9 +189,9 @@ try {
       (await noteText(denied)).includes(texts.unreadable) && !(await noteText(denied)).includes(texts.missing), await noteText(denied));
     const saved = await save(page, denied, t, 'L1');
     check('and the space is saved', saved.status === 200 && saved.sent.length === 0);
-    await page.unroute('**/api/core/Elevator/SearchFullInfo');
+    await page.unroute('**/api/core/Elevator/GetAll');
 
-    await page.route('**/api/core/Elevator/SearchFullInfo', async (route) => {
+    await page.route('**/api/core/Elevator/GetAll', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 3000));
       await route.continue();
     });
@@ -203,7 +203,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('[role="tabpanel"] [inert]'));
     const late = await save(page, slow, t, 'L2');
     check('elevators came late: the save has the whole default', late.status === 200 && sameIds(late.sent, floorsAt(-1)), JSON.stringify(late.sent));
-    await page.unroute('**/api/core/Elevator/SearchFullInfo');
+    await page.unroute('**/api/core/Elevator/GetAll');
   });
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
   await close();

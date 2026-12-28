@@ -1,24 +1,31 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteElevator, getElevatorById, mapElevatorGridRow, type ElevatorGridRow } from '../api/elevatorService';
 import { ELEVATOR_ENDPOINTS } from '../api/config';
-import type { Elevator, ElevatorFullInfo } from '../types/elevator';
+import { ElevatorError, type Elevator, type ElevatorFullInfo } from '../types/elevator';
 import { Alert, Button, Card } from '../components/ui';
+import { ElevatorFloorCommandsDialog } from '../components/ElevatorFloorCommandsDialog';
 import { ElevatorFormDialog } from '../components/ElevatorFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useMenuAccess } from '../context/useMenuAccess';
+import { menuCodesForPath } from '../data/menuAccess';
 
 export function ElevatorsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { canEdit } = useMenuAccess();
   const gridRef = useRef<GridViewHandle>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingElevator, setEditingElevator] = useState<Elevator | null>(null);
+  const [commandElevator, setCommandElevator] = useState<{ id: string; title: string } | null>(null);
   const [deletingElevator, setDeletingElevator] = useState<ElevatorFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);
+  const canCommand = canEdit(menuCodesForPath('/elevators'));
 
   const openAdd = () => {
     setEditingElevator(null);
@@ -39,12 +46,13 @@ export function ElevatorsPage() {
   const confirmDelete = async () => {
     if (!deletingElevator) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteElevator(deletingElevator.id);
       setDeletingElevator(null);
       gridRef.current?.reload();
-    } catch {
-      setHasError(true);
+    } catch (err) {
+      setDeleteError(t(`elevators.errors.${err instanceof ElevatorError ? err.code : 'unknown'}`));
     } finally {
       setIsDeleting(false);
     }
@@ -83,23 +91,20 @@ export function ElevatorsPage() {
             sortable: true,
             filterOperator: 'like',
           },
-          {
-            propertyName: 'LocationTitle',
-            header: t('elevators.fields.location'),
-            sortable: true,
-            filterOperator: 'like',
-            render: (row) => row.LocationTitle || '—',
-          },
         ]}
         actions={(row) => (
           <>
-            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(row)} />
-            <Button
-              variant="plain"
-              size="xs"
-              icon={<HiOutlineTrash />}
-              onClick={() => setDeletingElevator(mapElevatorGridRow(row))}
-            />
+            {canCommand && (
+              <Button variant="plain" size="xs" icon={<HiOutlineLightningBolt />} title={t('elevators.floorCommands.title')}
+                aria-label={t('elevators.floorCommands.title')} onClick={() => setCommandElevator({ id: row.Id, title: row.Title })} />
+            )}
+            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} title={t('elevators.editTitle')} aria-label={t('elevators.editTitle')}
+              onClick={() => openEdit(row)} />
+            <Button variant="plain" size="xs" icon={<HiOutlineTrash />} title={t('common.delete')} aria-label={t('common.delete')}
+              onClick={() => {
+                setDeleteError(null);
+                setDeletingElevator(mapElevatorGridRow(row));
+              }} />
           </>
         )}
       />
@@ -117,9 +122,12 @@ export function ElevatorsPage() {
         onSaved={() => gridRef.current?.reload()}
       />
 
+      <ElevatorFloorCommandsDialog elevator={commandElevator} onClose={() => setCommandElevator(null)} />
+
       <ConfirmDialog
         isOpen={!!deletingElevator}
         message={t('elevators.deleteConfirm', { title: deletingElevator?.title })}
+        error={deleteError}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
         onClose={() => setDeletingElevator(null)}

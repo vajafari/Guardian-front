@@ -31,7 +31,7 @@ const restore = () => {
   sql(`UPDATE core.Person SET FixedTel = ${value(fixedTel)}, Email = ${value(email)} WHERE Id = '${PERSON}'`);
 };
 
-const TAB_ORDER = ['personal', 'contact', 'device', 'cars', 'tags', 'contracts', 'elevatorFloors'];
+const TAB_ORDER = ['personal', 'contact', 'device', 'cars', 'tags', 'contracts'];
 const tabNames = async (page) => (await page.getByRole('tab').allTextContents()).map((text) => text.replace(/\s*•$/, '').trim());
 const legendsOf = (page, tab) => page.locator(`#personForm-panel-${tab} fieldset > legend`).allInnerTexts();
 async function openEdit(page) {

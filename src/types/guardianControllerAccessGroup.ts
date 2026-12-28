@@ -17,7 +17,16 @@ export interface AccessGroupPersonFullInfo {
   nationalId: string;
 }
 
-/** GET GuardianControllerAccessGroup/GetById response — camelCase, matches DtoGuardianControllerAccessGroup (both Include*FullInfo flags). */
+/** Nested in GET AccessGroup/GetById response — camelCase, matches DtoGuardianControllerAccessGroupElevatorFloorFullInfo. */
+export interface AccessGroupElevatorFloorFullInfo {
+  elevatorFloorId: string;
+  elevatorId: string;
+  elevatorTitle: string;
+  elevatorFloorTitle: string;
+  actualFloorNumber: number;
+}
+
+/** GET GuardianControllerAccessGroup/GetById response — camelCase, matches DtoGuardianControllerAccessGroup (all Include*FullInfo flags). */
 export interface AccessGroupFullInfo {
   id: string;
   accessGroupNumber: number;
@@ -26,6 +35,8 @@ export interface AccessGroupFullInfo {
   accessGroupAccessDataFullInfo: AccessGroupAccessDataFullInfo[];
   /** The members the user may see; the others stay in the group whatever is saved. */
   accessGroupPersonsFullInfo: AccessGroupPersonFullInfo[];
+  /** The elevator floors of the members, of the elevators the user may see; the others stay in the group whatever is saved. */
+  accessGroupElevatorFloorsFullInfo: AccessGroupElevatorFloorFullInfo[];
 }
 
 /** GET GuardianControllerAccessGroup/GetAll item — camelCase, matches bare DtoGuardianControllerAccessGroup (no nested lists). */
@@ -54,6 +65,7 @@ export interface AccessGroupSavePayload {
   isActive: boolean;
   accessGroupAccessData: { accessLevelId: string; calendarId: string }[];
   accessGroupPersons: { personId: string }[];
+  accessGroupElevatorFloors: { elevatorFloorId: string }[];
 }
 
 export type AccessGroupErrorCode =
@@ -64,6 +76,7 @@ export type AccessGroupErrorCode =
   | 'access-level-invalid'
   | 'calendar-invalid'
   | 'person-invalid'
+  | 'elevator-floor-not-found'
   | 'used-in-door'
   | 'not-found'
   | 'network-error'
