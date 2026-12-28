@@ -1,3 +1,5 @@
+import type { InstallPlace, InstallPlaceTitles } from './building';
+
 /** CameraProducerEnumeration. */
 export type CameraProducer = 1 | 2 | 3;
 
@@ -6,7 +8,7 @@ export type CameraTask = 1 | 2;
 export const PLATE_RECOGNITION: CameraTask = 2;
 
 /** Row shape from GET /api/core/Camera/GetById/{id} and the mapped grid row. */
-export interface Camera {
+export interface Camera extends InstallPlace {
   id: string;
   title: string;
   ipAddress: string;
@@ -18,24 +20,21 @@ export interface Camera {
   rtspString: string | null;
   apiBasicAuthUsername: string | null;
   apiBasicAuthPassword: string | null;
-  locationId: string;
   isActive: boolean;
 }
 
 /** GridViewData row, with joined display titles. */
-export interface CameraFullInfo extends Camera {
-  locationNumber: number;
-  locationTitle: string;
+export interface CameraFullInfo extends Camera, InstallPlaceTitles {
   /** The parking door that a plate recognition camera reads for. */
   doorId: string | null;
   doorTitle: string | null;
 }
 
 /** Row of GET /api/core/Camera/GetAllCameras: a camera without its user names, passwords and RTSP address. */
-export type CameraListItem = Pick<CameraFullInfo, 'id' | 'title' | 'cameraTask' | 'isActive' | 'locationTitle' | 'doorId' | 'doorTitle'>;
+export type CameraListItem = InstallPlace & InstallPlaceTitles & Pick<CameraFullInfo, 'id' | 'title' | 'cameraTask' | 'isActive' | 'doorId' | 'doorTitle'>;
 
 /** POST /api/core/Camera/Save/{editMode} body. */
-export interface CameraPayload {
+export interface CameraPayload extends InstallPlace {
   id: string;
   title: string;
   ipAddress: string;
@@ -49,7 +48,6 @@ export interface CameraPayload {
   apiBasicAuthPassword: string | null;
   /** NOT NULL in the database — this form doesn't expose per-vendor settings, so always "{}". */
   cameraSettingsInJson: string;
-  locationId: string;
   isActive: boolean;
 }
 
@@ -61,7 +59,8 @@ export type CameraErrorCode =
   | 'camera-task-invalid'
   | 'reads-for-a-door'
   | 'in-use'
-  | 'location-not-found'
+  | 'building-not-found'
+  | 'floor-not-in-building'
   | 'not-found'
   | 'network-error'
   | 'unknown';

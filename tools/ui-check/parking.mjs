@@ -90,7 +90,7 @@ try {
   await section('a parking belongs to a building', async () => {
     await openPage(page, '/parkings', PARKING_GRID);
     const columns = await headings(page);
-    check('list: title and building, no location', columns[0].startsWith(p.fields.title) && columns[1].startsWith(p.fields.building) && !columns.some((text) => text.includes('منطقه')), columns.join(' | '));
+    check('list: title and building', columns[0].startsWith(p.fields.title) && columns[1].startsWith(p.fields.building), columns.join(' | '));
     const dialog = await openAdd(page, p, parkingForm, '#parkingBuilding');
     const text = await dialog.innerText();
     check('add: a title and a building, nothing else', await dialog.locator('.form-item').count() === 2 && text.includes(p.fields.building) && !text.includes('منطقه'), text);

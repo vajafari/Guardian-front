@@ -7,7 +7,7 @@ export const DEVICE_TEXT_LIMITS = { title: 1000, serialNumber: 200, devicePasswo
 const IPV4_OCTET = /^(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$/;
 
 export function validateDevicePayload(payload: DevicePayload): DeviceErrorCode | null {
-  if (!payload.deviceTypeId || !payload.locationId) return 'missing-fields';
+  if (!payload.deviceTypeId || !payload.buildingId) return 'missing-fields';
   if (!Number.isInteger(payload.deviceNumber) || payload.deviceNumber < 1 || payload.deviceNumber > MAX_DEVICE_INTEGER) return 'number-invalid';
   if (!payload.title.trim() || payload.title.length > DEVICE_TEXT_LIMITS.title) return 'title-invalid';
   if ((payload.serialNumber?.length ?? 0) > DEVICE_TEXT_LIMITS.serialNumber) return 'serial-number-too-long';

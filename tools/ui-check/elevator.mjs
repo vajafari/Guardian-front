@@ -78,10 +78,9 @@ try {
   await section('add', async () => {
     const dialog = await openAdd(page);
     const columns = await headings(page);
-    check('list: title, floor count and building, no location', [e.fields.title, e.fields.floorCount, e.fields.building].every((text, index) => columns[index].startsWith(text))
-      && !columns.some((text) => text.includes(t.locations.title) || text.includes('ناحیه')), columns.join(' | '));
+    check('list: title, floor count and building', [e.fields.title, e.fields.floorCount, e.fields.building].every((text, index) => columns[index].startsWith(text)), columns.join(' | '));
     check('add: two tabs', JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify([e.formSections.details, e.floors.title]));
-    check('add: title, building and floor count, nothing about a location', await dialog.locator('[role=tabpanel]:not([hidden]) .form-item').count() === 3 && !(await dialog.innerText()).includes('ناحیه'));
+    check('add: title, building and floor count', await dialog.locator('[role=tabpanel]:not([hidden]) .form-item').count() === 3);
     await shot('elevator-details');
     await openTab(dialog, e.floors.title);
     await submit(dialog);
@@ -114,7 +113,7 @@ try {
     await typeFloor(dialog, 'دوم', 2, 4);
     const { status, url, body } = await save(page, dialog);
     check('add: a complete floor that was not added yet is saved too', status === 200 && url.endsWith('/Save/0') && body.elevatorFloors.length === 4 && body.elevatorFloors.every(({ id }) => id === EMPTY_ID));
-    check('add: the request has no location', JSON.stringify(Object.keys(body).sort()) === JSON.stringify(['buildingId', 'elevatorFloors', 'floorCount', 'id', 'title']), Object.keys(body).join());
+    check('add: the request has exactly these fields', JSON.stringify(Object.keys(body).sort()) === JSON.stringify(['buildingId', 'elevatorFloors', 'floorCount', 'id', 'title']), Object.keys(body).join());
     const saved = await elevatorOf(title);
     check('add: stored with the mark of the ground floor', line(saved.elevatorFloors) === '-1:1:پارکینگ: | 0:2:همکف:free | 1:3:اول: | 2:4:دوم:', line(saved.elevatorFloors));
     await filterGrid(page, t, e.fields.title, title, GRID);
@@ -190,7 +189,7 @@ try {
     await page.getByRole('heading', { name: title }).waitFor();
     await page.getByRole('cell', { name: 'سوم', exact: true }).waitFor();
     const text = await page.locator('main').innerText();
-    check('detail: the building, no location, no persons', text.includes(world.buildingTitle) && !text.includes('ناحیه') && !text.includes('افراد'), text.slice(0, 400));
+    check('detail: the building, no persons', text.includes(world.buildingTitle) && !text.includes('افراد'), text.slice(0, 400));
     const heads = (await page.locator('main table th').allInnerTexts()).map((cell) => cell.trim()).filter(Boolean);
     check('detail: the columns of the floors', heads.join('|') === [e.floors.floorTitle, e.floors.actualFloorNumber, e.floors.hardwareFloorNumber, e.floors.isAlwaysFree].join('|'), heads.join('|'));
     const cells = (name) => page.locator('main tbody tr').filter({ has: page.getByRole('cell', { name, exact: true }) }).locator('td').allInnerTexts();

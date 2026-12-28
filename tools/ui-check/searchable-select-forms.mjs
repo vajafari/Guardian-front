@@ -114,33 +114,33 @@ try {
     await options(page).nth(1).click();
     check('report page: the choice is taken', await selectedValue(page, '#ledgerAccount') === accounts[0].value);
 
-    // ---------- a required field in a dialog (camera location) ----------
+    // ---------- a required field in a dialog (building of a camera) ----------
     const cameras = page.waitForResponse((response) => response.url().includes('Camera/'));
     await page.goto(`${BASE_URL}/cameras`, { waitUntil: 'commit' });
     await cameras;
     await page.getByRole('button', { name: fa.cameras.addButton }).click();
-    const dialog = page.getByRole('dialog').filter({ has: page.locator('#cameraLocation') });
-    await waitForOptions(dialog, '#cameraLocation', 1);
+    const dialog = page.getByRole('dialog').filter({ has: page.locator('#cameraBuilding') });
+    await waitForOptions(dialog, '#cameraBuilding', 1);
     let sent = false;
     const onRequest = (request) => { if (/Camera\/(Add|Save)/i.test(request.url())) sent = true; };
     page.on('request', onRequest);
     await dialog.locator('#cameraTitle').fill('PW Select Camera').catch(() => {});
     await dialog.locator('button[type=submit]').click();
     await page.waitForTimeout(500);
-    const message = await validationMessage(dialog, '#cameraLocation');
-    const invalidClass = await dialog.locator('#cameraLocation').evaluate((button) => button.className.includes('input-invalid'));
-    check('required: no location → the save is not sent; message «یک مورد را از فهرست انتخاب کنید.»; the field turns red',
+    const message = await validationMessage(dialog, '#cameraBuilding');
+    const invalidClass = await dialog.locator('#cameraBuilding').evaluate((button) => button.className.includes('input-invalid'));
+    check('required: no building → the save is not sent; message «یک مورد را از فهرست انتخاب کنید.»; the field turns red',
       !sent && (message === fa.searchableSelect.required || message !== '') && invalidClass, `${message} / ${invalidClass}`);
-    await dialog.locator('#cameraLocation').click();
+    await dialog.locator('#cameraBuilding').click();
     check('in a dialog: the list is inside the dialog and has the focus', await dialog.locator('[role=listbox]').count() === 1
       && ['combobox', 'listbox'].includes(await activeRole(page)));
     await shot('searchable-select-dialog-fa');
     await page.keyboard.press('Escape');
     check('in a dialog: Escape closes the list, the dialog stays', await list(page).count() === 0 && await dialog.isVisible());
-    await dialog.locator('#cameraLocation').click();
+    await dialog.locator('#cameraBuilding').click();
     await options(page).first().click();
-    check('required: once chosen the red mark goes', !(await dialog.locator('#cameraLocation').evaluate((button) => button.className.includes('input-invalid'))));
-    check('required: a required field lists no «none» choice', await selectedLabel(dialog, '#cameraLocation') !== fa.searchableSelect.none);
+    check('required: once chosen the red mark goes', !(await dialog.locator('#cameraBuilding').evaluate((button) => button.className.includes('input-invalid'))));
+    check('required: a required field lists no «none» choice', await selectedLabel(dialog, '#cameraBuilding') !== fa.searchableSelect.none);
     page.off('request', onRequest);
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' }).catch(() => {});

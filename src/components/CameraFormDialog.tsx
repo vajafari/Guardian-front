@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveCamera } from '../api/cameraService';
-import { listLocations } from '../api/locationService';
+import type { InstallPlace } from '../types/building';
 import {
   CameraError,
   type Camera,
@@ -9,11 +9,11 @@ import {
   type CameraProducer,
   type CameraTask,
 } from '../types/camera';
-import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { useFormTabs } from '../hooks/useFormTabs';
 import { withObjectName } from '../utils/objectTitle';
+import { InstallPlaceFields } from './InstallPlaceFields';
 import { SearchableSelect } from './SearchableSelect';
 
 interface CameraFormDialogProps {
@@ -26,7 +26,8 @@ interface CameraFormDialogProps {
 const CAMERA_PRODUCER_OPTIONS: CameraProducer[] = [1, 2, 3];
 const CAMERA_TASK_OPTIONS: CameraTask[] = [1, 2];
 const CAMERA_TABS = ['identity', 'connection', 'authentication'] as const;
-const IDENTITY_ERRORS: ReadonlySet<CameraErrorCode> = new Set(['title-invalid', 'camera-task-invalid', 'reads-for-a-door', 'location-not-found']);
+const IDENTITY_ERRORS: ReadonlySet<CameraErrorCode> = new Set(['title-invalid', 'camera-task-invalid', 'reads-for-a-door', 'building-not-found', 'floor-not-in-building']);
+const NO_PLACE: InstallPlace = { buildingId: '', buildingFloorId: null };
 const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
 
 export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFormDialogProps) {
@@ -38,15 +39,13 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
   const [port, setPort] = useState('554');
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
-  const [locationId, setLocationId] = useState('');
+  const [place, setPlace] = useState(NO_PLACE);
   const [cameraProducer, setCameraProducer] = useState<CameraProducer>(3);
   const [cameraTask, setCameraTask] = useState<CameraTask>(1);
   const [rtspString, setRtspString] = useState('');
   const [apiBasicAuthUsername, setApiBasicAuthUsername] = useState('');
   const [apiBasicAuthPassword, setApiBasicAuthPassword] = useState('');
   const [isActive, setIsActive] = useState(true);
-
-  const [locations, setLocations] = useState<Location[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<CameraErrorCode | null>(null);
@@ -60,7 +59,7 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
     setPort(camera ? String(camera.port) : '554');
     setUserName(camera?.userName ?? '');
     setPassword(camera?.password ?? '');
-    setLocationId(camera?.locationId ?? '');
+    setPlace(camera ? { buildingId: camera.buildingId, buildingFloorId: camera.buildingFloorId } : NO_PLACE);
     setCameraProducer(camera?.cameraProducer ?? 3);
     setCameraTask(camera?.cameraTask ?? 1);
     setRtspString(camera?.rtspString ?? '');
@@ -71,10 +70,7 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
   };
 
   useEffect(() => {
-    if (isOpen) {
-      reset();
-      listLocations().then(setLocations);
-    }
+    if (isOpen) reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, camera]);
 
@@ -90,7 +86,7 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
       port: Number(port),
       userName,
       password,
-      locationId,
+      ...place,
       cameraProducer,
       cameraTask,
       rtspString: rtspString || null,
@@ -129,21 +125,7 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
               <FormItem label={t('cameras.fields.title')} htmlFor="cameraTitle" asterisk>
                 <Input id="cameraTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
               </FormItem>
-              <FormItem label={t('cameras.fields.location')} htmlFor="cameraLocation" asterisk>
-                <SearchableSelect
-                  id="cameraLocation"
-                  value={locationId}
-                  onChange={(value) => setLocationId(value)}
-                  required
-                >
-                  <option value="">—</option>
-                  {locations.map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {location.title}
-                    </option>
-                  ))}
-                </SearchableSelect>
-              </FormItem>
+              <InstallPlaceFields idPrefix="camera" value={place} onChange={setPlace} />
               <FormItem label={t('cameras.fields.cameraProducer')} htmlFor="cameraProducer">
                 <SearchableSelect
                   id="cameraProducer"

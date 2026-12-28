@@ -1,12 +1,13 @@
 // Live check of the page «دستگاه‌ها» (/devices, pages/DevicesPage) and of the page of one device (pages/DeviceDetailPage): a board is
-// added, edited and deleted here with its settings; a reader is shown with its door and is edited in the form of that door.
+// added, edited and deleted here with its place (building and floor) and its settings; a reader is shown with its door and is edited in
+// the form of that door.
 // Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
 // GUARDIAN_UI_VIEW_PASSWORD (view-only). node tools/ui-check/devices-page.mjs
 import { BASE_URL, openSession } from './session.mjs';
 import { createResults, createWorld, filterGrid, fill, fitsSideways, gridRow, locales, openTab, sameIds, selectedTab } from './access-world.mjs';
 import { setFilterValues } from './multiselect-filter-helpers.mjs';
-import { chooseOption, optionTexts, selectedLabel, waitForOptions } from './searchable-select.mjs';
+import { chooseOption, isValid, optionTexts, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 
 const { check, section, finish } = createResults();
 const world = await createWorld('Devices');
@@ -16,6 +17,9 @@ const t = locales.fa;
 const v = t.devices;
 const readerTitle = `${prefix} ریدر درب لابی`;
 const newBoard = `${prefix} برد تازه`;
+const place = t.installPlace;
+const otherBuilding = await world.addBuilding('برج دو');
+const otherFloor = await world.addFloor(1, 'طبقه دوم برج دو', otherBuilding.id);
 const deviceOf = async (id) => (await api('/api/core/Device/GetFullInfoByIds', { ids: [id] }))[0];
 const rowOf = async (title) => (await api(`/api/core/${GRID}?C=&S=&P=1&I=100000`)).rows.find((row) => row.Title === title);
 const settingsOf = (device) => JSON.parse(device.deviceSettingInJson || '{}');
@@ -52,6 +56,10 @@ try {
     check('a board and the readers of its doors', sameTitles(await shownTitles(page), [boardTitle, readerTitle, `${prefix} ریدر درب حیاط`]), (await shownTitles(page)).join(' | '));
     const cells = async (title) => (await gridRow(page, title).locator('td').allInnerTexts()).map((text) => text.trim());
     check('a reader names its door', (await cells(readerTitle)).includes(lobby.title) && (await cells(boardTitle)).includes('—'), (await cells(readerTitle)).join(' | '));
+    const headers = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map((text) => text.trim());
+    const [buildingColumn, floorColumn] = [place.building, place.floor].map((title) => headers.findIndex((text) => text.startsWith(title)));
+    check('each device has its building and its floor', (await cells(readerTitle))[buildingColumn] === world.buildingTitle && (await cells(readerTitle))[floorColumn] === world.floorTitle
+      && (await cells(boardTitle))[buildingColumn] === world.buildingTitle && (await cells(boardTitle))[floorColumn] === '—' && !headers.some((text) => text.includes('منطقه')), headers.join(' | '));
     check('a board can be edited and deleted, a reader only edited', JSON.stringify(await buttonsOf(page, boardTitle)) === JSON.stringify([v.board.editTitle, t.common.delete])
       && JSON.stringify(await buttonsOf(page, readerTitle)) === JSON.stringify([v.reader.editTitle]), `${await buttonsOf(page, boardTitle)} / ${await buttonsOf(page, readerTitle)}`);
     check('where a reader is defined is said', await page.getByText(v.readersHint).isVisible());
@@ -69,6 +77,12 @@ try {
     await filterGrid(page, t, v.fields.door, yard.title, GRID);
     check('the door filters the rows', sameTitles(await shownTitles(page), [`${prefix} ریدر درب حیاط`]), (await shownTitles(page)).join(' | '));
     await filterGrid(page, t, v.fields.door, '', GRID);
+    await filterGrid(page, t, place.floor, world.floorTitle, GRID);
+    check('the floor filters the rows', sameTitles(await shownTitles(page), [readerTitle, `${prefix} ریدر درب حیاط`]), (await shownTitles(page)).join(' | '));
+    await filterGrid(page, t, place.floor, '', GRID);
+    await filterGrid(page, t, place.building, otherBuilding.title, GRID);
+    check('the building filters the rows', await page.locator('tr.grid-view-row').count() === 0);
+    await filterGrid(page, t, place.building, '', GRID);
   });
 
   await section('add a board', async () => {
@@ -84,9 +98,24 @@ try {
     await dialog.locator('#deviceTitle').fill(newBoard);
     const boardType = (await deviceOf(boardId)).deviceTypeId;
     await chooseOption(dialog, '#deviceType', { value: boardType });
-    await chooseOption(dialog, '#deviceLocation', { value: world.location.id });
+    await waitForOptions(dialog, '#deviceBuilding', 2);
+    check('a new board has no place yet, and no floor without a building', await selectedValue(dialog, '#deviceBuilding') === '' && await dialog.locator('#deviceFloor').isDisabled());
     await openTab(dialog, v.sections.connection);
     await dialog.locator('#deviceIp').fill('10.95.0.1');
+    let sent = false;
+    const watch = (request) => { if (request.url().includes('/Device/Save/')) sent = true; };
+    page.on('request', watch);
+    await dialog.locator('button[type=submit]').click();
+    await page.waitForTimeout(300);
+    page.off('request', watch);
+    check('without a building nothing is sent', !sent && !await isValid(dialog, '#deviceBuilding') && await selectedTab(dialog) === v.sections.identity);
+    await chooseOption(dialog, '#deviceBuilding', { value: world.buildingId });
+    await chooseOption(dialog, '#deviceFloor', { value: world.floorId });
+    await chooseOption(dialog, '#deviceBuilding', { value: otherBuilding.id });
+    check('another building takes the floor away and offers its own', await selectedValue(dialog, '#deviceFloor') === ''
+      && JSON.stringify(await optionTexts(dialog, '#deviceFloor')) === JSON.stringify([otherFloor.title]));
+    await chooseOption(dialog, '#deviceFloor', { value: otherFloor.id });
+    await shot('devices-page-board-place');
     await openTab(dialog, v.sections.configuration);
     const labels = (await dialog.locator('[role=tabpanel]:not([hidden]) label:has(input[type=checkbox])').allInnerTexts()).map((text) => text.trim());
     check('the settings of a board, without those of a reader', JSON.stringify(labels) === JSON.stringify(['isAutomaticDataCollectActive', 'dontSaveAttendance', 'dontSaveInvalidAttendance', 'dontSaveEvents', 'isHookActive', 'useHttps']
@@ -96,8 +125,10 @@ try {
     await shot('devices-page-board-settings');
     check('saved', await save(page, dialog) === 200);
     await gridRow(page, newBoard).waitFor();
-    const saved = settingsOf(await deviceOf((await rowOf(newBoard)).Id));
+    const device = await deviceOf((await rowOf(newBoard)).Id);
+    const saved = settingsOf(device);
     check('with its settings', saved.IsAutomaticDataCollectActive === true && saved.GuardianControllerDeviceSettings?.UseHttps === true && !saved.DontSaveAttendance, JSON.stringify(saved));
+    check('and its place', sameIds([device.buildingId, device.buildingFloorId], [otherBuilding.id, otherFloor.id]) && (await gridRow(page, newBoard).innerText()).includes(otherFloor.title), JSON.stringify(device));
   });
 
   await section('edit a board', async () => {
@@ -109,6 +140,9 @@ try {
     const dialog = page.getByRole('dialog', { name: `${v.board.editTitle} - ${newBoard}` });
     await waitForOptions(dialog, '#deviceType', 1);
     check('the number cannot change', await dialog.locator('#deviceNumber').isDisabled());
+    await waitForOptions(dialog, '#deviceBuilding', 2);
+    check('the saved place is shown', await selectedLabel(dialog, '#deviceBuilding') === otherBuilding.title && await selectedLabel(dialog, '#deviceFloor') === otherFloor.title);
+    await chooseOption(dialog, '#deviceBuilding', { value: world.buildingId });
     await openTab(dialog, v.sections.configuration);
     check('the saved settings are shown', await tile(dialog, 'isAutomaticDataCollectActive').isChecked() && await tile(dialog, 'useHttps').isChecked() && !await tile(dialog, 'dontSaveEvents').isChecked());
     await tile(dialog, 'useHttps').uncheck();
@@ -124,6 +158,7 @@ try {
     const saved = settingsOf(after);
     check('changed; the rest of the settings stays', after.deviceIp === '10.95.0.30' && saved.IsAutomaticDataCollectActive === true && saved.GuardianControllerDeviceSettings.UseHttps === false
       && saved.DontSaveEvents === true && saved.DeviceNote === 'keep me', JSON.stringify(saved));
+    check('moved to the other building, without a floor', sameIds([after.buildingId], [world.buildingId]) && after.buildingFloorId === null && after.buildingTitle === world.buildingTitle, JSON.stringify(after));
   });
 
   await section('edit a reader', async () => {
@@ -165,6 +200,7 @@ try {
     const text = async (key) => page.locator(`section[aria-labelledby=device-section-${key}]`).innerText();
     check('its door, its connection and its settings', (await text('identity')).includes(lobby.title) && (await text('connection')).includes(v.connectionModes[1])
       && new RegExp(`${v.settings.isMasterDevice}\\s*${t.common.yes}`).test(await text('configuration')), await text('configuration'));
+    check('its building and its floor', new RegExp(`${place.building}\\s*${world.buildingTitle}`).test(await text('identity')) && new RegExp(`${place.floor}\\s*${world.floorTitle}`).test(await text('identity')), await text('identity'));
     check('no doors and no commands of a board', await page.getByRole('button', { name: t.buildingDoors.addButton }).count() === 0 && await page.getByRole('button', { name: t.boardDesigner.title }).count() === 0);
     await shot('device-detail-reader');
     await page.getByRole('button', { name: v.reader.editTitle }).click();

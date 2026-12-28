@@ -100,9 +100,9 @@ for (const tag of await api('/api/core/Tag/GetByEntityType/1', token)) {
 }
 
 const deviceNumber = await api('/api/core/Device/GetFirstUnusedNumber', token);
-const locations = await api('/api/core/Location/GetAll', token);
+const [building] = await api('/api/core/Building/Search', token, { filter: {} });
 const deviceBody = (number, typeId, title, deviceIp) => ({
-  id: crypto.randomUUID(), deviceNumber: number, deviceTypeId: typeId, locationId: locations[0].id, title, isActive: true,
+  id: crypto.randomUUID(), deviceNumber: number, deviceTypeId: typeId, buildingId: building.id, buildingFloorId: null, title, isActive: true,
   serialNumber: null, devicePassword: null, connectionMode: 1, connectionType: 1, deviceIp, deviceSettingInJson: '{}',
   tcpPort: 4370, connectTimeout: 5, timeZone: 330, deviceDescription: null,
 });
@@ -133,7 +133,6 @@ if (TEST_PASSWORD) {
   const saved = await api(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
     id: groupId, title: 'PW Person Mix', accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
     userGroupBuildings: [], userGroupPersons: [], userGroupContractors: [], userGroupAccesses: [],
-    userGroupLocations: locations.map(({ id }) => ({ userGroupId: groupId, locationId: id })),
     userGroupMenus: [[6, 2], [4000, 1], [4, 1]].map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
   });
   if (!existing) groupId = saved; // the server gives a new group its own id and answers it

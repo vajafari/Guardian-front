@@ -6,7 +6,8 @@ import { GridView } from '../components/GridView';
 interface InvalidAttendanceGridRow {
   Id: string;
   AttendanceDateTime: string;
-  LocationTitle: string;
+  /** The building of the reader or camera that read the pass. */
+  BuildingTitle: string;
   DoorTitle: string;
   RfCardNumber: string;
   AttendanceDescription: string;
@@ -39,10 +40,10 @@ export function InvalidAttendancePage() {
             sortable: true,
           },
           {
-            propertyName: 'LocationTitle',
-            header: t('attendanceReports.fields.location'),
+            propertyName: 'BuildingTitle',
+            header: t('attendanceReports.fields.building'),
             filterOperator: 'like',
-            render: (row) => row.LocationTitle || '—',
+            render: (row) => row.BuildingTitle || '—',
           },
           {
             propertyName: 'DoorTitle',

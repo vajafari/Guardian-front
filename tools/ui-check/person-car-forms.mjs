@@ -1,9 +1,8 @@
-// Live check of what the access levels changed in three other forms: the person form has no locations (access is given by
-// groups, contracts and temporary accesses), the location form has no people, units or spaces, and the car form says how the car
-// is recognised (tag, plate or both). Test data: a car «PW Forms …» of the first active person, made and deleted by the check;
-// the person and the location are not saved (the check answers their saves itself, a location cannot be deleted).
+// Live check of what the access levels changed in two other forms: the person form gives no access itself (access is given by
+// groups, contracts and temporary accesses), and the car form says how the car is recognised (tag, plate or both). Test data: a car
+// «PW Forms …» of the first active person, made and deleted by the check; the person is not saved (the check answers the save itself).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
-// node tools/ui-check/person-location-car-forms.mjs
+// node tools/ui-check/person-car-forms.mjs
 import { BASE_URL, openSession } from './session.mjs';
 import { createResults, filterGrid, gridRow, locales, openTab, signIn } from './access-world.mjs';
 import { choosePeople } from './person-picker-helpers.mjs';
@@ -49,28 +48,11 @@ try {
     await page.goto(`${BASE_URL}/persons/${person.id}/edit`, { waitUntil: 'commit' });
     await page.getByRole('tab').first().waitFor();
     const tabs = (await page.getByRole('tab').allInnerTexts()).map((text) => text.trim());
-    check('person: no «مناطق» tab', !tabs.some((text) => text.includes('مناطق') || text.includes('منطقه')), tabs.join(' | '));
-    check('person: no access groups tab either', !tabs.some((text) => text.includes('گروه')), tabs.join(' | '));
+    check('person: no tab that gives access', !tabs.some((text) => /گروه|سطح|مناطق|منطقه/.test(text)), tabs.join(' | '));
     await page.waitForFunction(() => [...document.querySelectorAll('form input')].some((input) => input.value !== ''));
     await shot('person-form-tabs');
     const body = await answerSave(page, '**/Person/Update', () => page.locator('button[type=submit]').first().click());
-    check('person: the save sends no locations', body !== undefined && !Object.keys(body).some((key) => /location/i.test(key)), JSON.stringify(Object.keys(body ?? {})));
-  });
-
-  await section('location form', async () => {
-    await page.goto(`${BASE_URL}/locations`, { waitUntil: 'commit' });
-    await page.getByRole('button', { name: t.locations.addButton }).first().click();
-    const dialog = page.getByRole('dialog');
-    const text = await dialog.innerText();
-    check('location: only its own fields (no people, units or spaces)', !text.includes('افراد') && !text.includes('واحد') && !text.includes('فضا'), text.replace(/\s+/g, ' '));
-    await shot('location-form');
-
-    const [location] = await api('/api/core/Location/GetAll');
-    await page.goto(`${BASE_URL}/locations/${location.id}/edit`, { waitUntil: 'commit' });
-    await page.locator('#locationTitle').waitFor();
-    check('location: the edit page has no list of people', !(await page.locator('form').innerText()).includes('افراد'));
-    const body = await answerSave(page, '**/Location/Update', () => page.locator('form button[type=submit]').click());
-    check('location: the save sends no people, units or spaces', body !== undefined && !Object.keys(body).some((key) => /person|unit|space/i.test(key)), JSON.stringify(body));
+    check('person: the save sends no access', body !== undefined && !Object.keys(body).some((key) => /location|accessGroup|accessLevel/i.test(key)), JSON.stringify(Object.keys(body ?? {})));
   });
 
   await section('car form', async () => {

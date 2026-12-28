@@ -2,7 +2,7 @@
 //   PW View <code>  — group with view-only access (1) to the given menu code(s), user pw_view_<code>
 //   PW Edit <code>  — group with view+edit access (2), user pw_edit_<code>
 //   PW None         — group with only the persons menu (6), user pw_none
-// All groups: access type AllBuildings (3). Password: env GUARDIAN_UI_TEST_PASSWORD.
+// All groups: access type AllBuildings (3), so they see everything of every building. Password: env GUARDIAN_UI_TEST_PASSWORD.
 // After creating a user, run in SQL: UPDATE core.Users SET PasswordChangeDate = GETDATE() WHERE UserName LIKE 'pw[_]%'
 // (the Save endpoint adds when id is the empty GUID; a new user must change the password on first login, error 1051).
 // Usage: node tools/ui-check/setup-permission-users.mjs 2105
@@ -33,19 +33,15 @@ const people = await call('/api/core/Person/SearchSummaryByFullName/1/1?q=', tok
 const personId = people[0]?.id;
 if (!personId) throw new Error('No active person to link the test users to');
 
-// Location-scoped data (elevators, devices, ...) is visible only for the group's locations: give the groups all of them.
-const locations = await call('/api/core/Location/GetAll', token);
-
 async function ensureGroup(title, menus) {
   const existing = groups.find((group) => group.title === title);
   const id = existing?.id ?? crypto.randomUUID();
   const saved = await call(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
     id, title, accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
     userGroupBuildings: [], userGroupPersons: [], userGroupContractors: [], userGroupAccesses: [],
-    userGroupLocations: locations.map(({ id: locationId }) => ({ userGroupId: id, locationId })),
     userGroupMenus: menus.map(([menuCode, accessType]) => ({ userGroupId: id, menuCode, accessType })),
   });
-  console.log(existing ? 'updated group' : 'created group', title, `(${locations.length} locations)`);
+  console.log(existing ? 'updated group' : 'created group', title);
   return existing ? id : saved; // the server gives a new group its own id and answers it
 }
 

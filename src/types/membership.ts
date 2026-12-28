@@ -72,6 +72,8 @@ export type MembershipErrorCode =
   | 'cancel-only-before-start'
   | 'not-membership-enabled'
   | 'space-not-active'
+  | 'unit-not-in-accounting-entity'
+  | 'unit-not-found'
   | 'date-invalid'
   | 'network-error'
   | 'unknown';

@@ -77,10 +77,17 @@ export function CamerasPage() {
             filterOperator: 'equal',
           },
           {
-            propertyName: 'LocationTitle',
-            header: t('cameras.fields.location'),
+            propertyName: 'BuildingTitle',
+            header: t('installPlace.building'),
             sortable: true,
             filterOperator: 'like',
+          },
+          {
+            propertyName: 'BuildingFloorTitle',
+            header: t('installPlace.floor'),
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.BuildingFloorTitle || '—',
           },
           {
             propertyName: 'CameraProducer',

@@ -3,7 +3,7 @@ import { HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
 import { Spinner } from './ui';
 
 /**
- * The search box above a tree (buildings, locations). It filters the tree in the browser, so it works on every typed character;
+ * The search box above a tree (the buildings page, `CheckTree`). It filters the tree in the browser, so it works on every typed character;
  * Escape and the × button clear it (the × gives the focus back to the box). In a form, Escape with a text and Enter stay in the box: the form is
  * neither closed nor saved. `busy` shows a spinner while the data to search is still being read.
  */

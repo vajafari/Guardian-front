@@ -405,15 +405,9 @@ export const CONTRACTOR_CONTRACT_ENDPOINTS = {
   delete: (id: string) => `/api/core/ContractorContract/Delete/${id}`,
 } as const;
 
-export const LOCATION_ENDPOINTS = {
-  getAll: '/api/core/Location/GetAll',
-  add: '/api/core/Location/Add',
-  update: '/api/core/Location/Update',
-} as const;
-
 export const USER_GROUP_ENDPOINTS = {
   getAll: '/api/core/UserGroup/GetAll',
-  getById: (id: string) => `/api/core/UserGroup/GetById?Id=${id}&E=1&S=1&A=1&Af=1&C=1&M=1&Ga=1&Gaf=1`,
+  getById: (id: string) => `/api/core/UserGroup/GetById?Id=${id}&E=1&S=1&C=1&M=1&Ga=1&Gaf=1`,
   add: '/api/core/UserGroup/Add',
   update: '/api/core/UserGroup/Save',
   delete: (id: string) => `/api/core/UserGroup/Delete/${id}`,

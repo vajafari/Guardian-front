@@ -16,6 +16,7 @@ import { DeviceError, PRODUCER_GUARDIAN, STANDALONE_CONNECTION, type DeviceError
 import type { AccessGroupListItem } from '../types/guardianControllerAccessGroup';
 import { readDoorAccessFeature, toDoorAccessFeaturePayload } from '../utils/doorAccessFeature';
 import { firstUnusedPortNumber, GUARDIAN_C3_CAPACITY } from '../utils/guardianControllerBoardCapacity';
+import { installPlaceTitle, newReaderPlace } from '../utils/installPlace';
 import { withObjectName } from '../utils/objectTitle';
 import { DeviceFields } from './DeviceFields';
 import { DoorAccessFeatureFields } from './DoorAccessFeatureFields';
@@ -44,7 +45,7 @@ const HINT_CLASS = 'text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2';
 
 const READER_ERRORS: ReadonlySet<BuildingDoorErrorCode> = new Set([
   'reader-required', 'reader-is-board', 'camera-only-for-parking', 'camera-not-found', 'camera-not-plate-recognition',
-  'camera-used-by-another-door', 'in-use',
+  'camera-used-by-another-door', 'readers-not-in-same-place', 'in-use',
 ]);
 const ACCESS_FEATURE_ERRORS: ReadonlySet<BuildingDoorErrorCode> = new Set([
   'calendar-not-found', 'space-calendar-not-allowed', 'calendar-mode-invalid', 'open-close-same-calendar', 'close-needs-access-group',
@@ -81,27 +82,28 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
   const [hasReaderDevice, setHasReaderDevice] = useState(true);
   const [accessFeature, setAccessFeature] = useState(() => readDoorAccessFeature(null));
 
-  const [lists, setLists] = useState<{ boards: Pick<DeviceFullInfo, 'id' | 'title' | 'connectionMode'>[]; calendars: CalendarListItem[]; accessGroups: AccessGroupListItem[] }>(
+  const [lists, setLists] = useState<{ boards: Pick<DeviceFullInfo, 'id' | 'title' | 'connectionMode' | 'buildingId'>[]; calendars: CalendarListItem[]; accessGroups: AccessGroupListItem[] }>(
     { boards: [], calendars: [], accessGroups: [] });
   const [listStatus, setListStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [listAttempt, setListAttempt] = useState(0);
   const choices = useDoorChoices(isOpen);
   const { usages, elevators, parkings, cameras } = choices.of(door);
 
+  const isParking = doorUsage === PARKING_DOOR;
+  const chosenBoard = lists.boards.find((entry) => entry.id === boardId);
+  const chosenCamera = isParking ? choices.plateCameras.find((camera) => camera.id === readerCameraId) : undefined;
   const savedReader = door?.readerDevice ?? null;
   const reader = useDeviceFields({
-    isOpen, kind: 'reader', device: savedReader,
-    savedTitles: door ? { deviceType: door.readerDeviceTypeTitle, location: door.readerLocationTitle } : undefined,
+    isOpen, kind: 'reader', device: savedReader, defaultPlace: newReaderPlace(chosenCamera, chosenBoard), savedTypeTitle: door?.readerDeviceTypeTitle,
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
 
   const isEdit = door !== null;
-  const isParking = doorUsage === PARKING_DOOR;
   // Only a parking door may be read by its camera alone.
   const withReaderDevice = !isParking || hasReaderDevice;
-  const isBoardStandalone = lists.boards.find((entry) => entry.id === boardId)?.connectionMode === STANDALONE_CONNECTION;
+  const isBoardStandalone = chosenBoard?.connectionMode === STANDALONE_CONNECTION;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -132,7 +134,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
       if (!active) return;
       setLists({
         boards: devices.filter((device) => device.producerNumber === PRODUCER_GUARDIAN)
-          .map(({ id, title: boardTitle, connectionMode }) => ({ id, title: boardTitle, connectionMode })),
+          .map(({ id, title: boardTitle, connectionMode, buildingId }) => ({ id, title: boardTitle, connectionMode, buildingId })),
         calendars: calendars.filter((calendar) => !calendar.buildingSpaceId),
         accessGroups,
       });
@@ -300,6 +302,9 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
                   <FormItem label={t('buildingDoors.fields.readerCamera')} htmlFor="doorReaderCamera">
                     <SearchableSelect id="doorReaderCamera" options={cameras} value={readerCameraId} onChange={setReaderCameraId} loading={isLoadingLists}
                       placeholder={t('buildingDoors.noCamera')} />
+                    {chosenCamera && (
+                      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('buildingDoors.cameraPlace', { place: installPlaceTitle(chosenCamera) })}</p>
+                    )}
                   </FormItem>
                   <CheckTile checked={hasReaderDevice} onChange={changeHasReaderDevice}>{t('buildingDoors.hasReaderDevice')}</CheckTile>
                   <p className={HINT_CLASS}>{t('buildingDoors.parkingReadersHint')}</p>

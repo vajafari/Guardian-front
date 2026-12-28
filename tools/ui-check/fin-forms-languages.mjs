@@ -140,7 +140,6 @@ const FIN_USERS = {
 
 async function ensureFinUsers(token) {
   const groups = await api('/api/core/UserGroup/GetAll', token);
-  const locations = await api('/api/core/Location/GetAll', token);
   const personId = sql(`SELECT TOP 1 LOWER(CONVERT(varchar(36), Id)) FROM core.Person WHERE IsActive = 1 AND FirstName <> 'PW' ORDER BY PersonNumberOnDevice`);
   for (const [username, [title, menus]] of Object.entries(FIN_USERS)) {
     const existing = groups.find((group) => group.title === title);
@@ -148,7 +147,6 @@ async function ensureFinUsers(token) {
     const saved = await api(existing ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
       id: groupId, title, accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
       userGroupBuildings: [], userGroupPersons: [], userGroupContractors: [], userGroupAccesses: [],
-      userGroupLocations: locations.map(({ id: locationId }) => ({ userGroupId: groupId, locationId })),
       userGroupMenus: menus.map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
     });
     if (!existing) groupId = saved; // the server gives a new group its own id and answers it

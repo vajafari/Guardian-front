@@ -1,27 +1,24 @@
-// Live check of the page «دوربین‌ها» (/cameras, pages/CamerasPage) and its form (CameraFormDialog): a camera has no direction and no
-// usage (the door has them), the grid names the door a plate camera reads for, and such a camera neither changes its task nor is
-// deleted while the door has it.
+// Live check of the page «دوربین‌ها» (/cameras, pages/CamerasPage) and its form (CameraFormDialog): where a camera is installed
+// (building, required, and floor), a camera has no direction and no usage (the door has them), the grid names the door a plate camera
+// reads for, and such a camera neither changes its task nor is deleted while the door has it.
 // Test data: access-world.mjs, made and deleted through the API.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
 // GUARDIAN_UI_VIEW_PASSWORD (view-only). node tools/ui-check/cameras-page.mjs
 import { BASE_URL, openSession } from './session.mjs';
 import { createResults, createWorld, fill, filterGrid, fitsSideways, gridRow, locales, openTab, sameIds, selectedTab } from './access-world.mjs';
-import { chooseOption, isValid, optionTexts, selectedValue, waitForOptions } from './searchable-select.mjs';
+import { chooseOption, isValid, optionTexts, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 
 const { check, section, finish } = createResults();
 const world = await createWorld('Cameras');
-const { api, prefix, location } = world;
+const { api, prefix, buildingId, floorId } = world;
 const GRID = 'Camera/GridView';
 const t = locales.fa;
 const v = t.cameras;
 const gate = `${prefix} پلاک خوان درب`;
 const newCamera = `${prefix} دوربین تازه`;
+const place = t.installPlace;
 const allCameras = async () => (await api('/api/core/Camera/GetAllCameras')).filter((row) => row.title.startsWith(prefix));
 const rowOf = async (title) => (await api(`/api/core/Camera/GridViewData?C=&S=&P=1&I=100000`)).rows.find((row) => row.Title === title);
-async function cleanup() {
-  await world.cleanup(); // the doors go first: a camera that a door uses is not deleted
-  for (const camera of await allCameras()) await api(`/api/core/Camera/Delete/${camera.id}`, {});
-}
 
 async function openPage(page) {
   const loaded = page.waitForResponse((response) => response.url().includes(GRID));
@@ -41,17 +38,15 @@ async function submit(page, dialog) {
 async function openEdit(page, title) {
   await gridRow(page, title).getByRole('button').first().click();
   const dialog = page.getByRole('dialog', { name: `${v.editTitle} - ${title}` });
-  await waitForOptions(dialog, '#cameraLocation', 1);
+  await waitForOptions(dialog, '#cameraBuilding', 1);
   return dialog;
 }
 
 try {
-  for (const camera of await allCameras()) await api(`/api/core/Camera/Delete/${camera.id}`, {});
   const parking = await world.addParking('پارکینگ');
-  await api('/api/core/Camera/Save/0', {
-    title: gate, ipAddress: '10.98.1.1', port: 80, userName: 'u', password: 'p', locationId: location.id, cameraProducer: 2, cameraTask: 2, cameraSettingsInJson: '{}', isActive: true,
-  });
-  const gateCamera = (await allCameras()).find((row) => row.title === gate);
+  const other = await world.addBuilding('برج دو');
+  const otherFloor = await world.addFloor(3, 'طبقه سه', other.id);
+  const gateCamera = await world.addCamera('پلاک خوان درب', { cameraProducer: 2 });
   const door = await world.addDoor(3, 'درب پارکینگ', { doorUsage: 3, parkingId: parking.id, readerCameraId: gateCamera.id, readerDevice: null });
 
   const { page, shot, close } = await openSession();
@@ -63,21 +58,27 @@ try {
     await openPage(page);
     await onlyOwn(page);
     const headers = await headersOf(page);
-    check('columns: the door, without direction and usage', ['title', 'ipAddress', 'port', 'location', 'cameraProducer', 'cameraTask', 'door', 'isActive'].every((key) => headers.some((text) => text.startsWith(v.fields[key])))
-      && !headers.some((text) => /ورود و خروج|ماژول/.test(text)), headers.join(' | '));
+    check('columns: the place and the door, without direction and usage', [...['title', 'ipAddress', 'port', 'cameraProducer', 'cameraTask', 'door', 'isActive'].map((key) => v.fields[key]), place.building, place.floor]
+      .every((title) => headers.some((text) => text.startsWith(title))) && !headers.some((text) => /ورود و خروج|ماژول|منطقه/.test(text)), headers.join(' | '));
     const cells = await cellsOf(page, gate);
+    check('a camera names its building and its floor', cells.includes(world.buildingTitle) && cells.includes(world.floorTitle), cells.join(' | '));
     check('a plate camera names its door', cells.includes(door.title) && cells.includes(v.cameraTasks[2]) && cells.includes(v.cameraProducers[2]), cells.join(' | '));
     await filterGrid(page, t, v.fields.door, door.title, GRID);
     check('the door filters the rows', await page.locator('tr.grid-view-row').count() === 1 && await gridRow(page, gate).count() === 1);
     await shot('cameras-page-fa');
     await filterGrid(page, t, v.fields.door, '', GRID);
+    for (const [header, text, count] of [[place.building, world.buildingTitle, 1], [place.building, other.title, 0], [place.floor, world.floorTitle, 1]]) {
+      await filterGrid(page, t, header, text, GRID);
+      check(`«${header}» = «${text}» → ${count}`, await page.locator('tr.grid-view-row').count() === count);
+      await filterGrid(page, t, header, '', GRID);
+    }
   });
 
   await section('add', async () => {
     await page.getByRole('button', { name: v.addButton }).click();
     const dialog = page.getByRole('dialog', { name: v.addTitle });
     check('three tabs, no configuration', JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(['identity', 'connection', 'authentication'].map((tab) => v.formSections[tab])));
-    await waitForOptions(dialog, '#cameraLocation', 1);
+    await waitForOptions(dialog, '#cameraBuilding', 2);
     check('the tasks: monitoring and plate recognition', JSON.stringify(await optionTexts(dialog, '#cameraTask')) === JSON.stringify([v.cameraTasks[1], v.cameraTasks[2]]));
     check('no field of a door', await dialog.getByText(/ورود و خروج|ماژول|کاربری درب/).count() === 0);
     await dialog.locator('#cameraTitle').fill(newCamera);
@@ -87,8 +88,15 @@ try {
     await dialog.locator('button[type=submit]').click();
     await page.waitForTimeout(300);
     page.off('request', watch);
-    check('without a location nothing is sent', !sent && !await isValid(dialog, '#cameraLocation') && await selectedTab(dialog) === v.formSections.identity);
-    await chooseOption(dialog, '#cameraLocation', { value: location.id });
+    check('without a building nothing is sent, and there is no floor to choose', !sent && !await isValid(dialog, '#cameraBuilding') && await selectedTab(dialog) === v.formSections.identity
+      && await dialog.locator('#cameraFloor').isDisabled());
+    await chooseOption(dialog, '#cameraBuilding', { value: other.id });
+    check('the floors are those of the chosen building', JSON.stringify(await optionTexts(dialog, '#cameraFloor')) === JSON.stringify([otherFloor.title]));
+    await chooseOption(dialog, '#cameraFloor', { value: otherFloor.id });
+    await chooseOption(dialog, '#cameraBuilding', { value: buildingId });
+    check('another building takes the floor away', await selectedValue(dialog, '#cameraFloor') === '');
+    await chooseOption(dialog, '#cameraFloor', { value: floorId });
+    await shot('camera-form-place');
     await chooseOption(dialog, '#cameraProducer', { value: '1' });
     await dialog.locator('button[type=submit]').click();
     await dialog.locator('#cameraIpAddress').waitFor();
@@ -104,18 +112,35 @@ try {
     await gridRow(page, newCamera).waitFor();
     const row = await rowOf(newCamera);
     check('saved with its fields', status === 200 && row.IpAddress === '10.98.1.2' && row.Port === 8080 && row.CameraProducer === 1 && row.CameraTask === 1
-      && row.RtspString === 'rtsp://10.98.1.2:554/ch1' && sameIds([row.LocationId], [location.id]) && row.DoorTitle === '', JSON.stringify(row));
+      && row.RtspString === 'rtsp://10.98.1.2:554/ch1' && sameIds([row.BuildingId, row.BuildingFloorId], [buildingId, floorId]) && row.DoorTitle === '', JSON.stringify(row));
     check('no direction and no usage are sent', !('ioType' in body) && !('moduleId' in body), Object.keys(body).join(', '));
   });
 
   await section('edit', async () => {
     const dialog = await openEdit(page, newCamera);
-    check('the saved values are shown', await selectedValue(dialog, '#cameraTask') === '1' && await selectedValue(dialog, '#cameraProducer') === '1' && await dialog.locator('#cameraPort').inputValue() === '8080');
+    check('the saved values are shown', await selectedValue(dialog, '#cameraTask') === '1' && await selectedValue(dialog, '#cameraProducer') === '1' && await dialog.locator('#cameraPort').inputValue() === '8080'
+      && await selectedLabel(dialog, '#cameraBuilding') === world.buildingTitle && await selectedLabel(dialog, '#cameraFloor') === world.floorTitle);
     await chooseOption(dialog, '#cameraTask', { value: '2' });
     await dialog.getByRole('checkbox').uncheck();
     await submit(page, dialog);
     const row = await rowOf(newCamera);
     check('a camera without a door changes its task', row.CameraTask === 2 && row.IsActive === false && row.Port === 8080, JSON.stringify(row));
+    const moved = await openEdit(page, newCamera);
+    await chooseOption(moved, '#cameraFloor', { value: '' });
+    await submit(page, moved);
+    check('the floor can be taken off', (await rowOf(newCamera)).BuildingFloorId === '' && (await cellsOf(page, newCamera)).includes('—'), JSON.stringify(await rowOf(newCamera)));
+  });
+
+  await section('a floor that has gone meanwhile', async () => {
+    const dialog = await openEdit(page, newCamera);
+    await chooseOption(dialog, '#cameraBuilding', { value: other.id });
+    await chooseOption(dialog, '#cameraFloor', { value: otherFloor.id });
+    await api(`/api/core/BuildingFloor/Delete/${otherFloor.id}`, {});
+    const refused = await submit(page, dialog);
+    await dialog.getByText(v.errors['floor-not-in-building']).waitFor();
+    check('the server refuses it and the form names the reason', refused.status === 500 && await selectedTab(dialog) === v.formSections.identity);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
   });
 
   await section('a camera that reads for a door', async () => {
@@ -160,9 +185,7 @@ try {
   check('no page error', pageErrors.length === 0, pageErrors.join(' | '));
   await close();
 
-  await api('/api/core/Camera/Save/0', {
-    title: gate, ipAddress: '10.98.1.1', port: 80, userName: 'u', password: 'p', locationId: location.id, cameraProducer: 3, cameraTask: 2, cameraSettingsInJson: '{}', isActive: true,
-  });
+  await world.addCamera('پلاک خوان درب', { cameraProducer: 3 });
   if (process.env.GUARDIAN_UI_VIEW_USER) {
     await section('a view-only user', async () => {
       const session = await openSession({ user: process.env.GUARDIAN_UI_VIEW_USER, password: process.env.GUARDIAN_UI_VIEW_PASSWORD });
@@ -187,13 +210,13 @@ try {
       await session.shot(`cameras-page-${language}-${colorScheme}-${width}`);
       await gridRow(session.page, gate).getByRole('button').first().click();
       const dialog = session.page.getByRole('dialog', { name: `${texts.cameras.editTitle} - ${gate}` });
-      await waitForOptions(dialog, '#cameraLocation', 1);
+      await waitForOptions(dialog, '#cameraBuilding', 1);
       check(`${language} ${width}: the form fits and is translated`, await fitsSideways(dialog) && !/cameras\./.test(await dialog.innerText())
         && JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(['identity', 'connection', 'authentication'].map((tab) => texts.cameras.formSections[tab])));
       await session.shot(`camera-form-${language}-${colorScheme}-${width}`);
       await session.close();
     })));
 } finally {
-  await cleanup();
+  await world.cleanup();
 }
 finish();

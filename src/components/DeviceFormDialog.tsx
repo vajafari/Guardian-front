@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveDevice } from '../api/deviceService';
+import type { InstallPlace } from '../types/building';
 import { DeviceError, type Device, type DeviceErrorCode, type DeviceKind, type DevicePayload } from '../types/device';
 import { Alert, Button, Dialog, FormContainer } from './ui';
 import { DeviceFields } from './DeviceFields';
@@ -13,16 +14,17 @@ interface DeviceFormDialogProps {
   isOpen: boolean;
   /** A board is saved here; a reader is only filled in (`onPrepare`) and saved with its door. */
   kind: DeviceKind;
-  /** The saved device to edit, with the names of its type and location. */
-  device: (Device & { deviceTypeTitle?: string; locationTitle?: string }) | null;
+  /** The saved device to edit, with the name of its type. */
+  device: (Device & { deviceTypeTitle?: string }) | null;
   onClose: () => void;
   onSaved?: () => void;
   /** Hands the filled-in device over instead of saving it (board designer). */
   onPrepare?: (device: DevicePayload) => void;
   /** A device that was handed over before and is not saved yet. */
   draft?: DevicePayload;
-  /** The title that a new device starts with. */
+  /** The title and the place that a new device starts with. */
   defaultTitle?: string;
+  defaultPlace?: InstallPlace;
   allowedDeviceTypeIds?: readonly string[];
   reservedDevices?: readonly ReservedDevice[];
 }
@@ -32,19 +34,18 @@ const CONNECTION_ERRORS: ReadonlySet<DeviceErrorCode> = new Set([
   'ip-invalid', 'tcp-port-invalid', 'connection-mode-invalid', 'connect-timeout-invalid', 'device-password-too-long',
 ]);
 const IDENTITY_ERRORS: ReadonlySet<DeviceErrorCode> = new Set([
-  'missing-fields', 'number-invalid', 'title-invalid', 'device-type-not-licensed', 'device-type-not-found', 'location-not-found',
+  'missing-fields', 'number-invalid', 'title-invalid', 'device-type-not-licensed', 'device-type-not-found', 'building-not-found', 'floor-not-in-building',
   'device-number-already-exists', 'serial-number-must-be-unique', 'serial-number-too-long', 'description-too-long', 'board-model-does-not-fit',
 ]);
 
 export function DeviceFormDialog({
-  isOpen, kind, device, onClose, onSaved, onPrepare, draft, defaultTitle, allowedDeviceTypeIds, reservedDevices,
+  isOpen, kind, device, onClose, onSaved, onPrepare, draft, defaultTitle, defaultPlace, allowedDeviceTypeIds, reservedDevices,
 }: DeviceFormDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const tabs = useFormTabs(titleId, DEVICE_TABS);
   const fields = useDeviceFields({
-    isOpen, kind, device, draft, defaultTitle, allowedDeviceTypeIds, reservedDevices,
-    savedTitles: device ? { deviceType: device.deviceTypeTitle ?? null, location: device.locationTitle ?? null } : undefined,
+    isOpen, kind, device, draft, defaultTitle, defaultPlace, allowedDeviceTypeIds, reservedDevices, savedTypeTitle: device?.deviceTypeTitle,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<DeviceErrorCode | null>(null);

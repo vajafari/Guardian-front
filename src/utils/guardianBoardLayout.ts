@@ -165,7 +165,7 @@ export async function registerBoardDevice(payload: DevicePayload, submitted: Set
   const findSavedDevice = async () => (await listAllDevices()).find((device) =>
     device.deviceNumber === payload.deviceNumber
     && device.deviceTypeId === payload.deviceTypeId
-    && device.locationId === payload.locationId
+    && device.buildingId === payload.buildingId
     && device.title.trim() === payload.title.trim()
     && device.deviceIp === payload.deviceIp);
 

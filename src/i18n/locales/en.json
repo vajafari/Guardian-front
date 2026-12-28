@@ -203,7 +203,6 @@
     "journalEntries": "Journal entries",
     "elevators": "Elevators",
     "contractors": "Contractors",
-    "locations": "Locations",
     "calendarTemplates": "Calendar templates",
     "calendars": "Calendars",
     "accessLevels": "Board access levels",
@@ -277,7 +276,11 @@
     "search": "Search the list",
     "clearSearch": "Clear search",
     "noMatch": "Nothing matches this search.",
-    "toggleBranch": "Double-click or press Shift+Enter to toggle this item and everything below it."
+    "toggleBranch": "Double-click or press Shift+Enter to toggle this item and everything below it.",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "expandBranch": "Expand {{title}}",
+    "collapseBranch": "Collapse {{title}}"
   },
   "searchableSelect": {
     "placeholder": "Select",
@@ -292,7 +295,7 @@
   "buildingPlacePicker": {
     "unitTitle": "Choose a unit",
     "spaceTitle": "Choose a space",
-    "unitHint": "Choose one of this building's units (a double click on a row chooses and confirms).",
+    "unitHint": "Choose a unit (a double click on a row chooses and confirms).",
     "spaceHint": "Choose one of this building's exclusive spaces (a double click on a row chooses and confirms).",
     "unitEmpty": "This building has no units.",
     "spaceEmpty": "This building has no exclusive spaces.",
@@ -303,6 +306,11 @@
     "spaceRequired": "Choose a space from the table.",
     "unitMultipleHint": "Tick the units you want; units already chosen open ticked.",
     "spaceMultipleHint": "Tick the spaces you want; spaces already chosen open ticked."
+  },
+  "installPlace": {
+    "building": "Building",
+    "floor": "Floor",
+    "loadError": "The buildings couldn't be loaded."
   },
   "persons": {
     "newPerson": "New person",
@@ -1025,46 +1033,6 @@
       "unknown": "Something went wrong"
     }
   },
-  "locations": {
-    "title": "Locations",
-    "addButton": "Add location",
-    "addTitle": "Add location",
-    "addChild": "Add sublocation",
-    "addChildTo": "Add a sublocation to {{title}}",
-    "editLocation": "Edit location {{title}}",
-    "viewLocation": "View location {{title}}",
-    "viewTitle": "View location",
-    "back": "Back to locations",
-    "notFound": "Location not found.",
-    "expandAll": "Expand all",
-    "collapseAll": "Collapse all",
-    "expandBranch": "Expand {{title}}",
-    "collapseBranch": "Collapse {{title}}",
-    "currentParent": "Current parent location",
-    "editTitle": "Edit location",
-    "save": "Save",
-    "saving": "Saving...",
-    "searchLabel": "Search locations",
-    "clearSearch": "Clear search",
-    "noMatches": "No location matches this search.",
-    "empty": "No locations found",
-    "loadError": "Couldn't load locations. Try again.",
-    "retry": "Retry",
-    "fields": {
-      "locationNumber": "Location #",
-      "title": "Title",
-      "description": "Description",
-      "parentLocationId": "Parent location",
-      "isAutoSyncDisabled": "Auto-sync disabled"
-    },
-    "errors": {
-      "missing-fields": "Location number and title are required",
-      "number-already-exists": "This location number is already in use",
-      "parent-cycle": "The parent location can't be this location or one of its own descendants",
-      "network-error": "Couldn't reach the server. Check your connection and try again",
-      "unknown": "Something went wrong"
-    }
-  },
   "userGroups": {
     "accessOptionsLoadError": "Some access options could not be loaded.",
     "noAccessOptions": "No options found.",
@@ -1083,7 +1051,8 @@
     "loadError": "Couldn't load user groups. Try again.",
     "retry": "Retry",
     "deleteConfirm": "Delete user group \"{{title}}\"?",
-    "adminAccessNote": "Admin groups have unrestricted access. Locations, contractors, accessible user groups and menu permissions don't apply and won't be saved.",
+    "adminAccessNote": "Admin groups have unrestricted access. Buildings, persons, contractors, accessible user groups and menu permissions don't apply and won't be saved.",
+    "onlySelfBuildingsHint": "In “My reservations” and “My memberships” the users of this group see the shared spaces of these buildings.",
     "fields": {
       "title": "Title",
       "accessType": "Access type",
@@ -1093,7 +1062,6 @@
       "userCount": "Users",
       "buildings": "Buildings",
       "persons": "Persons",
-      "locations": "Locations",
       "contractors": "Contractors",
       "accessibleUserGroups": "Accessible user groups",
       "menus": "Menu permissions"
@@ -1116,7 +1084,7 @@
       "cidr-invalid": "The IP range prefix is not a valid IP address",
       "buildings-or-persons-required": "A \"some buildings and persons\" access group must have at least one building or one person",
       "has-users": "This user group can't be deleted because it still has users assigned to it",
-      "has-related-data": "This user group can't be deleted because it still has related data (buildings, persons, locations, contractors, menus or accesses)",
+      "has-related-data": "This user group can't be deleted because it still has related data (buildings, persons, contractors, menus or accesses)",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     }
@@ -1270,7 +1238,7 @@
   "devices": {
     "deviceLicenceUnavailable": "The list of licensed producers could not be loaded.",
     "noLicensedDeviceTypes": "No device types are enabled by this licence.",
-    "catalogError": "The device types and locations couldn't be loaded.",
+    "catalogError": "The device types couldn't be loaded.",
     "sections": {
       "identity": "Device details",
       "connection": "Connection and network",
@@ -1298,7 +1266,6 @@
       "deviceType": "Device type",
       "producer": "Producer",
       "door": "Door",
-      "location": "Access control location",
       "title": "Title",
       "serialNumber": "Serial number",
       "devicePassword": "Device password",
@@ -1375,7 +1342,7 @@
       "isMasterDevice": "“Enrollment device”: what is enrolled on this device (face, fingerprint, card, …) is saved on the server too."
     },
     "errors": {
-      "missing-fields": "Device #, device type, location and title are required",
+      "missing-fields": "Device #, device type, building and title are required",
       "number-invalid": "Device # is not valid",
       "title-invalid": "Title is not valid",
       "ip-invalid": "Enter an IPv4 address with four parts between 0 and 255, for example 192.168.1.201.",
@@ -1386,7 +1353,8 @@
       "description-too-long": "The device description can have at most 4000 characters.",
       "device-type-not-found": "Device type not found in the database",
       "device-type-not-licensed": "The selected device type is not enabled by this licence.",
-      "location-not-found": "The selected location wasn't found or you can't access it",
+      "building-not-found": "The selected building wasn't found or you can't access it",
+      "floor-not-in-building": "The selected floor isn't in this building",
       "not-found": "Device not found or you're not authorized to access it",
       "connection-mode-invalid": "Connection mode is not valid",
       "serial-number-must-be-unique": "This serial number is already used by another active device",
@@ -1416,7 +1384,7 @@
     "unsupported": "This browser can't play live pictures. Use a recent version of Edge, Chrome or Firefox.",
     "empty": {
       "title": "No active camera to show",
-      "hint": "Cameras are defined in the “Cameras” form; only the active cameras of the locations you may see appear here."
+      "hint": "Cameras are defined in the “Cameras” form; only the active cameras of the buildings you may see appear here."
     },
     "liveServer": {
       "checking": "Checking the live server…",
@@ -1435,7 +1403,7 @@
     },
     "list": {
       "title": "Cameras",
-      "search": "Search camera or location",
+      "search": "Search camera or building",
       "all": "All cameras",
       "noMatch": "No camera matches"
     },
@@ -1527,7 +1495,6 @@
       "port": "Port",
       "userName": "Username",
       "password": "Password",
-      "location": "Location",
       "cameraProducer": "Manufacturer",
       "cameraTask": "Task",
       "door": "Door",
@@ -1546,12 +1513,13 @@
       "2": "License plate recognition"
     },
     "errors": {
-      "missing-fields": "Title, IP address, port and location are required",
+      "missing-fields": "Title, IP address, port and building are required",
       "title-invalid": "Title is not valid",
       "ip-invalid": "IP address is not valid",
       "port-invalid": "Port is not valid",
       "camera-task-invalid": "Camera task is not valid",
-      "location-not-found": "Location not found in the database",
+      "building-not-found": "The selected building wasn't found or you can't access it",
+      "floor-not-in-building": "The selected floor isn't in this building",
       "reads-for-a-door": "This camera reads plates for a door, so its task can't change. Take it off the door in the door form first.",
       "in-use": "This camera reads for a door or is used in recorded traffic, so it can't be deleted. Deactivate it instead.",
       "not-found": "Camera not found or you're not authorized to access it",
@@ -1774,7 +1742,6 @@
     "fields": {
       "person": "Person",
       "dateTime": "Date/time",
-      "location": "Location",
       "device": "Device",
       "door": "Door",
       "cardNumber": "Card number",
@@ -4042,7 +4009,6 @@
       "parking": "Parking",
       "readerDevice": "Reader device",
       "readerCamera": "Plate camera",
-      "readerLocation": "Reader location",
       "openDoorDelay": "Open door delay (seconds)",
       "doorHeldTimeoutInSecond": "Held-open alarm timeout (seconds)",
       "doorHeldTimeoutDefault": "Board default",
@@ -4078,7 +4044,8 @@
     "parkingReaders": "How cars are recognized",
     "noCamera": "No camera",
     "hasReaderDevice": "This door has a reader device",
-    "parkingReadersHint": "A parking door has a plate camera, a reader device or both. With both, whichever recognizes the car first opens the door.",
+    "parkingReadersHint": "A parking door has a plate camera, a reader device or both. With both, they must be in the same building and on the same floor, and whichever recognizes the car first opens the door.",
+    "cameraPlace": "Camera place: {{place}}",
     "readerWillBeDeleted": "Saving deletes the reader device \"{{title}}\".",
     "savedReaderHint": "If the reader was replaced with another device, enter the details of the new device here. The past traffic of this door stays as it is.",
     "newReaderHint": "The reader device of a door is defined here and saved together with the door.",
@@ -4122,6 +4089,7 @@
       "camera-not-found": "The selected camera wasn't found or you can't access it",
       "camera-not-plate-recognition": "The selected camera does not recognize plates",
       "camera-used-by-another-door": "This camera reads for another door",
+      "readers-not-in-same-place": "The reader device and the plate camera of a door must be in the same building and on the same floor",
       "calendar-not-found": "The selected calendar wasn't found",
       "space-calendar-not-allowed": "A space calendar can't be used for door calendar mode",
       "calendar-mode-invalid": "Calendar mode is invalid",
@@ -4527,7 +4495,7 @@
       "in-the-past": "The first slot has already ended",
       "beyond-max-days-ahead": "The start is beyond the reservation horizon (max days ahead)",
       "overlaps-another": "It overlaps another pending or confirmed reservation",
-      "reserver-not-resident": "The reserver is not a resident of the unit, or the unit is not in the space building",
+      "reserver-not-resident": "The reserver is not a resident of the unit, or the contract of the unit doesn't cover the reservation days",
       "person-not-in-contract": "A companion is not in the unit contract",
       "person-not-active": "One of the persons is not active",
       "gender-does-not-fit": "One of the persons gender does not fit the slots audience",
@@ -4537,7 +4505,10 @@
       "not-pending": "Only a pending reservation can be approved or rejected",
       "start-passed": "The reservation start time has passed",
       "reject-reason-required": "A reject reason is required",
+      "not-principal": "Only the principal person of the contract can reserve",
       "calendar-change-hits-reservations": "This calendar change hits future reservations; cancel them first",
+      "unit-not-in-accounting-entity": "This space has a price or a deposit, and the building of the unit is not in the same accounting entity as the building of the space",
+      "unit-not-found": "The unit wasn't found or you can't access it",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -4601,7 +4572,7 @@
       "not-found": "Membership not found or you are not authorized to access it",
       "setting-not-found": "This space has no membership settings yet",
       "plan-not-of-space": "The plan must be active and belong to this space",
-      "person-not-resident": "The member is not a resident of the unit, the unit is not in the space building, or the contract does not cover the start day",
+      "person-not-resident": "The member is not a resident of the unit, or the contract of the unit doesn't cover the start day",
       "person-not-active": "The member is not active",
       "overlaps-another": "The member has another pending or confirmed membership in this space with an overlapping period",
       "cap-reached": "The space active-member cap is reached on the start day",
@@ -4615,6 +4586,8 @@
       "cancel-only-before-start": "Cancelling is only possible before the start day",
       "not-membership-enabled": "This space is not membership-enabled",
       "space-not-active": "The space is not active",
+      "unit-not-in-accounting-entity": "This plan has a price, and the building of the unit is not in the same accounting entity as the building of the space",
+      "unit-not-found": "The unit wasn't found or you can't access it",
       "date-invalid": "The start day is not valid",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "Something went wrong"

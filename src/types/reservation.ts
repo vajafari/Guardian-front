@@ -86,7 +86,10 @@ export type ReservationErrorCode =
   | 'not-pending'
   | 'start-passed'
   | 'reject-reason-required'
+  | 'not-principal'
   | 'calendar-change-hits-reservations'
+  | 'unit-not-in-accounting-entity'
+  | 'unit-not-found'
   | 'network-error'
   | 'unknown';
 

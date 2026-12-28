@@ -7,7 +7,8 @@ import { validateDevicePayload } from '../utils/deviceValidation';
 
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const DEVICE_LIMIT = 33;
-const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
+const BUILDING_STATUS_BUILDING_NOT_FOUND = 4500;
+const BUILDING_STATUS_BUILDING_FLOOR_DOES_NOT_BELONG_TO_BUILDING = 4515;
 const DEVICE_STATUS_DEVICE_NUMBER_IS_NOT_VALID = 13500;
 const DEVICE_STATUS_TITLE_IS_NOT_VALID = 13501;
 const DEVICE_STATUS_DEVICE_IP_IS_NOT_VALID = 13502;
@@ -33,7 +34,8 @@ const CODE_TO_ERROR: Array<[number, DeviceErrorCode]> = [
   [DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE, 'serial-number-must-be-unique'],
   [DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE, 'device-number-already-exists'],
   [DEVICE_LIMIT, 'device-limit-reached'],
-  [LOCATION_STATUS_LOCATION_NOT_FOUND, 'location-not-found'],
+  [BUILDING_STATUS_BUILDING_NOT_FOUND, 'building-not-found'],
+  [BUILDING_STATUS_BUILDING_FLOOR_DOES_NOT_BELONG_TO_BUILDING, 'floor-not-in-building'],
   [DEVICE_STATUS_READER_DEVICE_IS_SAVED_WITH_ITS_DOOR, 'saved-with-its-door'],
   [GUARDIAN_CONTROLLER_STATUS_BOARD_CONTENT_DOES_NOT_FIT_DEVICE_TYPE, 'board-model-does-not-fit'],
   [GUARDIAN_CONTROLLER_STATUS_DEVICE_HAS_PORTS, 'has-doors-or-ports'],
@@ -49,7 +51,8 @@ export interface DeviceGridRow {
   Id: string;
   DeviceNumber: number;
   DeviceTypeId: string;
-  LocationId: string;
+  BuildingId: string;
+  BuildingFloorId: string;
   Title: string;
   IsActive: boolean;
   SerialNumber: string;
@@ -63,8 +66,8 @@ export interface DeviceGridRow {
   DeviceDescription: string;
   DeviceTypeTitle: string;
   ProducerNumber: number;
-  LocationNumber: number;
-  LocationTitle: string;
+  BuildingTitle: string;
+  BuildingFloorTitle: string;
   DoorId: string;
   DoorTitle: string;
 }
@@ -78,7 +81,8 @@ export function mapDeviceGridRow(row: DeviceGridRow): DeviceFullInfo {
     id: row.Id,
     deviceNumber: row.DeviceNumber,
     deviceTypeId: row.DeviceTypeId,
-    locationId: row.LocationId,
+    buildingId: row.BuildingId,
+    buildingFloorId: emptyToNull(row.BuildingFloorId),
     title: row.Title,
     isActive: row.IsActive,
     serialNumber: emptyToNull(row.SerialNumber),
@@ -92,8 +96,8 @@ export function mapDeviceGridRow(row: DeviceGridRow): DeviceFullInfo {
     deviceDescription: emptyToNull(row.DeviceDescription),
     deviceTypeTitle: row.DeviceTypeTitle,
     producerNumber: row.ProducerNumber as DeviceFullInfo['producerNumber'],
-    locationNumber: row.LocationNumber,
-    locationTitle: row.LocationTitle,
+    buildingTitle: row.BuildingTitle,
+    buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     doorId: emptyToNull(row.DoorId),
     doorTitle: emptyToNull(row.DoorTitle),
   };

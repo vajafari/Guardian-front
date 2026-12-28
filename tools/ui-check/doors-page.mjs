@@ -1,9 +1,9 @@
-// Live check of the page «درب‌ها» (/doors, pages/DoorsPage): the doors of every board in one grid with its filters and its Excel
-// and CSV files, a new door on a chosen board, the commands of a door, edit and delete, and what each user may do there.
+// Live check of the page «درب‌ها» (/doors, pages/DoorsPage): the doors of every board in one grid with the place of their reader, its
+// filters and its Excel and CSV files, a new door on a chosen board, the commands of a door, edit and delete, and what each user may do there.
 // Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional:
 // GUARDIAN_UI_VIEW_* (view-only), GUARDIAN_UI_DEVICE_* (only the menu 1000), GUARDIAN_UI_PORT_* (only the menu 2065) and
-// GUARDIAN_UI_TEMP_* (a user without the page), each with _USER and _PASSWORD.
+// GUARDIAN_UI_TEMP_* (a user without the page), each with _USER and _PASSWORD; they see all buildings.
 // node tools/ui-check/doors-page.mjs
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -18,13 +18,15 @@ const GRID = 'BuildingDoor/GridViewData';
 const t = locales.fa;
 const d = t.buildingDoors;
 const f = d.fields;
+const place = t.installPlace;
 const users = Object.fromEntries(['VIEW', 'DEVICE', 'PORT', 'TEMP'].map((key) => [key, {
   user: process.env[`GUARDIAN_UI_${key}_USER`], password: process.env[`GUARDIAN_UI_${key}_PASSWORD`],
 }]));
 
 const elevator = await world.addElevator('آسانسور', [1]);
 const lift = await world.addDoor(3, 'درب آسانسور', { ioType: 2, doorUsage: 2, elevatorId: elevator.id });
-const store = await world.addDoor(4, 'درب انبار', { ioType: 3, isActive: false });
+const otherBuilding = await world.addBuilding('مجتمع');
+const store = await world.addDoor(4, 'درب انبار', { ioType: 3, isActive: false, readerPlace: { buildingId: otherBuilding.id, buildingFloorId: null } });
 const otherBoard = await world.addBoard('برد دوم');
 
 async function openPage(page) {
@@ -74,12 +76,13 @@ try {
     check('the page is in the side menu', await page.locator('#side-menu-navigation').getByText(t.menu.doors, { exact: true }).isVisible());
     await onlyOwn(page);
     const headers = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map((text) => text.trim()).filter(Boolean);
-    const expected = [f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, f.readerLocation, f.openDoorDelay, f.isActive];
-    check('the columns', expected.every((header) => headers.some((text) => text.startsWith(header))), headers.join(' | '));
+    const expected = [f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, place.building, place.floor, f.openDoorDelay, f.isActive];
+    check('the columns', expected.every((header) => headers.some((text) => text.startsWith(header))) && !headers.some((text) => text.includes('منطقه')), headers.join(' | '));
     check('the doors of the board', sameTitles(await titles(page), [lobby, yard, lift, store]), (await titles(page)).join(' | '));
     const row = (await gridRow(page, lift.title).locator('td').allInnerTexts()).map((text) => text.trim());
-    check('a door with its board, direction, usage, elevator and reader', [boardTitle, '3', d.ioTypes[2], d.usages[2], elevator.title, `${prefix} ریدر درب آسانسور`, world.location.title, '5', t.common.yes]
+    check('a door with its board, direction, usage, elevator and reader', [boardTitle, '3', d.ioTypes[2], d.usages[2], elevator.title, `${prefix} ریدر درب آسانسور`, world.buildingTitle, world.floorTitle, '5', t.common.yes]
       .every((text) => row.includes(text)), row.join(' | '));
+    check('its place is that of its reader, not of its board', (await gridRow(page, store.title).innerText()).includes(otherBuilding.title));
     await shot('doors-page-fa');
   });
 
@@ -93,7 +96,8 @@ try {
     check('inactive', sameTitles(await afterFilter(page, () => active.selectOption({ label: t.common.no })), [store]));
     check('active', sameTitles(await afterFilter(page, () => active.selectOption({ label: t.common.yes })), [lobby, yard, lift]));
     await afterFilter(page, () => active.selectOption(''));
-    for (const [header, text, doors] of [[f.elevator, elevator.title, [lift]], [f.readerDevice, 'ریدر درب حیاط', [yard]], [f.readerLocation, world.location.title, [lobby, yard, lift, store]], [f.title, 'لابی', [lobby]]]) {
+    for (const [header, text, doors] of [[f.elevator, elevator.title, [lift]], [f.readerDevice, 'ریدر درب حیاط', [yard]], [place.building, world.buildingTitle, [lobby, yard, lift]],
+      [place.building, otherBuilding.title, [store]], [place.floor, world.floorTitle, [lobby, yard, lift]], [f.title, 'لابی', [lobby]]]) {
       await filterGrid(page, t, header, text, GRID);
       check(`text of «${header}»`, sameTitles(await titles(page), doors), (await titles(page)).join(' | '));
       await filterGrid(page, t, header, '', GRID);
@@ -108,9 +112,9 @@ try {
     const csv = await download(page, t.gridView.export.csv);
     const lines = csv.bytes.toString('utf8').replace(/^﻿/u, '').split('\r\n').filter(Boolean);
     check('CSV: the filtered doors with the columns of the grid', csv.name.startsWith('door-list') && csv.name.endsWith('.csv') && lines.length === 3
-      && lines[0].split(',').length === 12 && lines[0].startsWith([f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice].join(',')), `${csv.name} ${lines[0]}`);
+      && lines[0].split(',').length === 13 && lines[0].startsWith([f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, `عنوان ${place.building}`, place.floor].join(',')), `${csv.name} ${lines[0]}`);
     const line = lines.find((text) => text.includes(lift.title)) ?? '';
-    check('CSV: the texts of the grid, no numbers of lists', [boardTitle, d.ioTypes[2], elevator.title, world.location.title].every((text) => line.includes(text)), line);
+    check('CSV: the texts of the grid, no numbers of lists', [boardTitle, d.ioTypes[2], elevator.title, world.buildingTitle, world.floorTitle].every((text) => line.includes(text)), line);
     const excel = await download(page, t.gridView.export.excel);
     check('Excel: a workbook', excel.name.startsWith('door-list') && excel.name.endsWith('.xlsx') && excel.bytes.subarray(0, 2).toString() === 'PK', excel.name);
     await afterFilter(page, () => setFilterValues(page, filterLabel(f.ioType), []));
@@ -133,7 +137,7 @@ try {
     await openTab(dialog, d.tabs.reader);
     await waitForOptions(dialog, '#doorReaderType', 1);
     await chooseOption(dialog, '#doorReaderType', { value: world.readerType.id });
-    await chooseOption(dialog, '#doorReaderLocation', { value: world.location.id });
+    await waitForOptions(dialog, '#doorReaderBuilding', 1);
     await dialog.locator('#doorReaderIp').fill('10.96.0.1');
     const loaded = page.waitForResponse((response) => response.url().includes(GRID));
     check('saved', await save(page, dialog) === 200);
@@ -141,6 +145,7 @@ try {
     await gridRow(page, `${prefix} درب بام`).waitFor();
     const door = (await world.boardDoors()).find(({ title }) => title === `${prefix} درب بام`);
     check('on that board, and the grid shows it', sameIds([door.deviceId], [otherBoard.id]) && door.doorNumber === 1);
+    check('its reader is in the building of the board', sameIds([door.buildingId], [world.buildingId]) && door.buildingFloorId === null, JSON.stringify(door));
   });
 
   await section('commands', async () => {

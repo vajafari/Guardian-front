@@ -1,3 +1,4 @@
+import type { InstallPlace, InstallPlaceTitles } from './building';
 import type { Device, DevicePayload } from './device';
 
 /** IoTypeEnumeration of a door: 1 entry, 2 exit, 3 both. Every pass of the door gets this direction. */
@@ -66,8 +67,11 @@ export interface BuildingDoorBase {
   masterAccessPrimerApplyToEnterOnly: boolean;
 }
 
-/** The titles of what a door points to. They come also for a board, elevator, parking or camera that the user may not see. */
-export interface BuildingDoorTitles {
+/**
+ * The titles of what a door points to, also of a board, elevator, parking or camera that the user may not see. The place of a door is
+ * the place of its reader: of the reader device, or of the camera of a door without one.
+ */
+export interface BuildingDoorTitles extends InstallPlace, InstallPlaceTitles {
   /** The board of the door. */
   deviceTitle: string;
   elevatorTitle: string | null;
@@ -75,8 +79,6 @@ export interface BuildingDoorTitles {
   readerDeviceTitle: string | null;
   readerDeviceTypeTitle: string | null;
   readerCameraTitle: string | null;
-  /** Where the reader is: of the reader device, or of the camera of a door without one. */
-  readerLocationTitle: string | null;
 }
 
 /** Row of POST /api/core/BuildingDoor/SearchFullInfo. */
@@ -127,6 +129,7 @@ export type BuildingDoorErrorCode =
   | 'camera-not-found'
   | 'camera-not-plate-recognition'
   | 'camera-used-by-another-door'
+  | 'readers-not-in-same-place'
   | 'calendar-not-found'
   | 'space-calendar-not-allowed'
   | 'calendar-mode-invalid'

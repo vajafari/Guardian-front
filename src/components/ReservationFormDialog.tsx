@@ -1,13 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addReservation, searchReservationSlots } from '../api/reservationService';
-import { searchBuildingSpaces } from '../api/buildingSpaceService';
-import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
+import { useSharedSpaceOptions } from '../hooks/useSharedSpaceOptions';
 import { ReservationError, type ReservationErrorCode, type ReservationSlot } from '../types/reservation';
 import type { PersonAndDeviceOperationResult } from '../types/guardianControllerBoard';
-import type { BuildingSpace } from '../types/buildingSpace';
-import type { BuildingUnit } from '../types/buildingUnit';
 import { FormItem, Input } from './ui';
+import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
 import { PersonPickerField } from './PersonPickerField';
 import { ReservationSlotPicker } from './ReservationSlotPicker';
 import { DateInput } from './DateInput';
@@ -22,8 +20,7 @@ interface ReservationFormDialogProps {
 
 function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogProps, 'isOpen'>) {
   const { t } = useTranslation();
-  const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [units, setUnits] = useState<BuildingUnit[]>([]);
+  const spaces = useSharedSpaceOptions('isReservable');
   const [slots, setSlots] = useState<ReservationSlot[]>([]);
 
   const [buildingSpaceId, setBuildingSpaceId] = useState('');
@@ -31,25 +28,12 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
   const [startDateTime, setStartDateTime] = useState('');
   const [slotCount, setSlotCount] = useState('1');
   const [reserverPersonId, setReserverPersonId] = useState('');
-  const [buildingUnitId, setBuildingUnitId] = useState('');
+  const [unit, setUnit] = useState<BuildingPlace | null>(null);
   const [personIds, setPersonIds] = useState<string[]>([]);
   const [description, setDescription] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ReservationErrorCode | null>(null);
-
-  useEffect(() => {
-    searchBuildingSpaces({ spaceNatures: [2], isActive: true }).then((spacesResult) => {
-      setSpaces(spacesResult.filter((space) => space.isReservable));
-    });
-  }, []);
-
-  const selectedSpace = spaces.find((space) => space.id === buildingSpaceId);
-
-  useEffect(() => {
-    if (!selectedSpace) return;
-    searchBuildingUnitsByBuilding(selectedSpace.buildingId).then(setUnits);
-  }, [selectedSpace]);
 
   useEffect(() => {
     if (!buildingSpaceId || !date) return;
@@ -63,8 +47,6 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
 
   const handleSpaceChange = (value: string) => {
     setBuildingSpaceId(value);
-    setBuildingUnitId('');
-    setUnits([]);
     setSlots([]);
     setStartDateTime('');
   };
@@ -78,7 +60,7 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    if (!startDateTime) {
+    if (!startDateTime || !unit) {
       setError('slots-not-available');
       return;
     }
@@ -87,7 +69,7 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
       const results = await addReservation({
         buildingSpaceId,
         reserverPersonId,
-        buildingUnitId,
+        buildingUnitId: unit.id,
         startDateTime,
         slotCount: Number(slotCount),
         personIds: personIds.filter((id) => id !== reserverPersonId),
@@ -113,19 +95,7 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
       schedule={(
         <>
           <FormItem label={t('reservations.fields.space')} htmlFor="reservationSpace" asterisk>
-            <SearchableSelect
-              id="reservationSpace"
-              value={buildingSpaceId}
-              onChange={(value) => handleSpaceChange(value)}
-              required
-            >
-              <option value="">—</option>
-              {spaces.map((space) => (
-                <option key={space.id} value={space.id}>
-                  {space.title}
-                </option>
-              ))}
-            </SearchableSelect>
+            <SearchableSelect id="reservationSpace" options={spaces} value={buildingSpaceId} onChange={handleSpaceChange} required />
           </FormItem>
           <FormItem label={t('reservations.fields.date')} htmlFor="reservationDate" asterisk>
             <DateInput id="reservationDate" value={date} onChange={handleDateChange} required />
@@ -144,19 +114,8 @@ function ReservationFormBody({ onClose, onSaved }: Omit<ReservationFormDialogPro
       participants={(
         <>
           <FormItem label={t('reservations.fields.unit')} htmlFor="reservationUnit" asterisk>
-            <SearchableSelect
-              id="reservationUnit"
-              value={buildingUnitId}
-              onChange={(value) => setBuildingUnitId(value)}
-              required
-            >
-              <option value="">—</option>
-              {units.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unit.title}
-                </option>
-              ))}
-            </SearchableSelect>
+            <BuildingPlacePickerField id="reservationUnit" kind="unit" required title={t('reservations.fields.unit')}
+              profileKey="reservation-unit" value={unit ? [unit] : []} onChange={([place]) => setUnit(place ?? null)} />
           </FormItem>
           <FormItem label={t('reservations.fields.reserver')} htmlFor="reservationReserver" asterisk>
             <PersonPickerField id="reservationReserver" mode="single" required title={t('reservations.fields.reserver')}

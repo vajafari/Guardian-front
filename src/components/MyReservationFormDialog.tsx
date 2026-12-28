@@ -55,8 +55,8 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
       });
   }, [buildingSpaceId, date]);
 
-  const selectedSpace = spaces.find((space) => space.buildingSpaceId === buildingSpaceId);
-  const contractsOfBuilding = contracts.filter((contract) => contract.buildingId === selectedSpace?.buildingId && contract.buildingUnitId);
+  // The unit of any contract of the user, whichever building the space belongs to.
+  const contractsWithUnit = contracts.filter((contract) => contract.buildingUnitId);
   const selectedContract = contracts.find((contract) => contract.id === contractId);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -101,20 +101,12 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
               value={buildingSpaceId}
               onChange={(value) => {
                 setBuildingSpaceId(value);
-                setContractId('');
-                setPersonIds([]);
                 setSlots([]);
                 setStartDateTime('');
               }}
+              options={spaces.map((space) => ({ value: space.buildingSpaceId, label: space.buildingSpaceTitle, description: space.buildingTitle }))}
               required
-            >
-              <option value="">—</option>
-              {spaces.map((space) => (
-                <option key={space.buildingSpaceId} value={space.buildingSpaceId}>
-                  {space.buildingSpaceTitle}
-                </option>
-              ))}
-            </SearchableSelect>
+            />
           </FormItem>
           <FormItem label={t('reservations.fields.date')} htmlFor="myReservationDate" asterisk>
             <DateInput
@@ -149,15 +141,9 @@ function MyReservationFormBody({ onClose, onSaved }: Omit<MyReservationFormDialo
                 setContractId(value);
                 setPersonIds([]);
               }}
+              options={contractsWithUnit.map((contract) => ({ value: contract.id, label: contract.buildingUnitTitle ?? '', description: contract.buildingTitle }))}
               required
-            >
-              <option value="">—</option>
-              {contractsOfBuilding.map((contract) => (
-                <option key={contract.id} value={contract.id}>
-                  {contract.buildingUnitTitle}
-                </option>
-              ))}
-            </SearchableSelect>
+            />
           </FormItem>
           <FormItem label={t('reservations.fields.companions')} htmlFor="myReservationCompanions" className="@sm:col-span-2">
             <MultiSelectDropdown

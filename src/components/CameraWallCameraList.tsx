@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlineLocationMarker, HiOutlineSearch } from 'react-icons/hi';
 import { Input } from './ui';
 import { formatDigits } from '../utils/dateTime';
+import { installPlaceTitle } from '../utils/installPlace';
 import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import type { MonitoringCamera } from '../types/cameraMonitoring';
 
@@ -37,7 +38,7 @@ export function CameraWallCameraList({ cameras, selectedIds, statusOf, onToggle,
 
   const visible = useMemo(() => {
     const tokens = toSearchTokens(query);
-    return tokens.length ? cameras.filter((camera) => matchesSearchTokens(`${camera.title} ${camera.locationTitle}`, tokens)) : cameras;
+    return tokens.length ? cameras.filter((camera) => matchesSearchTokens(`${camera.title} ${installPlaceTitle(camera)}`, tokens)) : cameras;
   }, [cameras, query]);
 
   return (
@@ -82,7 +83,7 @@ export function CameraWallCameraList({ cameras, selectedIds, statusOf, onToggle,
                     <span className="block truncate text-sm font-semibold text-gray-800 dark:text-gray-100"><bdi>{camera.title}</bdi></span>
                     <span className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                       <HiOutlineLocationMarker className="shrink-0" aria-hidden="true" />
-                      <span className="truncate"><bdi>{camera.locationTitle}</bdi></span>
+                      <span className="truncate"><bdi>{installPlaceTitle(camera)}</bdi></span>
                     </span>
                   </span>
                   <span className={`size-2.5 shrink-0 rounded-full ${STATUS_DOT[status]}`} title={t(`cameraMonitoring.status.${status}`)}

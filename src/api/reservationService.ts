@@ -36,7 +36,10 @@ const CODE_TO_ERROR: Array<[number, ReservationErrorCode]> = [
   [39115, 'not-pending'],
   [39116, 'start-passed'],
   [39117, 'reject-reason-required'],
+  [39119, 'not-principal'],
   [39120, 'calendar-change-hits-reservations'],
+  [39023, 'unit-not-in-accounting-entity'],
+  [4506, 'unit-not-found'],
 ];
 
 export function mapReservationError(err: unknown): ReservationError {

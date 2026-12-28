@@ -46,6 +46,7 @@ const BUILDING_DOOR_STATUS_READER_CAMERA_IS_ONLY_FOR_PARKING_DOOR = 36266;
 const BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION = 36267;
 const BUILDING_DOOR_STATUS_READER_CAMERA_IS_USED_BY_ANOTHER_DOOR = 36268;
 const BUILDING_DOOR_STATUS_READER_DEVICE_CAN_NOT_BE_BOARD = 36269;
+const BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE = 36272;
 
 /** By priority: the first code of the answer that is listed here names the error. */
 const CODE_TO_ERROR: Array<[number, BuildingDoorErrorCode]> = [
@@ -75,6 +76,7 @@ const CODE_TO_ERROR: Array<[number, BuildingDoorErrorCode]> = [
   [BUILDING_DOOR_STATUS_READER_CAMERA_IS_ONLY_FOR_PARKING_DOOR, 'camera-only-for-parking'],
   [BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION, 'camera-not-plate-recognition'],
   [BUILDING_DOOR_STATUS_READER_CAMERA_IS_USED_BY_ANOTHER_DOOR, 'camera-used-by-another-door'],
+  [BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE, 'readers-not-in-same-place'],
   [CAMERA_STATUS_CAMERA_NOT_FOUND, 'camera-not-found'],
   [BUILDING_DOOR_STATUS_READER_DEVICE_CAN_NOT_BE_BOARD, 'reader-is-board'],
   [DEVICE_STATUS_DEVICE_DOOR_READER_IS_NOT_VALID, 'reader-required'],
@@ -130,7 +132,10 @@ export async function getBuildingDoorById(id: string): Promise<BuildingDoor | nu
     readerDeviceTitle: titles.readerDeviceTitle,
     readerDeviceTypeTitle: titles.readerDeviceTypeTitle,
     readerCameraTitle: titles.readerCameraTitle,
-    readerLocationTitle: titles.readerLocationTitle,
+    buildingId: titles.buildingId,
+    buildingTitle: titles.buildingTitle,
+    buildingFloorId: titles.buildingFloorId,
+    buildingFloorTitle: titles.buildingFloorTitle,
   };
 }
 

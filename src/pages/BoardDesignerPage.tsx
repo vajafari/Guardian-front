@@ -9,6 +9,7 @@ import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import type { DeviceFullInfo, DevicePayload } from '../types/device';
 import type { GuardianControllerBoardModel } from '../types/guardianControllerBoard';
+import { installPlaceTitle } from '../utils/installPlace';
 
 type BoardSelectorState =
   | { status: 'loading' | 'error' }
@@ -126,7 +127,7 @@ export function BoardDesignerPage() {
                     <span className="grid min-w-0 gap-1">
                       <strong className="break-words">{board.title}</strong>
                       <span className="break-words text-xs text-gray-500 dark:text-gray-400">
-                        {[board.deviceTypeTitle, board.locationTitle].filter(Boolean).join(' · ')}
+                        {[board.deviceTypeTitle, installPlaceTitle(board)].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                   </Link>

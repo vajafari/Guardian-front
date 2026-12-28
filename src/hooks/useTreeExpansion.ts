@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 /** Which nodes of a tree are open: the last "expand all" / "collapse all", then the nodes toggled by hand after it. */
-export interface TreeExpansionState {
+interface TreeExpansionState {
   /** `undefined`: no such button was pressed, a node follows the tree's own default. */
   all?: boolean;
   byId: ReadonlyMap<string, boolean>;
@@ -9,21 +9,16 @@ export interface TreeExpansionState {
 
 const EMPTY: TreeExpansionState = { byId: new Map() };
 
-/** Whether a value kept as the router state of a tree page is a `TreeExpansionState` (to start from the state a page left). */
-export function isTreeExpansionState(value: unknown): value is TreeExpansionState {
-  return typeof value === 'object' && value !== null && (value as TreeExpansionState).byId instanceof Map;
-}
-
 /**
- * Open/closed state of a tree that has a search box (buildings, locations).
+ * Open/closed state of a tree that has a search box (the buildings).
  * Without a search it is the tree as the user left it. A search has its own state, started afresh with every change of the
  * searched text: a node with a match below it is open on its own, and expand all / collapse all / the arrows then act on the
  * found tree only — so closing everything in the browsed tree never hides a match from the next search, and clearing the
  * search brings the browsed tree back as it was.
  * @param searchKey the words searched for, '' when not searching
  */
-export function useTreeExpansion(searchKey: string, initial?: TreeExpansionState) {
-  const [browse, setBrowse] = useState<TreeExpansionState>(initial ?? EMPTY);
+export function useTreeExpansion(searchKey: string) {
+  const [browse, setBrowse] = useState<TreeExpansionState>(EMPTY);
   const [search, setSearch] = useState<{ key: string; state: TreeExpansionState }>({ key: '', state: EMPTY });
   const searching = searchKey !== '';
   // A new text starts a new search: drop what was opened or closed in the previous one (adjusting state while rendering).
@@ -36,7 +31,7 @@ export function useTreeExpansion(searchKey: string, initial?: TreeExpansionState
   };
 
   return {
-    /** The state to keep when leaving the page (what the user sees without a search). */
+    /** What the user opened and closed without a search. */
     browse,
     /**
      * @param matchBelow the node has a match below it (opens it while searching)

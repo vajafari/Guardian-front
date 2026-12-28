@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiChevronDown, HiChevronRight } from 'react-icons/hi';
 import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
-import { LocationTreeExpandButtons } from './LocationTreeExpandButtons';
+import { TreeExpandButtons } from './TreeExpandButtons';
 import { TreeSearchBox } from './TreeSearchBox';
 import { Alert, Spinner } from './ui';
 
@@ -65,7 +65,7 @@ const branchIds = (branches: readonly Branch[]): string[] =>
   branches.flatMap((branch) => (branch.children.length ? [branch.node.id, ...branchIds(branch.children)] : []));
 
 /**
- * The one checkbox tree of the app (locations, elevator floors): a titled frame, one toolbar row — the search box at the
+ * The one checkbox tree of the app (elevator floors, doors, buildings): a titled frame, one toolbar row — the search box at the
  * start (always there, Persian/Arabic-tolerant via `utils/searchText`), «expand all» / «collapse all» at the end —, the tree,
  * and «N selected» under it. A top branch opens on its own, a deeper one when something below it is chosen; a search opens
  * every branch that leads to a match. A selectable parent with children is chosen alone; a double click (or Shift+Enter on
@@ -116,7 +116,7 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, isLoading =
               onDoubleClick={hint ? toggleBranch : undefined}>
               {children.length > 0 && !searching ? (
                 <button type="button" className="grid size-7 shrink-0 place-items-center rounded text-gray-500 focus-visible:outline-2 focus-visible:outline-primary dark:text-gray-400"
-                  aria-label={t(isExpanded ? 'locations.collapseBranch' : 'locations.expandBranch', { title: node.label })}
+                  aria-label={t(isExpanded ? 'checkTree.collapseBranch' : 'checkTree.expandBranch', { title: node.label })}
                   aria-expanded={isExpanded} onClick={() => setExpanded((current) => new Map(current).set(node.id, !isExpanded))}
                   onDoubleClick={(event) => event.stopPropagation()}>
                   {isExpanded ? <HiChevronDown aria-hidden="true" /> : <HiChevronRight className="rtl:rotate-180" aria-hidden="true" />}
@@ -158,7 +158,7 @@ export function CheckTree({ id, label, nodes, selectedIds, onChange, isLoading =
         <TreeSearchBox value={query} label={searchLabel ?? t('checkTree.search')} clearLabel={t('checkTree.clearSearch')} className="w-full sm:w-64"
           onChange={setQuery} />
         {!searching && expandableIds.length > 0 && (
-          <LocationTreeExpandButtons className=""
+          <TreeExpandButtons
             onExpandAll={() => setExpanded(new Map(expandableIds.map((branchId) => [branchId, true])))}
             onCollapseAll={() => setExpanded(new Map(expandableIds.map((branchId) => [branchId, false])))} />
         )}

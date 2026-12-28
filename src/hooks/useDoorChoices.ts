@@ -10,6 +10,7 @@ import { DOOR_USAGE_OPTIONS, ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoor, typ
 import type { CameraListItem } from '../types/camera';
 import type { ElevatorFullInfo } from '../types/elevator';
 import type { ParkingFullInfo } from '../types/parking';
+import { installPlaceTitle } from '../utils/installPlace';
 
 /** What the saved door points to now, with its names. */
 export type SavedDoorChoice = Pick<BuildingDoor, 'id' | 'doorUsage' | 'elevatorId' | 'elevatorTitle' | 'parkingId' | 'parkingTitle' | 'readerCameraId' | 'readerCameraTitle'>;
@@ -17,6 +18,8 @@ export type SavedDoorChoice = Pick<BuildingDoor, 'id' | 'doorUsage' | 'elevatorI
 export interface DoorChoices {
   status: 'loading' | 'ready' | 'failed';
   retry: () => void;
+  /** The plate recognition cameras the user may see, each with its place. */
+  plateCameras: readonly CameraListItem[];
   /** The choices of one door: what the user may see, and what the saved door has now even when the user may not see it. */
   of: (saved: SavedDoorChoice | null, takenCameraIds?: ReadonlySet<string>) => {
     usages: DoorUsage[];
@@ -62,6 +65,7 @@ export function useDoorChoices(isOpen: boolean): DoorChoices {
   return {
     status,
     retry: () => setAttempt((value) => value + 1),
+    plateCameras: lists.cameras,
     of: (saved, takenCameraIds) => ({
       usages: DOOR_USAGE_OPTIONS.filter((usage) => usage === saved?.doorUsage
         || (usage === ELEVATOR_DOOR ? isLicensed(MODULE_ELEVATOR) : usage === PARKING_DOOR ? isLicensed(MODULE_PARKING) : true)),
@@ -69,7 +73,8 @@ export function useDoorChoices(isOpen: boolean): DoorChoices {
         saved?.elevatorId, saved?.elevatorTitle),
       parkings: withSaved(lists.parkings.map(({ id, title, buildingTitle }) => ({ value: id, label: title, description: buildingTitle })),
         saved?.parkingId, saved?.parkingTitle),
-      cameras: withSaved(lists.cameras.map(({ id, title, isActive, locationTitle, doorId, doorTitle }) => {
+      cameras: withSaved(lists.cameras.map((camera) => {
+        const { id, title, isActive, doorId, doorTitle } = camera;
         // A camera reads for one door only.
         const isOfAnotherDoor = doorId ? doorId !== saved?.id : takenCameraIds?.has(id) ?? false;
         return {
@@ -77,7 +82,7 @@ export function useDoorChoices(isOpen: boolean): DoorChoices {
           label: isActive ? title : t('accessLevels.picker.inactive', { title }),
           description: isOfAnotherDoor
             ? doorTitle ? t('buildingDoors.cameraOfDoor', { title: doorTitle }) : t('buildingDoors.cameraOfAnotherDoor')
-            : locationTitle,
+            : installPlaceTitle(camera),
           disabled: isOfAnotherDoor,
         };
       }), saved?.readerCameraId, saved?.readerCameraTitle),

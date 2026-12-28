@@ -1,28 +1,28 @@
 import { useEffect, useState } from 'react';
 import { getFirstUnusedDeviceNumber } from '../api/deviceService';
 import { listDeviceTypes } from '../api/deviceTypeService';
-import { listLocations } from '../api/locationService';
 import { useApplicationInfo } from '../context/useApplicationInfo';
 import { DEFAULT_TIME_ZONE } from '../data/timeZones';
 import { matchesDeviceLicence } from '../types/applicationInfo';
+import type { InstallPlace } from '../types/building';
 import {
   deviceKindOf, PRODUCER_VIRDI, PUSH_CONNECTION,
   type ConnectionMode, type Device, type DeviceErrorCode, type DeviceKind, type DevicePayload, type DeviceType, type TimeZone,
 } from '../types/device';
-import type { Location } from '../types/location';
 import { normalizeDigits } from '../utils/dateTime';
 import { readDeviceSettings, writeDeviceSettings, type DeviceSettings } from '../utils/deviceSettings';
 import { validateDevicePayload } from '../utils/deviceValidation';
 
 const DEFAULT_TCP_PORT = '4370';
 const DEFAULT_CONNECT_TIMEOUT = '5000';
+const NO_PLACE: InstallPlace = { buildingId: '', buildingFloorId: null };
 
 /** The fields as they are typed; numbers stay text until the device is built. */
 export interface DeviceFieldValues {
   title: string;
   deviceNumber: string;
   deviceTypeId: string;
-  locationId: string;
+  place: InstallPlace;
   serialNumber: string;
   isActive: boolean;
   deviceDescription: string;
@@ -34,6 +34,9 @@ export interface DeviceFieldValues {
   timeZone: TimeZone;
   settings: DeviceSettings;
 }
+
+/** While the place of a new device is not chosen (`null`), the form shows and saves `defaultPlace`. */
+type TypedValues = Omit<DeviceFieldValues, 'place'> & { place: InstallPlace | null };
 
 /** Another device of the same unsaved form (board designer); its number and serial number are taken. */
 export type ReservedDevice = Pick<Device, 'deviceNumber' | 'serialNumber' | 'isActive'>;
@@ -48,8 +51,10 @@ interface DeviceFieldsOptions {
   draft?: DevicePayload;
   /** The title that a new device starts with. */
   defaultTitle?: string;
-  /** Names of the saved type and location, for a value that is not in the user's own lists. */
-  savedTitles?: { deviceType: string | null; location: string | null };
+  /** Where a new device is while its place is not chosen; it may change with the rest of the form (the board of a door). */
+  defaultPlace?: InstallPlace;
+  /** The name of the saved type, for a type that the licence does not allow any more. */
+  savedTypeTitle?: string | null;
   /** Only these device types may be chosen (the board models of the designer). */
   allowedDeviceTypeIds?: readonly string[];
   reservedDevices?: readonly ReservedDevice[];
@@ -65,8 +70,6 @@ export interface DeviceFieldsState {
   deviceTypes: DeviceType[];
   /** The saved type when it is not one of `deviceTypes` any more: shown, not choosable. */
   savedDeviceType: { id: string; title: string } | null;
-  locations: Location[];
-  savedLocation: { id: string; title: string } | null;
   isVirdi: boolean;
   isLoadingTypes: boolean;
   catalogFailed: boolean;
@@ -77,12 +80,12 @@ export interface DeviceFieldsState {
   build: () => { payload: DevicePayload; issue: DeviceErrorCode | null };
 }
 
-function initialValues(current: Device | undefined, defaultTitle = ''): DeviceFieldValues {
+function initialValues(current: Device | undefined, defaultTitle = ''): TypedValues {
   return {
     title: current?.title ?? defaultTitle,
     deviceNumber: current ? String(current.deviceNumber) : '',
     deviceTypeId: current?.deviceTypeId ?? '',
-    locationId: current?.locationId ?? '',
+    place: current ? { buildingId: current.buildingId, buildingFloorId: current.buildingFloorId } : null,
     serialNumber: current?.serialNumber ?? '',
     isActive: current?.isActive ?? true,
     deviceDescription: current?.deviceDescription ?? '',
@@ -98,19 +101,19 @@ function initialValues(current: Device | undefined, defaultTitle = ''): DeviceFi
 
 /**
  * The state of the device fields (`DeviceFields`): a board in the device form, and the reader of a door in the door form and in the
- * board designer. It reads the device types and locations, suggests a free number for a new device and builds the device to save.
+ * board designer. It reads the device types, suggests a free number for a new device and builds the device to save.
  */
 export function useDeviceFields({
-  isOpen, kind, device, draft, defaultTitle, savedTitles, allowedDeviceTypeIds, reservedDevices = [],
+  isOpen, kind, device, draft, defaultTitle, defaultPlace, savedTypeTitle, allowedDeviceTypeIds, reservedDevices = [],
 }: DeviceFieldsOptions): DeviceFieldsState {
   const { info, status: licenceStatus, reload: retryLicence } = useApplicationInfo();
-  const [values, setValues] = useState(() => initialValues(device ?? draft, defaultTitle));
+  const [typedValues, setValues] = useState(() => initialValues(device ?? draft, defaultTitle));
   const [allDeviceTypes, setAllDeviceTypes] = useState<DeviceType[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
 
   const isSaved = device !== null;
+  const values: DeviceFieldValues = { ...typedValues, place: typedValues.place ?? defaultPlace ?? NO_PLACE };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,11 +137,10 @@ export function useDeviceFields({
     if (!isOpen) return;
     let active = true;
     setCatalogStatus('loading');
-    Promise.all([listDeviceTypes(), listLocations()]).then(([deviceTypesResult, locationsResult]) => {
+    listDeviceTypes().then((deviceTypesResult) => {
       if (!active) return;
       setAllDeviceTypes([...deviceTypesResult].sort((first, second) =>
         first.producerNumber - second.producerNumber || first.sdkVersion - second.sdkVersion || first.title.localeCompare(second.title)));
-      setLocations(locationsResult);
       setCatalogStatus('ready');
     }).catch(() => {
       if (active) setCatalogStatus('failed');
@@ -155,8 +157,7 @@ export function useDeviceFields({
   const deviceType = allDeviceTypes.find((type) => type.id === values.deviceTypeId);
   const isVirdi = deviceType?.producerNumber === PRODUCER_VIRDI;
 
-  const savedTitleOf = (id: string, title: string | null | undefined, isListed: boolean) =>
-    (id && !isListed && title ? { id, title } : null);
+  const savedTitle = device && (allDeviceTypes.find((type) => type.id === device.deviceTypeId)?.title ?? savedTypeTitle);
 
   const build = () => {
     const current = device ?? draft;
@@ -164,7 +165,7 @@ export function useDeviceFields({
       id: current?.id ?? crypto.randomUUID(),
       deviceNumber: Number(values.deviceNumber),
       deviceTypeId: values.deviceTypeId,
-      locationId: values.locationId,
+      ...values.place,
       title: values.title.trim(),
       isActive: values.isActive,
       serialNumber: values.serialNumber.trim() || null,
@@ -198,14 +199,8 @@ export function useDeviceFields({
     isSaved,
     deviceType,
     deviceTypes,
-    savedDeviceType: device
-      ? savedTitleOf(device.deviceTypeId, allDeviceTypes.find((type) => type.id === device.deviceTypeId)?.title ?? savedTitles?.deviceType,
-        deviceTypes.some((type) => type.id === device.deviceTypeId))
-      : null,
-    locations,
-    savedLocation: device
-      ? savedTitleOf(device.locationId, savedTitles?.location, locations.some((location) => location.id === device.locationId))
-      : null,
+    savedDeviceType: device && savedTitle && !deviceTypes.some((type) => type.id === device.deviceTypeId)
+      ? { id: device.deviceTypeId, title: savedTitle } : null,
     isVirdi,
     isLoadingTypes: licenceStatus === 'loading' || catalogStatus === 'loading',
     catalogFailed: catalogStatus === 'failed',

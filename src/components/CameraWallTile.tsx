@@ -9,6 +9,7 @@ import {
 } from 'react-icons/hi';
 import { Spinner } from './ui';
 import type { CameraLiveErrorCode, CameraLiveView, CameraPlaybackError, MonitoringCamera } from '../types/cameraMonitoring';
+import { installPlaceTitle } from '../utils/installPlace';
 
 /** What a tile of the camera wall shows. */
 export type CameraTileState =
@@ -144,7 +145,7 @@ export function CameraWallTile({
             <h3 className="truncate text-sm font-semibold text-white"><bdi data-testid="camera-tile-title">{camera.title}</bdi></h3>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-white/75">
               <HiOutlineLocationMarker className="shrink-0" aria-hidden="true" />
-              <span className="truncate"><bdi>{camera.locationTitle}</bdi></span>
+              <span className="truncate"><bdi>{installPlaceTitle(camera)}</bdi></span>
               {camera.cameraTask === CAMERA_TASK_PLATE_RECOGNITION && (
                 <span className="ms-1 shrink-0 rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold">{t('cameraMonitoring.tile.plate')}</span>
               )}

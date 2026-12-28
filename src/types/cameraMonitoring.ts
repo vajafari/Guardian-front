@@ -1,13 +1,12 @@
+import type { InstallPlaceTitles } from './building';
 import type { CameraTask } from './camera';
 
 /** One camera of GET /api/core/Camera/GetAllCameras: what the live monitoring page may know (no credentials, no RTSP string). */
-export interface MonitoringCamera {
+export interface MonitoringCamera extends InstallPlaceTitles {
   id: string;
   title: string;
   cameraTask: CameraTask;
   isActive: boolean;
-  locationNumber: number;
-  locationTitle: string;
 }
 
 /** GET /api/core/Camera/GetLiveViewModel/{id}: where the browser gets the live picture, and the watch-only credentials for it. */

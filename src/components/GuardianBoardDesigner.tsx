@@ -21,9 +21,10 @@ import {
   loadBoardNodes, registerBoardDevice, saveBoardNodes, validateBoardNodes, type BoardNode, type DoorNode,
 } from '../utils/guardianBoardLayout';
 import { firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
+import { newReaderPlace } from '../utils/installPlace';
 import './guardianBoardDesigner.css';
 
-type DesignerDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber' | 'serialNumber' | 'isActive' | 'connectionMode'>;
+type DesignerDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber' | 'serialNumber' | 'isActive' | 'connectionMode' | 'buildingId'>;
 /** The device form is open for the unsaved board, or for the reader of a door. */
 type DeviceEditor = { kind: 'board' } | { kind: 'reader'; doorId: string };
 
@@ -412,6 +413,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         }} />
       {deviceEditor && (
         <DeviceFormDialog isOpen kind={deviceEditor.kind} device={savedReader} draft={deviceDraft} defaultTitle={editedDoor?.data.title}
+          defaultPlace={newReaderPlace(doorChoices.plateCameras.find((camera) => camera.id === editedDoor?.data.readerCameraId), boardInfo)}
           allowedDeviceTypeIds={deviceEditor.kind === 'board' ? [...models.keys()] : undefined} reservedDevices={reservedDevices}
           onPrepare={prepareDevice} onClose={() => setDeviceEditor(null)} />
       )}

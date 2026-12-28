@@ -19,8 +19,6 @@ export interface UserGroup {
 export interface UserGroupFullInfo extends UserGroup {
   userGroupBuildings: { buildingId: string }[];
   userGroupPersons: { personId: string }[];
-  userGroupLocations: { locationId: string }[];
-  userGroupLocationsFullInfo?: { locationId: string; locationTitle: string }[];
   userGroupContractors: { contractorId: string }[];
   userGroupMenus: { menuCode: number; accessType: MenuAccessType }[];
   userGroupAccesses: { accessibleUserGroupId: string }[];
@@ -37,7 +35,6 @@ export interface UserGroupPayload {
   cidrPrefixLength: number | null;
   userGroupBuildings: { userGroupId: string; buildingId: string }[];
   userGroupPersons: { userGroupId: string; personId: string }[];
-  userGroupLocations: { userGroupId: string; locationId: string }[];
   userGroupContractors: { userGroupId: string; contractorId: string }[];
   userGroupMenus: { userGroupId: string; menuCode: number; accessType: MenuAccessType }[];
   userGroupAccesses: { userGroupId: string; accessibleUserGroupId: string }[];

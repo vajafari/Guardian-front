@@ -12,8 +12,8 @@ const api = await signIn();
 const t = locales.fa;
 const r = t.attendanceReports.fields;
 const PAGES = [
-  ['/attendance', '/api/core/Attendance/GridViewData', [[r.location, 'LocationTitle'], [r.device, 'DeviceTitle'], [r.door, 'DoorTitle']]],
-  ['/attendance/invalid', '/api/core/Attendance/GridViewInvalidAttendance', [[r.location, 'LocationTitle'], [r.door, 'DoorTitle'], [r.cardNumber, 'RfCardNumber']]],
+  ['/attendance', '/api/core/Attendance/GridViewData', [[r.building, 'BuildingTitle'], [r.device, 'DeviceTitle'], [r.door, 'DoorTitle']]],
+  ['/attendance/invalid', '/api/core/Attendance/GridViewInvalidAttendance', [[r.building, 'BuildingTitle'], [r.door, 'DoorTitle'], [r.cardNumber, 'RfCardNumber']]],
   ['/attendance/parking', '/api/core/Attendance/GridViewParkingAttendance', [[r.plate, 'PlateString'], [r.parking, 'ParkingTitle'], [r.building, 'BuildingTitle']]],
   ['/attendance/cars-in-parking', '/api/core/Attendance/GridViewCarsInParking', [[r.plate, 'PlateString'], [r.parking, 'ParkingTitle'], [r.building, 'BuildingTitle']]],
   ['/elevators', '/api/core/Elevator/GridViewData', [[t.elevators.fields.title, 'Title'], [t.elevators.fields.building, 'BuildingTitle']]],

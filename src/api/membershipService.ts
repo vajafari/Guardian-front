@@ -31,6 +31,8 @@ const CODE_TO_ERROR: Array<[number, MembershipErrorCode]> = [
   [39214, 'cancel-only-before-start'],
   [39012, 'not-membership-enabled'],
   [39102, 'space-not-active'],
+  [39023, 'unit-not-in-accounting-entity'],
+  [4506, 'unit-not-found'],
   [73, 'date-invalid'],
 ];
 

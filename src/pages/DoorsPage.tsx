@@ -25,7 +25,9 @@ interface DoorGridRow {
   ParkingTitle: string;
   ReaderDeviceTitle: string;
   ReaderCameraTitle: string;
-  ReaderLocationTitle: string;
+  /** The place of the reader. */
+  BuildingTitle: string;
+  BuildingFloorTitle: string;
   OpenDoorDelay: number;
   IsActive: boolean;
 }
@@ -99,7 +101,8 @@ export function DoorsPage() {
           { propertyName: 'ParkingTitle', header: t('buildingDoors.fields.parking'), sortable: true, filterOperator: 'like' },
           { propertyName: 'ReaderDeviceTitle', header: t('buildingDoors.fields.readerDevice'), sortable: true, filterOperator: 'like' },
           { propertyName: 'ReaderCameraTitle', header: t('buildingDoors.fields.readerCamera'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'ReaderLocationTitle', header: t('buildingDoors.fields.readerLocation'), sortable: true, filterOperator: 'like' },
+          { propertyName: 'BuildingTitle', header: t('installPlace.building'), sortable: true, filterOperator: 'like' },
+          { propertyName: 'BuildingFloorTitle', header: t('installPlace.floor'), sortable: true, filterOperator: 'like' },
           { propertyName: 'OpenDoorDelay', header: t('buildingDoors.fields.openDoorDelay'), sortable: true, filter: { type: 'number' } },
           {
             propertyName: 'IsActive', header: t('buildingDoors.fields.isActive'), sortable: true,

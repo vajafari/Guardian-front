@@ -711,7 +711,6 @@ await section('fa/dark and narrow screen', async () => {
 // ============================ permissions ============================
 async function permissionSetup() {
   const groups = await call('/api/core/UserGroup/GetAll', token);
-  const locations = await call('/api/core/Location/GetAll', token);
   const personId = sql(`SELECT TOP 1 LOWER(CONVERT(varchar(36), Id)) FROM core.Person WHERE IsActive = 1 AND FirstName <> 'PW' ORDER BY PersonNumberOnDevice`);
   const id = contractorId();
   for (const [username, [title, menus]] of Object.entries(GROUPS)) {
@@ -721,7 +720,6 @@ async function permissionSetup() {
       id: groupId, title, accessType: 3, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
       userGroupBuildings: [], userGroupPersons: [], userGroupAccesses: [],
       userGroupContractors: [{ userGroupId: groupId, contractorId: id }],
-      userGroupLocations: locations.map(({ id: locationId }) => ({ userGroupId: groupId, locationId })),
       userGroupMenus: menus.map(([menuCode, accessType]) => ({ userGroupId: groupId, menuCode, accessType })),
     });
     if (!existing) groupId = saved; // the server gives a new group its own id and answers it

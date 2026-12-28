@@ -10,7 +10,7 @@
 //       «دوربین انبار»                                                               -> no RTSP address
 //       «دوربین قدیمی»                                                               -> inactive
 //   - the users of the permission part, all with GUARDIAN_UI_TEST_PASSWORD:
-//       pw_view_1007 (menu 1007 view), pw_none (no camera menu), live_limited (menu 1007, no access to the location of
+//       pw_view_1007 (menu 1007 view), pw_none (no camera menu), live_limited (menu 1007, no access to the building of
 //       «دوربین پشت بام»), live_cammgr (menu 1001 only).
 //   - optional MEDIAMTX_DIR (a folder with mediamtx.exe and mediamtx.yml): the script then runs the live server itself and also checks what
 //     the page does while the live server is down and after it was restarted. Without it those parts are skipped.
@@ -218,7 +218,7 @@ await withSession({}, 'admin', async ({ page, shot, apiLog }) => {
   await page.getByPlaceholder(m.list.search).fill('انبار');
   check('search by camera name', await page.getByTestId('camera-list-item').count() === 1, String(await page.getByTestId('camera-list-item').count()));
   await page.getByPlaceholder(m.list.search).fill('پاركينگ');
-  check('search by location, with Arabic letters typed', await page.getByTestId('camera-list-item').count() === 2, String(await page.getByTestId('camera-list-item').count()));
+  check('search by building or floor, with Arabic letters typed', await page.getByTestId('camera-list-item').count() === 2, String(await page.getByTestId('camera-list-item').count()));
   await page.getByPlaceholder(m.list.search).fill('چیزی که نیست');
   check('search without a match says so', (await page.getByTestId('camera-list').innerText()).includes(m.list.noMatch));
   await page.getByPlaceholder(m.list.search).fill('');
@@ -447,9 +447,9 @@ await withSession({ user: 'pw_view_1007', password: testPassword }, 'pw_view_100
 await withSession({ user: 'live_limited', password: testPassword }, 'live_limited', async ({ page }) => {
   await openWall(page);
   await tiles(page).first().waitFor();
-  check('limited locations: only the cameras of their locations', await tiles(page).count() === 6 && await tile(page, ROOF).count() === 0
+  check('limited buildings: only the cameras of their buildings', await tiles(page).count() === 6 && await tile(page, ROOF).count() === 0
     && await tile(page, LOBBY).count() === 1, String(await tiles(page).count()));
-  check('limited locations: their camera plays', await waitStatus(page, LOBBY, 'live', 90000) && await isPlaying(page, LOBBY));
+  check('limited buildings: their camera plays', await waitStatus(page, LOBBY, 'live', 90000) && await isPlaying(page, LOBBY));
 });
 
 await withSession({ user: 'live_cammgr', password: testPassword }, 'live_cammgr', async ({ page }) => {

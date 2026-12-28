@@ -38,7 +38,8 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
   }, []);
 
   const selectedSpace = spaces.find((space) => space.buildingSpaceId === buildingSpaceId);
-  const contractsOfBuilding = contracts.filter((contract) => contract.buildingId === selectedSpace?.buildingId && contract.buildingUnitId);
+  // The unit of any contract of the user, whichever building the space belongs to.
+  const contractsWithUnit = contracts.filter((contract) => contract.buildingUnitId);
   const selectedContract = contracts.find((contract) => contract.id === contractId);
   const today = todayIsoDate();
 
@@ -81,18 +82,10 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
               onChange={(value) => {
                 setBuildingSpaceId(value);
                 setMembershipPlanId('');
-                setContractId('');
-                setPersonId('');
               }}
+              options={spaces.map((space) => ({ value: space.buildingSpaceId, label: space.buildingSpaceTitle, description: space.buildingTitle }))}
               required
-            >
-              <option value="">—</option>
-              {spaces.map((space) => (
-                <option key={space.buildingSpaceId} value={space.buildingSpaceId}>
-                  {space.buildingSpaceTitle}
-                </option>
-              ))}
-            </SearchableSelect>
+            />
           </FormItem>
           <FormItem label={t('memberships.fields.plan')} htmlFor="myMembershipPlan">
             <SearchableSelect
@@ -117,15 +110,9 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
                 setContractId(value);
                 setPersonId('');
               }}
+              options={contractsWithUnit.map((contract) => ({ value: contract.id, label: contract.buildingUnitTitle ?? '', description: contract.buildingTitle }))}
               required
-            >
-              <option value="">—</option>
-              {contractsOfBuilding.map((contract) => (
-                <option key={contract.id} value={contract.id}>
-                  {contract.buildingUnitTitle}
-                </option>
-              ))}
-            </SearchableSelect>
+            />
           </FormItem>
           <FormItem label={t('memberships.fields.person')} htmlFor="myMembershipPerson">
             <SearchableSelect

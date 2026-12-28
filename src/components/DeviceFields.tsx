@@ -5,6 +5,7 @@ import { TIME_ZONE_VALUES } from '../data/timeZones';
 import { deviceSettingKeysOf, type DeviceSettingKey } from '../utils/deviceSettings';
 import { DEVICE_TEXT_LIMITS, MAX_DEVICE_INTEGER, MAX_DEVICE_TCP_PORT } from '../utils/deviceValidation';
 import { CheckTile } from './FormSection';
+import { InstallPlaceFields } from './InstallPlaceFields';
 import { SearchableSelect } from './SearchableSelect';
 import { FormItem, Input } from './ui';
 
@@ -64,13 +65,7 @@ export function DeviceFields({ state, section, idPrefix, error, onErrorFixed }: 
             <p className="mt-1 text-xs">{t('devices.noLicensedDeviceTypes')}</p>
           )}
         </FormItem>
-        <FormItem label={t('devices.fields.location')} htmlFor={id('Location')} asterisk>
-          <SearchableSelect id={id('Location')} value={values.locationId} onChange={(locationId) => change({ locationId })} required>
-            <option value="">—</option>
-            {state.savedLocation && <option value={state.savedLocation.id}>{state.savedLocation.title}</option>}
-            {state.locations.map((location) => <option key={location.id} value={location.id}>{location.title}</option>)}
-          </SearchableSelect>
-        </FormItem>
+        <InstallPlaceFields idPrefix={idPrefix} value={values.place} onChange={(place) => change({ place })} />
         <FormItem label={t('devices.fields.serialNumber')} htmlFor={id('SerialNumber')}>
           <Input id={id('SerialNumber')} value={values.serialNumber} maxLength={DEVICE_TEXT_LIMITS.serialNumber}
             onChange={(event) => change({ serialNumber: event.target.value })} />

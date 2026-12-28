@@ -2,7 +2,7 @@ import { chooseOption } from './searchable-select.mjs';
 // One model for every chooser (user request): grid pickers share PickerField (card) + PickerDialog (frame); trees and flat
 // record lists share CheckTree; short multi-choice lists share the restyled MultiSelectDropdown.
 // - elevator floor units / spaces: the card field, the unit / space grid picker (multiple), selected only, chips, save, DB;
-// - the user-group form (add): locations tree and the flat lists in the same tree look, people in the card field;
+// - the user-group form (add): the flat lists in the same tree look, people in the card field;
 // - the access level form: the units and spaces tree; the unit form: the elevator-floors tree (elevator checkbox = all its
 //   floors, partial state);
 // - the access level form's doors drop-down: search with a letter variant, chosen names on the button;
@@ -185,10 +185,10 @@ try {
       await dialog.waitFor();
       await chooseOption(dialog, '#userGroupAccessType', { value: '4' });
       await settle(page, 1500);
-      for (const id of ['userGroupLocations', 'userGroupAccesses', 'userGroupBuildings', 'userGroupContractors']) {
+      for (const id of ['userGroupAccesses', 'userGroupBuildings', 'userGroupContractors']) {
         const tree = dialog.locator(`fieldset#${id}`);
         check(`add form: ${id} is the shared tree with its search box`, await tree.count() === 1
-          && await tree.getByRole('textbox', { name: id === 'userGroupLocations' ? fa.locations.searchLabel : fa.checkTree.search, exact: true }).isVisible(), String(await tree.count()));
+          && await tree.getByRole('textbox', { name: fa.checkTree.search, exact: true }).isVisible(), String(await tree.count()));
       }
       const buildingTree = dialog.locator('fieldset#userGroupBuildings');
       await buildingTree.getByRole('textbox', { name: fa.checkTree.search }).fill('بلوك a'); // Arabic kaf, lower-case Latin

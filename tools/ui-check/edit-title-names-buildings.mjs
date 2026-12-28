@@ -1,4 +1,4 @@
-// Edit headings with the object name: building / floor / unit dialogs of the buildings tree, and the location edit page. Nothing is saved.
+// Edit headings with the object name: building / floor / unit dialogs of the buildings tree. Nothing is saved.
 // node tools/ui-check/edit-title-names-buildings.mjs
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -36,18 +36,6 @@ try {
   check('unit dialog', /^ویرایش واحد - \S+/.test(unitHeading) && unitHeading.startsWith(t.buildingUnits.editTitle + ' - '), `${unitHeading} (${unitLabel})`);
   await shot('edit-title-unit');
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-
-  // location edit page
-  await page.goto(`${BASE_URL}/locations`, { waitUntil: 'commit' });
-  const editButton = page.getByRole('button', { name: /^ویرایش منطقه/ }).first();
-  await editButton.waitFor();
-  const label = await editButton.getAttribute('aria-label');
-  await editButton.click();
-  await page.waitForURL('**/edit');
-  await page.waitForTimeout(1000);
-  const h1 = (await page.locator('h1').first().textContent()).trim();
-  check('location edit page', h1.startsWith(`${t.locations.editTitle} - `) && h1.length > t.locations.editTitle.length + 3, `${h1} (${label})`);
-  await shot('edit-title-location');
 } finally {
   await close();
 }

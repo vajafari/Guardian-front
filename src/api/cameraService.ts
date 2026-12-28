@@ -5,12 +5,13 @@ import { extractErrorCodes } from './errorCodes';
 import { CameraError, PLATE_RECOGNITION, type CameraFullInfo, type CameraListItem, type CameraPayload } from '../types/camera';
 
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
+const BUILDING_STATUS_BUILDING_NOT_FOUND = 4500;
+const BUILDING_STATUS_BUILDING_FLOOR_DOES_NOT_BELONG_TO_BUILDING = 4515;
 const CAMERA_STATUS_NOT_FOUND = 13600;
 const CAMERA_STATUS_TITLE_IS_NOT_VALID = 13601;
 const CAMERA_STATUS_IP_ADDRESS_IS_NOT_VALID = 13602;
 const CAMERA_STATUS_PORT_IS_NOT_VALID = 13603;
 const CAMERA_STATUS_CAMERA_TASK_IS_NOT_VALID = 13604;
-const LOCATION_STATUS_LOCATION_NOT_FOUND = 13005;
 /** The camera reads for a parking door, so it stays a plate recognition camera. */
 const BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION = 36267;
 
@@ -31,10 +32,11 @@ export interface CameraGridRow {
   RtspString: string;
   ApiBasicAuthUsername: string;
   ApiBasicAuthPassword: string;
-  LocationId: string;
+  BuildingId: string;
+  BuildingFloorId: string;
   IsActive: boolean;
-  LocationNumber: number;
-  LocationTitle: string;
+  BuildingTitle: string;
+  BuildingFloorTitle: string;
   DoorId: string;
   DoorTitle: string;
 }
@@ -56,10 +58,11 @@ export function mapCameraGridRow(row: CameraGridRow): CameraFullInfo {
     rtspString: emptyToNull(row.RtspString),
     apiBasicAuthUsername: emptyToNull(row.ApiBasicAuthUsername),
     apiBasicAuthPassword: emptyToNull(row.ApiBasicAuthPassword),
-    locationId: row.LocationId,
+    buildingId: row.BuildingId,
+    buildingFloorId: emptyToNull(row.BuildingFloorId),
     isActive: row.IsActive,
-    locationNumber: row.LocationNumber,
-    locationTitle: row.LocationTitle,
+    buildingTitle: row.BuildingTitle,
+    buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     doorId: emptyToNull(row.DoorId),
     doorTitle: emptyToNull(row.DoorTitle),
   };
@@ -91,8 +94,11 @@ function mapCameraError(err: unknown): CameraError {
   if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
     return new CameraError('in-use');
   }
-  if (errorCodes.includes(LOCATION_STATUS_LOCATION_NOT_FOUND)) {
-    return new CameraError('location-not-found');
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_NOT_FOUND)) {
+    return new CameraError('building-not-found');
+  }
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_FLOOR_DOES_NOT_BELONG_TO_BUILDING)) {
+    return new CameraError('floor-not-in-building');
   }
   if (errorCodes.includes(CAMERA_STATUS_NOT_FOUND)) {
     return new CameraError('not-found');
@@ -107,7 +113,7 @@ export async function listPlateCameras(): Promise<CameraListItem[]> {
 }
 
 export async function saveCamera(payload: CameraPayload, isEdit: boolean): Promise<void> {
-  if (!payload.title.trim() || !payload.ipAddress.trim() || payload.port <= 0 || !payload.locationId) {
+  if (!payload.title.trim() || !payload.ipAddress.trim() || payload.port <= 0 || !payload.buildingId) {
     throw new CameraError('missing-fields');
   }
 

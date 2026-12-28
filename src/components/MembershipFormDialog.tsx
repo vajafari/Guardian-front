@@ -1,15 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addMembership } from '../api/membershipService';
 import { getMembershipSetting } from '../api/rsvSettingService';
-import { searchBuildingSpaces } from '../api/buildingSpaceService';
-import { searchBuildingUnitsByBuilding } from '../api/buildingUnitService';
+import { useSharedSpaceOptions } from '../hooks/useSharedSpaceOptions';
 import { MembershipError, type MembershipErrorCode } from '../types/membership';
 import type { MembershipPlan } from '../types/rsvSetting';
 import type { PersonAndDeviceOperationResult } from '../types/guardianControllerBoard';
-import type { BuildingSpace } from '../types/buildingSpace';
-import type { BuildingUnit } from '../types/buildingUnit';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
 import { DateInput } from './DateInput';
 import { PersonPickerField } from './PersonPickerField';
 import { SearchableSelect } from './SearchableSelect';
@@ -22,48 +20,38 @@ interface MembershipFormDialogProps {
 
 function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps, 'isOpen'>) {
   const { t } = useTranslation();
-  const [spaces, setSpaces] = useState<BuildingSpace[]>([]);
-  const [units, setUnits] = useState<BuildingUnit[]>([]);
+  const spaces = useSharedSpaceOptions('isMembershipEnabled');
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
 
   const [buildingSpaceId, setBuildingSpaceId] = useState('');
   const [membershipPlanId, setMembershipPlanId] = useState('');
   const [personId, setPersonId] = useState('');
-  const [buildingUnitId, setBuildingUnitId] = useState('');
+  const [unit, setUnit] = useState<BuildingPlace | null>(null);
   const [startDate, setStartDate] = useState('');
   const [description, setDescription] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<MembershipErrorCode | null>(null);
 
-  useEffect(() => {
-    searchBuildingSpaces({ spaceNatures: [2], isActive: true }).then((spacesResult) => {
-      setSpaces(spacesResult.filter((space) => space.isMembershipEnabled));
-    });
-  }, []);
-
   const handleSpaceChange = (spaceId: string) => {
     setBuildingSpaceId(spaceId);
     setMembershipPlanId('');
-    setBuildingUnitId('');
     setPlans([]);
-    setUnits([]);
-    const space = spaces.find((row) => row.id === spaceId);
-    if (!space) return;
-    searchBuildingUnitsByBuilding(space.buildingId).then(setUnits);
+    if (!spaceId) return;
     getMembershipSetting(spaceId).then((setting) => setPlans((setting?.membershipPlans ?? []).filter((plan) => plan.isActive)));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    if (!unit) return;
     setIsSubmitting(true);
     try {
       const results = await addMembership({
         buildingSpaceId,
         membershipPlanId,
         personId,
-        buildingUnitId,
+        buildingUnitId: unit.id,
         startDate,
         description: description.trim() || null,
       });
@@ -86,19 +74,7 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
         )}
         <div className="grid grid-cols-2 gap-3">
           <FormItem label={t('memberships.fields.space')} htmlFor="membershipSpace">
-            <SearchableSelect
-              id="membershipSpace"
-              value={buildingSpaceId}
-              onChange={(value) => handleSpaceChange(value)}
-              required
-            >
-              <option value="">—</option>
-              {spaces.map((space) => (
-                <option key={space.id} value={space.id}>
-                  {space.title}
-                </option>
-              ))}
-            </SearchableSelect>
+            <SearchableSelect id="membershipSpace" options={spaces} value={buildingSpaceId} onChange={handleSpaceChange} required />
           </FormItem>
           <FormItem label={t('memberships.fields.plan')} htmlFor="membershipPlan">
             <SearchableSelect
@@ -120,19 +96,8 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
               profileKey="membership-person" value={personId ? [personId] : []} onChange={(ids) => setPersonId(ids[0] ?? '')} />
           </FormItem>
           <FormItem label={t('memberships.fields.unit')} htmlFor="membershipUnit">
-            <SearchableSelect
-              id="membershipUnit"
-              value={buildingUnitId}
-              onChange={(value) => setBuildingUnitId(value)}
-              required
-            >
-              <option value="">—</option>
-              {units.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unit.title}
-                </option>
-              ))}
-            </SearchableSelect>
+            <BuildingPlacePickerField id="membershipUnit" kind="unit" required title={t('memberships.fields.unit')}
+              profileKey="membership-unit" value={unit ? [unit] : []} onChange={([place]) => setUnit(place ?? null)} />
           </FormItem>
           <FormItem label={t('memberships.fields.startDate')} htmlFor="membershipStartDate">
             <DateInput id="membershipStartDate" value={startDate} onChange={setStartDate} required />

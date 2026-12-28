@@ -1,6 +1,6 @@
 // Live check of the board designer (/devices/board-designer, components/GuardianBoardDesigner): a door with its reader, its usage and
 // its ports on the canvas. A port is connected to a door added with it (the server gives a new door its own id, so the page reads the id
-// back), the reader is defined in the device form and saved with the door, an elevator or a parking door needs its elevator or parking,
+// back), the reader is defined in the device form (it starts at its board or camera) and saved with the door, an elevator or a parking door needs its elevator or parking,
 // a parking door with a reader on a board that does not ask the server says so, and a whole new board is made with its first door. Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/board-designer.mjs
@@ -15,22 +15,13 @@ const t = locales.fa;
 const d = t.boardDesigner;
 const f = t.buildingDoors.fields;
 const newDoor = `${prefix} درب طراح`;
-const cameraTitle = `${prefix} پلاک خوان`;
 const doorOf = async (id) => api(`/api/core/BuildingDoor/GetById/${id}`);
 const standaloneHint = fill(t.buildingDoors.standaloneBoardHint, { standalone: t.devices.connectionModes[1], push: t.devices.connectionModes[2] });
 const deviceOf = async (id) => (await api('/api/core/Device/GetFullInfoByIds', { ids: [id] }))[0];
 
 const elevator = await world.addElevator('آسانسور', [1]);
-async function removeOwn() {
-  for (const row of (await api('/api/core/Camera/GetAllCameras')).filter(({ title }) => title === cameraTitle)) await api(`/api/core/Camera/Delete/${row.id}`, {});
-}
-await removeOwn();
-await api('/api/core/Camera/Save/0', {
-  title: cameraTitle, ipAddress: '10.98.0.2', port: 80, userName: 'u', password: 'p', locationId: world.location.id, cameraProducer: 1, cameraTask: 2,
-  cameraSettingsInJson: '{}', isActive: true,
-});
 const parking = await world.addParking('پارکینگ');
-const camera = (await api('/api/core/Camera/GetAllCameras')).find(({ title }) => title === cameraTitle);
+const camera = await world.addCamera('پلاک خوان');
 
 const parts = (page, texts = t) => {
   const settings = page.getByLabel(texts.boardDesigner.settings, { exact: true });
@@ -54,12 +45,17 @@ async function save(page, texts = t) {
   await parts(page, texts).saveButton.click();
   await parts(page, texts).status.getByText(texts.boardDesigner.saved).waitFor();
 }
-/** Fills in the reader form that is open and puts the reader into the design. */
-async function useReader(page, ip) {
+/**
+ * Fills in the reader form that is open and puts the reader into the design. A new reader starts at the place of its camera or board, the
+ * saved reader of the door at its own: `[building id, floor id]`.
+ */
+async function useReader(page, ip, place = [world.buildingId, '']) {
   const dialog = page.getByRole('dialog').last();
+  await waitForOptions(dialog, '#deviceBuilding', 1);
+  const shown = [await selectedValue(dialog, '#deviceBuilding'), await selectedValue(dialog, '#deviceFloor')];
+  check(`the form of the reader ${ip} starts at the right place`, JSON.stringify(shown) === JSON.stringify(place), shown.join());
   await waitForOptions(dialog, '#deviceType', 1);
   await chooseOption(dialog, '#deviceType', { value: world.readerType.id });
-  await chooseOption(dialog, '#deviceLocation', { value: world.location.id });
   await openTab(dialog, t.devices.sections.connection);
   await dialog.locator('#deviceIp').fill(ip);
   await dialog.locator('button[type=submit]').click();
@@ -172,15 +168,32 @@ try {
     check('saved with the camera alone; the device is deleted', door.doorUsage === 3 && sameIds([door.parkingId, door.readerCameraId], [parking.id, camera.id]) && door.readerDevice === null
       && door.elevatorId === null && !await deviceOf(readerId), JSON.stringify(door));
 
+    await settings.getByRole('button', { name: d.addReader }).click();
+    await useReader(page, '10.94.0.4', [world.buildingId, world.floorId]);
+    await save(page);
+    door = await doorOf(doorId);
+    check('a reader next to the camera is saved in the place of the camera', sameIds([door.readerCameraId, door.readerDevice?.buildingId, door.readerDevice?.buildingFloorId], [camera.id, world.buildingId, world.floorId]), JSON.stringify(door));
+    await settings.getByRole('button', { name: d.editReader }).click();
+    const editor = page.getByRole('dialog').last();
+    await waitForOptions(editor, '#deviceBuilding', 1);
+    await waitForOptions(editor, '#deviceType', 1);
+    await chooseOption(editor, '#deviceFloor', { value: '' });
+    await editor.locator('button[type=submit]').click();
+    await editor.waitFor({ state: 'detached' });
+    await saveButton.click();
+    await status.getByText(fill(d.failedItem, { title: newDoor, detail: t.buildingDoors.errors['readers-not-in-same-place'] })).waitFor();
+    check('apart from the camera it is refused and named on the door', sameIds([(await doorOf(doorId)).readerDevice.buildingFloorId], [world.floorId]));
+    await settings.getByRole('button', { name: d.removeReader }).click();
+
     await chooseOption(settings, field(f.usage), { value: '1' });
     await saveButton.click();
     await status.getByText(d.readerRequired).waitFor();
     check('back to a door for people it needs a reader again', true);
     await settings.getByRole('button', { name: d.addReader }).click();
-    await useReader(page, '10.94.0.3');
+    await useReader(page, '10.94.0.3', [world.buildingId, world.floorId]); // the saved reader of the door comes back
     await save(page);
     door = await doorOf(doorId);
-    check('and is saved with a new one', door.doorUsage === 1 && door.readerDevice.deviceIp === '10.94.0.3' && door.readerCameraId === null && door.parkingId === null, JSON.stringify(door));
+    check('and is saved with it', door.doorUsage === 1 && door.readerDevice.deviceIp === '10.94.0.3' && door.readerCameraId === null && door.parkingId === null, JSON.stringify(door));
   });
 
   await section('a parking door of a push board', async () => {
@@ -217,7 +230,8 @@ try {
     const board = await deviceOf(boardId);
     await dialog.locator('#deviceTitle').fill(`${prefix} برد طراح`);
     await chooseOption(dialog, '#deviceType', { value: board.deviceTypeId });
-    await chooseOption(dialog, '#deviceLocation', { value: world.location.id });
+    await waitForOptions(dialog, '#deviceBuilding', 1);
+    await chooseOption(dialog, '#deviceBuilding', { value: world.buildingId });
     await openTab(dialog, t.devices.sections.connection);
     await dialog.locator('#deviceIp').fill('10.94.0.9');
     await openTab(dialog, t.devices.sections.configuration);
@@ -257,6 +271,5 @@ try {
     })));
 } finally {
   await world.cleanup();
-  await removeOwn();
 }
 finish();

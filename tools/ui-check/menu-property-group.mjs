@@ -1,5 +1,5 @@
-// Locations and elevators sit under the "Property" side-menu group (not "Hardware & access"), next to
-// the units page; contractors sit under the "Base information" group (not under "Property").
+// The elevators sit under the "Property" side-menu group (not "Hardware & access"), next to the units page;
+// contractors sit under the "Base information" group (not under "Property").
 // node tools/ui-check/menu-property-group.mjs   (env GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD)
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -26,7 +26,7 @@ for (const [language, scheme] of [['fa', 'light'], ['en', 'dark'], ['ar', 'light
     await page.waitForTimeout(500);
     const itemTexts = async (group) => (await group.locator('.menu-item').allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
 
-    const expected = ['buildings', 'buildingUnits', 'buildingSpaces', 'locations', 'elevators', 'contracts'].map((key) => t[key]);
+    const expected = ['buildings', 'buildingUnits', 'buildingSpaces', 'elevators', 'contracts'].map((key) => t[key]);
     const propertyItems = await itemTexts(property);
     check(`${tag}: property group lists its items in the intended order`, JSON.stringify(propertyItems) === JSON.stringify(expected), propertyItems.join(' | '));
     check(`${tag}: all property items visible`, await property.locator('.menu-item:visible').count() === expected.length);
@@ -47,20 +47,19 @@ for (const [language, scheme] of [['fa', 'light'], ['en', 'dark'], ['ar', 'light
     await hardware.getByText(t.hardwareGroup, { exact: true }).first().click();
     await page.waitForTimeout(400);
     const hardwareItems = await itemTexts(hardware);
-    const moved = [t.locations, t.elevators];
-    check(`${tag}: hardware group no longer has the moved items`, moved.every((label) => !hardwareItems.includes(label)) && hardwareItems.includes(t.devices) && hardwareItems.includes(t.accessLevels), hardwareItems.join(' | '));
+    check(`${tag}: hardware group does not have the elevators`, !hardwareItems.includes(t.elevators) && hardwareItems.includes(t.devices) && hardwareItems.includes(t.accessLevels), hardwareItems.join(' | '));
     await shot(`menu-property-group-${language}-${scheme}`);
 
-    // Clicking a moved item opens its page and keeps the property group open with that item highlighted.
-    await property.locator('.menu-item', { hasText: t.locations }).first().click();
-    await page.waitForURL('**/locations');
+    // Clicking the item opens its page and keeps the property group open with that item highlighted.
+    await property.locator('.menu-item', { hasText: t.elevators }).first().click();
+    await page.waitForURL('**/elevators');
     await page.waitForTimeout(500);
-    check(`${tag}: locations item opens /locations`, page.url().endsWith('/locations'));
+    check(`${tag}: elevators item opens /elevators`, page.url().endsWith('/elevators'));
     await page.reload({ waitUntil: 'commit' });
     await page.locator('.menu-collapse').first().waitFor();
     await page.waitForTimeout(800);
-    const openLocations = page.locator('.menu-collapse').filter({ has: page.getByText(t.propertyGroup, { exact: true }) }).locator('.menu-item:visible', { hasText: t.locations });
-    check(`${tag}: after a reload on /locations the property group is open on its own`, await openLocations.count() === 1);
+    const openElevators = page.locator('.menu-collapse').filter({ has: page.getByText(t.propertyGroup, { exact: true }) }).locator('.menu-item:visible', { hasText: t.elevators });
+    check(`${tag}: after a reload on /elevators the property group is open on its own`, await openElevators.count() === 1);
 
     // The new units item opens the units page.
     await page.locator('.menu-collapse').filter({ has: page.getByText(t.propertyGroup, { exact: true }) })

@@ -6,7 +6,8 @@ import { GridView } from '../components/GridView';
 interface AttendanceGridRow {
   Id: string;
   AttendanceDateTime: string;
-  LocationTitle: string;
+  /** The building of the reader or camera that read the pass. */
+  BuildingTitle: string;
   DeviceTitle: string;
   DoorTitle: string;
   AttendanceSource: number;
@@ -41,10 +42,10 @@ export function AttendancePage() {
             filter: { type: 'dateTimeRange' },
           },
           {
-            propertyName: 'LocationTitle',
-            header: t('attendanceReports.fields.location'),
+            propertyName: 'BuildingTitle',
+            header: t('attendanceReports.fields.building'),
             filterOperator: 'like',
-            render: (row) => row.LocationTitle || '—',
+            render: (row) => row.BuildingTitle || '—',
           },
           {
             propertyName: 'DeviceTitle',

@@ -31,8 +31,8 @@ export interface IoPort {
 export interface IoPortFullInfo extends IoPort {
   deviceNumber: number;
   deviceTitle: string;
-  locationId: string;
-  locationTitle: string;
+  buildingId: string;
+  buildingTitle: string;
   doorNumber: number | null;
   doorTitle: string | null;
 }
@@ -107,8 +107,8 @@ export interface Relay {
 export interface RelayFullInfo extends Relay {
   deviceNumber: number;
   deviceTitle: string;
-  locationId: string;
-  locationTitle: string;
+  buildingId: string;
+  buildingTitle: string;
   doorNumber: number | null;
   doorTitle: string | null;
 }
@@ -182,8 +182,8 @@ export interface Wiegand {
 export interface WiegandFullInfo extends Wiegand {
   deviceNumber: number;
   deviceTitle: string;
-  locationId: string;
-  locationTitle: string;
+  buildingId: string;
+  buildingTitle: string;
   doorNumber: number | null;
   doorTitle: string | null;
 }

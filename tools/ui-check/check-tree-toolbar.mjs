@@ -1,8 +1,9 @@
-// Live check of the toolbar of a checkbox tree (CheckTree: the units and spaces of an access level, the locations of a user
-// group): a compact search box and the expand all / collapse all buttons on one row; the box filters the tree, × and Escape
-// clear it, neither Escape nor Enter in it closes or saves the form, the buttons hide while searching; en (dark), ar and a
-// 390 px window (the box takes the row, the buttons wrap). Nothing is saved.
-// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin) and a few buildings with units. node tools/ui-check/location-tree-search-row.mjs
+// Live check of the toolbar of a checkbox tree (CheckTree: the units and spaces of an access level): a compact search box and the
+// expand all / collapse all buttons on one row; the box filters the tree, × and Escape clear it, neither Escape nor Enter in it
+// closes or saves the form, the buttons hide while searching, open and close every branch and leave the choice alone; a flat list
+// (the buildings of a user group) has the box without the buttons; en (dark), ar and a 390 px window (the box takes the row, the
+// buttons wrap). Nothing is saved.
+// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin) and a few buildings with units. node tools/ui-check/check-tree-toolbar.mjs
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
 import { chooseOption } from './searchable-select.mjs';
@@ -28,7 +29,24 @@ const toolbar = (tree, t) => tree.evaluate((fieldset, labels) => {
     treeTop: firstRow && Math.round(firstRow.top),
     fieldsetWidth: Math.round(fieldset.getBoundingClientRect().width),
   };
-}, t.locations);
+}, t.checkTree);
+const buttonOf = (tree, name) => tree.getByRole('button', { name, exact: true });
+/** Whether each branch of the tree is open. */
+const branchStates = (tree) => tree.locator('button[aria-expanded]').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-expanded') === 'true'));
+
+/** «Collapse all» and «expand all», and one branch opened by hand; nothing gets ticked. */
+async function checkExpandButtons(name, tree, t) {
+  await buttonOf(tree, t.checkTree.collapseAll).click();
+  const closed = await branchStates(tree);
+  const closedRows = await tree.locator('li').count();
+  check(`${name}: «${t.checkTree.collapseAll}» closes every branch`, closed.length > 0 && closed.every((isOpen) => !isOpen), `${closed.length} branches, ${closedRows} rows`);
+  await tree.locator('button[aria-expanded]').first().click();
+  check(`${name}: one branch opens by hand afterwards`, (await branchStates(tree))[0]);
+  await buttonOf(tree, t.checkTree.expandAll).click();
+  const open = await branchStates(tree);
+  check(`${name}: «${t.checkTree.expandAll}» opens every branch`, open.length > closed.length && open.every(Boolean) && await tree.locator('li').count() > closedRows, `${open.length} branches, ${await tree.locator('li').count()} rows`);
+  check(`${name}: nothing is ticked by them`, await tree.locator('input[type=checkbox]:checked').count() === 0);
+}
 
 /** The form of a new access level on its «واحدها و فضاها» tab. */
 async function openLevelPlaces(page, t) {
@@ -55,17 +73,17 @@ async function openLevelPlaces(page, t) {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const { dialog: levelDialog, tree } = await openLevelPlaces(page, fa);
   const search = tree.getByRole('textbox', { name: fa.buildings.tree.searchLabel, exact: true });
-  const expandAll = tree.getByRole('button', { name: fa.locations.expandAll, exact: true });
-  let layout = await toolbar(tree, fa);
+  const expandAll = buttonOf(tree, fa.checkTree.expandAll);
+  const layout = await toolbar(tree, fa);
   check('level form: search box and «باز کردن همه» on one row', Boolean(layout.box && layout.expand) && Math.abs(layout.box.middle - layout.expand.middle) <= 4, JSON.stringify(layout));
   check('level form: the box is compact (not the whole width)', layout.box.width <= 270 && layout.box.width < layout.fieldsetWidth / 2, `${layout.box.width}px of ${layout.fieldsetWidth}px`);
   check('level form: the box is as low as a grid search box', layout.box.height <= 40, `${layout.box.height}px`);
   check('level form: the tree starts under the row', layout.treeTop > layout.box.top + layout.box.height - 1);
   check('level form: placeholder names what is searched', await search.getAttribute('placeholder') === fa.buildings.tree.searchLabel);
-  await shot('location-tree-row-fa');
+  await shot('check-tree-toolbar-fa');
+  await checkExpandButtons('level form', tree, fa);
 
-  // Searching filters the tree and hides the expand buttons.
-  await expandAll.click();
+  // Searching filters the tree and hides the expand buttons (every branch is open now).
   const before = await tree.locator('input[type=checkbox]').count();
   const labels = await tree.locator('label').allInnerTexts();
   // a leaf (the last row): a group's own title would keep its whole subtree
@@ -75,7 +93,7 @@ async function openLevelPlaces(page, t) {
   const after = await tree.locator('input[type=checkbox]').count();
   check('search: fewer rows, the searched one listed', after > 0 && after < before && (await tree.locator('label').allInnerTexts()).some((text) => text.includes(word)), `${before} → ${after} for «${word}»`);
   check('search: expand / collapse buttons hidden while searching', await expandAll.count() === 0);
-  await shot('location-tree-row-searching-fa');
+  await shot('check-tree-toolbar-searching-fa');
   await tree.getByRole('button', { name: fa.checkTree.clearSearch, exact: true }).click();
   check('× clears the box, gives the focus back and shows the whole tree', await search.inputValue() === '' && await search.evaluate((element) => element === document.activeElement)
     && await tree.locator('input[type=checkbox]').count() === before && await expandAll.isVisible());
@@ -91,18 +109,17 @@ async function openLevelPlaces(page, t) {
   await page.waitForTimeout(1500);
   check('Enter in the box neither saves the form nor leaves the tab', !apiLog.some((row) => row.url.includes('AccessLevel/Save')) && await levelDialog.isVisible() && await tree.isVisible());
 
-  // The locations of a user group use the same tree.
+  // A flat list (the buildings of a user group) is the same component without branches.
   await page.goto(`${BASE_URL}/user-groups`, { waitUntil: 'commit' });
   await page.getByRole('button', { name: fa.userGroups.addButton, exact: true }).click();
   const dialog = page.getByRole('dialog', { name: fa.userGroups.addTitle });
   await chooseOption(dialog, '#userGroupAccessType', { value: '4' });
-  const groupTree = dialog.locator('#userGroupLocations');
-  await groupTree.locator('input[type=checkbox]').first().waitFor({ timeout: 20000 });
-  layout = await toolbar(groupTree, fa);
-  check('user group form: same row, compact box named for locations', Boolean(layout.box && layout.expand) && Math.abs(layout.box.middle - layout.expand.middle) <= 4 && layout.box.width <= 270
-    && await groupTree.getByRole('textbox', { name: fa.locations.searchLabel, exact: true }).count() === 1, JSON.stringify(layout));
+  const list = dialog.locator('#userGroupBuildings');
+  await list.locator('input[type=checkbox]').first().waitFor({ timeout: 20000 });
+  check('user group form: a flat list has the search box and no expand / collapse buttons', await list.getByRole('textbox', { name: fa.checkTree.search, exact: true }).count() === 1
+    && await buttonOf(list, fa.checkTree.expandAll).count() === 0 && await buttonOf(list, fa.checkTree.collapseAll).count() === 0);
   check('user group form: no sideways scroll in the dialog', await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
-  await shot('location-tree-row-user-group-fa');
+  await shot('check-tree-toolbar-flat-list-fa');
   await close();
 }
 
@@ -120,9 +137,10 @@ for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', '
     const box = fieldset.querySelector('.grid-view-search').getBoundingClientRect();
     const expand = [...fieldset.querySelectorAll('button')].find((button) => button.textContent.trim() === expandText).getBoundingClientRect();
     return { boxFirst: document.documentElement.dir === 'rtl' ? box.right > expand.right : box.left < expand.left };
-  }, t.locations.expandAll);
+  }, t.checkTree.expandAll);
   check(`${language}: the box at the start of the row, the buttons at its end`, sides.boxFirst);
-  await shot(`location-tree-row-${language}`);
+  await checkExpandButtons(language, tree, t);
+  await shot(`check-tree-toolbar-${language}`);
   await close();
 }
 
@@ -135,7 +153,7 @@ for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', '
   check('390 px: the box takes the row, the buttons go under it, no sideways scroll',
     layout.fieldsetWidth > 250 && layout.box.width >= layout.fieldsetWidth - 40 && layout.expand.top >= layout.box.top + layout.box.height - 1
     && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), JSON.stringify(layout));
-  await shot('location-tree-row-narrow');
+  await shot('check-tree-toolbar-narrow');
   await close();
 }
 

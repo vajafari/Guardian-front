@@ -63,7 +63,7 @@ const groups = await call('/api/core/UserGroup/GetAll', token);
 const groupId = groups.find((group) => group.title === 'PW Picker Group')?.id ?? crypto.randomUUID();
 await call(groups.some((group) => group.id === groupId) ? '/api/core/UserGroup/Save' : '/api/core/UserGroup/Add', token, {
   id: groupId, title: 'PW Picker Group', accessType: 4, maxConcurrentSessions: 5, cidrPrefix: null, cidrPrefixLength: null,
-  userGroupBuildings: [], userGroupContractors: [], userGroupAccesses: [], userGroupLocations: [], userGroupMenus: [],
+  userGroupBuildings: [], userGroupContractors: [], userGroupAccesses: [], userGroupMenus: [],
   userGroupPersons: [p1, p2].map(({ id }) => ({ userGroupId: groupId, personId: id })),
 });
 

@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useState, type FormEvent, type KeyboardEvent
 import { useTranslation } from 'react-i18next';
 import { addUserGroup, listUserGroups, updateUserGroup } from '../api/userGroupService';
 import { searchBuildings } from '../api/buildingService';
-import { listLocations } from '../api/locationService';
 import { listContractors } from '../api/contractorService';
 import {
   UserGroupError,
@@ -13,13 +12,10 @@ import {
   type UserGroupFullInfo,
 } from '../types/userGroup';
 import type { Building } from '../types/building';
-import type { Location } from '../types/location';
 import type { Contractor } from '../types/contractor';
 import { groupMenuCatalogBySection, isActiveMenuGrant } from '../data/userGroupMenus';
-import type { LocationTreeNode } from '../utils/locationHierarchy';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { CheckTree } from './CheckTree';
-import { LocationTreeSelect } from './LocationTreeSelect';
 import { PersonPickerField } from './PersonPickerField';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
@@ -33,6 +29,7 @@ interface UserGroupFormDialogProps {
 
 const ACCESS_TYPES: AccessType[] = [1, 2, 3, 4];
 const ADMIN_ACCESS_TYPE: AccessType = 1;
+const ONLY_SELF: AccessType = 2;
 const SOME_BUILDINGS_AND_PERSONS: AccessType = 4;
 const MENU_ACCESS_TYPES: MenuAccessType[] = [0, 1, 2];
 const MENU_SECTIONS = groupMenuCatalogBySection();
@@ -73,13 +70,11 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
   const [cidrPrefixLength, setCidrPrefixLength] = useState('');
   const [buildingIds, setBuildingIds] = useState<string[]>([]);
   const [personIds, setPersonIds] = useState<string[]>([]);
-  const [locationIds, setLocationIds] = useState<string[]>([]);
   const [contractorIds, setContractorIds] = useState<string[]>([]);
   const [accessGroupIds, setAccessGroupIds] = useState<string[]>([]);
   const [menuAccessByCode, setMenuAccessByCode] = useState<Record<number, MenuAccessType>>({});
 
   const [buildings, setBuildings] = useState<Building[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
   const [contractors, setContractors] = useState<Contractor[]>([]);
   const [allUserGroups, setAllUserGroups] = useState<UserGroup[]>([]);
 
@@ -89,6 +84,10 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
   const [catalogRevision, setCatalogRevision] = useState(0);
 
   const isEdit = userGroup !== null;
+  const isAdmin = accessType === ADMIN_ACCESS_TYPE;
+  // A group sees exactly the buildings chosen here; «only self» may have some too (the shared spaces its residents reserve).
+  const hasPersons = accessType === SOME_BUILDINGS_AND_PERSONS;
+  const hasBuildings = hasPersons || accessType === ONLY_SELF;
 
   const reset = () => {
     setTitle(userGroup?.title ?? '');
@@ -98,10 +97,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
     setCidrPrefixLength(userGroup?.cidrPrefixLength ? String(userGroup.cidrPrefixLength) : '');
     setBuildingIds(userGroup?.userGroupBuildings.map((row) => row.buildingId) ?? []);
     setPersonIds(userGroup?.userGroupPersons.map((row) => row.personId) ?? []);
-    setLocationIds([...new Set([
-      ...(userGroup?.userGroupLocations ?? []).map(({ locationId }) => locationId),
-      ...(userGroup?.userGroupLocationsFullInfo ?? []).map(({ locationId }) => locationId),
-    ])]);
     setContractorIds(userGroup?.userGroupContractors.map((row) => row.contractorId) ?? []);
     setAccessGroupIds([...new Set([
       ...(userGroup?.userGroupAccesses ?? []).map(({ accessibleUserGroupId }) => accessibleUserGroupId),
@@ -135,7 +130,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
       });
     };
     load(searchBuildings(), setBuildings);
-    load(listLocations(signal), setLocations);
     load(listContractors(), setContractors);
     load(listUserGroups(), setAllUserGroups);
     return () => controller.abort();
@@ -147,8 +141,6 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
     setIsSubmitting(true);
 
     const id = userGroup?.id ?? crypto.randomUUID();
-    const isSomeBuildingsAndPersons = accessType === SOME_BUILDINGS_AND_PERSONS;
-    const isAdminAccessType = accessType === ADMIN_ACCESS_TYPE;
 
     const payload = {
       id,
@@ -157,22 +149,17 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
       maxConcurrentSessions: Number(maxConcurrentSessions),
       cidrPrefix: cidrPrefix || null,
       cidrPrefixLength: cidrPrefixLength ? Number(cidrPrefixLength) : null,
-      userGroupBuildings: isSomeBuildingsAndPersons
-        ? buildingIds.map((buildingId) => ({ userGroupId: id, buildingId }))
-        : [],
-      userGroupPersons: isSomeBuildingsAndPersons ? personIds.map((personId) => ({ userGroupId: id, personId })) : [],
-      userGroupLocations: isAdminAccessType
-        ? []
-        : locationIds.map((locationId) => ({ userGroupId: id, locationId })),
-      userGroupContractors: isAdminAccessType
+      userGroupBuildings: hasBuildings ? buildingIds.map((buildingId) => ({ userGroupId: id, buildingId })) : [],
+      userGroupPersons: hasPersons ? personIds.map((personId) => ({ userGroupId: id, personId })) : [],
+      userGroupContractors: isAdmin
         ? []
         : contractorIds.map((contractorId) => ({ userGroupId: id, contractorId })),
-      userGroupMenus: isAdminAccessType
+      userGroupMenus: isAdmin
         ? []
         : Object.entries(menuAccessByCode)
             .map(([menuCode, menuAccessType]) => ({ userGroupId: id, menuCode: Number(menuCode), accessType: menuAccessType }))
             .filter(isActiveMenuGrant),
-      userGroupAccesses: isAdminAccessType
+      userGroupAccesses: isAdmin
         ? []
         : accessGroupIds.map((accessibleUserGroupId) => ({ userGroupId: id, accessibleUserGroupId })),
     };
@@ -197,15 +184,7 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
     }
   };
 
-  const showBuildingsAndPersons = accessType === SOME_BUILDINGS_AND_PERSONS;
-  const isAdmin = accessType === ADMIN_ACCESS_TYPE;
   const adminNote = <Alert type="info" className="mb-2">{t('userGroups.adminAccessNote')}</Alert>;
-  const locationOptions = mergeOptions<LocationTreeNode>(
-    (userGroup?.userGroupLocationsFullInfo ?? []).map(({ locationId, locationTitle }) => ({
-      id: locationId, title: locationTitle, parentLocationId: null,
-    })),
-    locations,
-  );
   const groupOptions = mergeOptions(
     (userGroup?.userGroupAccessesFullInfo ?? []).map(({ accessibleUserGroupId, accessibleUserGroupTitle }) => ({
       id: accessibleUserGroupId, title: accessibleUserGroupTitle,
@@ -356,27 +335,26 @@ export function UserGroupFormDialog({ isOpen, userGroup, onClose, onSaved }: Use
             {isEdit && isAdmin && adminNote}
             {!isAdmin && (
               <div className="mb-4 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <LocationTreeSelect locations={locationOptions} selectedIds={locationIds} onChange={setLocationIds} />
-                </div>
+                {hasBuildings && (
+                  <div className="min-w-0">
+                    <AccessOptions id="userGroupBuildings" label={t('userGroups.fields.buildings')}
+                      options={buildings.map((building) => ({ value: building.id, label: building.title }))}
+                      selectedValues={buildingIds} onChange={setBuildingIds} />
+                    {!hasPersons && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('userGroups.onlySelfBuildingsHint')}</p>}
+                  </div>
+                )}
+
+                {/* Add and edit alike: the people grid opens with the people chosen so far ticked. */}
+                {hasPersons && (
+                  <FormItem label={t('userGroups.fields.persons')} htmlFor="userGroupPersons" className="mb-0">
+                    <PersonPickerField id="userGroupPersons" mode="multiple" value={personIds} onChange={setPersonIds}
+                      title={t('userGroups.fields.persons')} activeOnly={false} profileKey="user-group-people" disabled={isSubmitting} />
+                  </FormItem>
+                )}
 
                 <AccessOptions id="userGroupAccesses" label={t('userGroups.fields.accessibleUserGroups')}
                   options={groupOptions.filter((group) => group.id !== userGroup?.id).map((group) => ({ value: group.id, label: group.title }))}
                   selectedValues={accessGroupIds} onChange={setAccessGroupIds} />
-
-                {showBuildingsAndPersons && (
-                  <>
-                    <AccessOptions id="userGroupBuildings" label={t('userGroups.fields.buildings')}
-                      options={buildings.map((building) => ({ value: building.id, label: building.title }))}
-                      selectedValues={buildingIds} onChange={setBuildingIds} />
-
-                    {/* Add and edit alike: the people grid opens with the people chosen so far ticked. */}
-                    <FormItem label={t('userGroups.fields.persons')} htmlFor="userGroupPersons" className="mb-0">
-                      <PersonPickerField id="userGroupPersons" mode="multiple" value={personIds} onChange={setPersonIds}
-                        title={t('userGroups.fields.persons')} activeOnly={false} profileKey="user-group-people" disabled={isSubmitting} />
-                    </FormItem>
-                  </>
-                )}
 
                 <AccessOptions id="userGroupContractors" label={t('userGroups.fields.contractors')}
                   options={contractors.map((contractor) => ({ value: contractor.id, label: contractor.title }))}

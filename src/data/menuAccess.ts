@@ -16,7 +16,6 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   ['/building-spaces', [4]],
   ['/contracts', [4]],
   ['/contractors', [12]],
-  ['/locations', [5]],
   // hardware & access
   ['/devices', [1000]],
   ['/doors', [1000, 2065]],

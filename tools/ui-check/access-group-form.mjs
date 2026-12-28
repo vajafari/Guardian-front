@@ -1,7 +1,8 @@
 // Live check of the access group form: the rules (level + calendar), the «طبقات آسانسور» tab, which is there while one of the
 // levels has an elevator door, and the «اعضا» tab, where the people of the group are chosen on the person grid; cars are not part
 // of a group. Test data: access-world.mjs (made and deleted through the API; the first two active people of the database are put in
-// the test group and leave it when it is deleted). One elevator stands in the first building that is not a test building.
+// the test group and leave it when it is deleted). One elevator, with the reader of its door, stands in the first building that is not a
+// test building.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_GROUP_USER / _PASSWORD (write on the access groups menu only; sees
 // that first building and not the ones the check makes), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/access-group-form.mjs
@@ -52,7 +53,9 @@ const liftLevel = await world.addLevel('آسانسور', [world.lobby, await ele
 const cargoDoor = await elevatorDoor(4, cargo);
 const cargoLevel = await world.addLevel('باربر', [cargoDoor]);
 const otherBoard = await world.addBoard('برد دوم');
-const sharedLevel = await world.addLevel('مشترک', [await world.addDoor(1, 'درب مشترک', { deviceId: otherBoard.id, doorUsage: 2, elevatorId: shared.id })]);
+const sharedLevel = await world.addLevel('مشترک', [await world.addDoor(1, 'درب مشترک', {
+  deviceId: otherBoard.id, doorUsage: 2, elevatorId: shared.id, readerPlace: { buildingId: publicBuilding.id, buildingFloorId: null },
+})]);
 const floorId = (elevator, number) => elevator.elevatorFloors.find((floor) => floor.actualFloorNumber === number).id;
 const names = (...elevators) => elevators.map((elevator) => `«${elevator.title}»`).join('، ');
 const floorIds = (group) => group.accessGroupElevatorFloorsFullInfo.map(({ elevatorFloorId }) => elevatorFloorId);

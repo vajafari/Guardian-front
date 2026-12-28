@@ -1,3 +1,5 @@
+import type { InstallPlace, InstallPlaceTitles } from './building';
+
 /** DeviceConnectionModeEnumeration: 1 Standalone, 2 Push. */
 export type ConnectionMode = 1 | 2;
 /** A standalone board never asks the server while somebody passes, so the car rules of a parking door are not checked. */
@@ -36,11 +38,10 @@ export interface DeviceType {
 }
 
 /** The device of a door answer (`readerDevice`) and the common part of the mapped grid row. */
-export interface Device {
+export interface Device extends InstallPlace {
   id: string;
   deviceNumber: number;
   deviceTypeId: string;
-  locationId: string;
   title: string;
   isActive: boolean;
   serialNumber: string | null;
@@ -56,11 +57,9 @@ export interface Device {
 }
 
 /** A device with its display titles: GridViewData (mapped) and POST /api/core/Device/GetFullInfoByIds. */
-export interface DeviceFullInfo extends Device {
+export interface DeviceFullInfo extends Device, InstallPlaceTitles {
   deviceTypeTitle: string;
   producerNumber: Producer;
-  locationNumber: number;
-  locationTitle: string;
   /** The door whose reader this device is; empty for a board, and for a device that is no reader. */
   doorId: string | null;
   doorTitle: string | null;
@@ -88,7 +87,8 @@ export type DeviceErrorCode =
   | 'description-too-long'
   | 'device-type-not-found'
   | 'device-type-not-licensed'
-  | 'location-not-found'
+  | 'building-not-found'
+  | 'floor-not-in-building'
   | 'not-found'
   | 'connection-mode-invalid'
   | 'serial-number-must-be-unique'

@@ -119,10 +119,17 @@ export function DevicesPage() {
             render: (row) => row.DoorTitle || '—',
           },
           {
-            propertyName: 'LocationTitle',
-            header: t('devices.fields.location'),
+            propertyName: 'BuildingTitle',
+            header: t('installPlace.building'),
             sortable: true,
             filterOperator: 'like',
+          },
+          {
+            propertyName: 'BuildingFloorTitle',
+            header: t('installPlace.floor'),
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.BuildingFloorTitle || '—',
           },
           {
             propertyName: 'ConnectionMode',
