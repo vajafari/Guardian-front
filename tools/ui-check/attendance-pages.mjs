@@ -14,10 +14,10 @@ const r = t.attendanceReports.fields;
 const PAGES = [
   ['/attendance', '/api/core/Attendance/GridViewData', [[r.location, 'LocationTitle'], [r.device, 'DeviceTitle'], [r.door, 'DoorTitle']]],
   ['/attendance/invalid', '/api/core/Attendance/GridViewInvalidAttendance', [[r.location, 'LocationTitle'], [r.door, 'DoorTitle'], [r.cardNumber, 'RfCardNumber']]],
-  ['/attendance/parking', '/api/core/Attendance/GridViewParkingAttendance', [[r.plate, 'PlateString']]],
-  ['/attendance/cars-in-parking', '/api/core/Attendance/GridViewCarsInParking', [[r.plate, 'PlateString']]],
+  ['/attendance/parking', '/api/core/Attendance/GridViewParkingAttendance', [[r.plate, 'PlateString'], [r.parking, 'ParkingTitle'], [r.building, 'BuildingTitle']]],
+  ['/attendance/cars-in-parking', '/api/core/Attendance/GridViewCarsInParking', [[r.plate, 'PlateString'], [r.parking, 'ParkingTitle'], [r.building, 'BuildingTitle']]],
   ['/elevators', '/api/core/Elevator/GridViewData', [[t.elevators.fields.title, 'Title'], [t.elevators.fields.building, 'BuildingTitle']]],
-  ['/parkings', '/api/core/Parking/GridViewData', [[t.parkings.fields.title, 'Title'], [t.parkings.fields.location, 'LocationTitle']]],
+  ['/parkings', '/api/core/Parking/GridViewData', [[t.parkings.fields.title, 'Title'], [t.parkings.fields.building, 'BuildingTitle']]],
 ];
 const untested = [];
 const allRows = async (grid) => (await api(`${grid}?C=&S=&P=1&I=100000`)).rows;

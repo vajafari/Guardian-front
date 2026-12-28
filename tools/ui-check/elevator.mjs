@@ -43,6 +43,7 @@ async function openEdit(page, name, texts = t) {
   await filterGrid(page, texts, texts.elevators.fields.title, name, GRID);
   await gridRow(page, name).getByRole('button', { name: texts.elevators.editTitle, exact: true }).click();
   await formOf(page, name, texts).waitFor();
+  await waitForOptions(formOf(page, name, texts), '#elevatorBuilding', 1);
   return formOf(page, name, texts);
 }
 /** The floors table as it is typed. */

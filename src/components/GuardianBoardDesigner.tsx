@@ -13,7 +13,7 @@ import {
 } from '../utils/guardianBoardCanvasModel';
 import { useDoorChoices } from '../hooks/useDoorChoices';
 import { BuildingDoorError } from '../types/buildingDoor';
-import { DeviceError, type DeviceFullInfo, type DevicePayload } from '../types/device';
+import { DeviceError, STANDALONE_CONNECTION, type DeviceFullInfo, type DevicePayload } from '../types/device';
 import type { GuardianControllerBoardModel } from '../types/guardianControllerBoard';
 import { IoPortError, RelayError, WiegandError } from '../types/guardianControllerPort';
 import {
@@ -23,7 +23,7 @@ import {
 import { firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import './guardianBoardDesigner.css';
 
-type DesignerDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber' | 'serialNumber' | 'isActive'>;
+type DesignerDevice = Pick<DeviceFullInfo, 'id' | 'title' | 'deviceNumber' | 'serialNumber' | 'isActive' | 'connectionMode'>;
 /** The device form is open for the unsaved board, or for the reader of a door. */
 type DeviceEditor = { kind: 'board' } | { kind: 'reader'; doorId: string };
 
@@ -368,6 +368,7 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
               <fieldset disabled={saving}>
                 {selectedNode ? (
                   <GuardianBoardInspector node={selectedNode} nodes={nodes} capacity={boardModel} doorChoices={doorChoices} removedDoorNumbers={removedDoorNumbers}
+                    isBoardStandalone={boardInfo.connectionMode === STANDALONE_CONNECTION}
                     onEditReader={() => setDeviceEditor({ kind: 'reader', doorId: selectedNode.data.id })}
                     isSaved={savedNodes.has(selectedNode.data.id)} onUpdate={update} onRemove={removeSelected}
                     onTerminal={(number) => setTerminal(selectedNode, number)}

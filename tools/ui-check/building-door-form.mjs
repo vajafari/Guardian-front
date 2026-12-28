@@ -1,6 +1,6 @@
 // Live check of the door form (components/BuildingDoorFormDialog) on the page of a board: the door with its reader device in one
-// form, the elevator and the parking of a door by its usage, the plate camera of a parking door, the special feature, the
-// read-only levels, and what the server refuses. Test data: access-world.mjs (made and deleted through the API).
+// form, the elevator and the parking of a door by its usage, the plate camera of a parking door and the hint on a board that does
+// not ask the server, the special feature, the read-only levels, and what the server refuses. Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/building-door-form.mjs
 import { BASE_URL, openSession } from './session.mjs';
@@ -15,19 +15,17 @@ const t = locales.fa;
 const d = t.buildingDoors;
 const doorOf = (id) => api(`${DOOR_URL}/GetById/${id}`);
 const doorByNumber = async (number) => (await world.boardDoors()).find((door) => door.deviceId === boardId && door.doorNumber === number);
+const standaloneHint = fill(d.standaloneBoardHint, { standalone: t.devices.connectionModes[1], push: t.devices.connectionModes[2] });
 const deviceExists = async (id) => (await api('/api/core/Device/GetFullInfoByIds', { ids: [id] })).length === 1;
 
 // ---------- what a door can point to ----------
 const elevator = await world.addElevator('آسانسور', [1, 2]);
-const parkingTitle = `${prefix} پارکینگ`;
+const parking = await world.addParking('پارکینگ');
 const cameras = {};
 async function removeOwn() {
-  for (const parking of (await api('/api/core/Parking/GetAll')).filter((row) => row.title === parkingTitle)) await api(`/api/core/Parking/Delete/${parking.id}`, {});
   for (const camera of (await api('/api/core/Camera/GetAllCameras')).filter((row) => row.title.startsWith(prefix))) await api(`/api/core/Camera/Delete/${camera.id}`, {});
 }
 await removeOwn();
-await api('/api/core/Parking/Add', { locationId: world.location.id, title: parkingTitle });
-const parking = (await api('/api/core/Parking/GetAll')).find((row) => row.title === parkingTitle);
 for (const [key, title, cameraTask] of [['gate', 'پلاک خوان ورودی', 2], ['exit', 'پلاک خوان خروجی', 2], ['watch', 'نظارتی', 1]]) {
   await api('/api/core/Camera/Save/0', {
     title: `${prefix} ${title}`, ipAddress: '10.98.0.1', port: 80, userName: 'u', password: 'p', locationId: world.location.id, cameraProducer: 1, cameraTask,
@@ -164,7 +162,12 @@ try {
     check('only a parking door has a camera', await dialog.locator('#doorReaderCamera').count() === 0);
     await openTab(dialog, d.tabs.details);
     await chooseOption(dialog, '#doorUsage', { value: '3' });
-    check('the elevator goes, the parking comes with its hint', await dialog.locator('#doorElevator').count() === 0 && await dialog.getByText(d.parkingHint).isVisible() && !await isValid(dialog, '#doorParking'));
+    check('the elevator goes, the parking comes', await dialog.locator('#doorElevator').count() === 0 && !await isValid(dialog, '#doorParking'));
+    check('the board is standalone: a warning that it does not ask the server', await dialog.getByText(standaloneHint).isVisible() && await dialog.getByText(d.parkingHint).count() === 0);
+    const list = await openSelect(dialog, '#doorParking');
+    check('the parking is listed with its building', (await list.locator(`[role=option][data-value="${parking.id}"]`).innerText()).includes(world.buildingTitle));
+    await page.keyboard.press('Escape');
+    await shot('building-door-standalone');
     await chooseOption(dialog, '#doorParking', { value: parking.id });
     await openTab(dialog, d.tabs.reader);
     const offered = await optionTexts(dialog, '#doorReaderCamera');
@@ -181,6 +184,9 @@ try {
     check('the camera of the door itself can be chosen', await selectedValue(only, '#doorReaderCamera') === cameras.gate.id);
     await readerTile(only).uncheck();
     check('without the device a warning says it is deleted', await only.getByText(fill(d.readerWillBeDeleted, { title: `${prefix} ریدر تازه` })).isVisible() && await only.locator('#doorReaderTitle').count() === 0);
+    await openTab(only, d.tabs.details);
+    check('the camera asks the server itself: the plain hint instead of the warning', await only.getByText(d.parkingHint).isVisible() && await only.getByText(standaloneHint).count() === 0);
+    await openTab(only, d.tabs.reader);
     await chooseOption(only, '#doorReaderCamera', { value: '' });
     await submit(only);
     await error(only).waitFor();
@@ -200,6 +206,23 @@ try {
     const added = await save(page, back);
     door = await doorOf(door.id);
     check('and is added again', added.status === 200 && door.readerDevice?.deviceIp === '10.97.0.5' && sameIds([door.readerCameraId], [cameras.gate.id]));
+  });
+
+  await section('a parking door on a push board', async () => {
+    const pushBoard = await world.addBoard('برد پوش', { connectionMode: 2 });
+    await page.goto(`${BASE_URL}/doors`, { waitUntil: 'commit' });
+    const dialog = await openAdd(page);
+    await waitForOptions(dialog, '#doorBoard', 2);
+    await chooseOption(dialog, '#doorBoard', { value: boardId });
+    await chooseOption(dialog, '#doorUsage', { value: '3' });
+    check('standalone: the warning', await dialog.getByText(standaloneHint).isVisible() && await dialog.getByText(d.parkingHint).count() === 0);
+    await chooseOption(dialog, '#doorBoard', { value: pushBoard.id });
+    check('push: the plain hint', await dialog.getByText(d.parkingHint).isVisible() && await dialog.getByText(standaloneHint).count() === 0);
+    await chooseOption(dialog, '#doorBoard', { value: boardId });
+    check('and back again', await dialog.getByText(standaloneHint).isVisible());
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await openBoard(page);
   });
 
   await section('a camera reads for one door', async () => {

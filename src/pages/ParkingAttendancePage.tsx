@@ -8,8 +8,8 @@ interface ParkingAttendanceGridRow {
   Id: number;
   PlateString: string;
   CarTitle: string;
-  LocationTitle: string;
   ParkingTitle: string;
+  BuildingTitle: string;
   EntranceAttendanceDateTime: string | null;
   ExitAttendanceDateTime: string | null;
   FirstName: string;
@@ -44,7 +44,16 @@ export function ParkingAttendancePage() {
           {
             propertyName: 'ParkingTitle',
             header: t('attendanceReports.fields.parking'),
-            render: (row) => row.ParkingTitle || row.LocationTitle || '—',
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.ParkingTitle || '—',
+          },
+          {
+            propertyName: 'BuildingTitle',
+            header: t('attendanceReports.fields.building'),
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.BuildingTitle || '—',
           },
           {
             propertyName: 'EntranceAttendanceDateTime',

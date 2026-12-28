@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { addParkPlaceGroup, updateParkPlaceGroup } from '../api/parkPlaceGroupService';
 import { listParkings } from '../api/parkingService';
 import { ParkPlaceGroupError, type ParkPlaceGroup, type ParkPlaceGroupErrorCode } from '../types/parkPlaceGroup';
-import type { Parking } from '../types/parking';
+import type { ParkingFullInfo } from '../types/parking';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
@@ -21,7 +21,7 @@ export function ParkPlaceGroupFormDialog({ isOpen, parkPlaceGroup, onClose, onSa
   const [title, setTitle] = useState('');
   const [simultaneousCarCount, setSimultaneousCarCount] = useState('1');
   const [priority, setPriority] = useState('0');
-  const [parkings, setParkings] = useState<Parking[]>([]);
+  const [parkings, setParkings] = useState<ParkingFullInfo[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ParkPlaceGroupErrorCode | null>(null);
 
@@ -84,19 +84,8 @@ export function ParkPlaceGroupFormDialog({ isOpen, parkPlaceGroup, onClose, onSa
           )}
 
           <FormItem label={t('parkPlaceGroups.fields.parking')} htmlFor="parkPlaceGroupParking">
-            <SearchableSelect
-              id="parkPlaceGroupParking"
-              value={parkingId}
-              onChange={(value) => setParkingId(value)}
-              required
-            >
-              <option value="">—</option>
-              {parkings.map((parking) => (
-                <option key={parking.id} value={parking.id}>
-                  {parking.title}
-                </option>
-              ))}
-            </SearchableSelect>
+            <SearchableSelect id="parkPlaceGroupParking" value={parkingId} onChange={setParkingId} required
+              options={parkings.map(({ id, title: parkingTitle, buildingTitle }) => ({ value: id, label: parkingTitle, description: buildingTitle }))} />
           </FormItem>
 
           <FormItem label={t('parkPlaceGroups.fields.title')} htmlFor="parkPlaceGroupTitle">

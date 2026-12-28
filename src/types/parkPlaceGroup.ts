@@ -7,7 +7,7 @@ export interface ParkPlaceGroup {
   priority: number;
 }
 
-export type ParkPlaceGroupErrorCode = 'missing-fields' | 'parking-not-found' | 'not-found' | 'network-error' | 'unknown';
+export type ParkPlaceGroupErrorCode = 'missing-fields' | 'parking-not-found' | 'in-use' | 'not-found' | 'network-error' | 'unknown';
 
 export class ParkPlaceGroupError extends Error {
   code: ParkPlaceGroupErrorCode;

@@ -1,21 +1,22 @@
-/** Row shape from GET /api/core/Parking/GetById/{id} and /GetAll — body for Add/Update too (DtoParking directly, no SaveModel). */
+/** A parking of a building; the body of Add and Update (DtoParking directly, no SaveModel). */
 export interface Parking {
   id: string;
-  locationId: string;
+  buildingId: string;
   title: string;
 }
 
-/** GridViewData row, with joined display titles. */
+/** Row shape from GET /api/core/Parking/GetById/{id}, /GetAll and GridViewData: with the title of its building. */
 export interface ParkingFullInfo extends Parking {
-  locationTitle: string;
+  buildingTitle: string;
 }
 
 export type ParkingErrorCode =
   | 'missing-fields'
   | 'title-required'
+  | 'building-not-found'
   | 'not-found'
-  | 'location-already-has-parking'
   | 'has-park-place-group'
+  | 'in-use'
   | 'network-error'
   | 'unknown';
 

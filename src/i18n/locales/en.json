@@ -695,7 +695,7 @@
     "errors": {
       "missing-fields": "Building number and title are required",
       "not-found": "The building wasn't found or you don't have access to it",
-      "in-use": "This building has floors, spaces, user groups or financial documents, so it can't be deleted",
+      "in-use": "This building has floors, spaces, parking lots, user groups or financial documents, so it can't be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
     },
@@ -1616,13 +1616,14 @@
     "deleteConfirm": "Delete parking lot \"{{title}}\"?",
     "fields": {
       "title": "Title",
-      "location": "Location"
+      "building": "Building"
     },
     "errors": {
-      "missing-fields": "Title and location are required",
+      "missing-fields": "Title and building are required",
       "title-required": "Title is required",
-      "location-already-has-parking": "This location is already assigned to another parking lot",
+      "building-not-found": "The chosen building was not found, or you're not authorized to access it",
       "has-park-place-group": "This parking lot has a park place group and can't be deleted",
+      "in-use": "This parking lot has a door or recorded traffic, so it can't be deleted",
       "not-found": "Parking lot not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -1647,6 +1648,7 @@
     "errors": {
       "missing-fields": "Parking lot and title are required",
       "parking-not-found": "The selected parking lot was not found",
+      "in-use": "This group has recorded traffic, so it can't be deleted",
       "not-found": "Group not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -1781,6 +1783,7 @@
       "reason": "Reason",
       "plate": "Plate",
       "parking": "Parking",
+      "building": "Building",
       "entranceTime": "Entrance time",
       "exitTime": "Exit time"
     },
@@ -4071,6 +4074,7 @@
     "listsError": "The lists of this form (boards, elevators, parkings, cameras, calendars or access groups) couldn't be loaded.",
     "boardIsFull": "Every door number of this board is in use.",
     "parkingHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",
+    "standaloneBoardHint": "The connection mode of this board is \"{{standalone}}\", so it does not ask the server while somebody passes. For the reader of this door the car and the parking rules (such as the capacity) are not checked, and the traffic does not appear in the parking reports. For a parking door, set the connection mode of the board to \"{{push}}\".",
     "parkingReaders": "How cars are recognized",
     "noCamera": "No camera",
     "hasReaderDevice": "This door has a reader device",

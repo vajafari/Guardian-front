@@ -152,7 +152,7 @@ data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog o
               text), timeZones.ts
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
               useFormTabs, useProducerLabel (device producer + Suprema SDK → label), useBuildingDoorForm (opens the door form for a new
-              or a saved door), useDoorChoices (elevators, parkings and plate cameras a door may point to), useAccessLevelDoors,
+              or a saved door), useDoorChoices (elevators, parkings — with their building — and plate cameras a door may point to), useAccessLevelDoors,
               useLevelElevators (the elevators whose door is in the chosen access levels: the floors of an access group),
               useTreeExpansion (open/closed nodes of a tree with a search box: the browsed tree and, apart, the found tree — a
               search starts afresh with each change of its text, so "collapse all" before a search never hides its matches)
@@ -233,7 +233,10 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   «ریدر» tab and saved with the door — a reader has no form of its own: on the devices page the pencil of a reader opens its door on that
   tab, and «افزودن» there adds a board only (`13547`). Only a parking door may take a plate camera, beside the reader or instead of it; the
   camera is defined on the cameras page and reads for one door. A changed reader keeps its row, so nothing in the form changes its number
-  or connect timeout after the add. Asking the server is not a setting: a parking door does it by itself, and the form only says so. The
+  or connect timeout after the add. Asking the server is not a setting: a parking door does it by itself, and the form only says so. A
+  board with the connection «مستقل (Standalone)» never asks, so the traffic of its parking door comes without the car and is in no parking
+  report: `StandaloneBoardAlert` warns of it in the door form and in the board designer when such a door has a reader (a plate camera asks the
+  server itself), and nothing is refused (user decision). The
   «سطوح دسترسی» tab lists the levels the door is in, read-only (doors are chosen in the level's form). **Device settings**
   («جمع‌آوری خودکار ترددها», «عدم ذخیره‌سازی ترددهای مجاز», …) are check tiles from `utils/deviceSettings`, only those the producer uses;
   the JSON is read, changed and sent back whole, so a key the form does not know stays as it is.
@@ -261,8 +264,12 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   picture the browser cannot decode (an H.265 camera on a computer without that decoder: hls.js's incompatible codecs error) is
   reported at once as the playback error, other media errors are recovered inside the browser. The user's view (chosen cameras — none chosen = all —, columns, list open or hidden) is saved in the user profile setting
   `MonitoringSettings` (code 2) under key `7`, other keys of that JSON are kept.
-- **Parking & reports**: Parking, ParkPlaceGroup, Car («روش شناسایی خودرو» = `verificationStyle`: tag or plate by default; a car's tag goes
-  to the boards only when the style has the tag), Attendance / invalid / parking / cars-in-parking, door access report
+- **Parking & reports**: Parking (a title and the building it belongs to; a building may have several, and two of them may have the same title,
+  so every list that offers parkings or place groups names the building too), ParkPlaceGroup (cars of one parking: how many may be inside and
+  the priority), Car («روش شناسایی خودرو» = `verificationStyle`: tag or plate by default; a car's tag goes
+  to the boards only when the style has the tag), Attendance / invalid / parking / cars-in-parking (the last two with the parking and its
+  building). A parking with a place group, a door or traffic and a place group with traffic are not deleted, and the delete dialog says why;
+  deleting a place group takes it off its cars. Door access report
   `/door-access-report` (`Person/DoorAccessReport`: who passes which door at a moment and where that access comes from — access group,
   contract, temporary access —, by people, doors and moment; menu 10002).
 - **Reservation & membership (`rsv`)**: manager pages + resident "My" pages, calendar-conflict check.
@@ -352,7 +359,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   floating list of checkboxes (never narrower than 240 px, labels wrap; a search box from 6 options; «پاک کردن»; the field's X;
   applies at once like the other non-text filters). It sends one `contain` condition with a comma list (server `IN`, local grid
   `split(',')`), so an option's value must not hold a comma. A yes/no column stays `type: 'select'` (a native drop-down, as wide as
-  a list filter) and so does a column whose values are free-text titles (`ParkingTitle` of the park place group picker). Playwright's
+  a list filter) and so does a column whose values are free-text titles (`ParkingTitle` and `BuildingTitle` of the park place group picker). Playwright's
   `selectOption` does not work on a multi-select filter: checks use `multiselect-filter-helpers.mjs`.
 - **A text filter searches on Enter** (user rule, every grid): a column with `filterOperator` or `filter: {type: 'text'}` (name,
   person number, title, ...) keeps what is typed and sends a request only when Enter is pressed in its field (`submitFilters`;
@@ -539,7 +546,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `Guardian` database of server `.`, so it runs only against that dev database),
      `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
      tab: parking / entry / notes sections, «فعال» on the details tab, save and edit round trip, en/ar/390 px), `car-park-place-groups.mjs` (the car form's
-     park place group picker: add, edit with saved groups ticked, untick, cancel/Escape), `grid-exports.mjs` (Excel/CSV: every filtered row over all
+     park place group picker: add, edit with saved groups ticked, untick, cancel/Escape, the building of each group), `grid-exports.mjs` (Excel/CSV: every filtered row over all
      pages, rendered values, local grid, backend exports), `person-add.mjs` (adding a person on `/persons/new`: every tab
      filled before the save, duplicate number, a part failing after the save, view-only), `person-tabs.mjs` (the person edit page's tabs, photo, device profile, persons grid date filters,
      view-only and mixed-permission users), `person-picker.mjs` (choosing people on the grid: single/multiple, reopen ticked,
@@ -600,22 +607,24 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `elevator.mjs` (the elevator form — floors added, edited in place, always free, removed, a floor typed only in part, every refusal —, the
      list, the elevator page with its floors in order, an elevator in use, a view-only user and one with only that menu),
      `elevator-floor-commands.mjs` (free, lock and normal for one and several floors, an elevator without a door, a failed send),
-     `building-door-form.mjs` (the door form: usages with their elevator / parking / plate camera, the reader and its settings, calendars or
-     master groups, read-only levels tab, every refusal of the backend, lists that fail), `doors-page.mjs` (the `/doors` grid: columns,
+     `building-door-form.mjs` (the door form: usages with their elevator / parking / plate camera, the warning of a standalone board, the reader
+     and its settings, calendars or master groups, read-only levels tab, every refusal of the backend, lists that fail), `parking.mjs` (parkings
+     of several buildings, place groups that choose one of them, every refusal and its text in the delete dialog, a view-only user and one with only the
+     parking menus), `doors-page.mjs` (the `/doors` grid: columns,
      filters, exports, add / edit / delete with the reader, a door with traffic, restricted users), `devices-page.mjs` (boards and readers
      in one list: a board's own form with its settings, the pencil of a reader opens its door, refusals), `board-designer.mjs` (a lock and
-     a card reader connected to a door added on the same page, the reader of a door, exits), `cameras-page.mjs` (the camera form without
+     a card reader connected to a door added on the same page, the reader of a door, a parking door on a standalone and on a push board, exits), `cameras-page.mjs` (the camera form without
      direction and module, the door it reads for, a camera in use), `attendance-pages.mjs` (it only reads: the text filters of the traffic
-     reports, the elevators and the parkings against the API, the door and card columns of a refused traffic), `door-access-report.mjs` (the
+     and parking reports (parking and building too), the elevators and the parkings against the API, the door and card columns of a refused traffic), `door-access-report.mjs` (the
      report: contract / group / temporary rows, another moment, filters, a user with only that menu), `person-location-car-forms.mjs` (no
      access on the person page and the location form, the car's «روش شناسایی خودرو»), `temp-access-form.mjs` (the temp access form and grid:
      the counting fields, one door taken by itself, another level, doors that come late, fail or leave the level, filters, a user with only
      that menu), `space-counting-doors.mjs` (the same fields of a space, the view dialog, a plan with a traffic count, the level form that
      would take a counting door away; both use `counting-door-helpers.mjs`). They and `space-default-access.mjs` make and delete
      their own data through the API with **`access-world.mjs`** (`createWorld(tag)`: a board with two doors and their readers, a calendar, two
-     levels, a building with units and spaces, elevators on request), so they run on any backend, at the same time as each other, and need
-     no SQL. The restricted users of `doors-page.mjs` and `devices-page.mjs` come from environment variables (named at the top of each
-     script). Write new checks this way; the older ones read and clean the dev database with `sqlcmd`.
+     levels, a building with units and spaces, elevators and parkings on request), so they run on any backend, at the same time as each other, and
+     need no SQL. The restricted users of `doors-page.mjs`, `devices-page.mjs` and `parking.mjs` come from environment variables (named at the top of
+     each script). Write new checks this way; the older ones read and clean the dev database with `sqlcmd`.
      A check that works a database drop-down uses the helpers of
      `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's
      `selectOption` only works on a native select.

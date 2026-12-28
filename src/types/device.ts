@@ -1,5 +1,8 @@
 /** DeviceConnectionModeEnumeration: 1 Standalone, 2 Push. */
 export type ConnectionMode = 1 | 2;
+/** A standalone board never asks the server while somebody passes, so the car rules of a parking door are not checked. */
+export const STANDALONE_CONNECTION: ConnectionMode = 1;
+export const PUSH_CONNECTION: ConnectionMode = 2;
 
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;

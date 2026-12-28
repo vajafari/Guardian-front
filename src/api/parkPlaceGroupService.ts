@@ -4,6 +4,8 @@ import { PARK_PLACE_GROUP_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
 import { ParkPlaceGroupError, type ParkPlaceGroup } from '../types/parkPlaceGroup';
 
+/** Deleting: a recorded traffic points to the group. A car that has it only loses it. */
+const RECORD_IS_IN_USE = 10;
 const PARKING_STATUS_PARKING_NOT_FOUND_IN_DATABASE = 21001;
 
 /** GridViewData row — PascalCase, matches DtoParkPlaceGroup exactly (no joined titles; resolve ParkingTitle client-side). */
@@ -35,6 +37,9 @@ function mapParkPlaceGroupError(err: unknown): ParkPlaceGroupError {
   const errorCodes = extractErrorCodes(err.response.data);
   if (errorCodes.includes(PARKING_STATUS_PARKING_NOT_FOUND_IN_DATABASE)) {
     return new ParkPlaceGroupError('parking-not-found');
+  }
+  if (errorCodes.includes(RECORD_IS_IN_USE)) {
+    return new ParkPlaceGroupError('in-use');
   }
   return new ParkPlaceGroupError('unknown');
 }

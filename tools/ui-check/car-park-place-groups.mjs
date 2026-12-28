@@ -38,6 +38,7 @@ cleanup();
 const parkingId = sql('SELECT TOP 1 Id FROM core.Parking ORDER BY InsertedAt');
 sql(['A', 'B', 'C'].map((letter, index) => `INSERT core.ParkPlaceGroup (Id, Title, SimultaneousCarCount, Priority, ParkingId, InsertedAt)
   VALUES (NEWID(), N'PW Group ${letter}', ${index + 1}, ${index + 50}, '${parkingId}', SYSDATETIME())`).join(';'));
+const buildingTitle = sql(`SELECT b.Title FROM core.Parking p JOIN core.Building b ON b.Id = p.BuildingId WHERE p.Id = '${parkingId}'`);
 const person = sql("SELECT CONCAT(Id, '|', FirstName, ' ', LastName, '|', FirstName, '|', LastName) FROM core.Person WHERE PersonNumberOnDevice = 3").split('|');
 const pageErrors = [];
 
@@ -98,6 +99,8 @@ async function save(dialog, page) {
   check('add: picker opens with nothing ticked', await ticked(picker) === '');
   const parkingTitle = await picker.locator('tbody tr', { hasText: 'PW Group A' }).locator('td').nth(2).textContent();
   check('picker: parking column shows the parking title', Boolean(parkingTitle) && parkingTitle !== '—', parkingTitle);
+  const shownBuilding = (await picker.locator('tbody tr', { hasText: 'PW Group A' }).locator('td').nth(3).textContent()).trim();
+  check('picker: building column shows the building of the parking', shownBuilding === buildingTitle, `${shownBuilding} / ${buildingTitle}`);
   await rowBox(picker, 'PW Group A').check();
   await rowBox(picker, 'PW Group B').check();
   check('picker: selection count shown', await picker.getByText(fa.gridView.selectionCount.replace('{{count}}', '2')).isVisible());
@@ -196,7 +199,7 @@ async function save(dialog, page) {
   await dialog.locator('#carTitle').waitFor();
   const picker = await openPicker(page, dialog, L.en);
   const headers = await picker.locator('thead th').allTextContents();
-  check('en: picker columns in English', headers.some((text) => text.includes(L.en.parkPlaceGroups.fields.parking)), headers.join(' | '));
+  check('en: picker columns in English', [L.en.parkPlaceGroups.fields.parking, L.en.parkings.fields.building].every((title) => headers.some((text) => text.includes(title))), headers.join(' | '));
   check('en: picker has no horizontal page overflow', await picker.evaluate((element) => element.getBoundingClientRect().right <= window.innerWidth + 1));
   await rowBox(picker, 'PW Group B').check();
   await shot('car-park-groups-picker-en-dark');

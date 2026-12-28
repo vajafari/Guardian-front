@@ -9,7 +9,7 @@ import {
 } from '../api/parkPlaceGroupService';
 import { listParkings } from '../api/parkingService';
 import { PARK_PLACE_GROUP_ENDPOINTS } from '../api/config';
-import { ParkPlaceGroupError, type ParkPlaceGroup } from '../types/parkPlaceGroup';
+import { ParkPlaceGroupError, type ParkPlaceGroup, type ParkPlaceGroupErrorCode } from '../types/parkPlaceGroup';
 import type { Parking } from '../types/parking';
 import { Alert, Button, Card } from '../components/ui';
 import { ParkPlaceGroupFormDialog } from '../components/ParkPlaceGroupFormDialog';
@@ -25,7 +25,7 @@ export function ParkPlaceGroupsPage() {
   const [deletingGroup, setDeletingGroup] = useState<ParkPlaceGroup | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<ParkPlaceGroupErrorCode | null>(null);
 
   useEffect(() => {
     listParkings().then(setParkings);
@@ -58,7 +58,7 @@ export function ParkPlaceGroupsPage() {
       setDeletingGroup(null);
       gridRef.current?.reload();
     } catch (err) {
-      setDeleteError(t(`parkPlaceGroups.errors.${err instanceof ParkPlaceGroupError ? err.code : 'unknown'}`));
+      setDeleteError(err instanceof ParkPlaceGroupError ? err.code : 'unknown');
     } finally {
       setIsDeleting(false);
     }
@@ -108,7 +108,10 @@ export function ParkPlaceGroupsPage() {
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
-              onClick={() => setDeletingGroup(mapParkPlaceGroupGridRow(row))}
+              onClick={() => {
+                setDeleteError(null);
+                setDeletingGroup(mapParkPlaceGroupGridRow(row));
+              }}
             />
           </>
         )}
@@ -127,15 +130,10 @@ export function ParkPlaceGroupsPage() {
         onSaved={() => gridRef.current?.reload()}
       />
 
-      {deleteError && (
-        <Alert type="danger" className="mt-2">
-          {deleteError}
-        </Alert>
-      )}
-
       <ConfirmDialog
         isOpen={!!deletingGroup}
         message={t('parkPlaceGroups.deleteConfirm', { title: deletingGroup?.title })}
+        error={deleteError && t(`parkPlaceGroups.errors.${deleteError}`)}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
         onClose={() => setDeletingGroup(null)}

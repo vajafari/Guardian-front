@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { searchBuildings } from '../api/buildingService';
 import { addParking, updateParking } from '../api/parkingService';
-import { listLocations } from '../api/locationService';
+import type { Building } from '../types/building';
 import { ParkingError, type Parking, type ParkingErrorCode } from '../types/parking';
-import type { Location } from '../types/location';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
@@ -18,8 +18,8 @@ interface ParkingFormDialogProps {
 export function ParkingFormDialog({ isOpen, parking, onClose, onSaved }: ParkingFormDialogProps) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
-  const [locationId, setLocationId] = useState('');
-  const [locations, setLocations] = useState<Location[]>([]);
+  const [buildingId, setBuildingId] = useState('');
+  const [buildings, setBuildings] = useState<Building[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<ParkingErrorCode | null>(null);
 
@@ -27,14 +27,14 @@ export function ParkingFormDialog({ isOpen, parking, onClose, onSaved }: Parking
 
   const reset = () => {
     setTitle(parking?.title ?? '');
-    setLocationId(parking?.locationId ?? '');
+    setBuildingId(parking?.buildingId ?? '');
     setError(null);
   };
 
   useEffect(() => {
     if (isOpen) {
       reset();
-      listLocations().then(setLocations);
+      searchBuildings().then(setBuildings);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, parking]);
@@ -46,7 +46,7 @@ export function ParkingFormDialog({ isOpen, parking, onClose, onSaved }: Parking
 
     const payload = {
       id: parking?.id ?? crypto.randomUUID(),
-      locationId,
+      buildingId,
       title,
     };
 
@@ -81,20 +81,9 @@ export function ParkingFormDialog({ isOpen, parking, onClose, onSaved }: Parking
             <Input id="parkingTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
           </FormItem>
 
-          <FormItem label={t('parkings.fields.location')} htmlFor="parkingLocation">
-            <SearchableSelect
-              id="parkingLocation"
-              value={locationId}
-              onChange={(value) => setLocationId(value)}
-              required
-            >
-              <option value="">—</option>
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.title}
-                </option>
-              ))}
-            </SearchableSelect>
+          <FormItem label={t('parkings.fields.building')} htmlFor="parkingBuilding">
+            <SearchableSelect id="parkingBuilding" value={buildingId} onChange={setBuildingId} required
+              options={buildings.map((building) => ({ value: building.id, label: building.title }))} />
           </FormItem>
 
           <Button variant="solid" block type="submit" loading={isSubmitting}>

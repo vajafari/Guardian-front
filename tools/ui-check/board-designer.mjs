@@ -1,7 +1,7 @@
 // Live check of the board designer (/devices/board-designer, components/GuardianBoardDesigner): a door with its reader, its usage and
 // its ports on the canvas. A port is connected to a door added with it (the server gives a new door its own id, so the page reads the id
 // back), the reader is defined in the device form and saved with the door, an elevator or a parking door needs its elevator or parking,
-// and a whole new board is made with its first door. Test data: access-world.mjs (made and deleted through the API).
+// a parking door with a reader on a board that does not ask the server says so, and a whole new board is made with its first door. Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/board-designer.mjs
 import { BASE_URL, openSession } from './session.mjs';
@@ -15,23 +15,21 @@ const t = locales.fa;
 const d = t.boardDesigner;
 const f = t.buildingDoors.fields;
 const newDoor = `${prefix} درب طراح`;
-const parkingTitle = `${prefix} پارکینگ`;
 const cameraTitle = `${prefix} پلاک خوان`;
 const doorOf = async (id) => api(`/api/core/BuildingDoor/GetById/${id}`);
+const standaloneHint = fill(t.buildingDoors.standaloneBoardHint, { standalone: t.devices.connectionModes[1], push: t.devices.connectionModes[2] });
 const deviceOf = async (id) => (await api('/api/core/Device/GetFullInfoByIds', { ids: [id] }))[0];
 
 const elevator = await world.addElevator('آسانسور', [1]);
 async function removeOwn() {
-  for (const row of (await api('/api/core/Parking/GetAll')).filter(({ title }) => title === parkingTitle)) await api(`/api/core/Parking/Delete/${row.id}`, {});
   for (const row of (await api('/api/core/Camera/GetAllCameras')).filter(({ title }) => title === cameraTitle)) await api(`/api/core/Camera/Delete/${row.id}`, {});
 }
 await removeOwn();
-await api('/api/core/Parking/Add', { locationId: world.location.id, title: parkingTitle });
 await api('/api/core/Camera/Save/0', {
   title: cameraTitle, ipAddress: '10.98.0.2', port: 80, userName: 'u', password: 'p', locationId: world.location.id, cameraProducer: 1, cameraTask: 2,
   cameraSettingsInJson: '{}', isActive: true,
 });
-const parking = (await api('/api/core/Parking/GetAll')).find(({ title }) => title === parkingTitle);
+const parking = await world.addParking('پارکینگ');
 const camera = (await api('/api/core/Camera/GetAllCameras')).find(({ title }) => title === cameraTitle);
 
 const parts = (page, texts = t) => {
@@ -147,7 +145,9 @@ try {
     await openDesigner(page);
     await node(newDoor).click();
     check('the saved elevator is shown', await selectedValue(settings, inSettings(`${f.elevator} *`)) === elevator.id);
+    check('no hint of a parking door on another door', await settings.getByText(standaloneHint).count() === 0);
     await chooseOption(settings, field(f.usage), { value: '3' });
+    check('a reader of a parking door on a standalone board: the hint', await settings.getByText(standaloneHint).isVisible());
     await saveButton.click();
     await status.getByText(d.parkingRequired).waitFor();
     check('a parking door needs its parking', await field(`${f.elevator} *`).count() === 0);
@@ -166,6 +166,7 @@ try {
     await node(newDoor).click();
     await settings.getByRole('button', { name: d.removeReader }).click();
     check('a parking door may go without the device', await settings.getByText(d.noReader).isVisible() && await settings.getByRole('button', { name: d.addReader }).isVisible());
+    check('the camera alone needs no hint: it asks the server itself', await settings.getByText(standaloneHint).count() === 0);
     await save(page);
     let door = await doorOf(doorId);
     check('saved with the camera alone; the device is deleted', door.doorUsage === 3 && sameIds([door.parkingId, door.readerCameraId], [parking.id, camera.id]) && door.readerDevice === null
@@ -182,7 +183,20 @@ try {
     check('and is saved with a new one', door.doorUsage === 1 && door.readerDevice.deviceIp === '10.94.0.3' && door.readerCameraId === null && door.parkingId === null, JSON.stringify(door));
   });
 
+  await section('a parking door of a push board', async () => {
+    const pushBoard = await world.addBoard('برد پوش', { connectionMode: 2 });
+    const gate = await world.addDoor(1, 'درب راهبند', { deviceId: pushBoard.id, doorUsage: 3, parkingId: parking.id });
+    await openDesigner(page, pushBoard.id, gate.title);
+    await node(gate.title).click();
+    check('its parking is shown, without the hint', await selectedValue(settings, inSettings(`${f.parking} *`)) === parking.id && await settings.getByRole('button', { name: d.editReader }).isVisible()
+      && await settings.getByText(standaloneHint).count() === 0);
+    const list = await openSelect(settings, inSettings(`${f.parking} *`));
+    check('the parking is listed with its building', (await list.locator(`[role=option][data-value="${parking.id}"]`).innerText()).includes(world.buildingTitle));
+    await page.keyboard.press('Escape');
+  });
+
   await section('what the server refuses is named on its item', async () => {
+    await openDesigner(page);
     await node(lobby.title).click();
     await settings.getByRole('button', { name: t.common.delete }).click();
     await saveButton.click();

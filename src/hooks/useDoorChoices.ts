@@ -9,7 +9,7 @@ import { hasFlag, MODULE_ELEVATOR, MODULE_PARKING } from '../types/applicationIn
 import { DOOR_USAGE_OPTIONS, ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoor, type DoorUsage } from '../types/buildingDoor';
 import type { CameraListItem } from '../types/camera';
 import type { ElevatorFullInfo } from '../types/elevator';
-import type { Parking } from '../types/parking';
+import type { ParkingFullInfo } from '../types/parking';
 
 /** What the saved door points to now, with its names. */
 export type SavedDoorChoice = Pick<BuildingDoor, 'id' | 'doorUsage' | 'elevatorId' | 'elevatorTitle' | 'parkingId' | 'parkingTitle' | 'readerCameraId' | 'readerCameraTitle'>;
@@ -34,7 +34,7 @@ function withSaved(options: SearchableSelectOption[], id: string | null | undefi
 export function useDoorChoices(isOpen: boolean): DoorChoices {
   const { t } = useTranslation();
   const { info } = useApplicationInfo();
-  const [lists, setLists] = useState<{ elevators: ElevatorFullInfo[]; parkings: Parking[]; cameras: CameraListItem[] }>(
+  const [lists, setLists] = useState<{ elevators: ElevatorFullInfo[]; parkings: ParkingFullInfo[]; cameras: CameraListItem[] }>(
     { elevators: [], parkings: [], cameras: [] });
   const [status, setStatus] = useState<DoorChoices['status']>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -67,7 +67,8 @@ export function useDoorChoices(isOpen: boolean): DoorChoices {
         || (usage === ELEVATOR_DOOR ? isLicensed(MODULE_ELEVATOR) : usage === PARKING_DOOR ? isLicensed(MODULE_PARKING) : true)),
       elevators: withSaved(lists.elevators.map(({ id, title, buildingTitle }) => ({ value: id, label: title, description: buildingTitle })),
         saved?.elevatorId, saved?.elevatorTitle),
-      parkings: withSaved(lists.parkings.map(({ id, title }) => ({ value: id, label: title })), saved?.parkingId, saved?.parkingTitle),
+      parkings: withSaved(lists.parkings.map(({ id, title, buildingTitle }) => ({ value: id, label: title, description: buildingTitle })),
+        saved?.parkingId, saved?.parkingTitle),
       cameras: withSaved(lists.cameras.map(({ id, title, isActive, locationTitle, doorId, doorTitle }) => {
         // A camera reads for one door only.
         const isOfAnotherDoor = doorId ? doorId !== saved?.id : takenCameraIds?.has(id) ?? false;

@@ -1,6 +1,6 @@
 // Test data of the access checks (access-level-form, access-level-places, access-group-form, building-door-form, door-access-report,
 // space-default-access …), made and deleted through the API only, so they run on any backend: a board with doors and their readers,
-// a calendar, a building with units and spaces, access levels, and elevators when a check asks for them. Everything is named
+// a calendar, a building with units and spaces, access levels, and elevators and parkings when a check asks for them. Everything is named
 // «PW <tag> …», so checks with different tags can run at the same time.
 // Nothing is created for people: the checks use the first active people of the database.
 import { readFileSync } from 'node:fs';
@@ -137,6 +137,10 @@ export async function createWorld(tag) {
     for (const device of boards) await api(`/api/core/Device/Delete/${device.Id}`, {});
     // After the doors and the groups: a door points to its elevator, a group to its floors.
     for (const row of await titled('/api/core/Elevator/GridViewData')) await api(`/api/core/Elevator/Delete/${row.Id}`, {});
+    // After the doors, before the buildings: a door points to its parking, a car to its place group, a parking belongs to its building.
+    for (const row of await titled('/api/core/Car/GridViewData')) await api(`/api/core/Car/Delete/${row.Id}`, {});
+    for (const row of await titled('/api/core/ParkPlaceGroup/GridViewData')) await api(`/api/core/ParkPlaceGroup/Delete/${row.Id}`, {});
+    for (const row of await titled('/api/core/Parking/GridViewData')) await api(`/api/core/Parking/Delete/${row.Id}`, {});
     for (const building of await buildings()) {
       for (const floor of building.floorsFullInfo) await api(`/api/core/BuildingFloor/Delete/${floor.id}`, {});
       await api(`/api/core/Building/Delete/${building.id}`, {});
@@ -154,8 +158,8 @@ export async function createWorld(tag) {
     connectionMode: 1, connectionType: 1, deviceIp: `10.99.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`, deviceSettingInJson: '{}',
     tcpPort: 4000, connectTimeout: 5000, timeZone: 330, deviceDescription: null,
   });
-  const addBoardDevice = async (title) => {
-    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/Device/Save/0', deviceBody(deviceNumber, title, model.deviceTypeId)));
+  const addBoardDevice = async (title, extra = {}) => {
+    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/Device/Save/0', { ...deviceBody(deviceNumber, title, model.deviceTypeId), ...extra }));
     return (await grid('/api/core/Device/GridViewData')).find((row) => row.Title === title).Id;
   };
   const boardId = await addBoardDevice(boardTitle);
@@ -167,8 +171,8 @@ export async function createWorld(tag) {
     }));
     return (await boardDoors()).find((door) => door.title === `${prefix} ${title}`);
   };
-  /** Another board, for doors on several boards: `addDoor(1, title, { deviceId: (await addBoard(title)).id })`. */
-  const addBoard = async (title) => ({ id: await addBoardDevice(`${prefix} ${title}`), title: `${prefix} ${title}` });
+  /** Another board, for doors on several boards: `addDoor(1, title, { deviceId: (await addBoard(title)).id })`; `extra` changes any field of its save. */
+  const addBoard = async (title, extra) => ({ id: await addBoardDevice(`${prefix} ${title}`, extra), title: `${prefix} ${title}` });
   const lobby = await addDoor(1, 'درب لابی');
   const yard = await addDoor(2, 'درب حیاط');
 
@@ -216,6 +220,11 @@ export async function createWorld(tag) {
     });
     return (await api('/api/core/Elevator/Search', { filter: {}, includeElevatorFloors: true })).find((elevator) => elevator.title === `${prefix} ${title}`);
   };
+  /** A parking of the building of the test data, or of another one. */
+  const addParking = async (title, inBuildingId = buildingId) => {
+    await api('/api/core/Parking/Add', { title: `${prefix} ${title}`, buildingId: inBuildingId });
+    return (await api('/api/core/Parking/GetAll')).find((parking) => parking.title === `${prefix} ${title}` && sameIds([parking.buildingId], [inBuildingId]));
+  };
   const addUnit = (title, accessLevelId = null) => api('/api/core/BuildingUnit/Add', {
     buildingFloorId: floorId, title, unitType: 1, buildingArea: 100, residancePersons: 2, isEmpty: false, accessLevelId,
   });
@@ -236,7 +245,7 @@ export async function createWorld(tag) {
     api, cleanup, prefix, tag, isoDay,
     boardId, boardTitle, readerType, location, lobby, yard, addDoor, addBoard, boardDoors, tempAccesses,
     calendar, residents, wholeSite, addLevel, levelByTitle, addGroup,
-    buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addFloor, addElevator, addUnit, unitOf, addSpace, spaceOf,
+    buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addFloor, addElevator, addParking, addUnit, unitOf, addSpace, spaceOf,
     people,
   };
 }

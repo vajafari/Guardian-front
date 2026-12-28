@@ -12,7 +12,7 @@ import {
   type BuildingDoor, type BuildingDoorErrorCode, type DoorIoType, type DoorUsage,
 } from '../types/buildingDoor';
 import type { CalendarListItem } from '../types/calendar';
-import { DeviceError, PRODUCER_GUARDIAN, type DeviceErrorCode } from '../types/device';
+import { DeviceError, PRODUCER_GUARDIAN, STANDALONE_CONNECTION, type DeviceErrorCode, type DeviceFullInfo } from '../types/device';
 import type { AccessGroupListItem } from '../types/guardianControllerAccessGroup';
 import { readDoorAccessFeature, toDoorAccessFeaturePayload } from '../utils/doorAccessFeature';
 import { firstUnusedPortNumber, GUARDIAN_C3_CAPACITY } from '../utils/guardianControllerBoardCapacity';
@@ -22,6 +22,7 @@ import { DoorAccessFeatureFields } from './DoorAccessFeatureFields';
 import { CheckTile, FormSection } from './FormSection';
 import { FormTabList, FormTabPanel } from './FormTabs';
 import { SearchableSelect } from './SearchableSelect';
+import { StandaloneBoardAlert } from './StandaloneBoardAlert';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 
 interface BuildingDoorFormDialogProps {
@@ -80,7 +81,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
   const [hasReaderDevice, setHasReaderDevice] = useState(true);
   const [accessFeature, setAccessFeature] = useState(() => readDoorAccessFeature(null));
 
-  const [lists, setLists] = useState<{ boards: { id: string; title: string }[]; calendars: CalendarListItem[]; accessGroups: AccessGroupListItem[] }>(
+  const [lists, setLists] = useState<{ boards: Pick<DeviceFullInfo, 'id' | 'title' | 'connectionMode'>[]; calendars: CalendarListItem[]; accessGroups: AccessGroupListItem[] }>(
     { boards: [], calendars: [], accessGroups: [] });
   const [listStatus, setListStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [listAttempt, setListAttempt] = useState(0);
@@ -100,6 +101,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
   const isParking = doorUsage === PARKING_DOOR;
   // Only a parking door may be read by its camera alone.
   const withReaderDevice = !isParking || hasReaderDevice;
+  const isBoardStandalone = lists.boards.find((entry) => entry.id === boardId)?.connectionMode === STANDALONE_CONNECTION;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -126,10 +128,11 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
     if (!isOpen) return;
     let active = true;
     setListStatus('loading');
-    Promise.all([fixedBoard ? [] : listAllDevices(), getAllCalendars(), getAllAccessGroups()]).then(([devices, calendars, accessGroups]) => {
+    Promise.all([listAllDevices(), getAllCalendars(), getAllAccessGroups()]).then(([devices, calendars, accessGroups]) => {
       if (!active) return;
       setLists({
-        boards: devices.filter((device) => device.producerNumber === PRODUCER_GUARDIAN).map((device) => ({ id: device.id, title: device.title })),
+        boards: devices.filter((device) => device.producerNumber === PRODUCER_GUARDIAN)
+          .map(({ id, title: boardTitle, connectionMode }) => ({ id, title: boardTitle, connectionMode })),
         calendars: calendars.filter((calendar) => !calendar.buildingSpaceId),
         accessGroups,
       });
@@ -138,7 +141,6 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
       if (active) setListStatus('failed');
     });
     return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, listAttempt]);
 
   // A new door gets the first free number of its board.
@@ -276,6 +278,10 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
                   <SearchableSelect id="doorParking" options={parkings} value={parkingId} onChange={setParkingId} loading={isLoadingLists} required />
                 </FormItem>
               )}
+              {doorUsage === ELEVATOR_DOOR && <p className={HINT_CLASS}>{t('buildingDoors.elevatorHint')}</p>}
+              {isParking && (withReaderDevice && isBoardStandalone
+                ? <StandaloneBoardAlert className="@sm:col-span-2" />
+                : <p className={HINT_CLASS}>{t('buildingDoors.parkingHint')}</p>)}
               <FormItem label={t('buildingDoors.fields.openDoorDelay')} htmlFor="doorOpenDelay" asterisk>
                 <Input id="doorOpenDelay" type="number" min={0} value={openDoorDelay} onChange={(event) => setOpenDoorDelay(event.target.value)} required />
               </FormItem>
@@ -284,8 +290,6 @@ export function BuildingDoorFormDialog({ isOpen, door, board, initialTab = 'deta
                   onChange={(event) => setDoorHeldTimeout(event.target.value)} />
               </FormItem>
               <CheckTile checked={isActive} onChange={setIsActive}>{t('buildingDoors.fields.isActive')}</CheckTile>
-              {doorUsage === ELEVATOR_DOOR && <p className={HINT_CLASS}>{t('buildingDoors.elevatorHint')}</p>}
-              {isParking && <p className={HINT_CLASS}>{t('buildingDoors.parkingHint')}</p>}
             </FormSection>
           </FormTabPanel>
 

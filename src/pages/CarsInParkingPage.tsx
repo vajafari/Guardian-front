@@ -7,7 +7,8 @@ import { plateDisplayText } from '../utils/carPlate';
 interface CarsInParkingGridRow {
   Id: number;
   PlateString: string;
-  LocationTitle: string;
+  ParkingTitle: string;
+  BuildingTitle: string;
   AttendanceDateTime: string;
   FirstName: string;
   LastName: string;
@@ -38,9 +39,18 @@ export function CarsInParkingPage() {
             render: (row) => [row.FirstName, row.LastName].filter(Boolean).join(' ') || '—',
           },
           {
-            propertyName: 'LocationTitle',
+            propertyName: 'ParkingTitle',
             header: t('attendanceReports.fields.parking'),
-            render: (row) => row.LocationTitle || '—',
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.ParkingTitle || '—',
+          },
+          {
+            propertyName: 'BuildingTitle',
+            header: t('attendanceReports.fields.building'),
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.BuildingTitle || '—',
           },
           {
             propertyName: 'AttendanceDateTime',

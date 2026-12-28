@@ -1,7 +1,7 @@
 // Live check of the page «دوربین‌ها» (/cameras, pages/CamerasPage) and its form (CameraFormDialog): a camera has no direction and no
 // usage (the door has them), the grid names the door a plate camera reads for, and such a camera neither changes its task nor is
 // deleted while the door has it.
-// Test data: access-world.mjs and a parking, all made and deleted through the API.
+// Test data: access-world.mjs, made and deleted through the API.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
 // GUARDIAN_UI_VIEW_PASSWORD (view-only). node tools/ui-check/cameras-page.mjs
 import { BASE_URL, openSession } from './session.mjs';
@@ -14,15 +14,13 @@ const { api, prefix, location } = world;
 const GRID = 'Camera/GridView';
 const t = locales.fa;
 const v = t.cameras;
-const parkingTitle = `${prefix} پارکینگ`;
 const gate = `${prefix} پلاک خوان درب`;
 const newCamera = `${prefix} دوربین تازه`;
 const allCameras = async () => (await api('/api/core/Camera/GetAllCameras')).filter((row) => row.title.startsWith(prefix));
 const rowOf = async (title) => (await api(`/api/core/Camera/GridViewData?C=&S=&P=1&I=100000`)).rows.find((row) => row.Title === title);
 async function cleanup() {
-  await world.cleanup(); // the doors go first: a camera and a parking that a door uses are not deleted
+  await world.cleanup(); // the doors go first: a camera that a door uses is not deleted
   for (const camera of await allCameras()) await api(`/api/core/Camera/Delete/${camera.id}`, {});
-  for (const row of (await api('/api/core/Parking/GetAll')).filter((parking) => parking.title === parkingTitle)) await api(`/api/core/Parking/Delete/${row.id}`, {});
 }
 
 async function openPage(page) {
@@ -49,9 +47,7 @@ async function openEdit(page, title) {
 
 try {
   for (const camera of await allCameras()) await api(`/api/core/Camera/Delete/${camera.id}`, {});
-  for (const row of (await api('/api/core/Parking/GetAll')).filter((parking) => parking.title === parkingTitle)) await api(`/api/core/Parking/Delete/${row.id}`, {});
-  await api('/api/core/Parking/Add', { locationId: location.id, title: parkingTitle });
-  const parking = (await api('/api/core/Parking/GetAll')).find((row) => row.title === parkingTitle);
+  const parking = await world.addParking('پارکینگ');
   await api('/api/core/Camera/Save/0', {
     title: gate, ipAddress: '10.98.1.1', port: 80, userName: 'u', password: 'p', locationId: location.id, cameraProducer: 2, cameraTask: 2, cameraSettingsInJson: '{}', isActive: true,
   });

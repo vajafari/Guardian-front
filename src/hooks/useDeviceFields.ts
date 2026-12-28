@@ -6,7 +6,7 @@ import { useApplicationInfo } from '../context/useApplicationInfo';
 import { DEFAULT_TIME_ZONE } from '../data/timeZones';
 import { matchesDeviceLicence } from '../types/applicationInfo';
 import {
-  deviceKindOf, PRODUCER_VIRDI,
+  deviceKindOf, PRODUCER_VIRDI, PUSH_CONNECTION,
   type ConnectionMode, type Device, type DeviceErrorCode, type DeviceKind, type DevicePayload, type DeviceType, type TimeZone,
 } from '../types/device';
 import type { Location } from '../types/location';
@@ -14,7 +14,6 @@ import { normalizeDigits } from '../utils/dateTime';
 import { readDeviceSettings, writeDeviceSettings, type DeviceSettings } from '../utils/deviceSettings';
 import { validateDevicePayload } from '../utils/deviceValidation';
 
-const PUSH: ConnectionMode = 2;
 const DEFAULT_TCP_PORT = '4370';
 const DEFAULT_CONNECT_TIMEOUT = '5000';
 
@@ -170,7 +169,7 @@ export function useDeviceFields({
       isActive: values.isActive,
       serialNumber: values.serialNumber.trim() || null,
       devicePassword: values.devicePassword || null,
-      connectionMode: isVirdi ? PUSH : values.connectionMode,
+      connectionMode: isVirdi ? PUSH_CONNECTION : values.connectionMode,
       connectionType: 1,
       deviceIp: normalizeDigits(values.deviceIp).trim() || null,
       deviceSettingInJson: deviceType

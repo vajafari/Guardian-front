@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import { deleteParking, getParkingById, mapParkingGridRow, type ParkingGridRow } from '../api/parkingService';
 import { PARKING_ENDPOINTS } from '../api/config';
-import { ParkingError, type Parking, type ParkingFullInfo } from '../types/parking';
+import { ParkingError, type Parking, type ParkingErrorCode, type ParkingFullInfo } from '../types/parking';
 import { Alert, Button, Card } from '../components/ui';
 import { ParkingFormDialog } from '../components/ParkingFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -17,7 +17,7 @@ export function ParkingsPage() {
   const [deletingParking, setDeletingParking] = useState<ParkingFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<ParkingErrorCode | null>(null);
 
   const openAdd = () => {
     setEditingParking(null);
@@ -44,7 +44,7 @@ export function ParkingsPage() {
       setDeletingParking(null);
       gridRef.current?.reload();
     } catch (err) {
-      setDeleteError(t(`parkings.errors.${err instanceof ParkingError ? err.code : 'unknown'}`));
+      setDeleteError(err instanceof ParkingError ? err.code : 'unknown');
     } finally {
       setIsDeleting(false);
     }
@@ -72,11 +72,11 @@ export function ParkingsPage() {
             filterOperator: 'like',
           },
           {
-            propertyName: 'LocationTitle',
-            header: t('parkings.fields.location'),
+            propertyName: 'BuildingTitle',
+            header: t('parkings.fields.building'),
             sortable: true,
             filterOperator: 'like',
-            render: (row) => row.LocationTitle || '—',
+            render: (row) => row.BuildingTitle || '—',
           },
         ]}
         actions={(row) => (
@@ -86,7 +86,10 @@ export function ParkingsPage() {
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
-              onClick={() => setDeletingParking(mapParkingGridRow(row))}
+              onClick={() => {
+                setDeleteError(null);
+                setDeletingParking(mapParkingGridRow(row));
+              }}
             />
           </>
         )}
@@ -105,15 +108,10 @@ export function ParkingsPage() {
         onSaved={() => gridRef.current?.reload()}
       />
 
-      {deleteError && (
-        <Alert type="danger" className="mt-2">
-          {deleteError}
-        </Alert>
-      )}
-
       <ConfirmDialog
         isOpen={!!deletingParking}
         message={t('parkings.deleteConfirm', { title: deletingParking?.title })}
+        error={deleteError && t(`parkings.errors.${deleteError}`)}
         isConfirming={isDeleting}
         onConfirm={confirmDelete}
         onClose={() => setDeletingParking(null)}

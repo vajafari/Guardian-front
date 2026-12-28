@@ -12,6 +12,7 @@ import { MAX_DEVICE_INTEGER } from '../utils/deviceValidation';
 import { GPIO_COMPONENT_TYPES, gpioComponent } from '../utils/guardianBoardCanvasModel';
 import { Button, Input } from './ui';
 import { SearchableSelect } from './SearchableSelect';
+import { StandaloneBoardAlert } from './StandaloneBoardAlert';
 
 type Props = {
   node: BoardNode;
@@ -19,6 +20,7 @@ type Props = {
   capacity: GuardianControllerBoardCapacity;
   removedDoorNumbers: readonly number[];
   doorChoices: DoorChoices;
+  isBoardStandalone: boolean;
   /** Opens the device form for the reader of the selected door. */
   onEditReader: () => void;
   isSaved: boolean;
@@ -53,7 +55,8 @@ function EnumField({ label, labels, values, value, onChange }: {
 }
 
 /** The fields of a door: what it is used for and what reads for it. */
-function DoorFields({ node, nodes, doorChoices, onEditReader, onUpdate }: Pick<Props, 'nodes' | 'doorChoices' | 'onEditReader' | 'onUpdate'> & { node: DoorNode }) {
+function DoorFields({ node, nodes, doorChoices, isBoardStandalone, onEditReader, onUpdate }:
+  Pick<Props, 'nodes' | 'doorChoices' | 'isBoardStandalone' | 'onEditReader' | 'onUpdate'> & { node: DoorNode }) {
   const { t } = useTranslation();
   const { data } = node;
   const isParking = data.doorUsage === PARKING_DOOR;
@@ -104,6 +107,7 @@ function DoorFields({ node, nodes, doorChoices, onEditReader, onUpdate }: Pick<P
           )}
         </div>
       </div>
+      {isParking && data.readerDevice && isBoardStandalone && <StandaloneBoardAlert />}
       <Field label={t('buildingDoors.fields.openDoorDelay')}>
         <Input type="number" min={0} max={MAX_DEVICE_INTEGER} required
           value={Number.isNaN(data.openDoorDelay) ? '' : data.openDoorDelay}
@@ -117,7 +121,7 @@ function DoorFields({ node, nodes, doorChoices, onEditReader, onUpdate }: Pick<P
 }
 
 export function GuardianBoardInspector({
-  node, nodes, capacity, removedDoorNumbers, doorChoices, onEditReader, isSaved, onUpdate, onTerminal, onDoor, onRemove,
+  node, nodes, capacity, removedDoorNumbers, doorChoices, isBoardStandalone, onEditReader, isSaved, onUpdate, onTerminal, onDoor, onRemove,
 }: Props) {
   const { t } = useTranslation();
   const { kind, data } = node;
@@ -147,7 +151,7 @@ export function GuardianBoardInspector({
         </SearchableSelect>
       </Field>
       {kind === 'door' ? (
-        <DoorFields node={node} nodes={nodes} doorChoices={doorChoices} onEditReader={onEditReader} onUpdate={onUpdate} />
+        <DoorFields node={node} nodes={nodes} doorChoices={doorChoices} isBoardStandalone={isBoardStandalone} onEditReader={onEditReader} onUpdate={onUpdate} />
       ) : (
         <>
           <Field label={t('boardDesigner.kinds.door') + (requiresDoor(node) ? ' *' : '')}>

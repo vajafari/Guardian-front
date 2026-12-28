@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listParkPlaceGroups, type ParkPlaceGroupGridRow } from '../api/parkPlaceGroupService';
 import { listParkings } from '../api/parkingService';
+import type { GridViewFilterOption } from '../types/gridView';
 import { GridView } from './GridView';
 import { PickerDialog, PickerSelectedOnly } from './PickerDialog';
 
@@ -14,17 +15,23 @@ interface ParkPlaceGroupPickerDialogProps {
 
 interface ParkPlaceGroupPickerRow extends ParkPlaceGroupGridRow {
   ParkingTitle: string;
+  BuildingTitle: string;
 }
 
 interface PickerData {
   revision: number;
   rows: ParkPlaceGroupPickerRow[] | null;
-  parkings: { label: string; value: string }[];
+  parkings: GridViewFilterOption[];
+  buildings: GridViewFilterOption[];
+}
+
+function toTitleOptions(titles: string[]): GridViewFilterOption[] {
+  return [...new Set(titles)].map((title) => ({ label: title, value: title }));
 }
 
 async function loadRows(): Promise<Omit<PickerData, 'revision'>> {
   const [groups, parkings] = await Promise.all([listParkPlaceGroups(), listParkings()]);
-  const parkingTitles = new Map(parkings.map((parking) => [parking.id, parking.title]));
+  const parkingsById = new Map(parkings.map((parking) => [parking.id, parking]));
   return {
     rows: groups.map((group) => ({
       Id: group.id,
@@ -32,9 +39,11 @@ async function loadRows(): Promise<Omit<PickerData, 'revision'>> {
       Title: group.title,
       SimultaneousCarCount: group.simultaneousCarCount,
       Priority: group.priority,
-      ParkingTitle: parkingTitles.get(group.parkingId) ?? '—',
+      ParkingTitle: parkingsById.get(group.parkingId)?.title ?? '—',
+      BuildingTitle: parkingsById.get(group.parkingId)?.buildingTitle ?? '—',
     })),
-    parkings: [...new Set(parkings.map((parking) => parking.title))].map((title) => ({ label: title, value: title })),
+    parkings: toTitleOptions(parkings.map((parking) => parking.title)),
+    buildings: toTitleOptions(parkings.map((parking) => parking.buildingTitle)),
   };
 }
 
@@ -54,7 +63,7 @@ export function ParkPlaceGroupPickerDialog({ selectedIds, onClose, onConfirm }: 
     let active = true;
     loadRows()
       .then((result) => active && setData({ revision, ...result }))
-      .catch(() => active && setData({ revision, rows: null, parkings: [] }));
+      .catch(() => active && setData({ revision, rows: null, parkings: [], buildings: [] }));
     return () => {
       active = false;
     };
@@ -83,6 +92,12 @@ export function ParkPlaceGroupPickerDialog({ selectedIds, onClose, onConfirm }: 
             header: t('parkPlaceGroups.fields.parking'),
             sortable: true,
             filter: { type: 'select', options: current?.parkings ?? [] },
+          },
+          {
+            propertyName: 'BuildingTitle',
+            header: t('parkings.fields.building'),
+            sortable: true,
+            filter: { type: 'select', options: current?.buildings ?? [] },
           },
           {
             propertyName: 'SimultaneousCarCount',
