@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { refreshSession } from './authService';
-import { API_BASE_URL } from './config';
+import { API_BASE_URL, REQUEST_TIMEOUT_MS } from './config';
 import { getRefreshToken, getToken, forceSessionExpired, updateTokens } from './tokenStorage';
 import { isDeviceResultList, publishDeviceResults } from './deviceResultsBus';
 
@@ -13,15 +13,12 @@ declare module 'axios' {
 }
 
 /**
- * Authenticated client for calling the backend once signed in. Requests get a
- * Bearer token attached automatically; a 401 triggers a silent token refresh
- * (queueing any requests that fail while the refresh is in flight) and retries
- * the original request once. If the refresh itself fails, the session is
- * cleared and AuthContext is notified via AUTH_SESSION_EXPIRED_EVENT.
+ * Authenticated client for calling the backend once signed in. Requests get a Bearer token attached automatically; a 401 renews the
+ * session silently (`renewSession`) and sends the original request once more.
  */
 export const httpClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
 httpClient.interceptors.request.use((config) => {
@@ -32,24 +29,41 @@ httpClient.interceptors.request.use((config) => {
   return config;
 });
 
-type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+/** The server's own answer that this session is over. A server that is off, busy or out of reach says nothing about the session. */
+const SESSION_REFUSED_STATUSES: readonly number[] = [400, 401, 403];
 
-let isRefreshing = false;
-let pendingQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
+let runningRenewal: Promise<void> | null = null;
 
-function flushQueue(error: unknown, token: string | null) {
-  for (const { resolve, reject } of pendingQueue) {
-    if (token) {
-      resolve(token);
-    } else {
-      reject(error);
-    }
-  }
-  pendingQueue = [];
+/**
+ * Renews the session: a new token and session cookie, and the session lives on from now. Callers at the same moment share one request.
+ * It fails when the server does not answer, and the user stays signed in; only a refusal of the server ends the session here too, and
+ * AuthContext is told with AUTH_SESSION_EXPIRED_EVENT.
+ */
+export function renewSession(): Promise<void> {
+  runningRenewal ??= requestRenewal().finally(() => { runningRenewal = null; });
+  return runningRenewal;
 }
+
+async function requestRenewal(): Promise<void> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    forceSessionExpired();
+    throw new Error('Not signed in');
+  }
+  // The user may sign out, or someone else sign in, before the answer comes: it is for this session only.
+  const isStillThisSession = () => getRefreshToken() === refreshToken;
+  try {
+    const data = await refreshSession(refreshToken);
+    if (!isStillThisSession()) throw new Error('Signed out meanwhile');
+    updateTokens(data.token, data.refreshToken);
+  } catch (error) {
+    const isRefused = axios.isAxiosError(error) && SESSION_REFUSED_STATUSES.includes(error.response?.status ?? 0);
+    if (isRefused && isStillThisSession()) forceSessionExpired();
+    throw error;
+  }
+}
+
+type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 httpClient.interceptors.response.use(
   (response) => {
@@ -66,39 +80,8 @@ httpClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) {
-      forceSessionExpired();
-      return Promise.reject(error);
-    }
-
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        pendingQueue.push({
-          resolve: (token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            resolve(httpClient(originalRequest));
-          },
-          reject,
-        });
-      });
-    }
-
     originalRequest._retry = true;
-    isRefreshing = true;
-
-    try {
-      const data = await refreshSession(refreshToken);
-      updateTokens(data.token, data.refreshToken);
-      flushQueue(null, data.token);
-      originalRequest.headers.Authorization = `Bearer ${data.token}`;
-      return httpClient(originalRequest);
-    } catch (refreshError) {
-      flushQueue(refreshError, null);
-      forceSessionExpired();
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
+    await renewSession();
+    return httpClient(originalRequest);
   },
 );

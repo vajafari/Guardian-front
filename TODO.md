@@ -22,6 +22,7 @@ Removed on purpose (gone from the backend): `PersonGroup`, `TempPermission` (rep
 ## 2. Known gaps
 
 ### Not live-verified (code written, but the dev environment can't exercise it)
+- **Sign-in on a Release build of the backend does not work yet**: `authService.login` does not send the header `X-Pds-Connection-Id` (a GUID that the browser keeps), and only a Debug build makes one up; a Release answers `1045` and the page says that the password is wrong. Proven 1405/10/08; waiting for the user's word.
 - **Real hardware**: the success paths of SendHardwareConfig, FullSync, permanent door commands, Temp Access sync and the persons grid's sync button (`Communication/SyncPerson`) (the dev board at 192.168.1.210 is unreachable); a real failing board in the device-results dialog (auto-sync is off in the dev DB — `IsAutoSyncActive` is a cached system setting — so SyncPerson answers `[]`; its results table was checked with a stubbed answer).
 - **Reservations/memberships**: billing type + deposit (the dev DB has no accounting entity), the member cap, `maxDaysAhead` / monthly cap, companion/gender rules, the CalendarTemplate variant of the conflict check.
 - **Forced password change, final step**: the form, the `1051`/`1009` mapping and the captcha are verified; completing the change needs a human to solve the captcha image (see §4, backend change).
@@ -69,8 +70,8 @@ Removed on purpose (gone from the backend): `PersonGroup`, `TempPermission` (rep
 - The older chapters of `تغییرات شاخهٔ Reserve(2).html` (15 Aban and earlier) were not re-compared with the code after the file was superseded; the "۸ آذر" table and the Guardian-controller / reservation / membership chapters were audited and are complete.
 
 ## 3. Backend problems found (not fixed on the frontend side)
+- **A wrong password signs in** while `core.SystemConfig` has no `LoginRetryMode` row (a fresh installation has none): `CentralAuthComponent.DoUsernameAndPasswordVerify` falls through its `switch` once the wrong tries of one `X-Pds-Connection-Id` pass `LoginMaxRetryCount`. Proven on a scratch database 1405/10/08; waiting for the user's word.
 - `ElevatorFloor/SearchFullInfo` binds `PagingData` (filter only), so `IncludeBuildingUnit/SpaceElevatorFloors…` cannot be asked for and its floors come without units / spaces. The frontend reads the elevator page's floors through `Elevator/SearchFullInfo` instead (before that, the floor's «manage units / spaces» dialogs opened empty and a save cleared the floor).
-- Sessions: with `SessionManagerSettings:IsSessionManagementActive` false (the default) no session is kept, so `Auth/RefreshToken` always answers 403 and a user signs in again when the token ends (240 minutes); with it true nobody can sign in (the insert into `core.ClientSession` leaves `LastAccessDate` and `AccessCount` empty).
 - `PositionComponent.UpdateAsync` has no duplicate-number check (raw SQL unique violation instead of a clean `3000`).
 - `UserGroupAccessSearchAsync` (delete guard) only checks the owner side — deleting a group another group references via `UserGroupAccesses` hits a raw FK violation instead of `1062`. (Standing rule while working on UserGroup: debug-only, no new backend endpoints.)
 - `AccountingStatusUserGroup…MustHaveValueBecauseOfUserGroupRole` codes exist but only the type-4 buildings/persons rule (`1063`) is thrown; the frontend pre-checks it.

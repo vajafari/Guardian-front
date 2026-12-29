@@ -2,6 +2,9 @@ import type { TrafficResult } from '../types/trafficMonitoring';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+/** How long a request waits for its answer, unless the call sets its own limit. */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
 export const AUTH_ENDPOINTS = {
   token: '/api/core/Auth/Token',
   refreshToken: '/api/core/Auth/RefreshToken',

@@ -58,8 +58,10 @@ Tailwind CSS v4 (`tailwind.config.cjs`, `darkMode: 'class'`), react-icons (`hi`/
 ```
 api/          one *Service.ts per backend controller/area + shared plumbing
   config.ts           ALL endpoint paths: XXX_ENDPOINTS objects (strings or (id) => string builders)
-  httpClient.ts       authenticated axios instance (Bearer token, 401 → single refresh + retry queue,
-                      response interceptor publishes device-sync results)
+  httpClient.ts       authenticated axios instance (Bearer token; a 401 → `renewSession()` and the request once more; a response
+                      interceptor publishes device-sync results). `renewSession` is the only way to renew the sign-in: callers at the
+                      same moment share one request, and only a refusal of the server (400 / 401 / 403) signs the user out; a server
+                      that is off, busy or out of reach leaves them signed in
   authService.ts / accountService.ts / tokenStorage.ts   login, refresh, logout (all three `withCredentials`, for the session cookie of the
                       live connection), change password, captcha, current user
   errorCodes.ts       extractErrorCodes(data) → number[]
@@ -171,7 +173,8 @@ hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateF
               search starts afresh with each change of its text, so "collapse all" before a search never hides its matches),
               useBlobUrl (the object URL of a file that is read with the user's token, freed by itself),
               useProfileSettings (the settings of a page that are kept in the user's profile: read once, saved shortly after a change and when
-              the page closes; both monitoring pages), useTrafficFields (the fields of a traffic: columns of the table and lines of a card)
+              the page closes; both monitoring pages), useKeepScreenOn (the screen does not turn off while the page is in front; both
+              monitoring pages), useTrafficFields (the fields of a traffic: columns of the table and lines of a card)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
@@ -302,8 +305,17 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
     never sends later what was missed; what arrives during a reading is added to its answer.
   - *Order.* A traffic takes the place of its own time, not of its arrival. A plate camera reads a waiting car again and again: a new reading
     takes away the refused ones before it with the same `attendanceUniqueId`, as the backend does in the database.
-  - *Connection* (`startLiveTraffic`): `KeepMeOnline` first (it also renews an expired token), then a WebSocket signed in by the session cookie,
-    otherwise long polling with the token header; a lost connection is made again forever, and the page says «ارتباط زنده قطع است» meanwhile.
+  - *Connection* (`startLiveTraffic`): the page may stay open for weeks and never stays cut (user decision). Every connection starts with
+    `renewSession`, then a WebSocket signed in by the session cookie, otherwise long polling with the token header. SignalR has a heartbeat
+    only on a WebSocket (a dead line is noticed within 30 seconds); with long polling it would wait for ever, so there `checkServer` asks
+    `KeepMeOnline` every 20 seconds (noticed within a minute). `lookAfter` (30 seconds after the start, then every 10 minutes, sooner with a
+    short token) renews the session, gives it to the open connection without a break (`refreshAuthentication`) and calls `KeepMeOnline`; what
+    fails is tried again after 30 seconds, and a refusal makes a new connection. A lost connection is made again at once and then forever;
+    the page says «ارتباط زنده قطع است» only after a failed try. SignalR's `withAutomaticReconnect` gives up after four tries and its
+    `withAuthenticationRefresh` does not try again after a failure, so neither is used.
+  - *Awake*: a Web Lock keeps the browser from putting the tab to sleep in the background, and `useKeepScreenOn` keeps the screen on while the
+    page is in front. Browsers allow both only on https.
+  - Traffics that could not be read are asked for again every 15 seconds while the line is live; nobody has to press the button.
   - *What the user sees* is decided by the building of the traffic alone, also the photos, the movies and the face of the person (the monitoring
     endpoints of `eventDetailsService`), so a guard sees the people of the other blocks at a common gate too.
   - *The user's view* (filters, fields and their order, cards or table and their size, number of traffics) is in the profile setting
@@ -571,8 +583,11 @@ coefficients, days or a share.
   when the page and the API are on the same site (`localhost` and `127.0.0.1` are two sites), otherwise the page polls. The backend sends
   nothing live that is older than `HardwareEventSendIntervalInMinute` (10 minutes by default): a board that was offline longer shows its
   traffics only after the next reading.
-- `Auth/RefreshToken` takes the refresh token as **`id`**. It answers 403 as long as the backend keeps no sessions (its default,
-  `IsSessionManagementActive` false): then every user signs in again when the token ends (240 minutes), also on an open monitoring page.
+- `Auth/RefreshToken` takes the refresh token as **`id`** and renews the same session: the refresh token stays, only the token is new. 403 =
+  sign in again; any other error says nothing about the session. A session ends `RefreshTokenLifeTimeInMinute` (backend setting, 480
+  minutes) after its last renewal, so a computer that slept longer asks for the sign-in again. The UI and the backend are installed
+  together: a backend from before 1405/10/08 always answers 403, and opening the traffic monitoring page would sign the user out.
+- An open live connection takes the renewed sign-in over with `POST <hub>/refresh`: a proxy in front of the API must let it, and WebSocket, through.
 - Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
   maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
   `TODO.md` §3 / `BACKEND_HANDOFF.md`.
@@ -671,8 +686,9 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `traffic-monitoring.mjs` (the page `/traffic-monitoring` with stored traffics: cards and table against the API, every filter and what it asks
      for, fields and their order, card sizes, number of traffics, all of it kept in the profile, exports, the details window with a photo and a
      movie, API errors, en dark / ar / 390 px) and `traffic-monitoring-live.mjs` (traffics that happen while the page is open: place by time,
-     filters, the plate camera and its late picture, opening a door, a cut line and what was missed, the way without a WebSocket, an expired
-     token, full screen, leaving and signing out, users with one building / view only / no menu). Both make their traffics through the hardware
+     filters, the plate camera and its late picture, opening a door, a cut line and what was missed, a short break, the way without a WebSocket,
+     an expired token, the renewal of the sign-in on the open connection — also when the server fails —, the locks of the screen and the tab,
+     full screen, leaving and signing out, users with one building / view only / no menu). Both make their traffics through the hardware
      endpoints of the API (`traffic-helpers.mjs`), so run them one after the other and never against a database whose traffics matter; what they
      need (the external application, users, `GUARDIAN_UI_MONITOR_*`) stands at the top of each script, and they name what the data could not cover.
      **Access checks** (who passes which door): `access-level-form.mjs` (the level form: doors, the tree of units and spaces with the

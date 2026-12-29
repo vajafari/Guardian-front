@@ -157,12 +157,21 @@ await withSession({}, 'admin', async ({ page, shot, apiLog }) => {
   page.on('request', (request) => {
     if (/\/cam_[0-9a-f-]+\/index\.m3u8/.test(request.url())) playListRequests.push(request.url());
   });
+  // A headless browser has no screen to keep on: the locks that the page holds are counted.
+  await page.addInitScript(() => {
+    window.screenLocks = 0;
+    WakeLock.prototype.request = async () => {
+      window.screenLocks += 1;
+      return { released: false, release: async () => { window.screenLocks -= 1; } };
+    };
+  });
 
   check('the menu has «مانیتورینگ دوربین»', await menuHas(page, fa.menu.cameraMonitoring));
   await openWall(page);
   await resetView(page);
   await openWall(page);
 
+  check('the page keeps the screen on', await page.evaluate(() => window.screenLocks) === 1);
   check('seven tiles: every active camera', await tiles(page).count() === 7, String(await tiles(page).count()));
   check('the inactive camera is not on the wall or in the list', await tile(page, OLD).count() === 0 && await listItem(page, OLD).count() === 0);
 

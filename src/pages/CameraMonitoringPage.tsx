@@ -21,6 +21,7 @@ import {
   type CameraWallColumns,
   type MonitoringCamera,
 } from '../types/cameraMonitoring';
+import { useKeepScreenOn } from '../hooks/useKeepScreenOn';
 import { useProfileSettings } from '../hooks/useProfileSettings';
 import { formatDigits } from '../utils/dateTime';
 import { HlsLivePlayer } from '../utils/hlsLivePlayer';
@@ -64,6 +65,7 @@ function withoutId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
 export function CameraMonitoringPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
+  useKeepScreenOn();
 
   const [cameras, setCameras] = useState<MonitoringCamera[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);

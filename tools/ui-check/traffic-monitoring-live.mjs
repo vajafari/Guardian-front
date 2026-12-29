@@ -1,7 +1,8 @@
 // Live check of «مانیتورینگ تردد» (/traffic-monitoring) with traffics that happen while the page is open: a new card without a new request,
 // its short glow, its place by its own time, the filters and the number of traffics, the photo of the person, the readings of a plate camera
 // and its late picture, opening a door, a lost connection and what happened meanwhile, the way without a WebSocket, a token that has
-// expired, full screen, leaving and signing out, and what a user sees who has one building, only the view access or no menu.
+// expired, a server that cannot renew it now, a page that stays open and renews its sign-in, the screen that stays on, full screen, leaving
+// and signing out, and what a user sees who has one building, only the view access or no menu.
 // Needs what traffic-monitoring.mjs needs, and the users GUARDIAN_UI_MONITOR_USER (menu 1005 with write access), GUARDIAN_UI_MONITOR_VIEW_USER
 // (menu 1005, view only) and GUARDIAN_UI_MONITOR_NONE_USER (without menu 1005), all with GUARDIAN_UI_MONITOR_PASSWORD; the first two see
 // the building of some people door, not all buildings. A parking door with a plate camera, a car whose plate it accepts and a person with a
@@ -60,6 +61,20 @@ await page.routeWebSocket(/\/api\/hub\/device\/monitoring/, (socket) => {
   line.open.push(socket);
 });
 
+/** What the page asks of the screen: a headless browser has none to keep on. */
+await page.addInitScript(() => {
+  window.screenLocks = [];
+  WakeLock.prototype.request = async () => {
+    const lock = { released: false, release: async () => { lock.released = true; } };
+    window.screenLocks.push(lock);
+    return lock;
+  };
+});
+/** How many locks the page has: on the screen, and against being put to sleep in the background. */
+const locks = (target = page) => target.evaluate(async () => [
+  window.screenLocks.filter(({ released }) => !released).length, (await navigator.locks.query()).held.filter(({ name }) => name === 'guardian-live-traffic').length,
+]);
+
 async function openPage(target = page) {
   await target.goto(`${BASE_URL}/traffic-monitoring`, { waitUntil: 'commit' });
   await target.getByTestId('traffic-summary').waitFor();
@@ -82,11 +97,33 @@ const showsLatest = async (count = 50, filters = {}) => {
   return shown.length <= count && json(shown.slice(0, listed.length)) === json(listed);
 };
 
+/**
+ * Another browser, whose page is left open while the rest runs. The page looks after its connection 30 seconds after it was made, and then
+ * every 10 minutes: the section «a page that stays open» sees what happened meanwhile.
+ */
+const steady = await as(process.env.GUARDIAN_UI_MONITOR_USER);
+const steadySockets = [];
+const steadyCalls = [];
+steady.on('websocket', (socket) => {
+  if (socket.url().includes('/hub/')) steadySockets.push(socket); // not the one of the dev server
+});
+steady.on('response', (response) => steadyCalls.push({ url: response.url(), code: response.status() }));
+await openPage(steady);
+const steadySince = Date.now();
+
 // ---------------------------------------------------------------- new traffics
 
 await section('a traffic comes', async () => {
   await openPage();
-  check('the page says that the user is online, then opens one WebSocket', callsOf('/Ping/KeepMeOnline') >= 1 && line.count === 1 && await status('live'));
+  check('the page renews the sign-in, then opens one WebSocket', callsOf('/Auth/RefreshToken') === 1 && line.count === 1 && await status('live'));
+  check('it keeps the screen on and the tab awake', json(await locks()) === '[1,1]', json(await locks()));
+  await page.evaluate(() => {
+    // The browser lets go of the screen when the page is hidden.
+    window.screenLocks.forEach((lock) => { lock.released = true; });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(100);
+  check('and again when the page comes back to the front', json(await locks()) === '[1,1]', json(await locks()));
   const calls = callsOf(LATEST);
   const event = await happens(() => pass(ownDoor, people[0].personNumberOnDevice));
   check('its card is there at once, the first one, without a request', await appears(event) && (await readCards(page))[0].id === attendanceOf(event).id && callsOf(LATEST) === calls);
@@ -237,6 +274,17 @@ await section('opening a door', async () => {
 // ---------------------------------------------------------------- the connection
 
 await section('a lost connection', async () => {
+  // Every status that the page shows from now on.
+  await page.getByTestId('live-status').evaluate((element) => {
+    window.statuses = [];
+    new MutationObserver(() => window.statuses.push(element.dataset.status)).observe(element, { attributeFilter: ['data-status'] });
+  });
+  const sockets = line.count;
+  for (const socket of line.open.splice(0)) await socket.close({ code: 1006 }).catch(() => socket.close());
+  await page.waitForFunction(() => window.statuses.includes('live'), undefined, { timeout: 2500 }).catch(() => undefined);
+  check('a short break is mended at once, without a warning', line.count === sockets + 1 && json(await page.evaluate(() => window.statuses)) === json(['connecting', 'live']),
+    `${line.count - sockets} ${json(await page.evaluate(() => window.statuses))}`);
+
   line.isDown = true;
   await page.route('**/api/hub/device/monitoring**', (route) => route.abort());
   for (const socket of line.open.splice(0)) await socket.close({ code: 1006 }).catch(() => socket.close());
@@ -253,12 +301,28 @@ await section('a lost connection', async () => {
   check('new ones come again', await appears(next));
 });
 
+await section('traffics that could not be read', async () => {
+  await page.route(`**${LATEST}`, (route) => route.fulfill({ status: 500, headers: { 'access-control-allow-origin': BASE_URL } }));
+  await page.getByTestId('refresh').click();
+  const problem = page.getByRole('alert').filter({ hasText: m.loadError });
+  await problem.waitFor();
+  const old = await happens(() => pass(ownDoor, people[0].personNumberOnDevice));
+  check('the page says so, and the live ones still come', await appears(old));
+  await page.unroute(`**${LATEST}`);
+  check('they are read again by itself', await problem.waitFor({ state: 'detached', timeout: 20000 }).then(() => true, () => false) && await showsLatest());
+});
+
 await section('without a WebSocket', async () => {
   line.isDown = true;
   await openPage();
   check('the page is live by polling', await status('live') && callsOf('/monitoring/negotiate') >= 1);
   const event = await happens(() => pass(ownDoor, people[0].personNumberOnDevice));
   check('and gets the traffics', await appears(event));
+  // The network dies without a word: nothing closes the connection, only the heartbeat of the page gets no answer.
+  await page.route('**/Ping/KeepMeOnline', (route) => route.abort());
+  const isMadeAgain = await page.waitForRequest((request) => request.url().includes('/monitoring/negotiate'), { timeout: 25000 }).then(() => true, () => false);
+  await page.unroute('**/Ping/KeepMeOnline');
+  check('a server that does not answer is noticed, and the line is made again', isMadeAgain && await status('live'));
   line.isDown = false;
 });
 
@@ -268,22 +332,30 @@ await section('an expired token', async () => {
     await page.evaluate(() => localStorage.setItem('guardian.token', 'expired'));
     await page.goto(`${BASE_URL}/traffic-monitoring`, { waitUntil: 'commit' });
   };
-  // The new sign-in is a real one; a server that keeps no sessions renews nothing.
+  const answerRenewal = (code) => page.route('**/api/core/Auth/RefreshToken', (route) => route.fulfill({
+    status: code, headers: { 'access-control-allow-origin': BASE_URL, 'access-control-allow-credentials': 'true' },
+  }));
+  const stored = (name) => page.evaluate((key) => localStorage.getItem(`guardian.${key}`), name);
+  const session = await stored('refreshToken');
   const asked = [];
-  await page.route('**/api/core/Auth/RefreshToken', async (route) => {
-    asked.push(route.request().postDataJSON());
-    await route.fulfill({ response: await route.fetch({
-      url: route.request().url().replace('RefreshToken', 'Token'), postData: { userId: process.env.GUARDIAN_UI_USER, secret: process.env.GUARDIAN_UI_PASSWORD },
-    }) });
+  page.on('request', (request) => {
+    if (request.url().includes('/Auth/RefreshToken')) asked.push(request.postDataJSON()?.id);
   });
-  const old = await page.evaluate(() => localStorage.getItem('guardian.refreshToken'));
   const sockets = line.count;
   await expire();
   await cards(page).first().waitFor();
-  check('all the first requests together renew it once, with the id of the session', json(asked) === json([{ id: old }]), json(asked));
+  // Once for all the first requests, and once for the connection when they were quicker.
+  check('is renewed, and the session stays the same one', [1, 2].includes(asked.length) && asked.every((id) => id === session) && await stored('refreshToken') === session
+    && (await stored('token')).length > 100, json([session, asked]));
   check('the answer brings the session cookie, so the WebSocket opens', await status('live') && line.count === sockets + 1 && (await context.cookies()).some(({ httpOnly }) => httpOnly));
+
+  await answerRenewal(500);
+  await expire();
+  check('a server that cannot renew it now signs nobody out', await status('offline') && new URL(page.url()).pathname === '/traffic-monitoring' && await stored('refreshToken') === session);
   await page.unroute('**/api/core/Auth/RefreshToken');
-  await page.route('**/api/core/Auth/RefreshToken', (route) => route.fulfill({ status: 403, headers: { 'access-control-allow-origin': BASE_URL, 'access-control-allow-credentials': 'true' } }));
+  check('and the page goes on by itself when it can', await status('live') && await cards(page).first().waitFor().then(() => true, () => false) && await showsLatest());
+
+  await answerRenewal(403);
   await expire();
   await page.locator('#username').waitFor();
   check('a session that is over ends at the sign-in form', new URL(page.url()).pathname === '/login');
@@ -329,6 +401,7 @@ await section('leaving and signing out', async () => {
   const online = callsOf('/Ping/KeepMeOnline');
   await page.waitForTimeout(4000);
   check('after leaving the page nothing connects any more', line.count === sockets && callsOf('/Ping/KeepMeOnline') === online);
+  check('the screen may go off again, and the tab may sleep', json(await locks()) === '[0,0]', json(await locks()));
   await openPage();
   await page.locator('header').getByText(new RegExp(process.env.GUARDIAN_UI_USER)).click();
   // The cards have an «exit» badge, and the side menu a longer title, with the same word.
@@ -402,8 +475,20 @@ await section('a user without the menu', async () => {
   await target.context().close();
 });
 
+await section('a page that stays open', async () => {
+  const answers = (part) => json(steadyCalls.filter(({ url, code }) => url.includes(part) && code !== 204).map(({ code }) => code));
+  while (answers('/Ping/KeepMeOnline') === '[]' && Date.now() - steadySince < 45000) await steady.waitForTimeout(500);
+  check('has renewed its sign-in, and says that the user is still there', answers('/Auth/RefreshToken') === '[200,200]' && answers('/Ping/KeepMeOnline') === '[200]',
+    `${answers('/Auth/RefreshToken')} ${answers('/Ping/KeepMeOnline')}`);
+  check('its connection took the new sign-in over, without a break', answers('/monitoring/refresh') === '[200]' && steadySockets.length === 1 && !steadySockets[0].isClosed(),
+    `${answers('/monitoring/refresh')} ${steadySockets.length}`);
+  const event = await happens(() => pass(ownDoor, people[0].personNumberOnDevice));
+  check('and still brings the traffics', await appears(event, steady));
+  await steady.context().close();
+});
+
 check('no error on the page', pageErrors.length === 0, json(pageErrors));
-const unexpected = apiLog.filter(({ status: code, url }) => code >= 400 && code !== 401 && !url.includes('/OpenDoorById/') && !url.includes('/Auth/RefreshToken'));
+const unexpected = apiLog.filter(({ status: code, url }) => code >= 400 && code !== 401 && !['/OpenDoorById/', '/Auth/RefreshToken', LATEST].some((part) => url.includes(part)));
 check('no unexpected answer of the API', unexpected.length === 0, json(unexpected));
 if (untested.length) console.log(`not covered by this database:\n  ${untested.join('\n  ')}`);
 await close();

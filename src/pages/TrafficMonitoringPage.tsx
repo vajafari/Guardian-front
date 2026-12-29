@@ -22,6 +22,7 @@ import { Alert, Button, Card, Spinner } from '../components/ui';
 import { WallClock } from '../components/WallClock';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
+import { useKeepScreenOn } from '../hooks/useKeepScreenOn';
 import { useProfileSettings } from '../hooks/useProfileSettings';
 import { trafficFieldLayout, useTrafficFields } from '../hooks/useTrafficFields';
 import {
@@ -50,6 +51,8 @@ import {
 
 /** How long a traffic that has just come live glows (`traffic-fresh`). */
 const GLOW_MS = 5_000;
+/** The page may hang on a wall with nobody to press a button: traffics that could not be read are asked for again after this. */
+const READ_AGAIN_MS = 15_000;
 
 const CARD_GRID_CLASSES: Record<TrafficCardSize, string> = {
   small: 'grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))]',
@@ -93,6 +96,7 @@ export function TrafficMonitoringPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const canOpenDoors = useMenuAccess().canEdit(menuCodesForPath('/traffic-monitoring'));
+  useKeepScreenOn();
 
   const [settings, changeSettings] = useProfileSettings(getTrafficMonitoringSettings, saveTrafficMonitoringSettings, DEFAULT_TRAFFIC_SETTINGS);
   // undefined while the lists are being read, null when they could not be.
@@ -158,6 +162,13 @@ export function TrafficMonitoringPage() {
       });
     return () => controller.abort();
   }, [criteriaKey, readingKey]);
+
+  // Without the connection they are read when it is back (below).
+  useEffect(() => {
+    if (!hasError || isReading || liveStatus !== 'live') return undefined;
+    const timer = setTimeout(() => setReadings((current) => current + 1), READ_AGAIN_MS);
+    return () => clearTimeout(timer);
+  }, [hasError, isReading, liveStatus]);
 
   const refresh = () => {
     // A photo that was changed, or that could not be read, is read again too.
