@@ -46,6 +46,15 @@ export async function fullSyncGuardianControllerBoard(deviceId: string): Promise
   }
 }
 
+/** Opens a door for one passage: it locks again by itself after its own open delay. */
+export async function openGuardianControllerDoor(doorId: string): Promise<void> {
+  try {
+    await httpClient.post(GUARDIAN_CONTROLLER_BOARD_ENDPOINTS.openDoor(doorId));
+  } catch (err) {
+    throw mapGuardianControllerBoardError(err);
+  }
+}
+
 export async function openGuardianControllerDoorPermanent(doorId: string): Promise<void> {
   try {
     await httpClient.post(GUARDIAN_CONTROLLER_BOARD_ENDPOINTS.openDoorPermanent(doorId));

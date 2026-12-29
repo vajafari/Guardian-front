@@ -13,20 +13,20 @@ import {
 import { CameraWallCameraList, type CameraListStatus } from '../components/CameraWallCameraList';
 import { CameraWallTile, type CameraTileState } from '../components/CameraWallTile';
 import { Alert, Button, Card, Spinner } from '../components/ui';
+import { WallClock } from '../components/WallClock';
 import {
   CameraLiveError,
   type CameraLiveView,
   type CameraPlaybackError,
   type CameraWallColumns,
-  type CameraWallSettings,
   type MonitoringCamera,
 } from '../types/cameraMonitoring';
-import { dateToLocalIsoDate, formatDigits, formatIsoDate, isolateLtr } from '../utils/dateTime';
+import { useProfileSettings } from '../hooks/useProfileSettings';
+import { formatDigits } from '../utils/dateTime';
 import { HlsLivePlayer } from '../utils/hlsLivePlayer';
 
 const VIDEO_ELEMENT_PREFIX = 'camera-video-';
 const LIVE_SERVER_CHECK_INTERVAL_MS = 60_000;
-const SETTINGS_SAVE_DELAY_MS = 500;
 const HTTP_NOT_FOUND = 404;
 
 const COLUMN_OPTIONS: readonly CameraWallColumns[] = ['auto', 1, 2, 3, 4];
@@ -56,26 +56,6 @@ function withoutId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
   return next;
 }
 
-/** The time and day of the browser, for a wall that stays open. Its own component, so a tick does not render the wall again. */
-function WallClock() {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage;
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map((part) => formatDigits(part, language, 2)).join(':');
-  return (
-    <div className="flex flex-col items-end leading-tight" data-testid="wall-clock">
-      <span className="text-lg font-bold tabular-nums">{isolateLtr(time)}</span>
-      <span className="text-xs text-gray-500 dark:text-gray-400">{formatIsoDate(dateToLocalIsoDate(now), language)}</span>
-    </div>
-  );
-}
-
 /**
  * «مانیتورینگ دوربین»: the live picture of the cameras the signed-in user may watch, as a wall of tiles.
  * The user picks which cameras are on the wall and how many are in a row; that view is kept in their profile.
@@ -88,7 +68,7 @@ export function CameraMonitoringPage() {
   const [cameras, setCameras] = useState<MonitoringCamera[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [settings, setSettings] = useState<CameraWallSettings | null>(null);
+  const [settings, changeView] = useProfileSettings(getCameraWallSettings, saveCameraWallSettings, DEFAULT_CAMERA_WALL_SETTINGS);
   const [tiles, setTiles] = useState<Record<string, CameraTileState>>({});
   const [refreshingIds, setRefreshingIds] = useState<ReadonlySet<string>>(new Set());
   const [playingIds, setPlayingIds] = useState<ReadonlySet<string>>(new Set());
@@ -106,21 +86,15 @@ export function CameraMonitoringPage() {
   const requestsRef = useRef(new Map<string, AbortController>());
   // Cameras that showed a picture since their last address: only these are given a new address without the user asking.
   const wasLiveRef = useRef(new Set<string>());
-  const savedSettingsRef = useRef<string | null>(null);
 
   // ---------------------------------------------------------------- cameras and the saved view
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      getMonitoringCameras(controller.signal),
-      // The wall works without the saved view: a failure here only means the default view.
-      getCameraWallSettings(controller.signal).catch(() => DEFAULT_CAMERA_WALL_SETTINGS),
-    ])
-      .then(([list, saved]) => {
+    getMonitoringCameras(controller.signal)
+      .then((list) => {
         if (controller.signal.aborted) return;
         setCameras(list.filter((camera) => camera.isActive));
-        setSettings((current) => current ?? saved);
         setLoadFailed(false);
       })
       .catch(() => {
@@ -129,26 +103,7 @@ export function CameraMonitoringPage() {
     return () => controller.abort();
   }, [loadAttempt]);
 
-  useEffect(() => {
-    if (!settings) return undefined;
-    const serialized = JSON.stringify(settings);
-    // The first value is the one that was read from the profile.
-    if (savedSettingsRef.current === null) {
-      savedSettingsRef.current = serialized;
-      return undefined;
-    }
-    if (savedSettingsRef.current === serialized) return undefined;
-    const timer = setTimeout(() => {
-      // Best effort: the wall keeps working when the view cannot be saved.
-      saveCameraWallSettings(settings, new AbortController().signal)
-        .then(() => { savedSettingsRef.current = serialized; })
-        .catch(() => undefined);
-    }, SETTINGS_SAVE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [settings]);
-
   const view = settings ?? DEFAULT_CAMERA_WALL_SETTINGS;
-  const changeView = (patch: Partial<CameraWallSettings>) => setSettings((current) => ({ ...(current ?? DEFAULT_CAMERA_WALL_SETTINGS), ...patch }));
 
   // A camera that was picked and later deleted or made inactive is ignored; when none of the picked ones is left, every camera is shown.
   const selectedIds = useMemo(() => {
@@ -156,9 +111,10 @@ export function CameraMonitoringPage() {
     return new Set(view.selectedCameraIds.filter((id) => known.has(id)));
   }, [cameras, view.selectedCameraIds]);
 
+  // None before the saved view is known, so no picture is asked for that the user does not want.
   const displayed = useMemo(
-    () => (selectedIds.size > 0 ? (cameras ?? []).filter(({ id }) => selectedIds.has(id)) : cameras ?? []),
-    [cameras, selectedIds],
+    () => (!settings || !cameras ? [] : selectedIds.size > 0 ? cameras.filter(({ id }) => selectedIds.has(id)) : cameras),
+    [settings, cameras, selectedIds],
   );
   const displayedKey = displayed.map(({ id }) => id).join('|');
 
@@ -318,7 +274,7 @@ export function CameraMonitoringPage() {
 
   // ---------------------------------------------------------------- render
 
-  if (cameras === null) {
+  if (cameras === null || !settings) {
     return (
       <Card>
         <h1 className="mb-4">{t('cameraMonitoring.title')}</h1>

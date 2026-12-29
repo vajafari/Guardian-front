@@ -59,6 +59,8 @@ export interface GridViewColumn<TRow extends object = GridViewRow> {
   dataType?: 'date' | 'dateTime' | 'money';
   render?: (row: TRow) => ReactNode;
   className?: string;
+  /** A column without text (a photo): it is left out of the Excel and CSV files. */
+  screenOnly?: boolean;
 }
 
 export interface GridViewResponse<TRow extends object = GridViewRow> {

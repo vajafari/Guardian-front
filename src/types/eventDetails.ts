@@ -1,5 +1,8 @@
 /** The report that a traffic or an event is opened from. Each has its own endpoints for the files, open to whoever may open that report. */
-export type EventSourceKind = 'attendance' | 'invalidAttendance' | 'parkingAttendance' | 'deviceEvent';
+export type EventSourceKind = 'attendance' | 'invalidAttendance' | 'parkingAttendance' | 'deviceEvent' | MonitoringSourceKind;
+
+/** A traffic of the monitoring page: a passage that was let in, or a refused one. */
+export type MonitoringSourceKind = 'monitoringAttendance' | 'monitoringInvalidAttendance';
 
 /** A photo or a movie of a traffic or an event. */
 export interface EventFileInfo {
@@ -18,6 +21,7 @@ export interface EventDetails {
   personId?: string;
   /** Number and name. */
   person?: string;
+  position?: string;
   /** The user number that the device reported with an event. */
   personNumberOnDevice?: number | '';
   nationalId?: string;

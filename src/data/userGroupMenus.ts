@@ -32,7 +32,7 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 1001, backendKeyName: 'CameraManagement', section: '1000 ارتباطات', title: 'دوربین‌ها' },
   { code: 1002, backendKeyName: 'DeviceSendData', section: '1000 ارتباطات', title: 'ارسال اطلاعات به دستگاه' },
   { code: 1003, backendKeyName: 'DeviceReceiveData', section: '1000 ارتباطات', title: 'دریافت اطلاعات از دستگاه' },
-  { code: 1005, backendKeyName: 'MonitoringGeneralByDevice', section: '1000 ارتباطات', title: 'مانیتورینگ به تفکیک دستگاه' },
+  { code: 1005, backendKeyName: 'MonitoringGeneralByDevice', section: '1000 ارتباطات', title: 'مانیتورینگ تردد' },
   { code: 1007, backendKeyName: 'MonitoringGeneralCamera', section: '1000 ارتباطات', title: 'مانیتورینگ دوربین' },
   { code: 1008, backendKeyName: 'NetworkVideoRecorderManagement', section: '1000 ارتباطات', title: 'دستگاه‌های ضبط تصویر (NVR)' },
   { code: 1010, backendKeyName: 'AttendanceExpiredManagement', section: '1000 ارتباطات', title: 'ترددهای ارسال نشده' },

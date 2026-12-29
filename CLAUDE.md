@@ -51,7 +51,7 @@ npm run lint       # oxlint (.oxlintrc.json: react, typescript, oxc plugins)
 React 19, TypeScript ~6 (strict-ish: `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` → use `import type`,
 `erasableSyntaxOnly` → no enums/namespaces/parameter properties), Vite 8, react-router-dom 7, axios, i18next/react-i18next,
 Tailwind CSS v4 (`tailwind.config.cjs`, `darkMode: 'class'`), react-icons (`hi`/`hi2`), react-modal, framer-motion,
-@floating-ui/react, classnames + tailwind-merge, lodash, hls.js (live camera pictures only). No state library — React state + Context only. No form library.
+@floating-ui/react, classnames + tailwind-merge, lodash, hls.js (live camera pictures only), @microsoft/signalr (live traffics only). No state library — React state + Context only. No form library.
 
 ## Layout of `src/`
 
@@ -60,7 +60,8 @@ api/          one *Service.ts per backend controller/area + shared plumbing
   config.ts           ALL endpoint paths: XXX_ENDPOINTS objects (strings or (id) => string builders)
   httpClient.ts       authenticated axios instance (Bearer token, 401 → single refresh + retry queue,
                       response interceptor publishes device-sync results)
-  authService.ts / accountService.ts / tokenStorage.ts   login, refresh, logout, change password, captcha, current user
+  authService.ts / accountService.ts / tokenStorage.ts   login, refresh, logout (all three `withCredentials`, for the session cookie of the
+                      live connection), change password, captcha, current user
   errorCodes.ts       extractErrorCodes(data) → number[]
   gridViewProtocol.ts encoder for the backend MDS GridView query (C/S/P/I params, α β ¤ delimiters, operator codes)
   deviceResultsBus.ts pub/sub for DtoPersonAndDeviceOperationResult[] responses
@@ -130,12 +131,13 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   columns from `utils/buildingUnitGrid` / `utils/buildingSpaceGrid`, shared with the units and spaces pages),
                   CarPlateInput (a plate typed in parts by plate type, with utils/carPlate: layouts, compose/parse,
                   validation, plateDisplayText for showing a plate in printed order),
-                  EventDetailsDialog (**the one window for the details of a traffic or a device event**, opened by five reports: the fields the row
-                  has, the person's photo, the photos and movies of the event — EventMediaFile: a photo opens in a new tab, a movie is
+                  EventDetailsDialog (**the one window for the details of a traffic or a device event**, opened by five reports and the traffic
+                  monitoring page: the fields the row has, the person's photo, the photos and movies of the event — EventMediaFile: a photo opens in a new tab, a movie is
                   read only when it is played —, and the description of a refused traffic or an event for a user who may write),
                   CameraActionsTab + CameraActionFormDialog (the rules «this event of this door → a photo or a movie» of a saved camera),
                   CameraRecorderFields (the video recorder of a camera and its channel), CameraServiceSync (sends the list of its page to the
                   camera service by hand and shows the answer),
+                  WallClock (the time and day on a monitoring page), OpenDoorDialog (opens a door for one passage),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog, DeviceResultsTable (per-device sync outcomes table,
                   shared by DeviceResultsDialog and PersonSyncDialog),
                   NotificationBell (header: unread system message count, a panel with the newest six, mark one / all read,
@@ -167,7 +169,9 @@ hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateF
               useSharedSpaceOptions (the active shared spaces that may be reserved, or that have memberships, each with its building),
               useTreeExpansion (open/closed nodes of a tree with a search box: the browsed tree and, apart, the found tree — a
               search starts afresh with each change of its text, so "collapse all" before a search never hides its matches),
-              useBlobUrl (the object URL of a file that is read with the user's token, freed by itself)
+              useBlobUrl (the object URL of a file that is read with the user's token, freed by itself),
+              useProfileSettings (the settings of a page that are kept in the user's profile: read once, saved shortly after a change and when
+              the page closes; both monitoring pages), useTrafficFields (the fields of a traffic: columns of the table and lines of a card)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
@@ -287,7 +291,26 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   view), and a tile is "live" from the `playing` event, never changed by `waiting` (it fires for tiny stalls and the tile would flicker). A
   picture the browser cannot decode (an H.265 camera on a computer without that decoder: hls.js's incompatible codecs error) is
   reported at once as the playback error, other media errors are recovered inside the browser. The user's view (chosen cameras — none chosen = all —, columns, list open or hidden) is saved in the user profile setting
-  `MonitoringSettings` (code 2) under key `7`, other keys of that JSON are kept.
+  `MonitoringSettings` (code 2) under key `7`, other keys of that JSON are kept (`api/monitoringProfileService`).
+  Traffic monitoring «مانیتورینگ تردد» `/traffic-monitoring` (menu 1005; `pages/TrafficMonitoringPage`, `components/TrafficCard`, `TrafficPhoto`,
+  `TrafficFilterBar`, `hooks/useTrafficFields`, `utils/trafficMonitoring`, `api/trafficMonitoringService`, `liveTrafficClient`, `trafficPhotos`):
+  the last traffics, allowed and refused together, as cards or a table, and every new one at the moment it happens. It is the only monitoring
+  page of the traffics (Padis has one per kind; here the filters do it, user decision). Rules to keep:
+  - *Two sources, one list.* `Attendance/GetLatestRecordsForMonitoring` gives the stored ones, the SignalR hub the new ones, both in the same
+    shape (`toTraffic`). `matchesTrafficFilters` must mean the same as the backend's filters, and `addTraffic` builds the list from both, so a
+    reading never changes what is already on the page. The last traffics are read again every time the connection becomes live, because the hub
+    never sends later what was missed; what arrives during a reading is added to its answer.
+  - *Order.* A traffic takes the place of its own time, not of its arrival. A plate camera reads a waiting car again and again: a new reading
+    takes away the refused ones before it with the same `attendanceUniqueId`, as the backend does in the database.
+  - *Connection* (`startLiveTraffic`): `KeepMeOnline` first (it also renews an expired token), then a WebSocket signed in by the session cookie,
+    otherwise long polling with the token header; a lost connection is made again forever, and the page says «ارتباط زنده قطع است» meanwhile.
+  - *What the user sees* is decided by the building of the traffic alone, also the photos, the movies and the face of the person (the monitoring
+    endpoints of `eventDetailsService`), so a guard sees the people of the other blocks at a common gate too.
+  - *The user's view* (filters, fields and their order, cards or table and their size, number of traffics) is in the profile setting
+    `MonitoringSettings` under key `2`, with Padis's names `attendanceCountToShow` and `rowsData`. A saved building, door or device that is
+    gone is left out (`knownTrafficFilters`), otherwise it would hide everything and could not be taken back.
+  - «باز کردن درب» (page button, card, table row) needs write access to the menu; the dialog is the confirmation too.
+  - The picture of a plate camera is written after its traffic is announced, so a missing one is asked for again after 1.5 and 4 seconds.
 - **Parking & reports**: Parking (a title and the building it belongs to; a building may have several, and two of them may have the same title,
   so every list that offers parkings or place groups names the building too), ParkPlaceGroup (cars of one parking: how many may be inside and
   the priority), Car («روش شناسایی خودرو» = `verificationStyle`: tag or plate by default; a car's tag goes
@@ -380,7 +403,10 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   `filter: {type: text|number|date|numberRange|dateRange|dateTimeRange|select|multiSelect}`, `render`, `headerGroup`),
   `rowKey`, `actions`, `onRowClick`, `externalFilters`, `defaultSort`, `toolbar`, `selection` (`mode: 'single'` draws radios and a row click chooses; `onChange(keys, added)` also gets the rows just ticked), `exports` (Excel/PDF; without `url`
   in local mode the Excel is built client-side), `cellMenu`, `extraParams` (report params as JSON in `Pa`), `autoRefreshMs`,
-  `preferencesKey`, `profileKey`.
+  `preferencesKey`, `profileKey`, `columnLayout` (the page keeps the order and visibility of the columns among its own settings), `rowClassName`
+  (a tone of a row). A column without text (a photo) is `screenOnly`: it is left out of the files.
+- The «ستون‌ها» control can stand outside a grid too, for the fields of cards (traffic monitoring): `GridViewColumnSettings` with its own `label` /
+  `resetLabel` inside a box with the class `grid-view-palette` (the colours of a grid) and `relative`; `isWideOnPhone` there.
 - Layout persistence: with `profileKey="<grid-state-key>"` the column order/visibility is saved in the signed-in user's profile on the
   backend (`UserProfile/GetAll` / `UserProfile/Save`, setting code 1 = grid view settings, JSON shape:
   `gridViewSettings.<key>.columns[{columnPropNames, isVisible, sortNumber}]`) through `GridProfileProvider`, debounced, with
@@ -540,6 +566,13 @@ coefficients, days or a share.
   left them empty (fixed in the backend — a Guardian.Api that is older than that fix shows empty building/floor cells).
 - A user group that still has menu grants (or users, persons, buildings, contractors, accesses, charge plans) cannot be
   deleted: `UserGroup/Delete` answers 1062 (`has-related-data`). A check script that makes a group clears its grants first.
+- **Live events** (SignalR hub `/api/hub/device/monitoring`, only `transferIoEvent` is used): a browser cannot put a header on a WebSocket, so it is
+  signed in by the session cookie (`atcon…`, HttpOnly, SameSite Strict) that the sign-in, refresh and sign-out answers carry; it is sent only
+  when the page and the API are on the same site (`localhost` and `127.0.0.1` are two sites), otherwise the page polls. The backend sends
+  nothing live that is older than `HardwareEventSendIntervalInMinute` (10 minutes by default): a board that was offline longer shows its
+  traffics only after the next reading.
+- `Auth/RefreshToken` takes the refresh token as **`id`**. It answers 403 as long as the backend keeps no sessions (its default,
+  `IsSessionManagementActive` false): then every user signs in again when the token ends (240 minutes), also on an open monitoring page.
 - Backend has historically had bugs found only by driving the real UI (swapped arguments, inverted conditions, missing AutoMapper
   maps). When an endpoint misbehaves, read the backend code before working around it in the UI; list open backend problems in
   `TODO.md` §3 / `BACKEND_HANDOFF.md`.
@@ -634,7 +667,14 @@ The user expects Claude to test new or changed code itself, against the real Bac
      chosen cameras / columns / hidden list saved in the profile, focus, tile reload, a second viewer, full screen, 390 px and four
      columns, the live server down and restarted, empty and failed lists, en dark / ar / fa dark, permissions; it needs real RTSP sources
      and a live server — the cameras, users and environment variables it expects are listed at the top of the script; with
-     `MEDIAMTX_DIR` it runs MediaMTX itself for the down / restart parts).
+     `MEDIAMTX_DIR` it runs MediaMTX itself for the down / restart parts),
+     `traffic-monitoring.mjs` (the page `/traffic-monitoring` with stored traffics: cards and table against the API, every filter and what it asks
+     for, fields and their order, card sizes, number of traffics, all of it kept in the profile, exports, the details window with a photo and a
+     movie, API errors, en dark / ar / 390 px) and `traffic-monitoring-live.mjs` (traffics that happen while the page is open: place by time,
+     filters, the plate camera and its late picture, opening a door, a cut line and what was missed, the way without a WebSocket, an expired
+     token, full screen, leaving and signing out, users with one building / view only / no menu). Both make their traffics through the hardware
+     endpoints of the API (`traffic-helpers.mjs`), so run them one after the other and never against a database whose traffics matter; what they
+     need (the external application, users, `GUARDIAN_UI_MONITOR_*`) stands at the top of each script, and they name what the data could not cover.
      **Access checks** (who passes which door): `access-level-form.mjs` (the level form: doors, the tree of units and spaces with the
      level each one has now, moving a unit between levels, lists that could not be read, delete refused while in use; the level in the
      unit and space forms, grids and view dialogs; a view-only user), `access-level-places.mjs` (the same level on the floor page, in the

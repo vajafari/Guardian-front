@@ -1,3 +1,5 @@
+import type { TrafficResult } from '../types/trafficMonitoring';
+
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const AUTH_ENDPOINTS = {
@@ -5,6 +7,19 @@ export const AUTH_ENDPOINTS = {
   refreshToken: '/api/core/Auth/RefreshToken',
   logout: '/api/core/Auth/Logout',
 } as const;
+
+/**
+ * Lets the browser keep (or drop) the session cookie that the sign-in, refresh and sign-out answers carry. Requests are signed with the
+ * token header; only the live WebSocket needs the cookie, because a browser cannot put a header on it.
+ */
+export const SESSION_COOKIE = { withCredentials: true } as const;
+
+export const PING_ENDPOINTS = {
+  keepMeOnline: '/api/Ping/KeepMeOnline',
+} as const;
+
+/** SignalR hub of the live events (traffic, devices on and off line). */
+export const LIVE_EVENTS_HUB = '/api/hub/device/monitoring';
 
 export const ACCOUNT_ENDPOINTS = {
   changePassword: '/api/core/Account/ChangePasswordByUser',
@@ -262,6 +277,7 @@ export const GUARDIAN_CONTROLLER_BOARD_ENDPOINTS = {
   getModels: '/api/core/GuardianControllerBoard/GetModels',
   sendHardwareConfig: (deviceId: string) => `/api/core/GuardianControllerBoard/SendHardwareConfig/${deviceId}`,
   fullSync: (deviceId: string) => `/api/core/GuardianControllerBoard/FullSync/${deviceId}`,
+  openDoor: (doorId: string) => `/api/core/Communication/OpenDoorById/${doorId}`,
   openDoorPermanent: (doorId: string) => `/api/core/Communication/OpenDoorPermanentById/${doorId}`,
   closeDoorPermanent: (doorId: string) => `/api/core/Communication/CloseDoorPermanentById/${doorId}`,
   lockDoorPermanent: (doorId: string) => `/api/core/Communication/LockDoorPermanentById/${doorId}`,
@@ -361,6 +377,12 @@ export const ATTENDANCE_ENDPOINTS = {
   invalidFile: (id: string, fileNameInBase64: string) => `/api/core/Attendance/GetInvalidAttendanceFile/${id}/${fileNameInBase64}`,
   parkingFilesInfo: (id: string) => `/api/core/Attendance/GetParkingAttendanceFilesInfo/${id}`,
   parkingFile: (id: string, fileNameInBase64: string) => `/api/core/Attendance/GetParkingAttendanceFile/${id}/${fileNameInBase64}`,
+  // The traffic monitoring page: only access to the building counts, as for the live events. `eventType`: 1 a pass, 2 a refused one.
+  latestForMonitoring: '/api/core/Attendance/GetLatestRecordsForMonitoring',
+  monitoringFilesInfo: (eventType: TrafficResult, id: string) => `/api/core/Attendance/GetMonitoringFilesInfo/${eventType}/${id}`,
+  monitoringFile: (eventType: TrafficResult, id: string, fileNameInBase64: string) =>
+    `/api/core/Attendance/GetMonitoringFile/${eventType}/${id}/${fileNameInBase64}`,
+  monitoringPersonImage: (eventType: TrafficResult, id: string) => `/api/core/Attendance/GetMonitoringPersonImage/${eventType}/${id}`,
   saveInvalidDescription: '/api/core/Attendance/UpdateInvalidAttendanceDescription',
 } as const;
 

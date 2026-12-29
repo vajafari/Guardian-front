@@ -1,8 +1,7 @@
 import { useEffect, useId, useMemo, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineCheck } from 'react-icons/hi';
-import { listEventFiles, saveEventDescription } from '../api/eventDetailsService';
-import { getPersonImage } from '../api/personService';
+import { getEventPersonPhoto, listEventFiles, saveEventDescription } from '../api/eventDetailsService';
 import { useBlobUrl } from '../hooks/useBlobUrl';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { useProducerLabel } from '../hooks/useProducerLabel';
@@ -62,6 +61,7 @@ function EventFields({ details, canEditDescription }: { details: EventDetails; c
   const fields: Array<{ label: string; value: ReactNode; wide?: boolean }> = [
     { label: field('event'), value: details.eventType !== undefined && t(`deviceEvents.${details.eventType}`) },
     { label: field('person'), value: details.person },
+    { label: field('position'), value: details.position },
     { label: field('personNumberOnDevice'), value: details.personNumberOnDevice },
     { label: field('nationalId'), value: details.nationalId },
     { label: field('cardNumber'), value: details.cardNumber },
@@ -159,7 +159,7 @@ function EventDescriptionForm({ kind, id, description, onSaved }: {
 function EventMedia({ details: { kind, id, personId } }: { details: EventDetails }) {
   const { t } = useTranslation();
   // A person whom the user may not see answers an error: then there is no personal photo, like for a person without one.
-  const personPhoto = useBlobUrl(useMemo(() => (personId ? () => getPersonImage(personId) : null), [personId]));
+  const personPhoto = useBlobUrl(useMemo(() => (personId ? () => getEventPersonPhoto({ kind, id, personId }) : null), [kind, id, personId]));
   const [files, setFiles] = useState<EventFileInfo[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);

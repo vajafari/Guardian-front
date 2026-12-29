@@ -346,6 +346,11 @@ function formatClock(hour: number, minute: number, language: string | undefined)
   return `${formatDigits(hour, language, 2)}:${formatDigits(minute, language, 2)}`;
 }
 
+/** The local time of a moment with its seconds ("HH:mm:ss"), for the live pages. */
+export function formatTimeWithSeconds(date: Date, language: string | undefined): string {
+  return `${formatClock(date.getHours(), date.getMinutes(), language)}:${formatDigits(date.getSeconds(), language, 2)}`;
+}
+
 /** Local "yyyy-MM-ddTHH:mm" → "yyyy/MM/dd HH:mm" in the language's calendar. */
 export function formatLocalDateTime(value: string, language: string | undefined): string {
   const date = localDateTimeToDate(value);

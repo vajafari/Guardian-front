@@ -69,6 +69,10 @@ export interface GridViewProps<TRow extends object> {
   preferencesKey?: string;
   /** Persist column layout in the signed-in user's profile under this state key. */
   profileKey?: string;
+  /** The page keeps the column layout itself, among its own settings. */
+  columnLayout?: { value?: GridColumnLayout; onChange: (layout: GridColumnLayout) => void };
+  /** Extra classes of a row, for example a tone by its status. */
+  rowClassName?: (row: TRow) => string;
   ref?: Ref<GridViewHandle>;
 }
 
@@ -141,10 +145,10 @@ export function GridView<TRow extends object = GridViewRow>(props: GridViewProps
     return <div className="flex justify-center py-4" aria-busy="true"><Spinner size={24} /></div>;
   }
   const names = props.columns.map(({ propertyName }) => propertyName);
-  const columnLayout = profileKey && gridProfile?.profile ? {
+  const columnLayout = props.columnLayout ?? (profileKey && gridProfile?.profile ? {
     value: readGridColumnLayout(gridProfile.profile, profileKey, names),
     onChange: (layout: GridColumnLayout) => gridProfile.updateLayout(profileKey, names, layout),
-  } : undefined;
+  } : undefined);
 
   return (
     <>
@@ -165,12 +169,11 @@ export function GridView<TRow extends object = GridViewRow>(props: GridViewProps
 
 interface GridViewContentProps<TRow extends object> extends GridViewProps<TRow> {
   storageKey?: string;
-  columnLayout?: { value?: GridColumnLayout; onChange: (layout: GridColumnLayout) => void };
 }
 
 function GridViewContent<TRow extends object>({
   dataUrl, localRows, onLocalRefresh, method = 'get', columns, rowKey, itemsPerPage = 15, actions, onRowClick, onRowDoubleClick, emptyText, extraParams,
-  externalFilters = [], defaultSort = [], toolbar, selection, exports: ownExports = [], cellMenu, autoRefreshMs, ref, storageKey, columnLayout,
+  externalFilters = [], defaultSort = [], toolbar, selection, exports: ownExports = [], cellMenu, autoRefreshMs, ref, storageKey, columnLayout, rowClassName,
 }: GridViewContentProps<TRow>) {
   const radioName = useId();
   // Every grid exports Excel and CSV: a grid's own export of a format (a backend file) is used, else the grid builds the file
@@ -197,6 +200,7 @@ function GridViewContent<TRow extends object>({
   const orderedColumns = getColumnOrder(columns, layout.order);
   const shownColumns = orderedColumns.filter((column) => !layout.hidden.includes(column.propertyName));
   const visibleColumns = shownColumns.length ? shownColumns : orderedColumns;
+  const exportedColumns = visibleColumns.filter((column) => !column.screenOnly);
   const sort = preferences.sort?.filter((item) => columns.some((column) => column.sortable && column.propertyName === item.propertyName))
     ?? defaultSort;
   const pageSize = preferences.pageSize ?? itemsPerPage;
@@ -384,12 +388,12 @@ function GridViewContent<TRow extends object>({
           : await readAllRows(controller.signal);
         if (controller.signal.aborted) return;
         const build = option.format === 'csv' ? localGridCsv : localGridExcel;
-        downloadBlob(build(exportData, visibleColumns, i18n.resolvedLanguage), option.filename);
+        downloadBlob(build(exportData, exportedColumns, i18n.resolvedLanguage), option.filename);
         return;
       }
       if (!option.url) throw new Error('Missing grid export URL');
       const filters = option.includeVisibleColumns
-        ? { Cols: visibleColumns.map((column) => column.propertyName).join(',') }
+        ? { Cols: exportedColumns.map((column) => column.propertyName).join(',') }
         : {};
       const params = { ...JSON.parse(paramsKey), ...filters, P: 1, I: 65535 };
       if (selectedOnly && option.selectedBy && selection) {
@@ -592,7 +596,7 @@ function GridViewContent<TRow extends object>({
                     onRowClick?.(row);
                   }}
                   onDoubleClick={() => onRowDoubleClick?.(row)}
-                  className={`grid-view-row ${onRowClick || onRowDoubleClick || selection?.mode === 'single' ? 'cursor-pointer' : ''}`}
+                  className={`grid-view-row ${onRowClick || onRowDoubleClick || selection?.mode === 'single' ? 'cursor-pointer' : ''} ${rowClassName?.(row) ?? ''}`}
                   data-selected={selected}>
                   {selection && (
                     <td className="grid-view-checkbox-cell" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>

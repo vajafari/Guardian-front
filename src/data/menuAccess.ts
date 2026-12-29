@@ -21,6 +21,7 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   ['/doors', [1000, 2065]],
   ['/cameras', [1001]],
   ['/camera-monitoring', [1007, 1001]],
+  ['/traffic-monitoring', [1005]],
   ['/network-video-recorders', [1008]],
   ['/elevators', [2105]],
   ['/calendar-templates', [2060]],

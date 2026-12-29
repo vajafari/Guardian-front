@@ -9,9 +9,10 @@
 }
 
 @layer components {
-  .grid-view {
+  /* The colours of a grid; `grid-view-palette` gives them to a grid control that stands outside a grid. */
+  .grid-view,
+  .grid-view-palette {
     color-scheme: light;
-    container: grid-view / inline-size;
     --grid-surface: #fff;
     --grid-muted: var(--gray-50);
     --grid-ink: var(--gray-900);
@@ -19,13 +20,17 @@
     --grid-edge: var(--gray-200);
     --grid-rule: var(--gray-100);
     --grid-header: color-mix(in srgb, var(--grid-muted) 94%, var(--primary));
+  }
+
+  .grid-view {
+    container: grid-view / inline-size;
     background: var(--grid-surface);
     border: 1px solid var(--grid-edge);
     border-radius: 0.875rem;
     color: var(--grid-ink);
   }
 
-  .dark .grid-view {
+  .dark :is(.grid-view, .grid-view-palette) {
     color-scheme: dark;
     --grid-surface: var(--gray-900);
     --grid-muted: color-mix(in srgb, var(--gray-900) 54%, var(--gray-800));
@@ -91,8 +96,11 @@
     color: var(--primary);
   }
 
+  /* Outside a grid they stand beside the ordinary buttons. */
+  .grid-view-palette :is(.grid-view-field, .grid-view-control) { min-height: 2.5rem; border-radius: 0.75rem; }
+
   .grid-view-control:not(:disabled):hover,
-  .grid-view details[open] > summary {
+  :is(.grid-view, .grid-view-palette) details[open] > summary {
     border-color: var(--primary);
     background: var(--primary-subtle);
     color: var(--primary);
@@ -123,7 +131,7 @@
   .grid-view-search > input { width: 100%; min-width: 0; color: var(--grid-ink); }
   .grid-view-search > input::placeholder { color: var(--grid-secondary); }
 
-  .grid-view :is(button, input, select, summary):focus-visible {
+  :is(.grid-view, .grid-view-palette) :is(button, input, select, summary):focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
@@ -324,7 +332,7 @@
 
   .grid-view-filter-field select,
   .grid-view-select { appearance: auto; }
-  .grid-view select option { background: var(--grid-surface); color: var(--grid-ink); }
+  :is(.grid-view, .grid-view-palette) select option { background: var(--grid-surface); color: var(--grid-ink); }
 
   .grid-view-row > td {
     padding-block: 0.625rem;
@@ -337,7 +345,7 @@
   .grid-view-row:is(:hover, :focus-within) > td { background: var(--grid-muted); }
   .grid-view-row[data-selected='true'] > td { background: var(--primary-subtle); }
   .grid-view-row[data-selected='true'] > td:first-child { border-inline-start-color: var(--primary); }
-  .grid-view-row > td:first-child { border-inline-start: 2px solid transparent; }
+  .grid-view-row > td:first-child { border-inline-start: 2px solid var(--row-tone, transparent); }
   .grid-view-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
   .grid-view-table .grid-view-checkbox-cell { width: 2.75rem; text-align: center; padding-inline: 0.625rem; }
   .grid-view-checkbox { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--primary); }
@@ -355,6 +363,24 @@
   .grid-view-row > .grid-view-row-actions { background-color: var(--grid-surface); }
   .grid-view-row[data-selected='true'] > .grid-view-row-actions {
     background: linear-gradient(var(--primary-subtle), var(--primary-subtle)) var(--grid-surface);
+  }
+
+  /* A traffic of the monitoring page, as a card or as a table row: its tone on the start edge, and a short glow when it has just come. */
+  .traffic-tone-allowed { --row-tone: var(--success); }
+  .traffic-tone-exit { --row-tone: var(--info); }
+  .traffic-tone-refused { --row-tone: var(--error); }
+  .traffic-card { border-inline-start: 4px solid var(--row-tone); }
+  :is(.traffic-card.traffic-fresh, .grid-view-row.traffic-fresh > td) { animation: traffic-fresh 5s ease-out; }
+
+  @keyframes traffic-fresh {
+    from, 40% { background-color: color-mix(in srgb, var(--row-tone) 24%, var(--grid-surface, transparent)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.traffic-card.traffic-fresh, .grid-view-row.traffic-fresh > td) {
+      animation: none;
+      background-color: color-mix(in srgb, var(--row-tone) 24%, var(--grid-surface, transparent));
+    }
   }
 
   .grid-view-status {

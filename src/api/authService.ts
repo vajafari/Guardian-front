@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios';
-import { API_BASE_URL, AUTH_ENDPOINTS } from './config';
+import { API_BASE_URL, AUTH_ENDPOINTS, SESSION_COOKIE } from './config';
 import { extractErrorCodes } from './errorCodes';
 import { AuthError, type AuthTokenResponse, type LoginCredentials, type LoginResult } from '../types/auth';
 
@@ -42,7 +42,7 @@ export async function login({ username, password }: LoginCredentials): Promise<L
     const response = await axios.post<AuthTokenResponse>(`${API_BASE_URL}${AUTH_ENDPOINTS.token}`, {
       userId: username,
       secret: password,
-    });
+    }, SESSION_COOKIE);
     data = response.data;
   } catch (err) {
     throw mapAuthError(err);
@@ -62,13 +62,14 @@ export async function login({ username, password }: LoginCredentials): Promise<L
 
 export async function refreshSession(refreshToken: string): Promise<AuthTokenResponse> {
   const { data } = await axios.post<AuthTokenResponse>(`${API_BASE_URL}${AUTH_ENDPOINTS.refreshToken}`, {
-    refreshToken,
-  });
+    id: refreshToken,
+  }, SESSION_COOKIE);
   return data;
 }
 
 export async function logout(token: string): Promise<void> {
   await axios.post(`${API_BASE_URL}${AUTH_ENDPOINTS.logout}`, null, {
+    ...SESSION_COOKIE,
     headers: { Authorization: `Bearer ${token}` },
   });
 }

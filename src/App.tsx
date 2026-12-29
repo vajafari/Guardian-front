@@ -16,6 +16,7 @@ import { DoorsPage } from './pages/DoorsPage';
 import { BoardDesignerPage } from './pages/BoardDesignerPage';
 import { CamerasPage } from './pages/CamerasPage';
 import { CameraMonitoringPage } from './pages/CameraMonitoringPage';
+import { TrafficMonitoringPage } from './pages/TrafficMonitoringPage';
 import { NetworkVideoRecordersPage } from './pages/NetworkVideoRecordersPage';
 import { FieldOfStudiesPage } from './pages/FieldOfStudiesPage';
 import { PositionsPage } from './pages/PositionsPage';
@@ -147,6 +148,7 @@ function App() {
                 <Route path="/doors" element={<DoorsPage />} />
                 <Route path="/cameras" element={<CamerasPage />} />
                 <Route path="/camera-monitoring" element={<CameraMonitoringPage />} />
+                <Route path="/traffic-monitoring" element={<TrafficMonitoringPage />} />
                 <Route path="/network-video-recorders" element={<NetworkVideoRecordersPage />} />
                 <Route path="/field-of-studies" element={<FieldOfStudiesPage />} />
                 <Route path="/positions" element={<PositionsPage />} />

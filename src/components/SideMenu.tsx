@@ -106,6 +106,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'doors', icon: MdOutlineSensorDoor, path: '/doors' },
       { key: 'boardDesigner', icon: HiOutlineChip, path: '/devices/board-designer', matchSubpaths: true },
       { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
+      { key: 'trafficMonitoring', icon: HiOutlineStatusOnline, path: '/traffic-monitoring' },
       { key: 'cameraMonitoring', icon: HiOutlineDesktopComputer, path: '/camera-monitoring' },
       { key: 'networkVideoRecorders', icon: HiOutlineFilm, path: '/network-video-recorders' },
       { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },

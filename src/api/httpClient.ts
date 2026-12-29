@@ -1,8 +1,8 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { API_BASE_URL, AUTH_ENDPOINTS } from './config';
+import { refreshSession } from './authService';
+import { API_BASE_URL } from './config';
 import { getRefreshToken, getToken, forceSessionExpired, updateTokens } from './tokenStorage';
-import type { AuthTokenResponse } from '../types/auth';
 import { isDeviceResultList, publishDeviceResults } from './deviceResultsBus';
 
 declare module 'axios' {
@@ -88,10 +88,7 @@ httpClient.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      const { data } = await axios.post<AuthTokenResponse>(
-        `${API_BASE_URL}${AUTH_ENDPOINTS.refreshToken}`,
-        { refreshToken },
-      );
+      const data = await refreshSession(refreshToken);
       updateTokens(data.token, data.refreshToken);
       flushQueue(null, data.token);
       originalRequest.headers.Authorization = `Bearer ${data.token}`;

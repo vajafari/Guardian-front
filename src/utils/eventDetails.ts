@@ -7,7 +7,8 @@ import type {
   InvalidAttendanceGridRow,
   ParkingAttendanceGridRow,
 } from '../types/attendance';
-import type { EventDetails } from '../types/eventDetails';
+import type { EventDetails, MonitoringSourceKind } from '../types/eventDetails';
+import { REFUSED_TRAFFIC, type Traffic } from '../types/trafficMonitoring';
 
 const ENTRY = 1;
 const EXIT = 2;
@@ -119,5 +120,31 @@ export function deviceEventDetails(row: DeviceLogGridRow): EventDetails {
     device: `${row.DeviceNumber} - ${row.DeviceTitle}`,
     producer: { number: row.ProducerNumber, sdkVersion: row.SdkVersion },
     description: row.Description,
+  };
+}
+
+export function monitoringTrafficKind({ result }: Traffic): MonitoringSourceKind {
+  return result === REFUSED_TRAFFIC ? 'monitoringInvalidAttendance' : 'monitoringAttendance';
+}
+
+export function monitoringTrafficDetails(traffic: Traffic): EventDetails {
+  return {
+    kind: monitoringTrafficKind(traffic),
+    id: traffic.id,
+    dateTime: traffic.dateTime,
+    personId: traffic.personId,
+    person: personText(traffic.personNumber, traffic.fullName, ''),
+    position: traffic.position,
+    cardNumber: traffic.cardNumber,
+    building: traffic.building,
+    door: traffic.door,
+    device: traffic.device,
+    camera: traffic.camera,
+    car: traffic.car,
+    plate: traffic.plate,
+    ioType: traffic.ioType,
+    verificationStyle: traffic.verificationStyle,
+    source: traffic.source,
+    refusalReason: traffic.refusalReason === '' ? undefined : traffic.refusalReason,
   };
 }

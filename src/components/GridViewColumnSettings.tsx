@@ -12,9 +12,15 @@ export interface GridViewColumnPreferences {
 }
 
 export function GridViewColumnSettings<TRow extends object>({
-  columns, hidden, onVisibilityChange, onMove, onReset,
+  label, resetLabel, isWideOnPhone = false, columns, hidden, onVisibilityChange, onMove, onReset,
 }: {
-  columns: GridViewColumn<TRow>[];
+  /** Text of the button; default «ستون‌ها». */
+  label?: string;
+  /** Text of the reset button; default «بازنشانی ستون‌ها». */
+  resetLabel?: string;
+  /** For a button that may stand at either side: on a phone the list is as wide as the toolbar (the nearest `relative` box). */
+  isWideOnPhone?: boolean;
+  columns: readonly GridViewColumn<TRow>[];
   hidden: readonly string[];
   onVisibilityChange: (propertyName: string) => void;
   onMove: (propertyName: string, targetIndex: number) => void;
@@ -24,13 +30,14 @@ export function GridViewColumnSettings<TRow extends object>({
   const visibleCount = columns.filter((column) => !hidden.includes(column.propertyName)).length;
 
   return (
-    <details className="relative">
+    <details className={isWideOnPhone ? 'relative max-sm:static' : 'relative'}>
       <summary className="grid-view-control cursor-pointer list-none">
         <HiOutlineViewColumns aria-hidden="true" />
-        {t('gridView.columns')}
+        {label ?? t('gridView.columns')}
         <HiOutlineChevronDown aria-hidden="true" />
       </summary>
-      <div className="absolute end-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+      <div className={`absolute end-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-700 dark:bg-gray-800 ${
+        isWideOnPhone ? 'max-sm:start-0 max-sm:w-auto max-sm:max-w-none' : ''}`}>
         <ul className="max-h-72 overflow-y-auto">
           {columns.map(({ propertyName, header }, index) => {
             const visible = !hidden.includes(propertyName);
@@ -70,7 +77,7 @@ export function GridViewColumnSettings<TRow extends object>({
             );
           })}
         </ul>
-        <Button type="button" size="xs" variant="plain" onClick={onReset}>{t('gridView.resetColumns')}</Button>
+        <Button type="button" size="xs" variant="plain" onClick={onReset}>{resetLabel ?? t('gridView.resetColumns')}</Button>
       </div>
     </details>
   );

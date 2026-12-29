@@ -180,6 +180,7 @@
     "boardDesigner": "Visual board designer",
     "cameras": "Cameras",
     "networkVideoRecorders": "Video recorders (NVR)",
+    "trafficMonitoring": "Traffic monitoring",
     "cameraMonitoring": "Camera monitoring",
     "fieldOfStudies": "Fields of study",
     "positions": "Positions",
@@ -1477,6 +1478,59 @@
       }
     }
   },
+  "trafficMonitoring": {
+    "title": "Traffic monitoring",
+    "summary": "Last {{count}} passages",
+    "summaryFiltered": "Last {{count}} passages that fit the filters",
+    "live": {
+      "connecting": "Connecting…",
+      "live": "Live",
+      "offline": "Live connection lost"
+    },
+    "offlineHint": "The live connection is lost, so new passages are not shown. The page connects again by itself and brings the missed ones too.",
+    "loadError": "Could not load the passages.",
+    "placesLoadError": "Could not load the buildings, doors and devices.",
+    "retry": "Try again",
+    "empty": "No passage has been recorded yet",
+    "emptyFiltered": "No passage fits the chosen filters",
+    "unknownPerson": "Unknown",
+    "openDetails": "Passage details of {{name}}",
+    "toolbar": {
+      "filters": "Filters",
+      "clearFilters": "Clear filters",
+      "view": "View",
+      "cards": "Cards",
+      "table": "Table",
+      "cardSize": "Card size",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "count": "Passages on the page",
+      "countOption": "{{count}} passages",
+      "fields": "Fields",
+      "resetFields": "Reset fields",
+      "refresh": "Load the last passages",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen"
+    },
+    "fields": {
+      "photo": "Photo",
+      "fullName": "Full name",
+      "result": "Result",
+      "carTag": "Car tag"
+    },
+    "results": {
+      "1": "Allowed",
+      "2": "Refused"
+    },
+    "openDoor": {
+      "title": "Open a door",
+      "ofDoor": "Open “{{door}}”",
+      "hint": "The door opens for one passage and locks itself again after its open time.",
+      "button": "Open",
+      "sent": "The command to open “{{door}}” was sent. If the board does not connect within one minute, it is not carried out."
+    }
+  },
   "cameras": {
     "formSections": {
       "identity": "Camera details",
@@ -1893,6 +1947,7 @@
     "empty": "No rows found",
     "fields": {
       "person": "Person",
+      "position": "Position",
       "dateTime": "Date/time",
       "device": "Device",
       "door": "Door",
