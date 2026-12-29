@@ -619,8 +619,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
      re-write browser setup/login in each script.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
-   - `sign-in.mjs` — the sign-in page: the id of the browser in every try, wrong passwords, the message of each refusal, the way to the form
-     of the new password.
+   - `sign-in.mjs` — the sign-in page: the id of the browser in every try, wrong passwords, the message of each refusal, the form of a
+     password that must be changed (with the cookie of its captcha).
    - Existing checks (run in full for a big test, when the user asks; for a single change run at most the one that covers exactly
      the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),

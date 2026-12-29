@@ -60,9 +60,8 @@ export async function changePassword(payload: ChangePasswordPayload): Promise<vo
 
 /**
  * Pre-login flow: no bearer token exists yet, so this hits the API directly
- * rather than via httpClient. `securityImage` isn't required here (unlike
- * `changePassword`) since fetching a captcha pre-login may not even be
- * possible — see `ForceChangePasswordPayload`.
+ * rather than via httpClient. The captcha belongs to the cidcn cookie, so the
+ * request must carry it; without it every answer is refused as a wrong captcha.
  */
 export async function changePasswordOnForceChange(payload: ForceChangePasswordPayload): Promise<void> {
   if (!payload.username.trim() || !payload.oldPassword.trim() || !payload.newPassword.trim()) {
@@ -70,7 +69,7 @@ export async function changePasswordOnForceChange(payload: ForceChangePasswordPa
   }
 
   try {
-    await axios.post(`${API_BASE_URL}${ACCOUNT_ENDPOINTS.changePasswordOnForceChange}`, payload);
+    await axios.post(`${API_BASE_URL}${ACCOUNT_ENDPOINTS.changePasswordOnForceChange}`, payload, { withCredentials: true });
   } catch (err) {
     throw mapChangePasswordError(err);
   }

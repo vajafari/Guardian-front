@@ -42,9 +42,7 @@ export function LoginPage() {
       captchaUrlRef.current = nextUrl;
       setCaptchaUrl(nextUrl);
     } catch {
-      // Pre-login, there's no bearer token yet — the backend currently
-      // requires one for GET /api/Captcha/CaptchaImage, so this call is
-      // expected to fail (401) until that's relaxed for this flow.
+      // The form says that the captcha could not be loaded; its refresh button asks again.
       captchaUrlRef.current = null;
       setCaptchaUrl(null);
     } finally {

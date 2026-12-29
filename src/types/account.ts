@@ -8,9 +8,7 @@ export interface ChangePasswordPayload {
  * POST /api/core/Account/ChangePasswordOnForceChangeByUser — used pre-login,
  * when the backend rejects sign-in because the password expired. No auth
  * token exists yet, so the username is supplied explicitly. `securityImage`
- * is optional per the API schema (unlike ChangePasswordPayload), which
- * matters because GET /api/Captcha/CaptchaImage itself requires a bearer
- * token the user doesn't have yet — see LoginPage's captcha handling.
+ * is checked as in ChangePasswordPayload; the captcha needs no token.
  */
 export interface ForceChangePasswordPayload {
   username: string;

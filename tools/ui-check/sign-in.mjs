@@ -1,7 +1,8 @@
 // Live check of the sign-in page (/login): every try carries the id of this browser, which stays after a reload and a sign-out (the
 // backend counts the wrong passwords per id), a wrong password never signs in however often it is tried, and each refusal has its own
-// message in the three languages. The refusals that need a system setting (the temporary lock) or a special account (expired, password to
-// be changed) are answered by this script, everything else by the backend.
+// message in the three languages; the form of a password that must be changed sends its captcha with its cookie. The refusals that need a
+// system setting (the temporary lock) or a special account (expired, password to be changed) are answered by this script, everything else
+// by the backend. No password is changed.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD and GUARDIAN_UI_URL.
 // node tools/ui-check/sign-in.mjs
 import { createResults, fitsSideways, locales } from './access-world.mjs';
@@ -110,6 +111,15 @@ for (const [language, options] of [['fa', {}], ['en', { colorScheme: 'dark' }], 
     await signIn(password);
     await page.waitForSelector('#forceNewPassword');
     check(`${language}: 1051 opens the form of the new password, with its captcha`, (await captcha).ok() && await page.getByText(texts.login.passwordExpiredNotice).isVisible());
+    await page.fill('#forceNewPassword', `${password}1`);
+    await page.fill('#forceConfirmPassword', `${password}1`);
+    await page.fill('#forceSecurityImage', '999'); // never the answer of a captcha, so nothing changes
+    const isForceChange = (request) => request.method() === 'POST' && request.url().includes('/ChangePasswordOnForceChangeByUser');
+    const refusal = page.waitForResponse((response) => isForceChange(response.request()));
+    await page.click('button[type=submit]');
+    const { cookie = '' } = await (await refusal).request().allHeaders();
+    check(`${language}: the new password goes with the cookie of its captcha`, /(^|; )cidcn=/.test(cookie));
+    check(`${language}: a wrong captcha shows its own message`, await message() === texts.errors['invalid-captcha'], await message());
     await session.close();
   });
 }
