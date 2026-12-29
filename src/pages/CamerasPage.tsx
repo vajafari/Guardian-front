@@ -6,6 +6,7 @@ import { CAMERA_ENDPOINTS } from '../api/config';
 import { CameraError, type CameraErrorCode, type CameraFullInfo } from '../types/camera';
 import { Button, Card } from '../components/ui';
 import { CameraFormDialog } from '../components/CameraFormDialog';
+import { CameraServiceSync } from '../components/CameraServiceSync';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 
@@ -45,8 +46,9 @@ export function CamerasPage() {
 
   return (
     <Card>
-      <div className="flex items-center justify-between mb-4">
-        <h1>{t('cameras.title')}</h1>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <h1 className="me-auto">{t('cameras.title')}</h1>
+        <CameraServiceSync list="cameras" />
         <Button variant="solid" size="sm" icon={<HiOutlinePlus />} onClick={openAdd}>
           {t('cameras.addButton')}
         </Button>
@@ -106,6 +108,20 @@ export function CamerasPage() {
             filterOperator: 'like',
           },
           {
+            propertyName: 'NetworkVideoRecorderTitle',
+            header: t('cameras.fields.networkVideoRecorder'),
+            sortable: true,
+            filterOperator: 'like',
+            render: (row) => row.NetworkVideoRecorderTitle || '—',
+          },
+          {
+            propertyName: 'ChannelNumber',
+            header: t('cameras.fields.channelNumber'),
+            sortable: true,
+            filterOperator: 'equal',
+            render: (row) => row.ChannelNumber || '—',
+          },
+          {
             propertyName: 'IsActive',
             header: t('cameras.fields.isActive'),
             sortable: true,
@@ -114,11 +130,14 @@ export function CamerasPage() {
         ]}
         actions={(row) => (
           <>
-            <Button variant="plain" size="xs" icon={<HiOutlinePencil />} onClick={() => openEdit(row)} />
+            <Button variant="plain" size="xs" icon={<HiOutlinePencil />}
+              aria-label={t('cameras.editTitle')} title={t('cameras.editTitle')} onClick={() => openEdit(row)} />
             <Button
               variant="plain"
               size="xs"
               icon={<HiOutlineTrash />}
+              aria-label={t('common.delete')}
+              title={t('common.delete')}
               onClick={() => {
                 setDeleteError(null);
                 setDeletingCamera(mapCameraGridRow(row));

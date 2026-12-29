@@ -293,6 +293,25 @@ export const CAMERA_ENDPOINTS = {
   getAll: '/api/core/Camera/GetAllCameras',
   liveView: (id: string) => `/api/core/Camera/GetLiveViewModel/${id}`,
   pingLiveServer: '/api/core/Camera/PingMediaMtx',
+  /** Sends the list of all cameras to the camera service (it also goes by itself after every save). */
+  register: '/api/core/Camera/RegisterCameras',
+} as const;
+
+export const NETWORK_VIDEO_RECORDER_ENDPOINTS = {
+  gridView: '/api/core/NetworkVideoRecorder/GridViewData',
+  /** Id, title and active flag of every video recorder: the choices of the camera form. */
+  getAll: '/api/core/NetworkVideoRecorder/GetAll',
+  save: (editMode: 0 | 1) => `/api/core/NetworkVideoRecorder/Save/${editMode}`,
+  delete: (id: string) => `/api/core/NetworkVideoRecorder/Delete/${id}`,
+  /** Sends the list of all video recorders to the camera service (it also goes by itself after every save). */
+  register: '/api/core/NetworkVideoRecorder/RegisterNvrs',
+} as const;
+
+/** The rules «this event of this door makes this camera take a photo or record a movie»; roles of the cameras menu. */
+export const CAMERA_ACTION_ENDPOINTS = {
+  gridView: '/api/core/CameraAction/GridViewData',
+  save: (editMode: 0 | 1) => `/api/core/CameraAction/Save/${editMode}`,
+  delete: (id: string) => `/api/core/CameraAction/Delete/${id}`,
 } as const;
 
 export const DEVICE_TYPE_ENDPOINTS = {
@@ -335,6 +354,22 @@ export const ATTENDANCE_ENDPOINTS = {
   gridViewInvalid: '/api/core/Attendance/GridViewInvalidAttendance',
   gridViewParking: '/api/core/Attendance/GridViewParkingAttendance',
   gridViewCarsInParking: '/api/core/Attendance/GridViewCarsInParking',
+  // The photos and movies of one row. Each report has its own pair, open to whoever sees the row in that report.
+  filesInfo: (id: string) => `/api/core/Attendance/GetFilesInfo/${id}`,
+  file: (id: string, fileNameInBase64: string) => `/api/core/Attendance/GetFile/${id}/${fileNameInBase64}`,
+  invalidFilesInfo: (id: string) => `/api/core/Attendance/GetInvalidAttendanceFilesInfo/${id}`,
+  invalidFile: (id: string, fileNameInBase64: string) => `/api/core/Attendance/GetInvalidAttendanceFile/${id}/${fileNameInBase64}`,
+  parkingFilesInfo: (id: string) => `/api/core/Attendance/GetParkingAttendanceFilesInfo/${id}`,
+  parkingFile: (id: string, fileNameInBase64: string) => `/api/core/Attendance/GetParkingAttendanceFile/${id}/${fileNameInBase64}`,
+  saveInvalidDescription: '/api/core/Attendance/UpdateInvalidAttendanceDescription',
+} as const;
+
+/** The events that a board or a reader reported (door forced open, exit button, ...). */
+export const DEVICE_LOG_ENDPOINTS = {
+  gridView: '/api/core/DeviceLog/GridViewData',
+  filesInfo: (id: string) => `/api/core/DeviceLog/GetFilesInfo/${id}`,
+  file: (id: string, fileNameInBase64: string) => `/api/core/DeviceLog/GetFile/${id}/${fileNameInBase64}`,
+  saveDescription: '/api/core/DeviceLog/SaveDescription',
 } as const;
 
 export const PERSON_DOOR_ACCESS_REPORT_ENDPOINTS = {

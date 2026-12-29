@@ -12,6 +12,8 @@ const CAMERA_STATUS_TITLE_IS_NOT_VALID = 13601;
 const CAMERA_STATUS_IP_ADDRESS_IS_NOT_VALID = 13602;
 const CAMERA_STATUS_PORT_IS_NOT_VALID = 13603;
 const CAMERA_STATUS_CAMERA_TASK_IS_NOT_VALID = 13604;
+const CAMERA_STATUS_CHANNEL_NUMBER_IS_NOT_VALID = 19505;
+const CAMERA_STATUS_NETWORK_VIDEO_RECORDER_IS_NOT_VALID = 19519;
 /** The camera reads for a parking door, so it stays a plate recognition camera. */
 const BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION = 36267;
 
@@ -39,6 +41,9 @@ export interface CameraGridRow {
   BuildingFloorTitle: string;
   DoorId: string;
   DoorTitle: string;
+  NetworkVideoRecorderId: string;
+  NetworkVideoRecorderTitle: string;
+  ChannelNumber: number | '';
 }
 
 function emptyToNull(value: string): string | null {
@@ -65,6 +70,9 @@ export function mapCameraGridRow(row: CameraGridRow): CameraFullInfo {
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     doorId: emptyToNull(row.DoorId),
     doorTitle: emptyToNull(row.DoorTitle),
+    networkVideoRecorderId: emptyToNull(row.NetworkVideoRecorderId),
+    networkVideoRecorderTitle: emptyToNull(row.NetworkVideoRecorderTitle),
+    channelNumber: row.ChannelNumber === '' ? null : row.ChannelNumber,
   };
 }
 
@@ -87,6 +95,12 @@ function mapCameraError(err: unknown): CameraError {
   }
   if (errorCodes.includes(CAMERA_STATUS_CAMERA_TASK_IS_NOT_VALID)) {
     return new CameraError('camera-task-invalid');
+  }
+  if (errorCodes.includes(CAMERA_STATUS_CHANNEL_NUMBER_IS_NOT_VALID)) {
+    return new CameraError('channel-invalid');
+  }
+  if (errorCodes.includes(CAMERA_STATUS_NETWORK_VIDEO_RECORDER_IS_NOT_VALID)) {
+    return new CameraError('recorder-not-found');
   }
   if (errorCodes.includes(BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION)) {
     return new CameraError('reads-for-a-door');
@@ -127,6 +141,16 @@ export async function saveCamera(payload: CameraPayload, isEdit: boolean): Promi
 export async function deleteCamera(id: string): Promise<void> {
   try {
     await httpClient.post(CAMERA_ENDPOINTS.delete(id));
+  } catch (err) {
+    throw mapCameraError(err);
+  }
+}
+
+/** Sends the list of all cameras to the camera service now, for a service that was off or was installed again. */
+export async function registerCameras(): Promise<void> {
+  try {
+    // The server itself gives up on a camera service that does not answer (its `TimeoutInSecond`), so its answer is always waited for.
+    await httpClient.post(CAMERA_ENDPOINTS.register, undefined, { timeout: 0 });
   } catch (err) {
     throw mapCameraError(err);
   }

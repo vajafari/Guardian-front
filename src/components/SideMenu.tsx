@@ -60,6 +60,8 @@ import {
   HiOutlineFingerPrint,
   HiOutlineChatAlt2,
   HiOutlinePresentationChartBar,
+  HiOutlineFilm,
+  HiOutlineStatusOnline,
 } from 'react-icons/hi';
 import { HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
 import { MdOutlineSensorDoor } from 'react-icons/md';
@@ -105,6 +107,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'boardDesigner', icon: HiOutlineChip, path: '/devices/board-designer', matchSubpaths: true },
       { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
       { key: 'cameraMonitoring', icon: HiOutlineDesktopComputer, path: '/camera-monitoring' },
+      { key: 'networkVideoRecorders', icon: HiOutlineFilm, path: '/network-video-recorders' },
       { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },
       { key: 'calendars', icon: HiOutlineCalendar, path: '/calendars' },
       { key: 'accessLevels', icon: HiOutlineLockClosed, path: '/access-levels' },
@@ -153,6 +156,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'parkingAttendance', icon: HiOutlineMap, path: '/attendance/parking' },
       { key: 'carsInParking', icon: HiOutlineTruck, path: '/attendance/cars-in-parking' },
       { key: 'doorAccessReport', icon: HiOutlineClipboardCheck, path: '/door-access-report' },
+      { key: 'deviceLogReport', icon: HiOutlineStatusOnline, path: '/device-log-report' },
     ],
   },
   {

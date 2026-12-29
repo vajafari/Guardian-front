@@ -1,6 +1,7 @@
 // Live check of the page «دوربین‌ها» (/cameras, pages/CamerasPage) and its form (CameraFormDialog): where a camera is installed
 // (building, required, and floor), a camera has no direction and no usage (the door has them), the grid names the door a plate camera
-// reads for, and such a camera neither changes its task nor is deleted while the door has it.
+// reads for, and such a camera neither changes its task nor is deleted while the door has it. The recorder and the rules of a camera
+// (its last tab) are in camera-actions.mjs, the button of the camera service in network-video-recorders.mjs.
 // Test data: access-world.mjs, made and deleted through the API.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
 // GUARDIAN_UI_VIEW_PASSWORD (view-only). node tools/ui-check/cameras-page.mjs
@@ -17,6 +18,7 @@ const v = t.cameras;
 const gate = `${prefix} پلاک خوان درب`;
 const newCamera = `${prefix} دوربین تازه`;
 const place = t.installPlace;
+const SAVED_TABS = ['identity', 'connection', 'authentication', 'actions'];
 const allCameras = async () => (await api('/api/core/Camera/GetAllCameras')).filter((row) => row.title.startsWith(prefix));
 const rowOf = async (title) => (await api(`/api/core/Camera/GridViewData?C=&S=&P=1&I=100000`)).rows.find((row) => row.Title === title);
 
@@ -58,7 +60,7 @@ try {
     await openPage(page);
     await onlyOwn(page);
     const headers = await headersOf(page);
-    check('columns: the place and the door, without direction and usage', [...['title', 'ipAddress', 'port', 'cameraProducer', 'cameraTask', 'door', 'isActive'].map((key) => v.fields[key]), place.building, place.floor]
+    check('columns: the place and the door, without direction and usage', [...['title', 'ipAddress', 'port', 'cameraProducer', 'cameraTask', 'door', 'networkVideoRecorder', 'channelNumber', 'isActive'].map((key) => v.fields[key]), place.building, place.floor]
       .every((title) => headers.some((text) => text.startsWith(title))) && !headers.some((text) => /ورود و خروج|ماژول|منطقه/.test(text)), headers.join(' | '));
     const cells = await cellsOf(page, gate);
     check('a camera names its building and its floor', cells.includes(world.buildingTitle) && cells.includes(world.floorTitle), cells.join(' | '));
@@ -118,6 +120,7 @@ try {
 
   await section('edit', async () => {
     const dialog = await openEdit(page, newCamera);
+    check('a saved camera has a fourth tab', JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(SAVED_TABS.map((tab) => v.formSections[tab])));
     check('the saved values are shown', await selectedValue(dialog, '#cameraTask') === '1' && await selectedValue(dialog, '#cameraProducer') === '1' && await dialog.locator('#cameraPort').inputValue() === '8080'
       && await selectedLabel(dialog, '#cameraBuilding') === world.buildingTitle && await selectedLabel(dialog, '#cameraFloor') === world.floorTitle);
     await chooseOption(dialog, '#cameraTask', { value: '2' });
@@ -193,7 +196,8 @@ try {
       await openPage(session.page);
       await onlyOwn(session.page);
       await gridRow(session.page, gate).waitFor();
-      check('view-only: the rows without buttons', await gridRow(session.page, gate).getByRole('button').count() === 0 && await session.page.getByRole('button', { name: v.addButton }).count() === 0);
+      check('view-only: the rows without buttons', await gridRow(session.page, gate).getByRole('button').count() === 0 && await session.page.getByRole('button', { name: v.addButton }).count() === 0
+        && await session.page.getByRole('button', { name: t.cameraService.syncButton }).count() === 0);
       await session.close();
     });
   }
@@ -212,7 +216,7 @@ try {
       const dialog = session.page.getByRole('dialog', { name: `${texts.cameras.editTitle} - ${gate}` });
       await waitForOptions(dialog, '#cameraBuilding', 1);
       check(`${language} ${width}: the form fits and is translated`, await fitsSideways(dialog) && !/cameras\./.test(await dialog.innerText())
-        && JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(['identity', 'connection', 'authentication'].map((tab) => texts.cameras.formSections[tab])));
+        && JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(SAVED_TABS.map((tab) => texts.cameras.formSections[tab])));
       await session.shot(`camera-form-${language}-${colorScheme}-${width}`);
       await session.close();
     })));

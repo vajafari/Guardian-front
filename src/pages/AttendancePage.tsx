@@ -1,24 +1,17 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HiOutlineEye } from 'react-icons/hi';
 import { ATTENDANCE_ENDPOINTS } from '../api/config';
-import { Card } from '../components/ui';
+import { EventDetailsDialog } from '../components/EventDetailsDialog';
 import { GridView } from '../components/GridView';
-
-interface AttendanceGridRow {
-  Id: string;
-  AttendanceDateTime: string;
-  /** The building of the reader or camera that read the pass. */
-  BuildingTitle: string;
-  DeviceTitle: string;
-  DoorTitle: string;
-  AttendanceSource: number;
-  IoType: number;
-  FirstName: string;
-  LastName: string;
-  PersonCurrentNumberOnDevice: number;
-}
+import { Button, Card } from '../components/ui';
+import type { AttendanceGridRow } from '../types/attendance';
+import type { EventDetails } from '../types/eventDetails';
+import { attendanceDetails } from '../utils/eventDetails';
 
 export function AttendancePage() {
   const { t } = useTranslation();
+  const [details, setDetails] = useState<EventDetails | null>(null);
 
   return (
     <Card>
@@ -70,7 +63,14 @@ export function AttendancePage() {
             render: (row) => t(`attendanceReports.sources.${row.AttendanceSource}`),
           },
         ]}
+        // A traffic that was typed by hand without a device has nothing more to show.
+        actions={(row) => (row.DeviceId || row.CameraId) && (
+          <Button variant="plain" size="xs" icon={<HiOutlineEye />} aria-label={t('attendanceReports.details.button')}
+            title={t('attendanceReports.details.button')} onClick={() => setDetails(attendanceDetails(row))} />
+        )}
       />
+
+      <EventDetailsDialog details={details} onClose={() => setDetails(null)} />
     </Card>
   );
 }

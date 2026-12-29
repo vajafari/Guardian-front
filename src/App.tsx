@@ -16,6 +16,7 @@ import { DoorsPage } from './pages/DoorsPage';
 import { BoardDesignerPage } from './pages/BoardDesignerPage';
 import { CamerasPage } from './pages/CamerasPage';
 import { CameraMonitoringPage } from './pages/CameraMonitoringPage';
+import { NetworkVideoRecordersPage } from './pages/NetworkVideoRecordersPage';
 import { FieldOfStudiesPage } from './pages/FieldOfStudiesPage';
 import { PositionsPage } from './pages/PositionsPage';
 import { FinSetupPage } from './pages/FinSetupPage';
@@ -94,6 +95,7 @@ import { AttendancePage } from './pages/AttendancePage';
 import { InvalidAttendancePage } from './pages/InvalidAttendancePage';
 import { ParkingAttendancePage } from './pages/ParkingAttendancePage';
 import { CarsInParkingPage } from './pages/CarsInParkingPage';
+import { DeviceLogReportPage } from './pages/DeviceLogReportPage';
 import { DoorAccessReportPage } from './pages/DoorAccessReportPage';
 import { DeviceDetailPage } from './pages/DeviceDetailPage';
 import { ElevatorsPage } from './pages/ElevatorsPage';
@@ -145,6 +147,7 @@ function App() {
                 <Route path="/doors" element={<DoorsPage />} />
                 <Route path="/cameras" element={<CamerasPage />} />
                 <Route path="/camera-monitoring" element={<CameraMonitoringPage />} />
+                <Route path="/network-video-recorders" element={<NetworkVideoRecordersPage />} />
                 <Route path="/field-of-studies" element={<FieldOfStudiesPage />} />
                 <Route path="/positions" element={<PositionsPage />} />
                 <Route path="/fin-setup" element={<FinSetupPage />} />
@@ -235,6 +238,7 @@ function App() {
                 <Route path="/attendance/parking" element={<ParkingAttendancePage />} />
                 <Route path="/attendance/cars-in-parking" element={<CarsInParkingPage />} />
                 <Route path="/door-access-report" element={<DoorAccessReportPage />} />
+                <Route path="/device-log-report" element={<DeviceLogReportPage />} />
                 <Route path="/user-groups" element={<UserGroupsPage />} />
                 <Route path="/users" element={<UsersPage />} />
                 {/* Open to every signed-in user (no menu rule); reached from the footer's copyright text. */}

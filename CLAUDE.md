@@ -130,6 +130,12 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   columns from `utils/buildingUnitGrid` / `utils/buildingSpaceGrid`, shared with the units and spaces pages),
                   CarPlateInput (a plate typed in parts by plate type, with utils/carPlate: layouts, compose/parse,
                   validation, plateDisplayText for showing a plate in printed order),
+                  EventDetailsDialog (**the one window for the details of a traffic or a device event**, opened by five reports: the fields the row
+                  has, the person's photo, the photos and movies of the event — EventMediaFile: a photo opens in a new tab, a movie is
+                  read only when it is played —, and the description of a refused traffic or an event for a user who may write),
+                  CameraActionsTab + CameraActionFormDialog (the rules «this event of this door → a photo or a movie» of a saved camera),
+                  CameraRecorderFields (the video recorder of a camera and its channel), CameraServiceSync (sends the list of its page to the
+                  camera service by hand and shows the answer),
                   GuardedButton, RequireMenuAccess, DeviceResultsDialog, DeviceResultsTable (per-device sync outcomes table,
                   shared by DeviceResultsDialog and PersonSyncDialog),
                   NotificationBell (header: unread system message count, a panel with the newest six, mark one / all read,
@@ -152,14 +158,16 @@ data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog o
               two sections «اطلاعات پایه» and «ساختمان و ملک» mirror the side menu's groups of the same names — when a menu
               moves in `SideMenu.tsx`, move its catalog row too; a page that shares an existing code, such as the units page on
               code 4, is named in that row's title), operationResultMessages.ts (device/communication result code → Persian
-              text), timeZones.ts
+              text), deviceEvents.ts (the kinds of events of a door and of its reader; names `deviceEvents.<number>`), refusalReasons.ts
+              (why a passage was refused; texts `refusalReasons.<code>`), timeZones.ts
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
               useFormTabs, useProducerLabel (device producer + Suprema SDK → label), useBuildingDoorForm (opens the door form for a new
               or a saved door), useDoorChoices (elevators, parkings — with their building — and plate cameras a door may point to), useAccessLevelDoors,
               useLevelElevators (the elevators whose door is in the chosen access levels: the floors of an access group),
               useSharedSpaceOptions (the active shared spaces that may be reserved, or that have memberships, each with its building),
               useTreeExpansion (open/closed nodes of a tree with a search box: the browsed tree and, apart, the found tree — a
-              search starts afresh with each change of its text, so "collapse all" before a search never hides its matches)
+              search starts afresh with each change of its text, so "collapse all" before a search never hides its matches),
+              useBlobUrl (the object URL of a file that is read with the user's token, freed by itself)
 i18n/         index.ts + locales/{en,fa,ar}.json (one top-level key per module; ~3500 lines each)
 pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, My* resident pages
 routes/       ProtectedRoute
@@ -172,7 +180,7 @@ utils/        gridViewFilters, gridProfile (read/write column layout in the prof
               deviceSettings (reads and writes a device's settings JSON), doorAccessFeature (calendars or master groups of a door),
               money (`formatMoney` for every shown amount; the parsing `MoneyInput` is built on),
               searchText (Persian/Arabic-tolerant matching for client-side search boxes — letter variants and Persian/Arabic digits),
-              elevatorFloorGroups,
+              elevatorFloorGroups, eventDetails (a row of a report → the fields of the details window),
               buildingOrder (buildings alphabetical, floors by floor number, units by number — applied in the building / floor /
               unit services, so every screen shows the same order), objectTitle (`withObjectName(heading, name)`: the heading
               of every edit dialog / page is "ویرایش X - <name of the edited object>"; use it in each new edit form)
@@ -259,6 +267,14 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   chosen direction never counts (`isDoorCounted`). A missing door is not checked in the client: the backend
   says it (`36260`; `36261` a door outside the level; `36262` the level form would take a counting door away from a space; `39016` a plan
   with a traffic count in a space without a counting door).
+  **Photos and movies of an event**: a rule says «this event of this door → this camera takes a photo or records a movie» (the seconds before and
+  after, 0 to 60). The rules have no page: they are the last tab, «عملیات روی رویدادها», of the edit form of a saved camera (`cameraActionService`),
+  each saved by itself. The events are three kinds — a valid passage, a refused passage, an event of the door or of its reader —, and the
+  last one is a single list whatever the model of the reader is (user decision; the form only hints). A camera has at most one video
+  recorder with a channel («اتصال و شبکه» tab), chosen from the page «دستگاه‌های ضبط تصویر (NVR)» `/network-video-recorders` (menu 1008); a
+  recorder stands in no building. A rule whose camera has no recorder is saved with a warning. The backend sends the cameras and the
+  recorders to the camera service after every save; «همگام‌سازی با سرویس دوربین» on both pages sends the list again by hand. The files are
+  seen in the details window of the reports. A camera or a door with a rule and a recorder with a camera are not deleted.
   Camera monitoring «مانیتورینگ دوربین» `/camera-monitoring` (menu 1007 `MonitoringGeneralCamera`, also open with the cameras menu 1001;
   `pages/CameraMonitoringPage`, `components/CameraWallTile` + `CameraWallCameraList`, `api/cameraMonitoringService`,
   `utils/hlsLivePlayer`): a wall of the live pictures of the active cameras the user may see. The backend only gives each camera's HLS
@@ -279,7 +295,13 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   building). A parking with a place group, a door or traffic and a place group with traffic are not deleted, and the delete dialog says why;
   deleting a place group takes it off its cars. Door access report
   `/door-access-report` (`Person/DoorAccessReport`: who passes which door at a moment and where that access comes from — access group,
-  contract, temporary access —, by people, doors and moment; menu 10002).
+  contract, temporary access —, by people, doors and moment; menu 10002). Device event report «گزارش رویدادهای دستگاه» `/device-log-report`
+  (`DeviceLog/GridView`: what the boards report of their doors and the readers of themselves; menu 10021, also open with the devices menu).
+  **Details**: every row of the traffic, refused traffic, cars-in-parking and event reports has the button «جزئیات», a row of the parking report
+  one for its entrance and one for its exit; a traffic that no device or camera read (typed by hand) has none. All open
+  `EventDetailsDialog`, and each report asks its own file endpoints (`eventDetailsService`: `GetFilesInfo` / `GetFile`,
+  `GetInvalidAttendance…`, `GetParkingAttendance…`, `DeviceLog/…`), because each has the roles and the access rules of its report. A photo or a movie
+  that was asked for and did not come is shown nowhere.
 - **Reservation & membership (`rsv`)**: manager pages + resident "My" pages, calendar-conflict check. The unit of a reservation or a
   membership may be in another building than the space (the hall of the common building is used by the people of every block): the manager
   chooses it on the grid of all units, the resident from the units of his own contracts, every space is offered with its building
@@ -628,8 +650,14 @@ The user expects Claude to test new or changed code itself, against the real Bac
      filters, exports, add / edit / delete with the reader, a door with traffic, restricted users), `devices-page.mjs` (boards and readers
      in one list: a board's own form with its settings, the pencil of a reader opens its door, refusals), `board-designer.mjs` (a lock and
      a card reader connected to a door added on the same page, the reader of a door, a parking door on a standalone and on a push board, exits), `cameras-page.mjs` (the camera form without
-     direction and module, the door it reads for, a camera in use), `attendance-pages.mjs` (it only reads: the text filters of the traffic
-     and parking reports (parking and building too), the elevators and the parkings against the API, the door and card columns of a refused traffic), `door-access-report.mjs` (the
+     direction and module, the door it reads for, a camera in use), `network-video-recorders.mjs` (the recorders page, its form, a recorder in
+     use, the button that sends the lists to the camera service — its answers are simulated —, a view-only user and one without the menu),
+     `camera-actions.mjs` (the recorder and channel of a camera, the rules of a camera: the three kinds of events, the seconds of a movie,
+     filters, edit, refusals, a camera or door with a rule), `event-details.mjs` (the details window of the five reports with photos, movies,
+     the picture of the reader and nothing at all, files that fail, the description, a view-only user; it reads the rows that the database has
+     and names what it could not cover), `attendance-pages.mjs` (it only reads: the text filters of the traffic
+     and parking reports (parking and building too), the elevators and the parkings against the API, the door, card and reason columns of a refused
+     traffic, the device event report), `door-access-report.mjs` (the
      report: contract / group / temporary rows, another moment, filters, a user with only that menu), `person-car-forms.mjs` (no
      access on the person page, the car's «روش شناسایی خودرو»), `user-group-buildings.mjs` (the buildings and persons of each access type of a
      user group, what is sent and stored), `rsv-buildings.mjs` (reservations and memberships between buildings, the manager's and the resident's

@@ -153,7 +153,7 @@ try {
           check('a user with only this menu runs the report', (await rowsOf(session.page)).length > 0);
         } else {
           await session.page.getByText(t.noAccess.title).waitFor();
-          check('a user without this menu has no access, and no menu item', await session.page.getByRole('link', { name: t.menu.doorAccessReport }).count() === 0);
+          check('a user without this menu has no access, and no menu item', await session.page.locator('#side-menu-navigation').getByText(t.menu.doorAccessReport, { exact: true }).count() === 0);
         }
         await session.close();
       })),

@@ -21,10 +21,14 @@ export interface Camera extends InstallPlace {
   apiBasicAuthUsername: string | null;
   apiBasicAuthPassword: string | null;
   isActive: boolean;
+  /** The video recorder (NVR) this camera is connected to, if any, and the camera's channel on it. */
+  networkVideoRecorderId: string | null;
+  channelNumber: number | null;
 }
 
 /** GridViewData row, with joined display titles. */
 export interface CameraFullInfo extends Camera, InstallPlaceTitles {
+  networkVideoRecorderTitle: string | null;
   /** The parking door that a plate recognition camera reads for. */
   doorId: string | null;
   doorTitle: string | null;
@@ -49,6 +53,9 @@ export interface CameraPayload extends InstallPlace {
   /** NOT NULL in the database — this form doesn't expose per-vendor settings, so always "{}". */
   cameraSettingsInJson: string;
   isActive: boolean;
+  networkVideoRecorderId: string | null;
+  /** Only (and always) with a video recorder. */
+  channelNumber: number | null;
 }
 
 export type CameraErrorCode =
@@ -57,6 +64,8 @@ export type CameraErrorCode =
   | 'ip-invalid'
   | 'port-invalid'
   | 'camera-task-invalid'
+  | 'channel-invalid'
+  | 'recorder-not-found'
   | 'reads-for-a-door'
   | 'in-use'
   | 'building-not-found'

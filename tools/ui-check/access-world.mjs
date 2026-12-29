@@ -1,7 +1,7 @@
 // Test data of the access checks (access-level-form, access-level-places, access-group-form, building-door-form, door-access-report,
 // space-default-access …), made and deleted through the API only, so they run on any backend: a building with units and spaces, a board in
-// it with doors and their readers, a calendar, access levels, and elevators, parkings, cameras and other buildings when a check asks for
-// them. Everything is named «PW <tag> …», so checks with different tags can run at the same time.
+// it with doors and their readers, a calendar, access levels, and elevators, parkings, cameras, video recorders and other buildings when
+// a check asks for them. Everything is named «PW <tag> …», so checks with different tags can run at the same time.
 // Nothing is created for people: the checks use the first active people of the database.
 import { readFileSync } from 'node:fs';
 
@@ -138,11 +138,17 @@ export async function createWorld(tag) {
         for (const row of rows) await api(`/api/core/GuardianController${port}/Delete/${row.id}`, {});
       }
     }
+    // Before the doors and the cameras: neither of them is deleted while a camera action names it.
+    for (const row of await grid('/api/core/CameraAction/GridViewData')) {
+      if (isOwn(row.CameraTitle) || isOwn(row.DoorTitle)) await api(`/api/core/CameraAction/Delete/${row.Id}`, {});
+    }
     // A door takes its reader along.
     for (const door of await boardDoors()) await api(`/api/core/BuildingDoor/Delete/${door.id}`, {});
     for (const device of boards) await api(`/api/core/Device/Delete/${device.Id}`, {});
     // After the doors: a camera that a door uses is not deleted.
     for (const row of await titled('/api/core/Camera/GridViewData')) await api(`/api/core/Camera/Delete/${row.Id}`, {});
+    // After the cameras that are connected to them.
+    for (const row of await titled('/api/core/NetworkVideoRecorder/GridViewData')) await api(`/api/core/NetworkVideoRecorder/Delete/${row.Id}`, {});
     // After the doors and the groups: a door points to its elevator, a group to its floors.
     for (const row of await titled('/api/core/Elevator/GridViewData')) await api(`/api/core/Elevator/Delete/${row.Id}`, {});
     // After the doors, before the buildings: a door points to its parking, a car to its place group; boards, cameras and parkings are in a building.
@@ -203,6 +209,14 @@ export async function createWorld(tag) {
       cameraSettingsInJson: '{}', isActive: true, ...extra,
     });
     return (await api('/api/core/Camera/GetAllCameras')).find((camera) => camera.title === `${prefix} ${title}`);
+  };
+  /** A video recorder (NVR); `extra` changes any field of its save. */
+  const addRecorder = async (title, extra = {}) => {
+    await api('/api/core/NetworkVideoRecorder/Save/0', {
+      title: `${prefix} ${title}`, vendorType: 1, ipAddress: '10.97.0.1', userName: 'u', password: 'p', isActive: true, isOnVifSupported: false,
+      description: null, ...extra,
+    });
+    return (await api('/api/core/NetworkVideoRecorder/GetAll')).find((recorder) => recorder.title === `${prefix} ${title}`);
   };
   const lobby = await addDoor(1, 'درب لابی');
   const yard = await addDoor(2, 'درب حیاط');
@@ -271,7 +285,7 @@ export async function createWorld(tag) {
 
   return {
     api, cleanup, prefix, tag, isoDay,
-    boardId, boardTitle, readerType, installPlace, lobby, yard, addDoor, addBoard, addCamera, boardDoors, tempAccesses,
+    boardId, boardTitle, readerType, installPlace, lobby, yard, addDoor, addBoard, addCamera, addRecorder, boardDoors, tempAccesses,
     calendar, residents, wholeSite, addLevel, levelByTitle, addGroup,
     buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addBuilding, addFloor, addElevator, addParking, addUnit, unitOf, addSpace, spaceOf, addSpaceCalendar,
     people,

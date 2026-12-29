@@ -1,24 +1,17 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ATTENDANCE_ENDPOINTS } from '../api/config';
-import { Card } from '../components/ui';
+import { EventDetailsDialog } from '../components/EventDetailsDialog';
 import { GridView } from '../components/GridView';
+import { Button, Card } from '../components/ui';
+import type { ParkingAttendanceGridRow } from '../types/attendance';
+import type { EventDetails } from '../types/eventDetails';
 import { plateDisplayText } from '../utils/carPlate';
-
-interface ParkingAttendanceGridRow {
-  Id: number;
-  PlateString: string;
-  CarTitle: string;
-  ParkingTitle: string;
-  BuildingTitle: string;
-  EntranceAttendanceDateTime: string | null;
-  ExitAttendanceDateTime: string | null;
-  FirstName: string;
-  LastName: string;
-  PersonCurrentNumberOnDevice: number;
-}
+import { parkingAttendanceDetails } from '../utils/eventDetails';
 
 export function ParkingAttendancePage() {
   const { t } = useTranslation();
+  const [details, setDetails] = useState<EventDetails | null>(null);
 
   return (
     <Card>
@@ -68,7 +61,18 @@ export function ParkingAttendancePage() {
             sortable: true,
           },
         ]}
+        // One row is a pair of two traffics, each with its own photos and movies.
+        actions={(row) => (['entrance', 'exit'] as const).map((side) => {
+          const sideDetails = parkingAttendanceDetails(row, side);
+          return sideDetails && (
+            <Button key={side} variant="plain" size="xs" onClick={() => setDetails(sideDetails)}>
+              {t(`attendanceReports.details.${side}Button`)}
+            </Button>
+          );
+        })}
       />
+
+      <EventDetailsDialog details={details} onClose={() => setDetails(null)} />
     </Card>
   );
 }

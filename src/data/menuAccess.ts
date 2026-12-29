@@ -21,6 +21,7 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   ['/doors', [1000, 2065]],
   ['/cameras', [1001]],
   ['/camera-monitoring', [1007, 1001]],
+  ['/network-video-recorders', [1008]],
   ['/elevators', [2105]],
   ['/calendar-templates', [2060]],
   ['/calendars', [2061]],
@@ -40,6 +41,7 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   ['/attendance/parking', [10060, 4004]],
   ['/attendance/cars-in-parking', [10061]],
   ['/door-access-report', [10002]],
+  ['/device-log-report', [10021, 1000]],
   // space reservation & membership
   ['/reservations', [9000, 9001]],
   ['/memberships', [9003, 9004]],
