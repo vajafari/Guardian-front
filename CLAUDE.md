@@ -63,7 +63,7 @@ api/          one *Service.ts per backend controller/area + shared plumbing
                       same moment share one request, and only a refusal of the server (400 / 401 / 403) signs the user out; a server
                       that is off, busy or out of reach leaves them signed in
   authService.ts / accountService.ts / tokenStorage.ts   login, refresh, logout (all three `withCredentials`, for the session cookie of the
-                      live connection), change password, captcha, current user
+                      live connection), change password, captcha, current user; `getLoginConnectionId()` = the id of this browser
   errorCodes.ts       extractErrorCodes(data) → number[]
   gridViewProtocol.ts encoder for the backend MDS GridView query (C/S/P/I params, α β ¤ delimiters, operator codes)
   deviceResultsBus.ts pub/sub for DtoPersonAndDeviceOperationResult[] responses
@@ -583,6 +583,8 @@ coefficients, days or a share.
   when the page and the API are on the same site (`localhost` and `127.0.0.1` are two sites), otherwise the page polls. The backend sends
   nothing live that is older than `HardwareEventSendIntervalInMinute` (10 minutes by default): a board that was offline longer shows its
   traffics only after the next reading.
+- `Auth/Token` needs the header `X-Pds-Connection-Id` (`getLoginConnectionId`, made once per browser, kept over a sign-out): the backend
+  counts the wrong passwords per id. Without it a Release build answers 1045 and nobody signs in; a Debug build makes one up.
 - `Auth/RefreshToken` takes the refresh token as **`id`** and renews the same session: the refresh token stays, only the token is new. 403 =
   sign in again; any other error says nothing about the session. A session ends `RefreshTokenLifeTimeInMinute` (backend setting, 480
   minutes) after its last renewal, so a computer that slept longer asks for the sign-in again. The UI and the backend are installed
@@ -617,6 +619,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
      re-write browser setup/login in each script.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
+   - `sign-in.mjs` — the sign-in page: the id of the browser in every try, wrong passwords, the message of each refusal, the way to the form
+     of the new password.
    - Existing checks (run in full for a big test, when the user asks; for a single change run at most the one that covers exactly
      the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),

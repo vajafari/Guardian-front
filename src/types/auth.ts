@@ -28,6 +28,7 @@ export type AuthErrorCode =
   | 'otp-required'
   | 'password-expired'
   | 'account-expired'
+  | 'temporarily-locked'
   | 'network-error'
   | 'unknown';
 

@@ -22,10 +22,9 @@ Removed on purpose (gone from the backend): `PersonGroup`, `TempPermission` (rep
 ## 2. Known gaps
 
 ### Not live-verified (code written, but the dev environment can't exercise it)
-- **Sign-in on a Release build of the backend does not work yet**: `authService.login` does not send the header `X-Pds-Connection-Id` (a GUID that the browser keeps), and only a Debug build makes one up; a Release answers `1045` and the page says that the password is wrong. Proven 1405/10/08; waiting for the user's word.
 - **Real hardware**: the success paths of SendHardwareConfig, FullSync, permanent door commands, Temp Access sync and the persons grid's sync button (`Communication/SyncPerson`) (the dev board at 192.168.1.210 is unreachable); a real failing board in the device-results dialog (auto-sync is off in the dev DB — `IsAutoSyncActive` is a cached system setting — so SyncPerson answers `[]`; its results table was checked with a stubbed answer).
 - **Reservations/memberships**: billing type + deposit (the dev DB has no accounting entity), the member cap, `maxDaysAhead` / monthly cap, companion/gender rules, the CalendarTemplate variant of the conflict check.
-- **Forced password change, final step**: the form, the `1051`/`1009` mapping and the captcha are verified; completing the change needs a human to solve the captcha image (see §4, backend change).
+- **Forced password change, final step does not work yet**: `changePasswordOnForceChange` posts without `withCredentials`, so the cookie of the captcha stays behind and every answer is refused (`54`); a user who must change the password (`1051`) cannot get in. With the cookie the whole way works, from the form to the sign-in with the new password. Proven 1405/10/08; waiting for the user's word.
 - **UTC backend**: `VITE_API_ACCEPTS_UTC=true` (send instants with `Z`) is written but untested — the current backend still returns
   and expects server wall time (`VITE_SERVER_TIME_ZONE`). When the backend switches, set the flag and rerun `dates.mjs` / `date-forms.mjs`.
 - Unit/space "elevator floors not found / no access" (`33500`) was triggered by altering the request; no real inaccessible floor exists in the dev DB.
@@ -48,6 +47,7 @@ Removed on purpose (gone from the backend): `PersonGroup`, `TempPermission` (rep
 - Device settings (`DeviceSettingInJson`): only the yes/no settings of the backend's `DtoDeviceSettings` are in the form (`utils/deviceSettings`); the others stay as they are. `BuildingSpace.SettingsInJson` is not in a form.
 - Elevator floors: a manual temp access has none, a floor command has no duration, and the state of a floor is not read from the board (all three by the user's decision).
 - There is no form for the general settings: automatic sync (`IsAutoSyncActive`) and the traffic settings can only be changed in the database (`Config/SaveSystemConfig` always fails).
+- The sign-in form has no captcha: with `LoginRetryMode` 3 (also only in the database) a browser that reached the limit of wrong passwords cannot sign in any more (`54`). The lock (2) works and has its message.
 - Visitor cars (type 2): not offered — `AddPersonCar`/`UpdatePersonCar` accept personal cars only (`CarStatusCarTypeNotValid`), and there is no visitor (`VisitorForm`) API to choose a visitor from; visitor cars are saved only by `VisitorFormComponent.SaveVisitorCarAsync`, which no controller calls. Needs backend endpoints first (decided: hide until then).
 - The resident's own reservation form (`MyReservationFormDialog`) still lists companions in a drop-down: only the people of the resident's contract, who cannot see the person grid.
 - Temp Access has no list nested under Person (a standalone page only).
@@ -70,7 +70,6 @@ Removed on purpose (gone from the backend): `PersonGroup`, `TempPermission` (rep
 - The older chapters of `تغییرات شاخهٔ Reserve(2).html` (15 Aban and earlier) were not re-compared with the code after the file was superseded; the "۸ آذر" table and the Guardian-controller / reservation / membership chapters were audited and are complete.
 
 ## 3. Backend problems found (not fixed on the frontend side)
-- **A wrong password signs in** while `core.SystemConfig` has no `LoginRetryMode` row (a fresh installation has none): `CentralAuthComponent.DoUsernameAndPasswordVerify` falls through its `switch` once the wrong tries of one `X-Pds-Connection-Id` pass `LoginMaxRetryCount`. Proven on a scratch database 1405/10/08; waiting for the user's word.
 - `ElevatorFloor/SearchFullInfo` binds `PagingData` (filter only), so `IncludeBuildingUnit/SpaceElevatorFloors…` cannot be asked for and its floors come without units / spaces. The frontend reads the elevator page's floors through `Elevator/SearchFullInfo` instead (before that, the floor's «manage units / spaces» dialogs opened empty and a save cleared the floor).
 - `PositionComponent.UpdateAsync` has no duplicate-number check (raw SQL unique violation instead of a clean `3000`).
 - `UserGroupAccessSearchAsync` (delete guard) only checks the owner side — deleting a group another group references via `UserGroupAccesses` hits a raw FK violation instead of `1062`. (Standing rule while working on UserGroup: debug-only, no new backend endpoints.)

@@ -1,16 +1,19 @@
 import axios, { AxiosError } from 'axios';
 import { API_BASE_URL, AUTH_ENDPOINTS, REQUEST_TIMEOUT_MS, SESSION_COOKIE } from './config';
 import { extractErrorCodes } from './errorCodes';
+import { getLoginConnectionId } from './tokenStorage';
 import { AuthError, type AuthTokenResponse, type LoginCredentials, type LoginResult } from '../types/auth';
 
 /**
  * Codes the backend reports for a correct username/password that still can't sign in (CentralAuthComponent):
  * 1051 AccountingStatusPasswordMustBeChanged — the password was never changed (every user created by an admin) or is older than the
  * configured interval; the forced-change flow fixes it. 1009 AccountingStatusUserVerificationUserIsExpired — the account's own
- * ExpireDate has passed; changing the password does NOT help. (1039 is a plain invalid-credentials failure.)
+ * ExpireDate has passed; changing the password does NOT help. 1034 / 1033 — too many wrong passwords from this browser (the try that
+ * passed the limit, and every try after it): no password is accepted until the lock ends. (1039 is a plain invalid-credentials failure.)
  */
 const PASSWORD_MUST_BE_CHANGED_ERROR_CODE = 1051;
 const ACCOUNT_EXPIRED_ERROR_CODE = 1009;
+const TEMPORARILY_LOCKED_ERROR_CODES = [1033, 1034];
 
 function mapAuthError(err: unknown): AuthError {
   if (!(err instanceof AxiosError)) {
@@ -25,6 +28,9 @@ function mapAuthError(err: unknown): AuthError {
   }
   if (errorCodes.includes(ACCOUNT_EXPIRED_ERROR_CODE)) {
     return new AuthError('account-expired');
+  }
+  if (errorCodes.some((code) => TEMPORARILY_LOCKED_ERROR_CODES.includes(code))) {
+    return new AuthError('temporarily-locked');
   }
   if (errorCodes.length > 0 || err.response.status === 401 || err.response.status === 400) {
     return new AuthError('invalid-credentials');
@@ -42,7 +48,7 @@ export async function login({ username, password }: LoginCredentials): Promise<L
     const response = await axios.post<AuthTokenResponse>(`${API_BASE_URL}${AUTH_ENDPOINTS.token}`, {
       userId: username,
       secret: password,
-    }, SESSION_COOKIE);
+    }, { ...SESSION_COOKIE, headers: { 'X-Pds-Connection-Id': getLoginConnectionId() } });
     data = response.data;
   } catch (err) {
     throw mapAuthError(err);

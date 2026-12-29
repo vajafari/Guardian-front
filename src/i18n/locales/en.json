@@ -133,6 +133,7 @@
     "invalid-captcha": "Incorrect captcha — try again",
     "unknown": "Something went wrong",
     "account-expired": "This account has expired; contact your system administrator",
+    "temporarily-locked": "Too many failed sign-ins: signing in from this browser is temporarily locked. Try again in a few minutes",
     "password-equals-username": "The new password cannot be the same as the username",
     "password-same-as-previous": "The new password cannot be the same as the previous one",
     "password-policy": "The new password does not meet the system password policy (length, number, upper/lower case, symbol)"
