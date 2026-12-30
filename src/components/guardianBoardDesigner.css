@@ -19,7 +19,7 @@
 
 .guardian-designer {
   display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr) 15rem;
+  grid-template-columns: 11.5rem minmax(0, 1fr) 15rem;
   gap: .75rem;
   align-items: start;
 }
@@ -28,11 +28,19 @@
   position: sticky;
   bottom: 0;
   z-index: 2;
-  display: grid;
-  gap: .5rem;
   margin-top: .75rem;
   border-radius: .75rem;
   background: var(--diagram-panel);
+}
+
+.guardian-designer-notes {
+  flex: 1 1 15rem;
+  color: var(--diagram-muted);
+  font-size: .8rem;
+}
+
+.guardian-designer-notes:empty {
+  flex-basis: 0;
 }
 
 .guardian-designer-palette,
@@ -44,8 +52,20 @@
   border-radius: .85rem;
 }
 
+/* With many groups open the box scrolls by itself, so it is never longer than the canvas beside it. */
+.guardian-designer-palette {
+  gap: .4rem;
+  max-height: calc(min(70dvh, 610px) + 2.5rem);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
 .guardian-designer-inspector fieldset {
   min-width: 0;
+}
+
+.guardian-designer-inspector fieldset:disabled {
+  pointer-events: none;
 }
 
 .guardian-designer-inspector .input {
@@ -122,12 +142,16 @@
 
 .guardian-designer [data-kind='board'] { --diagram-accent: #828cf9; }
 .guardian-designer [data-kind='door'] { --diagram-accent: #9b85ea; }
+.guardian-designer [data-kind='reader'] { --diagram-accent: #d0568c; }
+.guardian-designer [data-kind='camera'] { --diagram-accent: #6a9f2d; }
+.guardian-designer [data-kind='elevator'] { --diagram-accent: #1d9fc4; }
 .guardian-designer [data-kind='wiegand'] { --diagram-accent: #407ece; }
 .guardian-designer [data-kind='relay'] { --diagram-accent: #cb802d; }
 .guardian-designer [data-kind='gpio'] { --diagram-accent: #129481; }
 .guardian-designer [data-kind='preview'] { --diagram-accent: #9b85ea; }
 
 .guardian-palette-item,
+.guardian-palette-toggle,
 .guardian-node-title,
 .guardian-board-heading {
   display: flex;
@@ -136,7 +160,8 @@
   text-align: start;
 }
 
-.guardian-palette-item {
+.guardian-palette-item,
+.guardian-palette-toggle {
   min-height: 2.4rem;
   padding: .35rem .5rem;
   border: 1px solid var(--diagram-border);
@@ -144,6 +169,44 @@
   color: var(--diagram-text);
   font-size: .875rem;
   cursor: grab;
+}
+
+/* Only what can be dragged has a border; a group opens and closes, as in the side menu. */
+.guardian-palette-toggle {
+  border-color: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guardian-palette-toggle svg {
+  flex: none;
+  color: var(--diagram-muted);
+  font-size: 1.1rem;
+}
+
+.guardian-palette-toggle svg:last-child {
+  margin-inline-start: auto;
+  transition: transform .15s;
+}
+
+.guardian-palette-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+
+.guardian-palette-toggle:hover {
+  background: color-mix(in srgb, var(--diagram-muted) 12%, var(--diagram-panel));
+}
+
+.guardian-palette-group,
+.guardian-palette-items {
+  display: grid;
+  gap: .4rem;
+}
+
+.guardian-palette-items {
+  margin-inline-start: 1rem;
+  padding-inline-start: .5rem;
+  border-inline-start: 1px solid var(--diagram-border);
 }
 
 .guardian-palette-item svg,
@@ -256,7 +319,7 @@
 }
 
 .guardian-node {
-  max-width: 18rem;
+  max-width: 15rem;
   background: var(--diagram-panel);
   color: var(--diagram-text);
 }
@@ -286,9 +349,21 @@
 }
 
 .guardian-node-socket {
-  top: 50%;
-  transform: translateY(-50%);
+  transform: translate(-50%, -50%);
   cursor: crosshair;
+}
+
+.guardian-node-socket[data-side='top'] { top: 0; left: 50%; }
+.guardian-node-socket[data-side='right'] { top: 50%; left: 100%; }
+.guardian-node-socket[data-side='bottom'] { top: 100%; left: 50%; }
+.guardian-node-socket[data-side='left'] { top: 50%; left: 0; }
+
+/* A point without a wire is a small ring, so the points that are in use stand out. */
+.guardian-node-socket[data-used='false']:not([aria-pressed='true'], :hover, :focus-visible) {
+  width: 10px;
+  height: 10px;
+  border-color: var(--diagram-accent);
+  background: var(--diagram-panel);
 }
 
 .guardian-node-socket::after {
@@ -297,9 +372,6 @@
   inset: -5px;
   border-radius: inherit;
 }
-
-.guardian-node-socket-start { left: -7px; }
-.guardian-node-socket-end { right: -7px; }
 
 .guardian-node-socket[aria-pressed='true'],
 .guardian-terminal[aria-pressed='true'] span {
@@ -344,6 +416,27 @@ button.guardian-wire {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
+    max-height: none;
+  }
+
+  /* In a row an open group is a frame around its elements, so it is clear where the next group begins. */
+  .guardian-palette-group,
+  .guardian-palette-items {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .guardian-palette-group[data-open='true'] {
+    padding: .25rem;
+    border: 1px solid var(--diagram-border);
+    border-radius: .7rem;
+  }
+
+  .guardian-palette-items {
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 }
 

@@ -12,7 +12,7 @@ export const OPERATION_RESULT_MESSAGES: Record<number, { name: string; fa: strin
   13543: { name: "DeviceStatusDeviceLogNotFoundInDatabaseOrYouAreNotAuthorizedToAccessIt", fa: "رخداد دستگاه در دیتابیس یافت نشد و یا شما مجاز به دسترسی به آن نیستید" },
   13544: { name: "DeviceStatusDeviceLogTypeIsNotValid", fa: "نوع رخداد دستگاه معتبر نمی باشد" },
   13545: { name: "DeviceStatusDeviceNumberAlreadyExistInDatabase", fa: "دستگاه دیگری همین شماره را دارد" },
-  13547: { name: "DeviceStatusReaderDeviceIsSavedWithItsDoor", fa: "دستگاهی که برد کنترلر گاردین نیست، ریدر یک درب است. چنین دستگاهی فقط در فرم همان درب ثبت، ویرایش و حذف می شود." },
+  13548: { name: "DeviceStatusBoardAndReaderCanNotReplaceEachOther", fa: "برد کنترلر گاردین به دستگاه ریدر عوض نمی شود و دستگاه ریدر هم به برد. به جای آن یک دستگاه تازه ثبت کنید." },
   23000: { name: "CommunicationStatusAccessControlNoHolidayFound", fa: "در بازه مورد نظر تعطیلی یافت نشده است" },
   23008: { name: "CommunicationStatusDeviceIsNotActive", fa: "دستگاه فعال نیست" },
   10000000: { name: "CommunicationStatusSuccessful", fa: "عملیات موفقیت امیز انجام شد" },

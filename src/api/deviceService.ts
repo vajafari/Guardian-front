@@ -18,9 +18,11 @@ const DEVICE_STATUS_DEVICE_NOT_FOUND = 13507;
 const DEVICE_STATUS_DEVICE_CONNECTION_MODE_IS_NOT_VALID = 13521;
 const DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE = 13541;
 const DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE = 13545;
-const DEVICE_STATUS_READER_DEVICE_IS_SAVED_WITH_ITS_DOOR = 13547;
+const DEVICE_STATUS_BOARD_AND_READER_CAN_NOT_REPLACE_EACH_OTHER = 13548;
 const GUARDIAN_CONTROLLER_STATUS_DEVICE_HAS_PORTS = 36213;
 const GUARDIAN_CONTROLLER_STATUS_BOARD_CONTENT_DOES_NOT_FIT_DEVICE_TYPE = 36243;
+/** The reader and a camera read for the same parking door, so both must be in one building and floor. This save would separate them. */
+const BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE = 36272;
 
 /** By priority: the first code of the answer that is listed here names the error. */
 const CODE_TO_ERROR: Array<[number, DeviceErrorCode]> = [
@@ -36,7 +38,8 @@ const CODE_TO_ERROR: Array<[number, DeviceErrorCode]> = [
   [DEVICE_LIMIT, 'device-limit-reached'],
   [BUILDING_STATUS_BUILDING_NOT_FOUND, 'building-not-found'],
   [BUILDING_STATUS_BUILDING_FLOOR_DOES_NOT_BELONG_TO_BUILDING, 'floor-not-in-building'],
-  [DEVICE_STATUS_READER_DEVICE_IS_SAVED_WITH_ITS_DOOR, 'saved-with-its-door'],
+  [DEVICE_STATUS_BOARD_AND_READER_CAN_NOT_REPLACE_EACH_OTHER, 'board-reader-change'],
+  [BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE, 'not-in-place-of-camera'],
   [GUARDIAN_CONTROLLER_STATUS_BOARD_CONTENT_DOES_NOT_FIT_DEVICE_TYPE, 'board-model-does-not-fit'],
   [GUARDIAN_CONTROLLER_STATUS_DEVICE_HAS_PORTS, 'has-doors-or-ports'],
   [GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT, 'in-use'],
@@ -103,8 +106,7 @@ export function mapDeviceGridRow(row: DeviceGridRow): DeviceFullInfo {
   };
 }
 
-/** Also for the door form: the reader of a door is a device that is saved with the door. */
-export function mapDeviceError(err: unknown): DeviceError {
+function mapDeviceError(err: unknown): DeviceError {
   if (!(err instanceof AxiosError)) return new DeviceError('unknown');
   if (!err.response) return new DeviceError('network-error');
   const codes = extractErrorCodes(err.response.data);
@@ -136,7 +138,10 @@ export async function getDeviceFullInfo(id: string): Promise<DeviceFullInfo | nu
   return data[0] ?? null;
 }
 
-/** Saves a board. A reader is saved with its door (buildingDoorService). */
+/**
+ * Saves a board or a reader. If the save makes an inactive device active again and the automatic sync is on, the server sends the
+ * people of its doors to it. The answer is then the result of each person (`httpClient` shows them); otherwise it is empty.
+ */
 export async function saveDevice(payload: DevicePayload, isEdit: boolean): Promise<void> {
   const issue = validateDevicePayload(payload);
   if (issue) throw new DeviceError(issue);

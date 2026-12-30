@@ -18,10 +18,7 @@ export const PRODUCER_VIRDI: Producer = 4;
 export const PRODUCER_TIMY: Producer = 8;
 export const PRODUCER_GUARDIAN: Producer = 16;
 
-/**
- * What a device is: a Guardian `board` is registered on the devices page; every other device is the `reader` of a door and is
- * registered inside the form of that door.
- */
+/** Every device is one of two kinds. A Guardian `board` has the doors. Every other device is a `reader`, which is chosen for a door. */
 export type DeviceKind = 'board' | 'reader';
 
 export function deviceKindOf(producer: number): DeviceKind {
@@ -37,7 +34,7 @@ export interface DeviceType {
   sdkVersion: 1 | 2;
 }
 
-/** The device of a door answer (`readerDevice`) and the common part of the mapped grid row. */
+/** The fields of the device itself, without the titles that come from other tables. */
 export interface Device extends InstallPlace {
   id: string;
   deviceNumber: number;
@@ -60,15 +57,12 @@ export interface Device extends InstallPlace {
 export interface DeviceFullInfo extends Device, InstallPlaceTitles {
   deviceTypeTitle: string;
   producerNumber: Producer;
-  /** The door whose reader this device is; empty for a board, and for a device that is no reader. */
+  /** The door whose reader this device is; empty for a board, and for a reader that no door has chosen. */
   doorId: string | null;
   doorTitle: string | null;
 }
 
-/**
- * Body of POST /api/core/Device/Save/{editMode} (boards) and `readerDevice` of the door save (readers).
- * ConnectionType is always 1 (Ethernet, the enum's only value).
- */
+/** Body of POST /api/core/Device/Save/{editMode}. ConnectionType is always 1 (Ethernet, the enum's only value). */
 export interface DevicePayload extends Device {
   connectionType: 1;
   /** NOT NULL in the database: "{}" when nothing is set. */
@@ -94,7 +88,8 @@ export type DeviceErrorCode =
   | 'serial-number-must-be-unique'
   | 'device-number-already-exists'
   | 'device-limit-reached'
-  | 'saved-with-its-door'
+  | 'board-reader-change'
+  | 'not-in-place-of-camera'
   | 'board-model-does-not-fit'
   | 'has-doors-or-ports'
   | 'in-use'

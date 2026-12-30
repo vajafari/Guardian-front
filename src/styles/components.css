@@ -165,6 +165,14 @@
     border-radius: 0 0 0.875rem 0.875rem;
   }
 
+  /* The rows of a picker dialog take what its title, toolbar, paging and buttons leave, so «confirm» is in view with many rows too. */
+  .picker-dialog .grid-view-scroll {
+    max-height: clamp(16rem, 100vh - 22.5rem, 65vh);
+
+    /* On a phone the toolbar and the paging take more lines. */
+    @media (width < 40rem) { max-height: clamp(16rem, 100vh - 31rem, 65vh); }
+  }
+
   .grid-view:has(.grid-view-footer) .grid-view-scroll { border-radius: 0; }
   .grid-view-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
   .grid-view-table thead { position: sticky; inset-block-start: 0; z-index: 10; }
@@ -350,6 +358,8 @@
   .grid-view-table .grid-view-checkbox-cell { width: 2.75rem; text-align: center; padding-inline: 0.625rem; }
   .grid-view-checkbox { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--primary); }
   .grid-view-checkbox:not(:disabled) { cursor: pointer; }
+  /* A click on a checkbox that is off goes to its row. */
+  .grid-view-checkbox:disabled { pointer-events: none; }
   /* Row actions stay on the inline-end edge (left in RTL, right in LTR) while the columns scroll under them. */
   .grid-view-table .grid-view-row-actions {
     position: sticky;

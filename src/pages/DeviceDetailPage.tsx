@@ -20,7 +20,7 @@ import { deviceSettingKeysOf, readDeviceSettings } from '../utils/deviceSettings
 
 const DOOR_COLUMNS = ['doorNumber', 'title', 'ioType', 'usage', 'readerDevice', 'readerCamera', 'isActive'] as const;
 
-/** A board with its doors and commands, or the reader of a door, which is edited in the form of that door. */
+/** A board with its doors and commands, or a reader. */
 export function DeviceDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -66,7 +66,8 @@ export function DeviceDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const isBoard = device !== null && deviceKindOf(device.producerNumber) === 'board';
+  const kind = device && deviceKindOf(device.producerNumber);
+  const isBoard = kind === 'board';
   const canCommand = canEdit(menuCodesForPath('/devices'));
 
   const confirmDeleteDoor = async () => {
@@ -133,12 +134,7 @@ export function DeviceDetailPage() {
           </Button>
           <h1>{device ? device.title : t('devices.title')}</h1>
         </div>
-        {device && (isBoard || device.doorId) && (
-          <Button size="sm" icon={<HiOutlinePencil />}
-            onClick={() => (device.doorId ? doorForm.openEdit(device.doorId, 'reader') : setIsEditOpen(true))}>
-            {t(isBoard ? 'devices.board.editTitle' : 'devices.reader.editTitle')}
-          </Button>
-        )}
+        {kind && <Button size="sm" icon={<HiOutlinePencil />} onClick={() => setIsEditOpen(true)}>{t(`devices.${kind}.editTitle`)}</Button>}
       </div>
 
       {isLoading ? (
@@ -158,8 +154,7 @@ export function DeviceDetailPage() {
         <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('devices.detail.notFound')}</p>
       ) : (
         <>
-          {doorForm.error && <Alert type="danger" className="mb-3">{t(`buildingDoors.errors.${doorForm.error}`)}</Alert>}
-          {!isBoard && !device.doorId && <Alert type="warning" className="mb-3">{t('devices.detail.withoutDoor')}</Alert>}
+          {!isBoard && !device.doorId && <Alert type="info" className="mb-3">{t('devices.detail.withoutDoor')}</Alert>}
 
           <div className="mb-6 grid gap-4 xl:grid-cols-3">
             {infoSections(device).map(({ key, fields }) => (
@@ -196,6 +191,8 @@ export function DeviceDetailPage() {
                   {t('buildingDoors.addButton')}
                 </Button>
               </div>
+
+              {doorForm.error && <Alert type="danger" className="mb-3">{t(`buildingDoors.errors.${doorForm.error}`)}</Alert>}
 
               {doors.length === 0 ? (
                 <p className="text-gray-500 dark:text-gray-400 py-6 text-center">{t('buildingDoors.empty')}</p>
@@ -247,7 +244,7 @@ export function DeviceDetailPage() {
                 </div>
               )}
 
-              <DeviceFormDialog isOpen={isEditOpen} kind="board" device={device} onClose={() => setIsEditOpen(false)} onSaved={load} />
+              <BuildingDoorFormDialog {...doorForm.dialog} board={{ id: device.id, title: device.title }} onSaved={load} />
               <GuardianControllerDoorCommandsDialog door={commandDoor} onClose={() => setCommandDoor(null)} />
               <ConfirmDialog
                 isOpen={!!deletingDoor}
@@ -260,7 +257,7 @@ export function DeviceDetailPage() {
             </>
           )}
 
-          <BuildingDoorFormDialog {...doorForm.dialog} board={isBoard ? { id: device.id, title: device.title } : undefined} onSaved={load} />
+          <DeviceFormDialog isOpen={isEditOpen} kind={deviceKindOf(device.producerNumber)} device={device} onClose={() => setIsEditOpen(false)} onSaved={load} />
         </>
       )}
     </Card>

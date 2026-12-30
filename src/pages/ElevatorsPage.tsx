@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
+import { elevatorGridColumns } from '../utils/elevatorGrid';
 
 export function ElevatorsPage() {
   const { t } = useTranslation();
@@ -73,25 +74,7 @@ export function ElevatorsPage() {
         rowKey={(row) => row.Id}
         emptyText={t('elevators.empty')}
         onRowClick={(row) => navigate(`/elevators/${row.Id}`)}
-        columns={[
-          {
-            propertyName: 'Title',
-            header: t('elevators.fields.title'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            propertyName: 'FloorCount',
-            header: t('elevators.fields.floorCount'),
-            sortable: true,
-          },
-          {
-            propertyName: 'BuildingTitle',
-            header: t('elevators.fields.building'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-        ]}
+        columns={elevatorGridColumns(t)}
         actions={(row) => (
           <>
             {canCommand && (

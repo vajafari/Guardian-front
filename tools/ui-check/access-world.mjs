@@ -36,10 +36,11 @@ export function createResults() {
         check(`${name}: finished without an error`, false, String(error.message).split('\n').slice(0, 3).join(' '));
       }
     },
+    /** Prints the total and ends the script, also when a part that failed left its browser open. */
     finish: () => {
       const failed = results.filter(({ ok }) => !ok);
       console.log(`--- ${results.length - failed.length}/${results.length} passed`);
-      if (failed.length) process.exitCode = 1;
+      process.exit(failed.length ? 1 : 0);
     },
   };
 }
@@ -142,9 +143,9 @@ export async function createWorld(tag) {
     for (const row of await grid('/api/core/CameraAction/GridViewData')) {
       if (isOwn(row.CameraTitle) || isOwn(row.DoorTitle)) await api(`/api/core/CameraAction/Delete/${row.Id}`, {});
     }
-    // A door takes its reader along.
     for (const door of await boardDoors()) await api(`/api/core/BuildingDoor/Delete/${door.id}`, {});
-    for (const device of boards) await api(`/api/core/Device/Delete/${device.Id}`, {});
+    // After the doors: a board that has doors and the reader of a door are not deleted.
+    for (const device of await titled('/api/core/Device/GridViewData')) await api(`/api/core/Device/Delete/${device.Id}`, {});
     // After the doors: a camera that a door uses is not deleted.
     for (const row of await titled('/api/core/Camera/GridViewData')) await api(`/api/core/Camera/Delete/${row.Id}`, {});
     // After the cameras that are connected to them.
@@ -187,17 +188,23 @@ export async function createWorld(tag) {
     connectionMode: 1, connectionType: 1, deviceIp: `10.99.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`, deviceSettingInJson: '{}',
     tcpPort: 4000, connectTimeout: 5000, timeZone: 330, deviceDescription: null,
   });
-  const addBoardDevice = async (title, extra = {}) => {
-    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/Device/Save/0', { ...deviceBody(deviceNumber, title, model.deviceTypeId), buildingFloorId: null, ...extra }));
+  const addDevice = async (title, deviceTypeId, extra) => {
+    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/Device/Save/0', { ...deviceBody(deviceNumber, title, deviceTypeId), ...extra }));
     return (await grid('/api/core/Device/GridViewData')).find((row) => row.Title === title).Id;
   };
+  const addBoardDevice = (title, extra) => addDevice(title, model.deviceTypeId, { buildingFloorId: null, ...extra });
   const boardId = await addBoardDevice(boardTitle);
-  /** A door with a reader of its own, named after the door; `readerPlace` moves the reader and `extra` changes any field of the door's save. */
+  /** A reader that no door has chosen; `extra` changes any field of its save (its place, …). */
+  const addReader = async (title, extra) => ({ id: await addDevice(`${prefix} ${title}`, readerType.id, extra), title: `${prefix} ${title}` });
+  /**
+   * A door with a new reader of its own, named after the door; `readerPlace` moves the reader and `extra` changes any field of the door's
+   * save (`readerDeviceId`: another reader, or null for none).
+   */
   const addDoor = async (doorNumber, title, { readerPlace, ...extra } = {}) => {
-    await withFreeNumber(api, '/api/core/Device/GetFirstUnusedNumber', (deviceNumber) => api('/api/core/BuildingDoor/Save/0', {
-      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, ioType: 1, doorUsage: 1, openDoorDelay: 5,
-      readerDevice: { ...deviceBody(deviceNumber, `${prefix} ریدر ${title}`, readerType.id), ...readerPlace }, ...extra,
-    }));
+    const readerDeviceId = extra.readerDeviceId === undefined ? (await addReader(`ریدر ${title}`, readerPlace)).id : extra.readerDeviceId;
+    await api('/api/core/BuildingDoor/Save/0', {
+      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, ioType: 1, doorUsage: 1, openDoorDelay: 5, ...extra, readerDeviceId,
+    });
     return (await boardDoors()).find((door) => door.title === `${prefix} ${title}`);
   };
   /** Another board, for doors on several boards: `addDoor(1, title, { deviceId: (await addBoard(title)).id })`; `extra` changes any field of its save. */
@@ -285,7 +292,7 @@ export async function createWorld(tag) {
 
   return {
     api, cleanup, prefix, tag, isoDay,
-    boardId, boardTitle, readerType, installPlace, lobby, yard, addDoor, addBoard, addCamera, addRecorder, boardDoors, tempAccesses,
+    boardId, boardTitle, readerType, installPlace, lobby, yard, addDoor, addReader, addBoard, addCamera, addRecorder, boardDoors, tempAccesses,
     calendar, residents, wholeSite, addLevel, levelByTitle, addGroup,
     buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addBuilding, addFloor, addElevator, addParking, addUnit, unitOf, addSpace, spaceOf, addSpaceCalendar,
     people,
@@ -306,6 +313,12 @@ export async function filterGrid(page, t, header, text, urlPart) {
   await box.press('Enter');
   await loaded;
   await page.waitForTimeout(200);
+}
+
+/** Waits until a form with tabs is open and its lists are read. */
+export async function formReady(dialog) {
+  await dialog.waitFor();
+  await dialog.locator('[role=tabpanel][aria-busy=true]').first().waitFor({ state: 'detached' });
 }
 
 export const openTab = (dialog, name) => dialog.getByRole('tab', { name, exact: true }).click();

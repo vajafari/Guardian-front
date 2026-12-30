@@ -9,7 +9,8 @@ import { chooseOption, optionTexts } from './searchable-select.mjs';
 // - door access report: the chosen people are sent with the report;
 // - a user with the cars menu but not the persons menu gets the summary grid; en / dark layout.
 // Test data: car «PW Picker Car» (removed before and after), user group «PW Picker Group» (kept, with the first two people).
-// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_check_edit_4: the contracts menu, not the persons menu). node tools/ui-check/person-picker.mjs
+// Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_UI_TEST_PASSWORD (pw_check_edit_4: the contracts menu, not the persons menu);
+// GUARDIAN_UI_DB names the database (default Guardian). node tools/ui-check/person-picker.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -28,7 +29,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 }
 function sql(query) {
-  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
+  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
     '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
 }
 async function call(path, token, body) {

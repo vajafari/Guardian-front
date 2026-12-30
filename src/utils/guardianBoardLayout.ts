@@ -6,12 +6,13 @@ import {
   getIoPortsByDevice, getRelaysByDevice, getWiegandsByDevice,
   saveIoPort, saveRelay, saveWiegand,
 } from '../api/guardianControllerPortService';
-import { ELEVATOR_DOOR, NORMAL_DOOR, PARKING_DOOR, type BuildingDoor, type BuildingDoorSavePayload } from '../types/buildingDoor';
+import { ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoor, type BuildingDoorSavePayload } from '../types/buildingDoor';
 import type { IoPortSavePayload, RelaySavePayload, WiegandSavePayload } from '../types/guardianControllerPort';
 import { DeviceError, type DevicePayload } from '../types/device';
 import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
 import { MAX_DEVICE_INTEGER } from './deviceValidation';
 import { readDoorAccessFeature, toDoorAccessFeaturePayload } from './doorAccessFeature';
+import { needsReaderDevice } from './doorEquipment';
 
 /** `saved` is the door as it was read, for the names of what it points to; only `data` is saved. */
 export type DoorNode = { kind: 'door'; data: BuildingDoorSavePayload; saved?: BuildingDoor };
@@ -21,6 +22,12 @@ type PortNode =
   | { kind: 'gpio'; data: IoPortSavePayload };
 export type BoardNode = DoorNode | PortNode;
 export type BoardNodeKind = BoardNode['kind'];
+/** What an item of the board is: a door with its usage, a relay or an IO port with its type, or a Wiegand port. */
+export type BoardNodeType =
+  | { kind: 'door'; data: Pick<BuildingDoorSavePayload, 'doorUsage'> }
+  | { kind: 'wiegand' }
+  | { kind: 'relay'; data: Pick<RelaySavePayload, 'relayType'> }
+  | { kind: 'gpio'; data: Pick<IoPortSavePayload, 'gpioType'> };
 export type TerminalKind = PortNode['kind'];
 export const BOARD_NODE_TITLE_LIMIT = 200;
 export const BOARD_NODE_DESCRIPTION_LIMIT = 4000;
@@ -65,32 +72,33 @@ export function requiresDoor(node: PortNode) {
   return node.kind !== 'gpio' || node.data.gpioType === 1 || node.data.gpioType === 4;
 }
 
-export function createBoardNode(kind: BoardNodeKind, deviceId: string, title: string, doorNumber = 0): BoardNode {
+export function createBoardNode(type: BoardNodeType, deviceId: string, title: string, doorNumber = 0): BoardNode {
   const identity = { id: crypto.randomUUID(), deviceId, title, isActive: true };
   const port = { ...identity, doorId: '', description: null };
-  switch (kind) {
+  switch (type.kind) {
     case 'door':
       return {
-        kind,
+        kind: 'door',
         data: {
-          ...identity, doorNumber, ioType: 1, doorUsage: NORMAL_DOOR, elevatorId: null, parkingId: null,
-          readerDevice: null, readerCameraId: null, openDoorDelay: 3, doorHeldTimeoutInSecond: null,
+          ...identity, ...type.data, doorNumber, ioType: 1, elevatorId: null, parkingId: null,
+          readerDeviceId: null, readerCameraId: null, openDoorDelay: 3, doorHeldTimeoutInSecond: null,
           ...toDoorAccessFeaturePayload(readDoorAccessFeature(null)),
         },
       };
-    case 'wiegand': return { kind, data: { ...port, wiegandNumber: 0, wiegandDataType: 1 } };
-    case 'relay': return { kind, data: { ...port, relayNumber: 0, relayType: 1, contactType: 1 } };
-    case 'gpio': return { kind, data: { ...port, doorId: null, ioNumber: 0, gpioType: 1, contactType: 1 } };
+    case 'wiegand': return { kind: 'wiegand', data: { ...port, wiegandNumber: 0, wiegandDataType: 1 } };
+    case 'relay': return { kind: 'relay', data: { ...port, ...type.data, relayNumber: 0, contactType: 1 } };
+    case 'gpio': return { kind: 'gpio', data: { ...port, ...type.data, doorId: null, ioNumber: 0, contactType: 1 } };
   }
 }
 
 function toDoorNode(door: BuildingDoor): DoorNode {
-  const { id, deviceId, doorNumber, title, isActive, ioType, doorUsage, elevatorId, parkingId, readerCameraId, openDoorDelay, doorHeldTimeoutInSecond } = door;
+  const {
+    id, deviceId, doorNumber, title, isActive, ioType, doorUsage, elevatorId, parkingId, readerDeviceId, readerCameraId, openDoorDelay, doorHeldTimeoutInSecond,
+  } = door;
   return {
     kind: 'door',
     data: {
-      id, deviceId, doorNumber, title, isActive, ioType, doorUsage, elevatorId, parkingId, readerCameraId, openDoorDelay, doorHeldTimeoutInSecond,
-      readerDevice: door.readerDevice && { ...door.readerDevice, connectionType: 1, deviceSettingInJson: door.readerDevice.deviceSettingInJson || '{}' },
+      id, deviceId, doorNumber, title, isActive, ioType, doorUsage, elevatorId, parkingId, readerDeviceId, readerCameraId, openDoorDelay, doorHeldTimeoutInSecond,
       ...toDoorAccessFeaturePayload(readDoorAccessFeature(door)),
     },
     saved: door,
@@ -133,8 +141,7 @@ export function validateBoardNodes(nodes: BoardNode[], capacity: GuardianControl
     if (channels.has(channel)) return issue('occupied');
     channels.add(channel);
     if (kind === 'door') {
-      // Only a parking door may be read by its camera alone.
-      if (!data.readerDevice && !(data.doorUsage === PARKING_DOOR && data.readerCameraId)) return issue('readerRequired');
+      if (!data.readerDeviceId && needsReaderDevice(data)) return issue(data.doorUsage === PARKING_DOOR ? 'readerOrCameraRequired' : 'readerRequired');
       if (data.doorUsage === ELEVATOR_DOOR && !data.elevatorId) return issue('elevatorRequired');
       if (data.doorUsage === PARKING_DOOR && !data.parkingId) return issue('parkingRequired');
       if (!isBoardDoorDelayValid(data.openDoorDelay)) return issue('invalidTime');
@@ -209,16 +216,42 @@ const deleteNode = {
   door: deleteBuildingDoor, wiegand: deleteWiegand, relay: deleteRelay, gpio: deleteIoPort,
 };
 
+function changedNodes(nodes: readonly BoardNode[], baseline: readonly BoardNode[]): BoardNode[] {
+  const previous = new Map(baseline.map((node) => [node.data.id, node]));
+  return nodes.filter((node) => !isEqual(previous.get(node.data.id)?.data, node.data));
+}
+
+/**
+ * The changed doors, in the order in which they can be saved. A reader or a camera reads for only one door, so the door that gives it up
+ * must be saved before the door that takes it. The answer is null when doors have swapped theirs, because then none of them can be the first.
+ */
+export function doorSaveOrder(nodes: readonly BoardNode[], baseline: readonly BoardNode[]): DoorNode[] | null {
+  const savedDoors = new Map(baseline.filter((node) => node.kind === 'door').map((node) => [node.data.id, node.data]));
+  const waiting = changedNodes(nodes, baseline).filter((node) => node.kind === 'door');
+  const givesUpFor = ({ data: { id } }: DoorNode, { data }: DoorNode) => {
+    const saved = savedDoors.get(id);
+    return id !== data.id && saved !== undefined
+      && (['readerDeviceId', 'readerCameraId'] as const).some((field) => data[field] !== null && saved[field] === data[field]);
+  };
+  const order: DoorNode[] = [];
+  while (waiting.length) {
+    const next = waiting.findIndex((door) => !waiting.some((other) => givesUpFor(other, door)));
+    if (next < 0) return null;
+    order.push(...waiting.splice(next, 1));
+  }
+  return order;
+}
+
 export async function saveBoardNodes(
   nodes: BoardNode[],
   baseline: BoardNode[],
   savedIds: Map<string, string>,
   onApplied: (node: BoardNode, removed: boolean) => void,
 ) {
-  const previous = new Map(baseline.map((node) => [node.data.id, node]));
+  const previousIds = new Set(baseline.map((node) => node.data.id));
   const remainingIds = new Set(nodes.map((node) => node.data.id));
   const removed = baseline.filter((node) => !remainingIds.has(node.data.id));
-  const changes = nodes.filter((node) => !isEqual(previous.get(node.data.id)?.data, node.data));
+  const changes = changedNodes(nodes, baseline);
   const resolveId = (id: string) => savedIds.get(id) ?? id;
   const remove = async (node: BoardNode) => {
     try {
@@ -230,7 +263,7 @@ export async function saveBoardNodes(
   };
   const save = async (node: BoardNode) => {
     try {
-      const isEdit = previous.has(node.data.id);
+      const isEdit = previousIds.has(node.data.id);
       const id = await writeNode(node, isEdit, resolveId);
       if (!isEdit && !id) throw new Error('Missing id in the save response');
       if (id) savedIds.set(node.data.id, id);
@@ -240,7 +273,7 @@ export async function saveBoardNodes(
     }
   };
   for (const node of removed.filter((node) => node.kind !== 'door')) await remove(node);
-  for (const node of changes.filter((node) => node.kind === 'door')) await save(node);
+  for (const node of doorSaveOrder(nodes, baseline) ?? changes.filter((node) => node.kind === 'door')) await save(node);
   for (const node of changes.filter((node) => node.kind !== 'door')) await save(node);
   for (const node of removed.filter((node) => node.kind === 'door')) await remove(node);
 }

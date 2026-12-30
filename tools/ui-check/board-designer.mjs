@@ -1,18 +1,26 @@
-// Live check of the board designer (/devices/board-designer, components/GuardianBoardDesigner): a door with its reader, its usage and
-// its ports on the canvas. A port is connected to a door added with it (the server gives a new door its own id, so the page reads the id
-// back), the reader is defined in the device form (it starts at its board or camera) and saved with the door, an elevator or a parking door needs its elevator or parking,
-// a parking door with a reader on a board that does not ask the server says so, and a whole new board is made with its first door. Test data: access-world.mjs (made and deleted through the API).
+// Live check of the board designer (/devices/board-designer, components/GuardianBoardDesigner): the equipment box, whose elements are in groups
+// that open and close (a door per usage, a relay and an IO port per type, only what the licence has), and a door with its ports on the canvas. A port is connected to a door added with it (the server gives a new door its own id, so the page reads the id back), the door has
+// a reader chosen from the defined ones, an elevator door needs its elevator too, a parking door its parking and a reader, a camera or both;
+// a parking door with a reader on a board that does not ask the server says so, and a whole new board is made with its first door.
+// The readers, cameras and elevators as elements of the canvas: board-designer-equipment.mjs. Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/board-designer.mjs
-import { BASE_URL, openSession } from './session.mjs';
+import { BASE_URL } from './session.mjs';
 import { createResults, createWorld, fill, fitsSideways, locales, openTab, sameIds } from './access-world.mjs';
-import { chooseOption, openSelect, optionTexts, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
+import { designerPart, openDesigner, saveDesign, saveRefused } from './board-designer-helpers.mjs';
+import { clearButton, pickerText } from './equipment-picker-helpers.mjs';
+import { chooseOption, openSelect, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 
-const { check, section, finish } = createResults();
+/** The licence flags of the elevators and the parkings (types/applicationInfo). */
+const [ELEVATOR_MODULE, PARKING_MODULE] = [16, 256];
+
+const results = createResults();
+const { check, section, finish } = results;
 const world = await createWorld('Designer');
-const { api, prefix, boardId, lobby, yard } = world;
+const { api, prefix, boardId, lobby } = world;
 const t = locales.fa;
 const d = t.boardDesigner;
+const p = t.equipmentPicker;
 const f = t.buildingDoors.fields;
 const newDoor = `${prefix} درب طراح`;
 const doorOf = async (id) => api(`/api/core/BuildingDoor/GetById/${id}`);
@@ -22,186 +30,198 @@ const deviceOf = async (id) => (await api('/api/core/Device/GetFullInfoByIds', {
 const elevator = await world.addElevator('آسانسور', [1]);
 const parking = await world.addParking('پارکینگ');
 const camera = await world.addCamera('پلاک خوان');
+const reader = await world.addReader('ریدر تازه');
+const farReader = await world.addReader('ریدر بی طبقه', { buildingFloorId: null });
+const boardReader = await world.addReader('ریدر برد تازه');
+const pushBoard = await world.addBoard('برد پوش', { connectionMode: 2 });
+const emptyBoard = await world.addBoard('برد خالی');
+const gate = await world.addDoor(1, 'درب راهبند', { deviceId: pushBoard.id, doorUsage: 3, parkingId: parking.id });
 
-const parts = (page, texts = t) => {
-  const settings = page.getByLabel(texts.boardDesigner.settings, { exact: true });
-  return {
-    settings,
-    palette: page.getByLabel(texts.boardDesigner.equipment, { exact: true }),
-    saveButton: page.getByRole('button', { name: texts.buildingDoors.save, exact: true }),
-    field: (label) => settings.getByLabel(label, { exact: true }),
-    /** The same field for the helpers that look inside `settings` themselves. */
-    inSettings: (label) => page.getByLabel(label, { exact: true }),
-    status: page.locator('.guardian-designer-status'),
-    node: (title) => page.locator(`button.guardian-node-title[title="${title}"]`),
-  };
-};
-async function openDesigner(page, id = boardId, title = lobby.title) {
-  await page.goto(`${BASE_URL}/devices/board-designer/${id}`, { waitUntil: 'commit' });
-  await parts(page).node(title).waitFor();
-}
-/** Saves and waits for the answer of the page. */
-async function save(page, texts = t) {
-  await parts(page, texts).saveButton.click();
-  await parts(page, texts).status.getByText(texts.boardDesigner.saved).waitFor();
-}
-/**
- * Fills in the reader form that is open and puts the reader into the design. A new reader starts at the place of its camera or board, the
- * saved reader of the door at its own: `[building id, floor id]`.
- */
-async function useReader(page, ip, place = [world.buildingId, '']) {
-  const dialog = page.getByRole('dialog').last();
-  await waitForOptions(dialog, '#deviceBuilding', 1);
-  const shown = [await selectedValue(dialog, '#deviceBuilding'), await selectedValue(dialog, '#deviceFloor')];
-  check(`the form of the reader ${ip} starts at the right place`, JSON.stringify(shown) === JSON.stringify(place), shown.join());
-  await waitForOptions(dialog, '#deviceType', 1);
-  await chooseOption(dialog, '#deviceType', { value: world.readerType.id });
-  await openTab(dialog, t.devices.sections.connection);
-  await dialog.locator('#deviceIp').fill(ip);
-  await dialog.locator('button[type=submit]').click();
-  await dialog.waitFor({ state: 'detached' });
+async function boxPart({ page, shot, settings, palette, canvas, field, inSettings, node, boxButton, openGroups, element, add }) {
+  const lines = async () => (await palette.getByRole('button').allInnerTexts()).map((text) => text.trim());
+  const isBox = async (...expected) => JSON.stringify(await lines()) === JSON.stringify(expected.flat());
+  const kinds = d.kinds;
+  const [doors, relays, ports] = [Object.values(d.doorKinds), Object.values(d.relayKinds), [...Object.values(t.ioPorts.gpioTypes), kinds.wiegand]];
+
+  await section('the groups of the box', async () => {
+    await openDesigner(page, boardId, lobby.title);
+    check('at first only the doors are open', await isBox(kinds.board, kinds.door, doors, kinds.lock, d.groups.io, kinds.elevator, d.groups.device), (await lines()).join(' | '));
+    await shot('board-designer-box');
+    await openGroups();
+    check('every group opens under its name', await isBox(kinds.board, kinds.door, doors, kinds.lock, relays, d.groups.io, ports, kinds.elevator, d.groups.device, kinds.reader, kinds.camera), (await lines()).join(' | '));
+    const [box, area] = [await palette.boundingBox(), await canvas.locator('xpath=..').boundingBox()];
+    check('with all of them open the box scrolls and is not longer than the canvas', box.height <= area.height + 1 && await fitsSideways(palette)
+      && await palette.evaluate((element) => element.scrollHeight > element.clientHeight), `${box.height} / ${area.height}`);
+    await shot('board-designer-box-open');
+    await boxButton(kinds.door).click();
+    await boxButton(d.groups.io).focus();
+    await page.keyboard.press('Enter');
+    check('they close again, with the keyboard too', await isBox(kinds.board, kinds.door, kinds.lock, relays, d.groups.io, kinds.elevator, d.groups.device, kinds.reader, kinds.camera), (await lines()).join(' | '));
+    await page.keyboard.press('Space');
+    check('and open with it', (await lines()).includes(kinds.wiegand) && await boxButton(d.groups.io).getAttribute('aria-expanded') === 'true');
+  });
+
+  await section('what each element is', async () => {
+    const heading = async () => (await settings.locator('h5').innerText()).trim();
+    for (const usage of [1, 2, 3]) {
+      await add(d.doorKinds[usage]);
+      check(`${d.doorKinds[usage]}: a door with its usage and what that usage needs`, await heading() === d.doorKinds[usage] && await field(f.title).inputValue() === d.doorKinds[usage]
+        && await selectedLabel(settings, inSettings(f.usage)) === t.buildingDoors.usages[usage] && await field(`${f.elevator} *`).count() === Number(usage === 2)
+        && await field(`${f.parking} *`).count() + await field(`${f.readerCamera} *`).count() === (usage === 3 ? 2 : 0));
+    }
+    await chooseOption(settings, field(f.usage), { value: '2' });
+    check('with another usage a door that still has the name of its kind gets the new one', await field(f.title).inputValue() === d.doorKinds[2] && await heading() === d.doorKinds[2]);
+    await field(f.title).fill(newDoor);
+    await chooseOption(settings, field(f.usage), { value: '1' });
+    check('and a typed title stays', await field(f.title).inputValue() === newDoor && await heading() === d.doorKinds[1]);
+    for (const type of [1, 2, 3]) {
+      await add(d.relayKinds[type]);
+      check(`${d.relayKinds[type]}: a relay with its type`, await heading() === d.relayKinds[type] && await field(f.title).inputValue() === d.relayKinds[type]
+        && await selectedLabel(settings, inSettings(t.relays.fields.relayType)) === t.relays.relayTypes[type]);
+    }
+    for (const type of Object.keys(t.ioPorts.gpioTypes)) {
+      await add(t.ioPorts.gpioTypes[type]);
+      check(`${t.ioPorts.gpioTypes[type]}: an IO port with its type`, await heading() === t.ioPorts.gpioTypes[type]
+        && await selectedLabel(settings, inSettings(t.ioPorts.fields.gpioType)) === t.ioPorts.gpioTypes[type]);
+    }
+    await chooseOption(settings, inSettings(t.ioPorts.fields.gpioType), { value: '1' });
+    check('its name follows its type too', await field(f.title).inputValue() === t.ioPorts.gpioTypes[1]);
+    await add(kinds.wiegand);
+    check('a Wiegand port', await heading() === kinds.wiegand);
+
+    const count = await node(d.doorKinds[2]).count();
+    await (await element(d.doorKinds[2])).dragTo(canvas, { targetPosition: { x: 420, y: 330 } });
+    const [dropped, area] = [await node(d.doorKinds[2]).last().locator('xpath=..').boundingBox(), await canvas.boundingBox()];
+    check('an element of a group can be dragged onto the canvas', await node(d.doorKinds[2]).count() === count + 1
+      && Math.abs(dropped.x - area.x - 396) < 4 && Math.abs(dropped.y - area.y - 310) < 4, JSON.stringify({ dropped, area }));
+    await shot('board-designer-box-elements');
+  });
+
+  await section('a board that is not on the canvas yet, and a licence without elevators and parkings', async () => {
+    page.once('dialog', (dialog) => dialog.accept()); // the page is left with a change that is not saved
+    await page.route('**/api/core/GeneralInfo/GetApplicationInfo', async (route) => {
+      const response = await route.fetch();
+      const info = await response.json();
+      await route.fulfill({ response, json: { ...info, modules: info.modules & ~(ELEVATOR_MODULE | PARKING_MODULE) } });
+    });
+    await page.goto(`${BASE_URL}/devices/board-designer/${emptyBoard.id}`, { waitUntil: 'commit' });
+    await openGroups();
+    check('neither the doors nor the equipment of a missing module is offered', await isBox(kinds.board, kinds.door, d.doorKinds[1], kinds.lock, relays, d.groups.io, ports, d.groups.device, kinds.reader), (await lines()).join(' | '));
+    const enabled = async () => (await palette.locator('button.guardian-palette-item:enabled').allInnerTexts()).map((text) => text.trim());
+    check('before the board nothing else can be added, but the groups open and close', JSON.stringify(await enabled()) === JSON.stringify([kinds.board]) && await boxButton(d.groups.io).isEnabled(), (await enabled()).join(' | '));
+    await add(kinds.board);
+    check('after it everything else can', !(await enabled()).includes(kinds.board) && (await enabled()).length === (await palette.locator('button.guardian-palette-item').count()) - 1);
+    await page.keyboard.press('Control+z');
+    check('Ctrl+Z takes the board off the canvas again', JSON.stringify(await enabled()) === JSON.stringify([kinds.board]), (await enabled()).join(' | '));
+    await page.keyboard.press('Control+y');
+    check('and Ctrl+Y puts it back', !(await enabled()).includes(kinds.board));
+  });
 }
 
-try {
-  const { page, shot, close } = await openSession();
-  page.setDefaultTimeout(8000);
-  const pageErrors = [];
-  page.on('pageerror', (error) => pageErrors.push(error.message));
-  const { settings, palette, saveButton, field, inSettings, status, node } = parts(page);
+async function doorPart({ page, shot, settings, add, field, inSettings, notes, node, wires, choose }) {
   let doorId;
-  let readerId;
 
-  await section('a new door with its reader and its lock', async () => {
-    await openDesigner(page);
-    await palette.locator('[data-kind=door]').click();
+  await section('a new door with a chosen reader and its lock', async () => {
+    await openDesigner(page, boardId, lobby.title);
+    await add(d.doorKinds[1]);
     await field(f.title).fill(newDoor);
     check('the new door gets the first free number', (await field(f.doorNumber).locator('span').first().innerText()).trim() === `${d.kinds.door} 3`);
     check('it starts as an entry door for people without a reader', await selectedLabel(settings, inSettings(f.ioType)) === t.buildingDoors.ioTypes[1]
-      && await selectedLabel(settings, inSettings(f.usage)) === t.buildingDoors.usages[1] && await settings.getByText(d.noReader).isVisible());
-    await saveButton.click();
-    await status.getByText(d.readerRequired).waitFor();
-    check('without a reader it is not saved', !(await world.boardDoors()).some(({ doorNumber }) => doorNumber === 3));
+      && await selectedLabel(settings, inSettings(f.usage)) === t.buildingDoors.usages[1] && await pickerText(field(`${f.readerDevice} *`)) === p.reader.none);
+    await saveRefused(page, d.readerRequired);
+    check('without a reader it is not saved', !(await world.boardDoors()).some(({ deviceId, doorNumber }) => sameIds([deviceId], [boardId]) && doorNumber === 3));
 
-    await settings.getByRole('button', { name: d.addReader }).click();
-    const dialog = page.getByRole('dialog', { name: t.devices.reader.addTitle });
-    await waitForOptions(dialog, '#deviceType', 1);
-    await page.waitForFunction(() => Number(document.querySelector('#deviceNumber')?.value) > 0);
-    check('the reader is named after the door, and a board is not offered', await dialog.locator('#deviceTitle').inputValue() === newDoor
-      && (await optionTexts(dialog, '#deviceType')).every((title) => !title.includes('Guardian')));
-    await shot('board-designer-reader');
-    await useReader(page, '10.94.0.1');
-    check('the design names the reader', (await settings.innerText()).includes(newDoor) && await settings.getByRole('button', { name: d.editReader }).isVisible()
-      && await settings.getByRole('button', { name: d.removeReader }).count() === 0);
+    await choose(`${f.readerDevice} *`, reader.title);
+    check('the settings name the reader with its place', await pickerText(field(`${f.readerDevice} *`)) === `${reader.title} ${world.buildingTitle} · ${world.floorTitle}`, await pickerText(field(`${f.readerDevice} *`)));
+    check('and it stands on the canvas with a line to the door', await node(reader.title).isVisible() && await wires('reader').count() === 3);
 
-    await palette.getByRole('button', { name: d.kinds.lock, exact: true }).click();
+    await add(d.relayKinds[1]);
     await field(f.title).fill(`${prefix} قفل`);
-    await chooseOption(settings, settings.getByLabel(new RegExp(`^${d.kinds.door}`)), { label: newDoor });
+    await choose(`${d.kinds.door} *`, newDoor);
     await chooseOption(settings, field(d.terminal), { value: '1' });
     await shot('board-designer-new-door');
-    await save(page);
-    const row = (await world.boardDoors()).find(({ doorNumber }) => doorNumber === 3);
+    await saveDesign(page);
+    const row = (await world.boardDoors()).find(({ title }) => title === newDoor);
     doorId = row.id;
     const door = await doorOf(doorId);
-    readerId = door.readerDevice.id;
     const relays = await api(`/api/core/GuardianControllerRelay/GetAll/${boardId}`);
-    check('the door and its reader are saved', door.title === newDoor && door.readerDevice.deviceIp === '10.94.0.1' && door.readerDevice.title === newDoor, JSON.stringify(door));
+    check('the door is saved with the chosen reader', row.doorNumber === 3 && sameIds([door.readerDeviceId, door.readerDevice.id], [reader.id, reader.id]) && door.readerDevice.title === reader.title, JSON.stringify(door));
     check('the lock is connected to the door added with it', relays.length === 1 && relays[0].doorId === doorId, JSON.stringify(relays));
 
     // The same page goes on with the id the server gave: the next save is an edit of that door.
-    await palette.locator('[data-kind=wiegand]').click();
+    await add(d.kinds.wiegand);
     await field(f.title).fill(`${prefix} ویگند`);
-    await chooseOption(settings, settings.getByLabel(new RegExp(`^${d.kinds.door}`)), { label: newDoor });
+    await choose(`${d.kinds.door} *`, newDoor);
     await chooseOption(settings, field(d.terminal), { value: '1' });
-    await save(page);
+    await saveDesign(page);
     check('a second save in the same page uses the id of the door', (await api(`/api/core/GuardianControllerWiegand/GetAll/${boardId}`))[0]?.doorId === doorId);
   });
 
-  await section('its reader and its usage are edited', async () => {
+  await section('an elevator door', async () => {
     await node(newDoor).click();
-    await settings.getByRole('button', { name: d.editReader }).click();
-    const dialog = page.getByRole('dialog').last();
-    await waitForOptions(dialog, '#deviceType', 1);
-    await openTab(dialog, t.devices.sections.connection);
-    await dialog.locator('#deviceIp').fill('10.94.0.2');
-    await dialog.locator('button[type=submit]').click();
-    await dialog.waitFor({ state: 'detached' });
+    check('a door for people has neither a camera nor an elevator', await field(f.readerCamera).count() + await field(`${f.elevator} *`).count() === 0);
     await chooseOption(settings, field(f.usage), { value: '2' });
-    await saveButton.click();
-    await status.getByText(d.elevatorRequired).waitFor();
-    check('an elevator door needs its elevator', (await doorOf(doorId)).doorUsage === 1);
-    await chooseOption(settings, field(`${f.elevator} *`), { value: elevator.id });
+    await saveRefused(page, d.elevatorRequired);
+    check('it needs its elevator', (await doorOf(doorId)).doorUsage === 1);
+    await choose(`${f.elevator} *`, elevator.title);
     await chooseOption(settings, field(f.ioType), { value: '3' });
-    await save(page);
+    await shot('board-designer-elevator');
+    await saveDesign(page);
     const door = await doorOf(doorId);
-    check('saved with the elevator and the change of the same reader', door.doorUsage === 2 && door.ioType === 3 && sameIds([door.elevatorId, door.readerDevice.id], [elevator.id, readerId])
-      && door.readerDevice.deviceIp === '10.94.0.2', JSON.stringify(door));
+    check('saved with the elevator and the same reader', door.doorUsage === 2 && door.ioType === 3 && sameIds([door.elevatorId, door.readerDeviceId], [elevator.id, reader.id]), JSON.stringify(door));
   });
 
-  await section('a parking door with a camera', async () => {
-    await openDesigner(page);
+  await section('a parking door', async () => {
+    await openDesigner(page, boardId, lobby.title);
     await node(newDoor).click();
-    check('the saved elevator is shown', await selectedValue(settings, inSettings(`${f.elevator} *`)) === elevator.id);
+    check('the saved elevator is shown', (await pickerText(field(`${f.elevator} *`))).startsWith(elevator.title));
     check('no hint of a parking door on another door', await settings.getByText(standaloneHint).count() === 0);
     await chooseOption(settings, field(f.usage), { value: '3' });
     check('a reader of a parking door on a standalone board: the hint', await settings.getByText(standaloneHint).isVisible());
-    await saveButton.click();
-    await status.getByText(d.parkingRequired).waitFor();
-    check('a parking door needs its parking', await field(`${f.elevator} *`).count() === 0);
+    check('the elevator leaves the door and the canvas', await field(`${f.elevator} *`).count() + await node(elevator.title).count() === 0);
+    await saveRefused(page, d.parkingRequired);
     await chooseOption(settings, field(`${f.parking} *`), { value: parking.id });
-    await chooseOption(settings, field(f.readerCamera), { value: camera.id });
+    check('with a reader the camera may stay empty', await field(f.readerCamera).isVisible() && await field(`${f.readerDevice} *`).isVisible());
+    await choose(f.readerCamera, camera.title);
+    check('and with a camera the reader', await field(f.readerDevice).isVisible());
     await shot('board-designer-parking');
-
-    // The camera is taken on the canvas before anything is saved.
-    await node(yard.title).click();
-    await chooseOption(settings, field(f.usage), { value: '3' });
-    const list = await openSelect(settings, field(f.readerCamera));
-    check('a camera chosen for one door is closed for the others', await list.locator(`[role=option][data-value="${camera.id}"]`).getAttribute('aria-disabled') === 'true');
-    await page.keyboard.press('Escape');
-    await chooseOption(settings, field(f.usage), { value: '1' });
-
-    await node(newDoor).click();
-    await settings.getByRole('button', { name: d.removeReader }).click();
-    check('a parking door may go without the device', await settings.getByText(d.noReader).isVisible() && await settings.getByRole('button', { name: d.addReader }).isVisible());
-    check('the camera alone needs no hint: it asks the server itself', await settings.getByText(standaloneHint).count() === 0);
-    await save(page);
+    await clearButton(field(f.readerDevice), t, reader.title).click();
+    check('the camera alone needs no hint: it asks the server itself', await settings.getByText(standaloneHint).count() === 0 && await field(`${f.readerCamera} *`).isVisible());
+    check('the reader stays on the canvas without a door, and the page says it is not saved', await node(reader.title).isVisible()
+      && await notes.getByText(fill(d.looseEquipment, { count: 1 })).isVisible());
+    await saveDesign(page);
     let door = await doorOf(doorId);
-    check('saved with the camera alone; the device is deleted', door.doorUsage === 3 && sameIds([door.parkingId, door.readerCameraId], [parking.id, camera.id]) && door.readerDevice === null
-      && door.elevatorId === null && !await deviceOf(readerId), JSON.stringify(door));
+    check('saved with the camera alone; the reader is free and stays defined', door.doorUsage === 3 && sameIds([door.parkingId, door.readerCameraId], [parking.id, camera.id])
+      && door.readerDeviceId === null && door.readerDevice === null && door.elevatorId === null && (await deviceOf(reader.id)).doorId === null, JSON.stringify(door));
 
-    await settings.getByRole('button', { name: d.addReader }).click();
-    await useReader(page, '10.94.0.4', [world.buildingId, world.floorId]);
-    await save(page);
+    await choose(f.readerDevice, farReader.title);
+    await saveRefused(page, fill(d.failedItem, { title: newDoor, detail: t.buildingDoors.errors['readers-not-in-same-place'] }));
+    check('a reader in another place than the camera is refused and named on the door', (await doorOf(doorId)).readerDeviceId === null);
+    await choose(f.readerDevice, reader.title);
+    await saveDesign(page);
     door = await doorOf(doorId);
-    check('a reader next to the camera is saved in the place of the camera', sameIds([door.readerCameraId, door.readerDevice?.buildingId, door.readerDevice?.buildingFloorId], [camera.id, world.buildingId, world.floorId]), JSON.stringify(door));
-    await settings.getByRole('button', { name: d.editReader }).click();
-    const editor = page.getByRole('dialog').last();
-    await waitForOptions(editor, '#deviceBuilding', 1);
-    await waitForOptions(editor, '#deviceType', 1);
-    await chooseOption(editor, '#deviceFloor', { value: '' });
-    await editor.locator('button[type=submit]').click();
-    await editor.waitFor({ state: 'detached' });
-    await saveButton.click();
-    await status.getByText(fill(d.failedItem, { title: newDoor, detail: t.buildingDoors.errors['readers-not-in-same-place'] })).waitFor();
-    check('apart from the camera it is refused and named on the door', sameIds([(await doorOf(doorId)).readerDevice.buildingFloorId], [world.floorId]));
-    await settings.getByRole('button', { name: d.removeReader }).click();
+    check('a reader in the place of the camera is saved beside it', sameIds([door.readerCameraId, door.readerDeviceId], [camera.id, reader.id]), JSON.stringify(door));
 
+    await clearButton(field(f.readerDevice), t, reader.title).click();
+    await clearButton(field(`${f.readerCamera} *`), t, camera.title).click();
+    await saveRefused(page, d.readerOrCameraRequired);
+    door = await doorOf(doorId);
+    check('without both it is not saved', sameIds([door.readerCameraId, door.readerDeviceId], [camera.id, reader.id]) && await field(`${f.readerCamera} *`).isVisible() && await field(`${f.readerDevice} *`).isVisible());
     await chooseOption(settings, field(f.usage), { value: '1' });
-    await saveButton.click();
-    await status.getByText(d.readerRequired).waitFor();
-    check('back to a door for people it needs a reader again', true);
-    await settings.getByRole('button', { name: d.addReader }).click();
-    await useReader(page, '10.94.0.3', [world.buildingId, world.floorId]); // the saved reader of the door comes back
-    await save(page);
+    await saveRefused(page, d.readerRequired);
+    check('back to a door for people it needs a reader', await field(f.readerCamera).count() === 0);
+    await choose(`${f.readerDevice} *`, farReader.title);
+    await saveDesign(page);
     door = await doorOf(doorId);
-    check('and is saved with it', door.doorUsage === 1 && door.readerDevice.deviceIp === '10.94.0.3' && door.readerCameraId === null && door.parkingId === null, JSON.stringify(door));
+    check('and is saved with another one', door.doorUsage === 1 && sameIds([door.readerDeviceId], [farReader.id]) && door.readerCameraId === null && door.parkingId === null, JSON.stringify(door));
   });
+}
 
+async function boardPart({ page, shot, settings, add, field, inSettings, saveButton, status, node, choose }) {
   await section('a parking door of a push board', async () => {
-    const pushBoard = await world.addBoard('برد پوش', { connectionMode: 2 });
-    const gate = await world.addDoor(1, 'درب راهبند', { deviceId: pushBoard.id, doorUsage: 3, parkingId: parking.id });
     await openDesigner(page, pushBoard.id, gate.title);
     await node(gate.title).click();
-    check('its parking is shown, without the hint', await selectedValue(settings, inSettings(`${f.parking} *`)) === parking.id && await settings.getByRole('button', { name: d.editReader }).isVisible()
+    check('its parking is shown, without the hint', await selectedValue(settings, inSettings(`${f.parking} *`)) === parking.id && (await pickerText(field(`${f.readerDevice} *`))).startsWith(gate.readerDeviceTitle)
       && await settings.getByText(standaloneHint).count() === 0);
     const list = await openSelect(settings, inSettings(`${f.parking} *`));
     check('the parking is listed with its building', (await list.locator(`[role=option][data-value="${parking.id}"]`).innerText()).includes(world.buildingTitle));
@@ -209,9 +229,10 @@ try {
   });
 
   await section('what the server refuses is named on its item', async () => {
-    await openDesigner(page);
+    await openDesigner(page, boardId, lobby.title);
     await node(lobby.title).click();
-    await settings.getByRole('button', { name: t.common.delete }).click();
+    await settings.getByRole('button', { name: t.common.delete, exact: true }).click();
+    check('the reader leaves the canvas with its door', await node(lobby.readerDeviceTitle).count() === 0);
     await saveButton.click();
     await page.getByRole('dialog').last().getByRole('button', { name: t.buildingDoors.save }).click();
     const refused = fill(d.failedItem, { title: lobby.title, detail: t.buildingDoors.errors['used-in-access-level'] });
@@ -221,8 +242,8 @@ try {
   });
 
   await section('a new board with its first door', async () => {
+    page.once('dialog', (dialog) => dialog.accept()); // the page is left with a change that is not saved
     await page.goto(`${BASE_URL}/devices/board-designer`, { waitUntil: 'commit' });
-    page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: d.addBoard }).click();
     const dialog = page.getByRole('dialog', { name: t.devices.board.addTitle });
     await waitForOptions(dialog, '#deviceType', 1);
@@ -238,37 +259,43 @@ try {
     await dialog.locator('label', { hasText: t.devices.settings.isAutomaticDataCollectActive }).locator('input').check();
     await dialog.locator('button[type=submit]').click();
     await dialog.waitFor({ state: 'detached' });
-    await palette.locator('[data-kind=door]').click();
+    await add(d.doorKinds[1]);
     await field(f.title).fill(`${prefix} درب اول`);
-    await settings.getByRole('button', { name: d.addReader }).click();
-    const reader = page.getByRole('dialog', { name: t.devices.reader.addTitle });
-    await page.waitForFunction(() => Number(document.querySelector('#deviceNumber')?.value) > 0);
-    const readerNumber = Number(await reader.locator('#deviceNumber').inputValue());
-    await useReader(page, '10.94.0.10');
-    await save(page);
+    for (let count = 0; count < 3; count += 1) await page.keyboard.press('Control+z');
+    check('on a board that is not saved yet Ctrl+Z goes back to the board alone', await page.locator('[data-canvas-item]').count() === 1 && await page.locator('.guardian-board').isVisible());
+    for (let count = 0; count < 2; count += 1) await page.keyboard.press('Control+y');
+    check('and Ctrl+Y gives back the door with its title', await node(`${prefix} درب اول`).isVisible() && await field(f.title).inputValue() === `${prefix} درب اول`);
+    await choose(`${f.readerDevice} *`, boardReader.title);
+    await saveDesign(page);
     const door = (await world.boardDoors()).find(({ title }) => title === `${prefix} درب اول`);
     const saved = await deviceOf(door.deviceId);
-    check('the board, its door and the reader are saved together', saved.title === `${prefix} برد طراح` && JSON.parse(saved.deviceSettingInJson).IsAutomaticDataCollectActive === true
-      && door.doorNumber === 1 && door.readerDeviceTitle === `${prefix} درب اول`, JSON.stringify(door));
-    check('the reader is not given the number of the unsaved board', readerNumber !== saved.deviceNumber && (await deviceOf(door.readerDeviceId)).deviceNumber === readerNumber, `${readerNumber} / ${saved.deviceNumber}`);
+    check('the board and its door are saved together, with the free reader', saved.title === `${prefix} برد طراح` && JSON.parse(saved.deviceSettingInJson).IsAutomaticDataCollectActive === true
+      && door.doorNumber === 1 && sameIds([door.readerDeviceId], [boardReader.id]), JSON.stringify(door));
   });
-  check('no page error', pageErrors.length === 0, pageErrors.join(' | '));
-  await close();
+}
 
-  await Promise.all([['en', 'en-US', 'dark', 1440], ['ar', 'ar-SA', 'light', 390]].map(([language, locale, colorScheme, width]) =>
-    section(`${language} ${width}`, async () => {
-      const session = await openSession({ locale, colorScheme });
-      session.page.setDefaultTimeout(15000);
-      await session.page.evaluate((code) => localStorage.setItem('guardian.language', code), language);
-      await session.page.setViewportSize({ width, height: 900 });
-      await openDesigner(session.page);
-      const own = parts(session.page, locales[language]);
-      await own.node(yard.title).click();
-      await chooseOption(own.settings, own.field(locales[language].buildingDoors.fields.usage), { value: '3' });
-      check(`${language} ${width}: the settings of a door fit`, await own.field(locales[language].buildingDoors.fields.readerCamera).isVisible() && await fitsSideways(session.page.locator('html')));
-      await session.shot(`board-designer-${language}-${colorScheme}-${width}`);
-      await session.close();
-    })));
+const languagePart = (language, locale, colorScheme, width) => designerPart(results, `${language} ${width}`, async ({ page, shot, node, field, openGroups, palette }) => {
+  const texts = locales[language].boardDesigner;
+  await openDesigner(page, pushBoard.id, gate.title);
+  if (width < 640) await page.locator('button[aria-controls=dashboard-side-menu][aria-expanded=true]').click(); // the menu takes half of a phone
+  await shot(`board-designer-box-${language}-${colorScheme}-${width}`);
+  await openGroups();
+  const names = (await palette.getByRole('button').allInnerTexts()).map((text) => text.trim());
+  check(`${language} ${width}: the groups and elements of the box`, [texts.doorKinds, texts.relayKinds, texts.groups].flatMap((group) => Object.values(group)).every((name) => names.includes(name))
+    && await fitsSideways(palette) && await fitsSideways(page.locator('html')), names.join(' | '));
+  await shot(`board-designer-box-open-${language}-${colorScheme}-${width}`);
+  await node(gate.title).click();
+  check(`${language} ${width}: the settings of a door fit`, await field(locales[language].buildingDoors.fields.readerCamera).isVisible() && await fitsSideways(page.locator('html')));
+  await shot(`board-designer-${language}-${colorScheme}-${width}`);
+}, { language, locale, colorScheme, width });
+
+try {
+  await Promise.all([
+    designerPart(results, 'box', boxPart, { width: 1700 }), designerPart(results, 'doors', doorPart), designerPart(results, 'boards', boardPart),
+  ]);
+  await Promise.all([
+    languagePart('en', 'en-US', 'dark', 1700), languagePart('ar', 'ar-SA', 'light', 390), languagePart('fa', 'fa-IR', 'light', 1366),
+  ]);
 } finally {
   await world.cleanup();
 }

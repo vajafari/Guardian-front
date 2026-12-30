@@ -277,6 +277,47 @@
     "remove": "Remove “{{name}}”",
     "close": "Close"
   },
+  "equipmentPicker": {
+    "singleHint": "Double-click a row to choose and confirm.",
+    "multipleHint": "The ones already chosen are shown ticked.",
+    "selectableOnly": "Selectable only ({{selectable}} of {{total}})",
+    "reader": {
+      "none": "No reader chosen",
+      "required": "Choose a reader from the table.",
+      "empty": "No readers found",
+      "noneSelectable": "Every reader is connected to another door. Define a new reader on the \"Devices\" page, then reload this grid.",
+      "taken": "Reader \"{{title}}\" is connected to door \"{{door}}\", and each reader is for one door only. To choose it, first choose another reader for door \"{{door}}\".",
+      "loadError": "The readers couldn't be loaded.",
+      "hint": "Readers are defined on the \"Devices\" page, and each reader is for one door only.",
+      "chooseFirst": "Choose the reader first"
+    },
+    "camera": {
+      "none": "No camera chosen",
+      "required": "Choose a camera from the table.",
+      "empty": "No plate cameras found",
+      "noneSelectable": "Every plate camera is connected to another door. Define a new camera on the \"Cameras\" page, then reload this grid.",
+      "taken": "Camera \"{{title}}\" is connected to door \"{{door}}\", and each camera is for one door only. To choose it, first change or remove the camera of door \"{{door}}\".",
+      "loadError": "The cameras couldn't be loaded.",
+      "hint": "This list has only the plate cameras of the \"Cameras\" page, and each camera is for one door only.",
+      "chooseFirst": "Choose the camera first"
+    },
+    "elevator": {
+      "none": "No elevator chosen",
+      "required": "Choose an elevator from the table.",
+      "empty": "No elevators found",
+      "loadError": "The elevators couldn't be loaded.",
+      "hint": "Elevators are defined on the \"Elevators\" page.",
+      "chooseFirst": "Choose the elevator first"
+    },
+    "door": {
+      "none": "No door chosen",
+      "required": "Choose a door from the table.",
+      "empty": "No doors found",
+      "noneSelectable": "None of the doors of this board can be chosen. Untick \"Selectable only\" and click a door to see why.",
+      "loadError": "The doors couldn't be loaded.",
+      "hint": "This list has the doors of this board."
+    }
+  },
   "checkTree": {
     "search": "Search the list",
     "clearSearch": "Clear search",
@@ -1250,14 +1291,13 @@
       "configuration": "Device configuration"
     },
     "title": "Devices",
-    "readersHint": "This list shows the boards and the readers. Add a board here; the reader of a door is defined in the form of that door.",
-    "addButton": "Add board",
+    "readersHint": "Boards and readers are defined here. Choose the reader of a door from these readers, in the form of that door or in the \"Visual board designer\".",
     "board": {
       "addTitle": "Add board",
       "editTitle": "Edit board"
     },
     "reader": {
-      "addTitle": "Define reader",
+      "addTitle": "Add reader",
       "editTitle": "Edit reader"
     },
     "save": "Save",
@@ -1265,7 +1305,8 @@
     "empty": "No devices found",
     "loadError": "Couldn't load devices. Try again.",
     "retry": "Retry",
-    "deleteConfirm": "Delete board \"{{title}}\"?",
+    "deleteConfirm": "Delete device \"{{title}}\"?",
+    "readerOfDoor": "This device is the reader of door \"{{door}}\", so it can't be deleted. First choose another reader for that door.",
     "fields": {
       "deviceNumber": "Device #",
       "deviceType": "Device type",
@@ -1365,7 +1406,8 @@
       "serial-number-must-be-unique": "This serial number is already used by another active device",
       "device-number-already-exists": "This device number is already in use",
       "device-limit-reached": "You've reached the allowed device limit",
-      "saved-with-its-door": "This device is the reader of a door: it is added, edited and deleted only in the form of that door.",
+      "board-reader-change": "A board can't be changed to a reader, or a reader to a board.",
+      "not-in-place-of-camera": "This reader works with the plate camera of a door, and both must be in the same building and on the same floor. Change the place of the camera first.",
       "board-model-does-not-fit": "The doors or ports of this board don't fit the selected model.",
       "has-doors-or-ports": "This board has doors or ports. Delete them first.",
       "in-use": "This device is used in recorded traffic or elsewhere, so it can't be deleted. Deactivate it instead.",
@@ -1376,7 +1418,7 @@
       "back": "Back",
       "loadError": "Couldn't load this device. Try again.",
       "notFound": "Device not found",
-      "withoutDoor": "This device is the reader of no door, so it can be viewed but not edited."
+      "withoutDoor": "This reader isn't connected to a door yet. Choose it in the door form or in the \"Visual board designer\"."
     }
   },
   "cameraMonitoring": {
@@ -3838,10 +3880,6 @@
     "title": "Visual board designer",
     "addBoard": "Add new board",
     "editBoard": "Edit board details",
-    "addReader": "Define reader",
-    "editReader": "Edit reader",
-    "removeReader": "Remove reader",
-    "noReader": "No reader",
     "useDevice": "Add to design",
     "chooseBoard": "Select a board to open its design.",
     "noBoards": "No Guardian boards are registered in Devices.",
@@ -3859,6 +3897,9 @@
     "kinds": {
       "board": "Board",
       "door": "Door",
+      "reader": "Reader",
+      "camera": "Camera",
+      "elevator": "Elevator",
       "wiegand": "Wiegand",
       "relay": "Relay",
       "gpio": "GPIO",
@@ -3866,30 +3907,61 @@
       "contact": "Door contact",
       "exitButton": "Exit button"
     },
+    "doorKinds": {
+      "1": "Pedestrian door",
+      "2": "Elevator door",
+      "3": "Parking door"
+    },
+    "relayKinds": {
+      "1": "Door lock",
+      "2": "Alarm relay",
+      "3": "Aux device"
+    },
+    "groups": {
+      "io": "IO",
+      "device": "Device"
+    },
     "dropBoard": "Drag the board here or select it from Equipment.",
-    "chooseSocket": "Select the other connector to finish the connection.",
-    "connectHint": "Drop a connector onto an item or another connector. You can also select the two connectors in order.",
+    "chooseSocket": "Select the connection point on the other side to finish the connection.",
+    "connectHint": "To connect, drag a line from one of the four points of an item and drop it on another item or on one of its points. You can also select the two points in order.",
     "selectItem": "Select an item to edit its settings.",
+    "shortcuts": "Delete removes the selected item. Ctrl+Z undoes the last change and Ctrl+Y does it again.",
     "terminal": "Board terminal",
     "unconnected": "Disconnected",
-    "doorSocket": "Door connection for {{title}}",
-    "deviceSocket": "Board connection for {{title}}",
-    "assignSocket": "Door assignment for {{title}}",
+    "socket": "{{kind}} \"{{title}}\", {{side}} connection point",
+    "sides": {
+      "top": "top",
+      "right": "right",
+      "bottom": "bottom",
+      "left": "left"
+    },
     "editDoorLink": "Edit door link for {{title}}",
     "editTerminalLink": "Edit board link for {{title}}",
     "assignDoorNumber": "Assign a free door number before connecting equipment to this door.",
     "unassignedEquipment": "Items without a door number or terminal stay on this canvas as drafts ({{count}}).",
+    "looseEquipment": "A reader, camera or elevator without a door isn't saved ({{count}}).",
     "saveRemovedDoors": "Save the removed doors before reusing their numbers.",
     "fixedTerminal": "A saved port keeps its channel. Remove it and add a new port to use a different channel.",
     "occupied": "That channel is already in use.",
-    "incompatible": "These connectors are incompatible.",
+    "incompatible": "These two can't be connected. Readers, cameras, elevators and ports connect to a door, and a port connects to a terminal of its own kind on the board.",
+    "cameraOnlyForParking": "A camera can only be connected to a parking door. First set the usage of door \"{{door}}\" to \"Parking\".",
+    "elevatorOnlyForElevator": "An elevator can only be connected to an elevator door. First set the usage of door \"{{door}}\" to \"Elevator\".",
+    "readersSwapped": "The readers or cameras of some doors were swapped, which can't be saved in one go. First choose another free reader or camera for one of those doors and save.",
+    "removedDoorReaders": "The reader and camera of a door that you removed from the canvas become free after saving.",
+    "removeFromPage": "Take off the canvas",
+    "equipmentHints": {
+      "reader": "A reader is connected to one door, whatever the usage of that door is. Taking it off the canvas doesn't delete the reader itself.",
+      "camera": "A camera is connected to one parking door only. Taking it off the canvas doesn't delete the camera itself.",
+      "elevator": "An elevator is connected to elevator doors only and can have several. Taking it off the canvas doesn't delete the elevator itself."
+    },
     "detachFirst": "Disconnect or remove the equipment linked to this door first.",
     "titleRequired": "Enter a title for the selected item.",
     "titleTooLong": "The item title can have at most 200 characters.",
     "descriptionTooLong": "The item description can have at most 4000 characters.",
     "terminalRequired": "Connect the selected equipment to a free board terminal.",
-    "readerRequired": "The selected door has no reader. Define its reader.",
-    "elevatorRequired": "Choose the elevator of the selected door.",
+    "readerRequired": "The selected door has no reader. Add a reader from Equipment and connect it to the door.",
+    "readerOrCameraRequired": "The selected parking door has neither a reader nor a camera. Connect at least one of them to it.",
+    "elevatorRequired": "The selected elevator door has no elevator. Add the elevator from Equipment and connect it to the door.",
     "parkingRequired": "Choose the parking of the selected door.",
     "doorRequired": "Connect the selected equipment to a door.",
     "duplicateRole": "This door already has equipment of the same kind and role.",
@@ -4387,13 +4459,13 @@
     "save": "Save",
     "saving": "Saving...",
     "empty": "No doors found",
-    "deleteConfirm": "Delete door \"{{title}}\"? If it has a reader device, that device is deleted too.",
+    "deleteConfirm": "Delete door \"{{title}}\"? Its reader or camera isn't deleted and can be chosen for another door.",
     "tabs": {
       "details": "Door details",
-      "reader": "Reader",
       "accessFeature": "Special feature",
       "accessLevels": "Access levels"
     },
+    "equipmentSection": "Usage and equipment of the door",
     "fields": {
       "board": "Board",
       "doorNumber": "Door number",
@@ -4432,20 +4504,12 @@
       "3": "Parking"
     },
     "elevatorHint": "An accepted card makes the buttons of that person's floors work for as long as the «Open door delay». The floors are defined on the «Elevators» page.",
-    "listsError": "The lists of this form (boards, elevators, parkings, cameras, calendars or access groups) couldn't be loaded.",
+    "listsError": "The lists of this form (boards, readers, elevators, parkings, cameras, calendars or access groups) couldn't be loaded.",
     "boardIsFull": "Every door number of this board is in use.",
     "parkingHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",
     "standaloneBoardHint": "The connection mode of this board is \"{{standalone}}\", so it does not ask the server while somebody passes. For the reader of this door the car and the parking rules (such as the capacity) are not checked, and the traffic does not appear in the parking reports. For a parking door, set the connection mode of the board to \"{{push}}\".",
-    "parkingReaders": "How cars are recognized",
-    "noCamera": "No camera",
-    "hasReaderDevice": "This door has a reader device",
     "parkingReadersHint": "A parking door has a plate camera, a reader device or both. With both, they must be in the same building and on the same floor, and whichever recognizes the car first opens the door.",
-    "cameraPlace": "Camera place: {{place}}",
-    "readerWillBeDeleted": "Saving deletes the reader device \"{{title}}\".",
-    "savedReaderHint": "If the reader was replaced with another device, enter the details of the new device here. The past traffic of this door stays as it is.",
-    "newReaderHint": "The reader device of a door is defined here and saved together with the door.",
-    "cameraOfDoor": "Reads for door \"{{title}}\"",
-    "cameraOfAnotherDoor": "Reads for another door",
+    "readerOrCameraRequired": "Choose a reader, a plate camera or both.",
     "accessFeatures": {
       "none": "No special feature",
       "calendar": "Open/closed calendars",
@@ -4476,10 +4540,11 @@
       "parking-required": "Choose the parking of a parking door",
       "parking-not-found": "The selected parking wasn't found or you can't access it",
       "held-timeout-invalid": "The held-open alarm timeout is invalid",
-      "board-not-found": "The board wasn't found or you can't access it",
+      "board-or-reader-not-found": "The selected board or reader wasn't found or you can't access it",
       "device-not-board": "This device is not a Guardian controller board",
       "reader-required": "The door needs a reader. Only a parking door with a plate camera can be without a reader device.",
       "reader-is-board": "A board cannot be the reader of a door",
+      "reader-used-by-another-door": "This reader is chosen for another door",
       "camera-only-for-parking": "A plate camera is only for a parking door",
       "camera-not-found": "The selected camera wasn't found or you can't access it",
       "camera-not-plate-recognition": "The selected camera does not recognize plates",
@@ -4497,7 +4562,7 @@
       "master-access-primer-reset-time-invalid": "Master access primer reset time is invalid",
       "used-in-access-level": "This door is in an access level. Take it out of the level first.",
       "connected-to-port": "A relay, wiegand or IO port is connected to this door. Disconnect or delete it first.",
-      "in-use": "The door or its reader device is used in recorded traffic and events, in the event actions of a camera or elsewhere, so it can't be deleted. Deactivate it instead.",
+      "in-use": "The door is used in recorded traffic and events, in the event actions of a camera or elsewhere, so it can't be deleted. Deactivate it instead.",
       "not-found": "The door wasn't found or you can't access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"

@@ -599,7 +599,9 @@ function GridViewContent<TRow extends object>({
                   className={`grid-view-row ${onRowClick || onRowDoubleClick || selection?.mode === 'single' ? 'cursor-pointer' : ''} ${rowClassName?.(row) ?? ''}`}
                   data-selected={selected}>
                   {selection && (
-                    <td className="grid-view-checkbox-cell" onClick={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+                    // The checkbox answers the clicks on its cell itself. When it is off, they are clicks on the row.
+                    <td className="grid-view-checkbox-cell" onClick={(event) => { if (canSelect(row)) event.stopPropagation(); }}
+                      onDoubleClick={(event) => event.stopPropagation()}>
                       <input className="grid-view-checkbox" type={isMultiSelect ? 'checkbox' : 'radio'} name={isMultiSelect ? undefined : radioName}
                         checked={selected} disabled={!canSelect(row) || isLoading}
                         aria-label={t('gridView.selectRow', { row: key })}

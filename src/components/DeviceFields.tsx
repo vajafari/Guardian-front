@@ -23,10 +23,7 @@ interface DeviceFieldsProps {
   onErrorFixed?: () => void;
 }
 
-/**
- * One group of the fields of a device (`useDeviceFields`), for a grid of form items (`FormSection`): of a board in the device form, of
- * a reader in the door form.
- */
+/** The fields of one `section` of a board or a reader. Their state comes from `useDeviceFields`, and the parent puts them in its own grid. */
 export function DeviceFields({ state, section, idPrefix, error, onErrorFixed }: DeviceFieldsProps) {
   const { t } = useTranslation();
   const { values, change } = state;

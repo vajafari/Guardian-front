@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteBuildingDoor } from '../api/buildingDoorService';
+import { deleteBuildingDoor, type BuildingDoorGridRow } from '../api/buildingDoorService';
 import { BUILDING_DOOR_ENDPOINTS } from '../api/config';
 import { BuildingDoorFormDialog } from '../components/BuildingDoorFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -11,28 +11,10 @@ import { Alert, Button, Card } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useBuildingDoorForm } from '../hooks/useBuildingDoorForm';
-import { BuildingDoorError, DOOR_IO_TYPE_OPTIONS, DOOR_USAGE_OPTIONS } from '../types/buildingDoor';
+import { BuildingDoorError } from '../types/buildingDoor';
+import { doorGridColumns } from '../utils/doorGrid';
 
-/** Row of GET BuildingDoor/GridViewData: PascalCase, "" for an empty value. */
-interface DoorGridRow {
-  Id: string;
-  DoorNumber: number;
-  Title: string;
-  DeviceTitle: string;
-  IoType: number;
-  DoorUsage: number;
-  ElevatorTitle: string;
-  ParkingTitle: string;
-  ReaderDeviceTitle: string;
-  ReaderCameraTitle: string;
-  /** The place of the reader. */
-  BuildingTitle: string;
-  BuildingFloorTitle: string;
-  OpenDoorDelay: number;
-  IsActive: boolean;
-}
-
-/** Every door of every board: the place to look a door up, define it with its reader and send it a command. */
+/** Every door of every board: the place to look a door up, define it, choose its reader and send it a command. */
 export function DoorsPage() {
   const { t } = useTranslation();
   const { canEdit } = useMenuAccess();
@@ -60,8 +42,6 @@ export function DoorsPage() {
     }
   };
 
-  const yesNo = (value: boolean) => t(value ? 'common.yes' : 'common.no');
-
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -73,7 +53,7 @@ export function DoorsPage() {
 
       {doorForm.error && <Alert type="danger" className="mb-3">{t(`buildingDoors.errors.${doorForm.error}`)}</Alert>}
 
-      <GridView<DoorGridRow>
+      <GridView<BuildingDoorGridRow>
         ref={gridRef}
         dataUrl={BUILDING_DOOR_ENDPOINTS.gridView}
         profileKey="buildingDoors"
@@ -83,33 +63,7 @@ export function DoorsPage() {
           { format: 'excel', url: BUILDING_DOOR_ENDPOINTS.gridViewExcel, filename: 'door-list.xlsx', includeVisibleColumns: true },
           { format: 'csv', url: BUILDING_DOOR_ENDPOINTS.gridViewCsv, filename: 'door-list.csv', includeVisibleColumns: true },
         ]}
-        columns={[
-          { propertyName: 'DeviceTitle', header: t('buildingDoors.fields.board'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'DoorNumber', header: t('buildingDoors.fields.doorNumber'), sortable: true, filter: { type: 'number' } },
-          { propertyName: 'Title', header: t('buildingDoors.fields.title'), sortable: true, filterOperator: 'like' },
-          {
-            propertyName: 'IoType', header: t('buildingDoors.fields.ioType'), sortable: true,
-            filter: { type: 'multiSelect', options: DOOR_IO_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingDoors.ioTypes.${value}`) })) },
-            render: (row) => t(`buildingDoors.ioTypes.${row.IoType}`),
-          },
-          {
-            propertyName: 'DoorUsage', header: t('buildingDoors.fields.usage'), sortable: true,
-            filter: { type: 'multiSelect', options: DOOR_USAGE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingDoors.usages.${value}`) })) },
-            render: (row) => t(`buildingDoors.usages.${row.DoorUsage}`),
-          },
-          { propertyName: 'ElevatorTitle', header: t('buildingDoors.fields.elevator'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'ParkingTitle', header: t('buildingDoors.fields.parking'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'ReaderDeviceTitle', header: t('buildingDoors.fields.readerDevice'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'ReaderCameraTitle', header: t('buildingDoors.fields.readerCamera'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'BuildingTitle', header: t('installPlace.building'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'BuildingFloorTitle', header: t('installPlace.floor'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'OpenDoorDelay', header: t('buildingDoors.fields.openDoorDelay'), sortable: true, filter: { type: 'number' } },
-          {
-            propertyName: 'IsActive', header: t('buildingDoors.fields.isActive'), sortable: true,
-            filter: { type: 'select', options: [{ value: '1', label: t('common.yes') }, { value: '0', label: t('common.no') }] },
-            render: (row) => yesNo(row.IsActive),
-          },
-        ]}
+        columns={doorGridColumns(t)}
         actions={(row) => (
           <>
             {canCommand && (

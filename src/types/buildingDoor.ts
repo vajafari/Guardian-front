@@ -1,5 +1,4 @@
 import type { InstallPlace, InstallPlaceTitles } from './building';
-import type { Device, DevicePayload } from './device';
 
 /** IoTypeEnumeration of a door: 1 entry, 2 exit, 3 both. Every pass of the door gets this direction. */
 export type DoorIoType = 1 | 2 | 3;
@@ -57,6 +56,11 @@ export interface BuildingDoorBase {
   elevatorId: string | null;
   /** Only (and always) of a parking door. */
   parkingId: string | null;
+  /**
+   * The reader device of the door, one of the readers of the devices page. A reader reads for one door; only a parking door with a
+   * camera can be without it.
+   */
+  readerDeviceId: string | null;
   /** The plate recognition camera that reads for a parking door. */
   readerCameraId: string | null;
   openDoorDelay: number;
@@ -82,15 +86,10 @@ export interface BuildingDoorTitles extends InstallPlace, InstallPlaceTitles {
 }
 
 /** Row of POST /api/core/BuildingDoor/SearchFullInfo. */
-export interface BuildingDoorFullInfo extends BuildingDoorBase, BuildingDoorTitles {
-  readerDeviceId: string | null;
-}
+export type BuildingDoorFullInfo = BuildingDoorBase & BuildingDoorTitles;
 
 /** A door for its form: GET /api/core/BuildingDoor/GetById/{id} with the titles of SearchFullInfo. */
 export interface BuildingDoor extends BuildingDoorBase, BuildingDoorTitles {
-  readerDeviceId: string | null;
-  /** The device that reads for the door; empty for a parking door with only a camera. */
-  readerDevice: Device | null;
   /** Calendar codes and master access primer groups are mutually exclusive on one door (the backend refuses both). */
   calendarCodesFullInfo: DoorCalendarCodeFullInfo[];
   masterAccessPrimerGroupsFullInfo: MasterAccessPrimerGroupFullInfo[];
@@ -100,11 +99,6 @@ export interface BuildingDoor extends BuildingDoorBase, BuildingDoorTitles {
 
 /** POST /api/core/BuildingDoor/Save/{editMode} body. The lists replace the stored ones. */
 export interface BuildingDoorSavePayload extends BuildingDoorBase {
-  /**
-   * The reader device, saved together with the door. A door that has a reader keeps that device: whatever is sent changes it in
-   * place (another type, IP, ...), so its past traffics stay its own. `null` leaves a parking door with its camera only.
-   */
-  readerDevice: DevicePayload | null;
   calendarCodes: { calendarMode: DoorCalendarMode; calendarId: string; accessGroupId: string | null }[];
   masterAccessPrimerGroups: { accessGroupId: string }[];
 }
@@ -121,10 +115,11 @@ export type BuildingDoorErrorCode =
   | 'parking-required'
   | 'parking-not-found'
   | 'held-timeout-invalid'
-  | 'board-not-found'
+  | 'board-or-reader-not-found'
   | 'device-not-board'
   | 'reader-required'
   | 'reader-is-board'
+  | 'reader-used-by-another-door'
   | 'camera-only-for-parking'
   | 'camera-not-found'
   | 'camera-not-plate-recognition'

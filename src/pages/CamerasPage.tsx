@@ -9,6 +9,7 @@ import { CameraFormDialog } from '../components/CameraFormDialog';
 import { CameraServiceSync } from '../components/CameraServiceSync';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { cameraGridColumns } from '../utils/cameraGrid';
 
 export function CamerasPage() {
   const { t } = useTranslation();
@@ -59,75 +60,7 @@ export function CamerasPage() {
         dataUrl={CAMERA_ENDPOINTS.gridView}
         rowKey={(row) => row.Id}
         emptyText={t('cameras.empty')}
-        columns={[
-          {
-            propertyName: 'Title',
-            header: t('cameras.fields.title'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            propertyName: 'IpAddress',
-            header: t('cameras.fields.ipAddress'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            propertyName: 'Port',
-            header: t('cameras.fields.port'),
-            sortable: true,
-            filterOperator: 'equal',
-          },
-          {
-            propertyName: 'BuildingTitle',
-            header: t('installPlace.building'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            propertyName: 'BuildingFloorTitle',
-            header: t('installPlace.floor'),
-            sortable: true,
-            filterOperator: 'like',
-            render: (row) => row.BuildingFloorTitle || '—',
-          },
-          {
-            propertyName: 'CameraProducer',
-            header: t('cameras.fields.cameraProducer'),
-            render: (row) => t(`cameras.cameraProducers.${row.CameraProducer}`),
-          },
-          {
-            propertyName: 'CameraTask',
-            header: t('cameras.fields.cameraTask'),
-            render: (row) => t(`cameras.cameraTasks.${row.CameraTask}`),
-          },
-          {
-            propertyName: 'DoorTitle',
-            header: t('cameras.fields.door'),
-            sortable: true,
-            filterOperator: 'like',
-          },
-          {
-            propertyName: 'NetworkVideoRecorderTitle',
-            header: t('cameras.fields.networkVideoRecorder'),
-            sortable: true,
-            filterOperator: 'like',
-            render: (row) => row.NetworkVideoRecorderTitle || '—',
-          },
-          {
-            propertyName: 'ChannelNumber',
-            header: t('cameras.fields.channelNumber'),
-            sortable: true,
-            filterOperator: 'equal',
-            render: (row) => row.ChannelNumber || '—',
-          },
-          {
-            propertyName: 'IsActive',
-            header: t('cameras.fields.isActive'),
-            sortable: true,
-            render: (row) => (row.IsActive ? t('persons.detail.yes') : t('persons.detail.no')),
-          },
-        ]}
+        columns={cameraGridColumns(t)}
         actions={(row) => (
           <>
             <Button variant="plain" size="xs" icon={<HiOutlinePencil />}

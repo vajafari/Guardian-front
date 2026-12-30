@@ -30,6 +30,8 @@ export interface PickerFieldProps {
   requiredMessage?: string;
   disabled?: boolean;
   showSelectedItems?: boolean;
+  /** For a narrow column: the open button stands under the choice, whose text may take more lines. */
+  stacked?: boolean;
   onOpen: () => void;
   /** Takes a record out of the choice: × on each chip (multiple), × beside the choice (single, when not required). */
   onRemove?: (id: string) => void;
@@ -43,7 +45,7 @@ export interface PickerFieldProps {
  */
 export function PickerField({
   id, mode, items, icon: Icon, emptyText, blockedText, listLabel, required = false, requiredMessage, disabled = false,
-  showSelectedItems = true, onOpen, onRemove,
+  showSelectedItems = true, stacked = false, onOpen, onRemove,
 }: PickerFieldProps) {
   const { t } = useTranslation();
   const [invalidReported, setInvalidReported] = useState(false);
@@ -63,25 +65,26 @@ export function PickerField({
     if (!blocked) onOpen();
   };
   const single = mode === 'single' ? items[0] : undefined;
+  const textClass = stacked ? 'block [overflow-wrap:anywhere]' : 'block truncate';
 
   return (
     <div className="relative min-w-0">
       <div onClick={open}
         className={`rounded-xl border px-3 py-1.5 transition ${showInvalid ? 'border-error bg-error-subtle' : 'border-gray-100 bg-gray-100 dark:border-gray-700 dark:bg-gray-700'} ${blocked ? (disabled ? 'opacity-60' : '') : 'cursor-pointer hover:border-primary/40'}`}>
-        <div className="flex min-h-8 items-center gap-3">
+        <div className={`flex min-h-8 items-center ${stacked ? 'flex-wrap gap-2' : 'gap-3'}`}>
           <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${hasValue ? 'bg-primary-subtle text-primary' : 'bg-white text-gray-400 dark:bg-gray-800'}`}>
             <Icon aria-hidden="true" className="size-5" />
           </span>
           <span id={summaryId} className="min-w-0 flex-1">
             {single ? (
               <>
-                <span className="block truncate font-semibold text-gray-900 dark:text-gray-100">{single.label}</span>
-                {single.detail && <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{single.detail}</span>}
+                <span className={`${textClass} font-semibold text-gray-900 dark:text-gray-100`}>{single.label}</span>
+                {single.detail && <span className={`${textClass} text-xs text-gray-500 dark:text-gray-400`}>{single.detail}</span>}
               </>
             ) : hasValue ? (
-              <span className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{t('common.selectedCount', { count: items.length })}</span>
+              <span className={`${textClass} text-sm font-semibold text-gray-900 dark:text-gray-100`}>{t('common.selectedCount', { count: items.length })}</span>
             ) : (
-              <span className="block truncate text-sm text-gray-500 dark:text-gray-400">{blockedText ?? emptyText}</span>
+              <span className={`${textClass} text-sm text-gray-500 dark:text-gray-400`}>{blockedText ?? emptyText}</span>
             )}
           </span>
           {single && canRemove && !required && (
@@ -95,7 +98,7 @@ export function PickerField({
             </button>
           )}
           <RawButton id={id} type="button" size="xs" icon={<HiOutlineTableCells />} disabled={blocked} aria-describedby={summaryId}
-            className={blocked ? 'pointer-events-none shrink-0' : 'shrink-0'}
+            className={`${stacked ? 'w-full' : 'shrink-0'} ${blocked ? 'pointer-events-none' : ''}`}
             onClick={(event) => {
               event.stopPropagation();
               open();
@@ -108,7 +111,7 @@ export function PickerField({
             {items.map((item) => (
               <li key={item.id} title={item.detail ? `${item.label} — ${item.detail}` : item.label}
                 className="flex max-w-full items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">
-                <span className="truncate">{item.label}</span>
+                <span className={textClass}>{item.label}</span>
                 {canRemove && (
                   <button type="button" className="rounded text-gray-500 hover:text-error" aria-label={t('picker.remove', { name: item.label })}
                     onClick={(event) => {

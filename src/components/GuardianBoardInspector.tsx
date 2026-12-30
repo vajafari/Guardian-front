@@ -1,16 +1,23 @@
 import { useTranslation } from 'react-i18next';
 import { cloneElement, useId, type ReactElement } from 'react';
-import type { DoorChoices } from '../hooks/useDoorChoices';
-import { DOOR_IO_TYPE_OPTIONS, ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoorSavePayload, type DoorIoType, type DoorUsage } from '../types/buildingDoor';
+import type { DoorChoices, EquipmentPickers } from '../hooks/useDoorChoices';
+import { DOOR_IO_TYPE_OPTIONS, PARKING_DOOR, type BuildingDoorSavePayload, type DoorIoType, type DoorUsage } from '../types/buildingDoor';
 import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
 import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
+import {
+  EQUIPMENT_FIELDS, EQUIPMENT_KINDS, doorUsageRefusal, fitsDoorUsage, needsReaderDevice, savedEquipment, type EquipmentKind,
+} from '../utils/doorEquipment';
+import type { BoardDoorCells } from '../utils/doorGrid';
+import type { BoardEquipment } from '../utils/guardianBoardEquipment';
 import {
   BOARD_NODE_CAPACITY_KEYS, BOARD_NODE_DESCRIPTION_LIMIT, BOARD_NODE_TITLE_LIMIT,
   channelNumber, isBoardDoorDelayValid, NODE_LOCALES, requiresDoor, type BoardNode, type DoorNode,
 } from '../utils/guardianBoardLayout';
 import { MAX_DEVICE_INTEGER } from '../utils/deviceValidation';
-import { GPIO_COMPONENT_TYPES, gpioComponent } from '../utils/guardianBoardCanvasModel';
+import { GPIO_COMPONENT_TYPES, RELAY_COMPONENT_TYPES, boardComponent, gpioComponent } from '../utils/guardianBoardCanvasModel';
 import { Button, Input } from './ui';
+import { EquipmentPickerField } from './EquipmentPicker';
+import type { PickerItem } from './PickerField';
 import { SearchableSelect } from './SearchableSelect';
 import { StandaloneBoardAlert } from './StandaloneBoardAlert';
 
@@ -20,14 +27,23 @@ type Props = {
   capacity: GuardianControllerBoardCapacity;
   removedDoorNumbers: readonly number[];
   doorChoices: DoorChoices;
+  /** The rows to choose readers, cameras and elevators from. */
+  pickers: EquipmentPickers;
+  pickerNote?: string;
+  /** The doors on the canvas, as rows of the door picker. */
+  doors: readonly BoardDoorCells[];
   isBoardStandalone: boolean;
-  /** Opens the device form for the reader of the selected door. */
-  onEditReader: () => void;
   isSaved: boolean;
   onUpdate: (node: BoardNode) => void;
   onTerminal: (number: number) => void;
   onDoor: (id: string) => void;
+  onEquipment: (kind: EquipmentKind, recordId: string | null) => void;
   onRemove: () => void;
+};
+
+/** The labels of the reader, camera and elevator in the settings of a door. */
+const DOOR_FIELD_LABELS: Record<EquipmentKind, string> = {
+  reader: 'buildingDoors.fields.readerDevice', camera: 'buildingDoors.fields.readerCamera', elevator: 'buildingDoors.fields.elevator',
 };
 
 function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
@@ -54,16 +70,15 @@ function EnumField({ label, labels, values, value, onChange }: {
   </Field>;
 }
 
-/** The fields of a door: what it is used for and what reads for it. */
-function DoorFields({ node, nodes, doorChoices, isBoardStandalone, onEditReader, onUpdate }:
-  Pick<Props, 'nodes' | 'doorChoices' | 'isBoardStandalone' | 'onEditReader' | 'onUpdate'> & { node: DoorNode }) {
+/** The fields of a door: what it is used for and what is connected to it. */
+function DoorFields({ node, doorChoices, pickers, pickerNote, isBoardStandalone, onUpdate, onEquipment }:
+  Pick<Props, 'doorChoices' | 'pickers' | 'pickerNote' | 'isBoardStandalone' | 'onUpdate' | 'onEquipment'> & { node: DoorNode }) {
   const { t } = useTranslation();
   const { data } = node;
   const isParking = data.doorUsage === PARKING_DOOR;
   const change = (patch: Partial<BuildingDoorSavePayload>) => onUpdate({ ...node, data: { ...data, ...patch } });
-  const takenCameraIds = new Set(nodes.flatMap((entry) => entry.kind === 'door' && entry.data.id !== data.id ? entry.data.readerCameraId ?? [] : []));
-  const { usages, elevators, parkings, cameras } = doorChoices.of(node.saved ?? null, takenCameraIds);
-  const isLoading = doorChoices.status === 'loading';
+  const { usages, parkings } = doorChoices.of(node.saved ?? null);
+  const isRequired = { reader: needsReaderDevice(data), camera: !data.readerDeviceId, elevator: true };
 
   return (
     <>
@@ -73,21 +88,11 @@ function DoorFields({ node, nodes, doorChoices, isBoardStandalone, onEditReader,
       <EnumField label={t('buildingDoors.fields.usage')} labels={(value) => t(`buildingDoors.usages.${value}`)}
         values={usages} value={data.doorUsage}
         onChange={(value) => change({ doorUsage: value as DoorUsage, elevatorId: null, parkingId: null, readerCameraId: null })} />
-      {data.doorUsage === ELEVATOR_DOOR && (
-        <Field label={`${t('buildingDoors.fields.elevator')} *`}>
-          <SearchableSelect options={elevators} value={data.elevatorId ?? ''} loading={isLoading} onChange={(value) => change({ elevatorId: value || null })} />
-        </Field>
-      )}
       {isParking && (
-        <>
-          <Field label={`${t('buildingDoors.fields.parking')} *`}>
-            <SearchableSelect options={parkings} value={data.parkingId ?? ''} loading={isLoading} onChange={(value) => change({ parkingId: value || null })} />
-          </Field>
-          <Field label={t('buildingDoors.fields.readerCamera')}>
-            <SearchableSelect options={cameras} value={data.readerCameraId ?? ''} loading={isLoading} placeholder={t('buildingDoors.noCamera')}
-              onChange={(value) => change({ readerCameraId: value || null })} />
-          </Field>
-        </>
+        <Field label={`${t('buildingDoors.fields.parking')} *`}>
+          <SearchableSelect options={parkings} value={data.parkingId ?? ''} loading={doorChoices.status === 'loading'}
+            onChange={(value) => change({ parkingId: value || null })} />
+        </Field>
       )}
       {doorChoices.status === 'failed' && (
         <div className="flex flex-wrap items-center gap-x-2 text-xs text-red-600 dark:text-red-400">
@@ -95,19 +100,17 @@ function DoorFields({ node, nodes, doorChoices, isBoardStandalone, onEditReader,
           <button className="underline" type="button" onClick={doorChoices.retry}>{t('devices.retry')}</button>
         </div>
       )}
-      <div className="grid gap-1">
-        <span className="text-xs font-medium">{t('buildingDoors.fields.readerDevice')}</span>
-        <p className="text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">
-          {data.readerDevice ? <bdi>{data.readerDevice.title}</bdi> : t('boardDesigner.noReader')}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="xs" onClick={onEditReader}>{t(data.readerDevice ? 'boardDesigner.editReader' : 'boardDesigner.addReader')}</Button>
-          {isParking && data.readerDevice && (
-            <Button type="button" size="xs" onClick={() => change({ readerDevice: null })}>{t('boardDesigner.removeReader')}</Button>
-          )}
-        </div>
-      </div>
-      {isParking && data.readerDevice && isBoardStandalone && <StandaloneBoardAlert />}
+      {EQUIPMENT_KINDS.filter((kind) => fitsDoorUsage(kind, data.doorUsage)).map((kind) => {
+        const recordId = data[EQUIPMENT_FIELDS[kind]];
+        const label = t(DOOR_FIELD_LABELS[kind]);
+        return (
+          <Field key={kind} label={isRequired[kind] ? `${label} *` : label}>
+            <EquipmentPickerField kind={kind} choices={pickers[kind]} title={label} note={pickerNote} stacked
+              value={recordId ? [recordId] : []} saved={savedEquipment(node.saved, kind)} onChange={([id = null]) => onEquipment(kind, id)} />
+          </Field>
+        );
+      })}
+      {isParking && data.readerDeviceId && isBoardStandalone && <StandaloneBoardAlert />}
       <Field label={t('buildingDoors.fields.openDoorDelay')}>
         <Input type="number" min={0} max={MAX_DEVICE_INTEGER} required
           value={Number.isNaN(data.openDoorDelay) ? '' : data.openDoorDelay}
@@ -120,8 +123,44 @@ function DoorFields({ node, nodes, doorChoices, isBoardStandalone, onEditReader,
   );
 }
 
+type EquipmentProps = Pick<Props, 'pickers' | 'pickerNote' | 'doors' | 'onRemove'> & {
+  equipment: BoardEquipment;
+  /** The chosen record with its title, for the case that it is not among the rows of the picker because the user may not see it. */
+  saved: readonly PickerItem[];
+  onRecord: (recordId: string) => void;
+  onDoors: (doorIds: string[]) => void;
+};
+
+/** The settings of a reader, camera or elevator on the canvas: which one it is and which door it is connected to. */
+export function GuardianBoardEquipmentInspector({ equipment, saved, pickers, pickerNote, doors, onRecord, onDoors, onRemove }: EquipmentProps) {
+  const { t } = useTranslation();
+  const { kind, recordId, doorIds } = equipment;
+  const title = t(`boardDesigner.kinds.${kind}`);
+  const refusal = ({ DoorUsage, Title }: BoardDoorCells) => {
+    const reason = doorUsageRefusal(kind, DoorUsage);
+    return reason && t(`boardDesigner.${reason}`, { door: Title });
+  };
+  return (
+    <div className="grid gap-3">
+      <h5>{title}</h5>
+      <Field label={`${title} *`}>
+        <EquipmentPickerField kind={kind} choices={pickers[kind]} title={title} note={pickerNote} stacked required
+          value={recordId ? [recordId] : []} saved={saved} onChange={([id]) => onRecord(id)} />
+      </Field>
+      <Field label={t('boardDesigner.kinds.door')}>
+        <EquipmentPickerField kind="door" mode={kind === 'elevator' ? 'multiple' : 'single'} title={t('boardDesigner.kinds.door')} stacked
+          choices={{ rows: doors, refusal, status: 'ready' }}
+          value={doorIds} blockedText={recordId ? undefined : t(`equipmentPicker.${kind}.chooseFirst`)} onChange={onDoors} />
+      </Field>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{t(`boardDesigner.equipmentHints.${kind}`)}</p>
+      <Button type="button" className="mt-1 text-red-600 dark:text-red-400" size="sm" aria-keyshortcuts="Delete" onClick={onRemove}>{t('boardDesigner.removeFromPage')}</Button>
+    </div>
+  );
+}
+
 export function GuardianBoardInspector({
-  node, nodes, capacity, removedDoorNumbers, doorChoices, isBoardStandalone, onEditReader, isSaved, onUpdate, onTerminal, onDoor, onRemove,
+  node, nodes, capacity, removedDoorNumbers, doorChoices, pickers, pickerNote, doors, isBoardStandalone, isSaved, onUpdate, onTerminal, onDoor,
+  onEquipment, onRemove,
 }: Props) {
   const { t } = useTranslation();
   const { kind, data } = node;
@@ -130,12 +169,11 @@ export function GuardianBoardInspector({
     onUpdate({ ...node, data: { ...data, ...patch } } as BoardNode);
   };
   const number = channelNumber(node);
-  const doors = nodes.filter((entry) => entry.kind === 'door' && channelNumber(entry) > 0);
   const takenNumbers = new Set(nodes.filter((entry) => entry.kind === kind && entry.data.id !== data.id).map(channelNumber));
   if (kind === 'door') removedDoorNumbers.forEach((value) => takenNumbers.add(value));
   return (
     <div className="grid gap-3">
-      <h5>{t(kind === 'gpio' ? gpioComponent(data.gpioType).labelKey : `boardDesigner.kinds.${kind}`)}</h5>
+      <h5>{t(boardComponent(node).labelKey)}</h5>
       <Field label={t('buildingDoors.fields.title')}>
         <Input value={data.title} maxLength={BOARD_NODE_TITLE_LIMIT} required onChange={(event) => updateCommon({ title: event.target.value })} />
       </Field>
@@ -151,31 +189,24 @@ export function GuardianBoardInspector({
         </SearchableSelect>
       </Field>
       {kind === 'door' ? (
-        <DoorFields node={node} nodes={nodes} doorChoices={doorChoices} isBoardStandalone={isBoardStandalone} onEditReader={onEditReader} onUpdate={onUpdate} />
+        <DoorFields node={node} doorChoices={doorChoices} pickers={pickers} pickerNote={pickerNote} isBoardStandalone={isBoardStandalone}
+          onUpdate={onUpdate} onEquipment={onEquipment} />
       ) : (
         <>
           <Field label={t('boardDesigner.kinds.door') + (requiresDoor(node) ? ' *' : '')}>
-            <SearchableSelect
-              value={data.doorId ?? ''}
-              onChange={(value) => onDoor(value)}
-            >
-              <option value="">{t('boardDesigner.unconnected')}</option>
-              {doors.map((door) => <option key={door.data.id} value={door.data.id}>{door.data.title}</option>)}
-            </SearchableSelect>
+            <EquipmentPickerField kind="door" title={t('boardDesigner.kinds.door')} stacked
+              choices={{ rows: doors, refusal: ({ DoorNumber }) => (DoorNumber > 0 ? null : t('boardDesigner.assignDoorNumber')), status: 'ready' }}
+              value={data.doorId ? [data.doorId] : []} onChange={([id = '']) => onDoor(id)} />
           </Field>
           {kind === 'wiegand' && <EnumField label={t('wiegands.fields.wiegandDataType')}
             labels={(value) => t(`wiegands.dataTypes.${value}`)} values={[1, 2]} value={data.wiegandDataType}
             onChange={(value) => onUpdate({ kind, data: { ...data, wiegandDataType: value as WiegandDataType } })} />}
           {kind === 'relay' && <EnumField label={t('relays.fields.relayType')}
-            labels={(value) => t(`relays.relayTypes.${value}`)} values={[1, 2, 3]} value={data.relayType}
+            labels={(value) => t(`relays.relayTypes.${value}`)} values={RELAY_COMPONENT_TYPES} value={data.relayType}
             onChange={(value) => onUpdate({ kind, data: { ...data, relayType: value as RelayType } })} />}
           {kind === 'gpio' && <EnumField label={t('ioPorts.fields.gpioType')}
             labels={(value) => t(gpioComponent(value as GpioType).labelKey)} values={GPIO_COMPONENT_TYPES} value={data.gpioType}
-            onChange={(value) => {
-              const gpioType = value as GpioType;
-              const title = data.title === t(gpioComponent(data.gpioType).labelKey) ? t(gpioComponent(gpioType).labelKey) : data.title;
-              onUpdate({ kind, data: { ...data, gpioType, title } });
-            }} />}
+            onChange={(value) => onUpdate({ kind, data: { ...data, gpioType: value as GpioType } })} />}
           {kind !== 'wiegand' && <EnumField label={t(`${locale}.fields.contactType`)}
             labels={(value) => t(`${locale}.contactTypes.${value}`)} values={[1, 2]} value={data.contactType}
             onChange={(value) => {
@@ -197,7 +228,7 @@ export function GuardianBoardInspector({
         <input type="checkbox" checked={data.isActive} onChange={(event) => updateCommon({ isActive: event.target.checked })} />
         {t(`${locale}.fields.isActive`)}
       </label>
-      <Button type="button" className="mt-1 text-red-600 dark:text-red-400" size="sm" onClick={onRemove}>{t('common.delete')}</Button>
+      <Button type="button" className="mt-1 text-red-600 dark:text-red-400" size="sm" aria-keyshortcuts="Delete" onClick={onRemove}>{t('common.delete')}</Button>
     </div>
   );
 }

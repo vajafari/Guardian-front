@@ -15,7 +15,6 @@ import { validateDevicePayload } from '../utils/deviceValidation';
 
 const DEFAULT_TCP_PORT = '4370';
 const DEFAULT_CONNECT_TIMEOUT = '5000';
-const NO_PLACE: InstallPlace = { buildingId: '', buildingFloorId: null };
 
 /** The fields as they are typed; numbers stay text until the device is built. */
 export interface DeviceFieldValues {
@@ -35,10 +34,10 @@ export interface DeviceFieldValues {
   settings: DeviceSettings;
 }
 
-/** While the place of a new device is not chosen (`null`), the form shows and saves `defaultPlace`. */
-type TypedValues = Omit<DeviceFieldValues, 'place'> & { place: InstallPlace | null };
-
-/** Another device of the same unsaved form (board designer); its number and serial number are taken. */
+/**
+ * A device that is registered already. The board designer saves a new board later, so the form itself has to refuse the number and the
+ * serial number of these devices.
+ */
 export type ReservedDevice = Pick<Device, 'deviceNumber' | 'serialNumber' | 'isActive'>;
 
 interface DeviceFieldsOptions {
@@ -49,10 +48,6 @@ interface DeviceFieldsOptions {
   device: Device | null;
   /** A device that was filled in but is not saved yet (board designer). */
   draft?: DevicePayload;
-  /** The title that a new device starts with. */
-  defaultTitle?: string;
-  /** Where a new device is while its place is not chosen; it may change with the rest of the form (the board of a door). */
-  defaultPlace?: InstallPlace;
   /** The name of the saved type, for a type that the licence does not allow any more. */
   savedTypeTitle?: string | null;
   /** Only these device types may be chosen (the board models of the designer). */
@@ -80,12 +75,12 @@ export interface DeviceFieldsState {
   build: () => { payload: DevicePayload; issue: DeviceErrorCode | null };
 }
 
-function initialValues(current: Device | undefined, defaultTitle = ''): TypedValues {
+function initialValues(current: Device | undefined): DeviceFieldValues {
   return {
-    title: current?.title ?? defaultTitle,
+    title: current?.title ?? '',
     deviceNumber: current ? String(current.deviceNumber) : '',
     deviceTypeId: current?.deviceTypeId ?? '',
-    place: current ? { buildingId: current.buildingId, buildingFloorId: current.buildingFloorId } : null,
+    place: { buildingId: current?.buildingId ?? '', buildingFloorId: current?.buildingFloorId ?? null },
     serialNumber: current?.serialNumber ?? '',
     isActive: current?.isActive ?? true,
     deviceDescription: current?.deviceDescription ?? '',
@@ -100,24 +95,23 @@ function initialValues(current: Device | undefined, defaultTitle = ''): TypedVal
 }
 
 /**
- * The state of the device fields (`DeviceFields`): a board in the device form, and the reader of a door in the door form and in the
- * board designer. It reads the device types, suggests a free number for a new device and builds the device to save.
+ * The state of the fields of a board or a reader (`DeviceFields`). It reads the device types, suggests a free number for a new device
+ * and builds the device to save.
  */
 export function useDeviceFields({
-  isOpen, kind, device, draft, defaultTitle, defaultPlace, savedTypeTitle, allowedDeviceTypeIds, reservedDevices = [],
+  isOpen, kind, device, draft, savedTypeTitle, allowedDeviceTypeIds, reservedDevices = [],
 }: DeviceFieldsOptions): DeviceFieldsState {
   const { info, status: licenceStatus, reload: retryLicence } = useApplicationInfo();
-  const [typedValues, setValues] = useState(() => initialValues(device ?? draft, defaultTitle));
+  const [values, setValues] = useState(() => initialValues(device ?? draft));
   const [allDeviceTypes, setAllDeviceTypes] = useState<DeviceType[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
 
   const isSaved = device !== null;
-  const values: DeviceFieldValues = { ...typedValues, place: typedValues.place ?? defaultPlace ?? NO_PLACE };
 
   useEffect(() => {
     if (!isOpen) return;
-    setValues(initialValues(device ?? draft, defaultTitle));
+    setValues(initialValues(device ?? draft));
     if (device || draft) return;
     let active = true;
     getFirstUnusedDeviceNumber().then((firstUnused) => {

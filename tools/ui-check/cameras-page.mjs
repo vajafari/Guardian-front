@@ -2,14 +2,15 @@
 // (building, required, and floor), a camera has no direction and no usage (the door has them), the grid names the door a plate camera
 // reads for, and such a camera neither changes its task nor is deleted while the door has it. The recorder and the rules of a camera
 // (its last tab) are in camera-actions.mjs, the button of the camera service in network-video-recorders.mjs.
-// Test data: access-world.mjs, made and deleted through the API.
+// The parts that only read run at the same time. Test data: access-world.mjs, made and deleted through the API.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
 // GUARDIAN_UI_VIEW_PASSWORD (view-only). node tools/ui-check/cameras-page.mjs
-import { BASE_URL, openSession } from './session.mjs';
+import { BASE_URL, browserPart } from './session.mjs';
 import { createResults, createWorld, fill, filterGrid, fitsSideways, gridRow, locales, openTab, sameIds, selectedTab } from './access-world.mjs';
 import { chooseOption, isValid, optionTexts, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 
-const { check, section, finish } = createResults();
+const results = createResults();
+const { check, section, finish } = results;
 const world = await createWorld('Cameras');
 const { api, prefix, buildingId, floorId } = world;
 const GRID = 'Camera/GridView';
@@ -44,38 +45,35 @@ async function openEdit(page, title) {
   return dialog;
 }
 
-try {
-  const parking = await world.addParking('پارکینگ');
-  const other = await world.addBuilding('برج دو');
-  const otherFloor = await world.addFloor(3, 'طبقه سه', other.id);
-  const gateCamera = await world.addCamera('پلاک خوان درب', { cameraProducer: 2 });
-  const door = await world.addDoor(3, 'درب پارکینگ', { doorUsage: 3, parkingId: parking.id, readerCameraId: gateCamera.id, readerDevice: null });
+const parking = await world.addParking('پارکینگ');
+const other = await world.addBuilding('برج دو');
+const otherFloor = await world.addFloor(3, 'طبقه سه', other.id);
+const gateCamera = await world.addCamera('پلاک خوان درب', { cameraProducer: 2 });
+const door = await world.addDoor(3, 'درب پارکینگ', { doorUsage: 3, parkingId: parking.id, readerCameraId: gateCamera.id, readerDeviceId: null });
 
-  const { page, shot, close } = await openSession();
-  page.setDefaultTimeout(8000);
-  const pageErrors = [];
-  page.on('pageerror', (problem) => pageErrors.push(problem.message));
+async function gridPart({ page, shot }) {
+  await openPage(page);
+  await onlyOwn(page);
+  const headers = await headersOf(page);
+  check('columns: the place and the door, without direction and usage', [...['title', 'ipAddress', 'port', 'cameraProducer', 'cameraTask', 'door', 'networkVideoRecorder', 'channelNumber', 'isActive'].map((key) => v.fields[key]), place.building, place.floor]
+    .every((title) => headers.some((text) => text.startsWith(title))) && !headers.some((text) => /ورود و خروج|ماژول|منطقه/.test(text)), headers.join(' | '));
+  const cells = await cellsOf(page, gate);
+  check('a camera names its building and its floor', cells.includes(world.buildingTitle) && cells.includes(world.floorTitle), cells.join(' | '));
+  check('a plate camera names its door', cells.includes(door.title) && cells.includes(v.cameraTasks[2]) && cells.includes(v.cameraProducers[2]), cells.join(' | '));
+  await filterGrid(page, t, v.fields.door, door.title, GRID);
+  check('the door filters the rows', await page.locator('tr.grid-view-row').count() === 1 && await gridRow(page, gate).count() === 1);
+  await shot('cameras-page-fa');
+  await filterGrid(page, t, v.fields.door, '', GRID);
+  for (const [header, text, count] of [[place.building, world.buildingTitle, 1], [place.building, other.title, 0], [place.floor, world.floorTitle, 1]]) {
+    await filterGrid(page, t, header, text, GRID);
+    check(`«${header}» = «${text}» → ${count}`, await page.locator('tr.grid-view-row').count() === count);
+    await filterGrid(page, t, header, '', GRID);
+  }
+}
 
-  await section('grid', async () => {
-    await openPage(page);
-    await onlyOwn(page);
-    const headers = await headersOf(page);
-    check('columns: the place and the door, without direction and usage', [...['title', 'ipAddress', 'port', 'cameraProducer', 'cameraTask', 'door', 'networkVideoRecorder', 'channelNumber', 'isActive'].map((key) => v.fields[key]), place.building, place.floor]
-      .every((title) => headers.some((text) => text.startsWith(title))) && !headers.some((text) => /ورود و خروج|ماژول|منطقه/.test(text)), headers.join(' | '));
-    const cells = await cellsOf(page, gate);
-    check('a camera names its building and its floor', cells.includes(world.buildingTitle) && cells.includes(world.floorTitle), cells.join(' | '));
-    check('a plate camera names its door', cells.includes(door.title) && cells.includes(v.cameraTasks[2]) && cells.includes(v.cameraProducers[2]), cells.join(' | '));
-    await filterGrid(page, t, v.fields.door, door.title, GRID);
-    check('the door filters the rows', await page.locator('tr.grid-view-row').count() === 1 && await gridRow(page, gate).count() === 1);
-    await shot('cameras-page-fa');
-    await filterGrid(page, t, v.fields.door, '', GRID);
-    for (const [header, text, count] of [[place.building, world.buildingTitle, 1], [place.building, other.title, 0], [place.floor, world.floorTitle, 1]]) {
-      await filterGrid(page, t, header, text, GRID);
-      check(`«${header}» = «${text}» → ${count}`, await page.locator('tr.grid-view-row').count() === count);
-      await filterGrid(page, t, header, '', GRID);
-    }
-  });
-
+async function changePart({ page, shot }) {
+  await openPage(page);
+  await onlyOwn(page);
   await section('add', async () => {
     await page.getByRole('button', { name: v.addButton }).click();
     const dialog = page.getByRole('dialog', { name: v.addTitle });
@@ -185,41 +183,37 @@ try {
     }
     check('both are deleted', (await allCameras()).length === 0);
   });
-  check('no page error', pageErrors.length === 0, pageErrors.join(' | '));
-  await close();
+}
 
-  await world.addCamera('پلاک خوان درب', { cameraProducer: 3 });
-  if (process.env.GUARDIAN_UI_VIEW_USER) {
-    await section('a view-only user', async () => {
-      const session = await openSession({ user: process.env.GUARDIAN_UI_VIEW_USER, password: process.env.GUARDIAN_UI_VIEW_PASSWORD });
-      session.page.setDefaultTimeout(15000);
-      await openPage(session.page);
-      await onlyOwn(session.page);
-      await gridRow(session.page, gate).waitFor();
-      check('view-only: the rows without buttons', await gridRow(session.page, gate).getByRole('button').count() === 0 && await session.page.getByRole('button', { name: v.addButton }).count() === 0
-        && await session.page.getByRole('button', { name: t.cameraService.syncButton }).count() === 0);
-      await session.close();
-    });
-  }
-  await Promise.all([['en', 'en-US', 'dark', 1440], ['ar', 'ar-SA', 'light', 390]].map(([language, locale, colorScheme, width]) =>
-    section(`${language} ${width}`, async () => {
-      const texts = locales[language];
-      const session = await openSession({ locale, colorScheme });
-      session.page.setDefaultTimeout(15000);
-      await session.page.evaluate((code) => localStorage.setItem('guardian.language', code), language);
-      await session.page.setViewportSize({ width, height: 900 });
-      await openPage(session.page);
-      await onlyOwn(session.page, texts);
-      check(`${language} ${width}: the page fits`, await fitsSideways(session.page.locator('html')));
-      await session.shot(`cameras-page-${language}-${colorScheme}-${width}`);
-      await gridRow(session.page, gate).getByRole('button').first().click();
-      const dialog = session.page.getByRole('dialog', { name: `${texts.cameras.editTitle} - ${gate}` });
-      await waitForOptions(dialog, '#cameraBuilding', 1);
-      check(`${language} ${width}: the form fits and is translated`, await fitsSideways(dialog) && !/cameras\./.test(await dialog.innerText())
-        && JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(SAVED_TABS.map((tab) => texts.cameras.formSections[tab])));
-      await session.shot(`camera-form-${language}-${colorScheme}-${width}`);
-      await session.close();
-    })));
+async function viewOnlyPart({ page }) {
+  await openPage(page);
+  await onlyOwn(page);
+  await gridRow(page, gate).waitFor();
+  check('view-only: the rows without buttons', await gridRow(page, gate).getByRole('button').count() === 0 && await page.getByRole('button', { name: v.addButton }).count() === 0
+    && await page.getByRole('button', { name: t.cameraService.syncButton }).count() === 0);
+}
+
+const languagePart = (language, locale, colorScheme, width) => browserPart(results, `${language} ${colorScheme} ${width}`, async ({ page, shot }) => {
+  const texts = locales[language];
+  await openPage(page);
+  await onlyOwn(page, texts);
+  check(`${language} ${width}: the page fits`, await fitsSideways(page.locator('html')));
+  await shot(`cameras-page-${language}-${colorScheme}-${width}`);
+  await gridRow(page, gate).getByRole('button').first().click();
+  const dialog = page.getByRole('dialog', { name: `${texts.cameras.editTitle} - ${gate}` });
+  await waitForOptions(dialog, '#cameraBuilding', 1);
+  check(`${language} ${width}: the form fits and is translated`, await fitsSideways(dialog) && !/cameras\./.test(await dialog.innerText())
+    && JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(SAVED_TABS.map((tab) => texts.cameras.formSections[tab])));
+  await shot(`camera-form-${language}-${colorScheme}-${width}`);
+}, { language, locale, colorScheme, width });
+
+try {
+  await Promise.all([
+    browserPart(results, 'the grid', gridPart), languagePart('en', 'en-US', 'dark', 1440), languagePart('ar', 'ar-SA', 'light', 390),
+    ...(process.env.GUARDIAN_UI_VIEW_USER
+      ? [browserPart(results, 'a view-only user', viewOnlyPart, { user: process.env.GUARDIAN_UI_VIEW_USER, password: process.env.GUARDIAN_UI_VIEW_PASSWORD })] : []),
+  ]);
+  await browserPart(results, 'add, edit and delete', changePart);
 } finally {
   await world.cleanup();
 }

@@ -4,7 +4,7 @@
 // Test data (removed before and after the run): tags «PW Tab …», board «PW Tabs Board» with a door and its reader «PW Tabs Device»,
 // contract «PW Tabs Contract», car «PW Tabs Car», user group «PW Person Mix» + user pw_person_mix (kept). Person: the one with device number 3.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin) and GUARDIAN_UI_TEST_PASSWORD (pw_* users; pw_view_6 from
-// `setup-permission-users.mjs 6`).
+// `setup-permission-users.mjs 6`); GUARDIAN_UI_DB names the database (default Guardian).
 // node tools/ui-check/person-tabs.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 }
 function sql(query) {
-  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
+  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
     '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
 }
 async function api(path, token, body) {
@@ -69,11 +69,11 @@ async function cleanup() {
   sql(`DELETE core.PersonTemplate WHERE PersonId = '${PERSON}' AND CheckSum = ${TEMPLATE_MARK}`);
   // What an interrupted run may have left on the person (the run itself removes these through the form).
   sql(`DELETE core.Attachment WHERE EntityId = '${PERSON}'`);
-  // A door takes its reader along.
+  // The door first: its board and its reader are not deleted while it has them.
   for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingDoor WHERE Title = 'PW Tabs Door'").split(/\s+/).filter(Boolean)) {
     await api(`/api/core/BuildingDoor/Delete/${id}`, token, {});
   }
-  for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Board'").split(/\s+/).filter(Boolean)) {
+  for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title IN ('PW Tabs Board', 'PW Tabs Device')").split(/\s+/).filter(Boolean)) {
     await api(`/api/core/Device/Delete/${id}`, token, {});
   }
   for (const id of sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Contract WHERE Title = 'PW Tabs Contract'").split(/\s+/).filter(Boolean)) {
@@ -107,11 +107,12 @@ const deviceBody = (number, typeId, title, deviceIp) => ({
   tcpPort: 4370, connectTimeout: 5, timeZone: 330, deviceDescription: null,
 });
 await api('/api/core/Device/Save/0', token, deviceBody(deviceNumber, BOARD_DEVICE_TYPE, 'PW Tabs Board', '192.0.2.9'));
-await api('/api/core/BuildingDoor/Save/0', token, {
-  deviceId: sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Board'"), doorNumber: 1, title: 'PW Tabs Door', isActive: true,
-  ioType: 1, doorUsage: 1, openDoorDelay: 5, readerDevice: deviceBody(deviceNumber + 1, ZK_DEVICE_TYPE, 'PW Tabs Device', '192.0.2.10'),
-});
+await api('/api/core/Device/Save/0', token, deviceBody(deviceNumber + 1, ZK_DEVICE_TYPE, 'PW Tabs Device', '192.0.2.10'));
 const DEVICE = sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Device'");
+await api('/api/core/BuildingDoor/Save/0', token, {
+  deviceId: sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Board'"), readerDeviceId: DEVICE,
+  doorNumber: 1, title: 'PW Tabs Door', isActive: true, ioType: 1, doorUsage: 1, openDoorDelay: 5,
+});
 
 // a unit without a contract: a second usage contract on the same unit overlaps the first one (error 4620)
 const unitId = sql('SELECT TOP 1 LOWER(CAST(u.Id AS char(36))) FROM core.BuildingUnit u WHERE NOT EXISTS (SELECT 1 FROM core.Contract c WHERE c.BuildingUnitId = u.Id) ORDER BY u.Title');

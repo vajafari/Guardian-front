@@ -1,7 +1,6 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { BUILDING_DOOR_ENDPOINTS } from './config';
-import { mapDeviceError } from './deviceService';
 import { extractErrorCodes } from './errorCodes';
 import {
   BuildingDoorError,
@@ -9,11 +8,12 @@ import {
   type BuildingDoorErrorCode,
   type BuildingDoorFullInfo,
   type BuildingDoorSavePayload,
+  type DoorIoType,
+  type DoorUsage,
 } from '../types/buildingDoor';
-import { DeviceError } from '../types/device';
-import { validateDevicePayload } from '../utils/deviceValidation';
 
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
+/** The board or the reader that was chosen for the door is not in the database, or the user may not see it. */
 const DEVICE_STATUS_DEVICE_NOT_FOUND = 13507;
 const DEVICE_STATUS_DOOR_MUST_HAVE_TITLE = 13509;
 const DEVICE_STATUS_DOOR_NUMBER_IS_NOT_VALID = 13510;
@@ -47,6 +47,7 @@ const BUILDING_DOOR_STATUS_READER_CAMERA_IS_NOT_PLATE_RECOGNITION = 36267;
 const BUILDING_DOOR_STATUS_READER_CAMERA_IS_USED_BY_ANOTHER_DOOR = 36268;
 const BUILDING_DOOR_STATUS_READER_DEVICE_CAN_NOT_BE_BOARD = 36269;
 const BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE = 36272;
+const BUILDING_DOOR_STATUS_READER_DEVICE_IS_USED_BY_ANOTHER_DOOR = 36273;
 
 /** By priority: the first code of the answer that is listed here names the error. */
 const CODE_TO_ERROR: Array<[number, BuildingDoorErrorCode]> = [
@@ -61,7 +62,7 @@ const CODE_TO_ERROR: Array<[number, BuildingDoorErrorCode]> = [
   [GUARDIAN_CONTROLLER_STATUS_ACCESS_GROUP_NOT_FOUND, 'access-group-not-found'],
   [CALENDAR_STATUS_CALENDAR_NOT_FOUND, 'calendar-not-found'],
   [GUARDIAN_CONTROLLER_STATUS_DEVICE_IS_NOT_GUARDIAN_CONTROLLER, 'device-not-board'],
-  [DEVICE_STATUS_DEVICE_NOT_FOUND, 'board-not-found'],
+  [DEVICE_STATUS_DEVICE_NOT_FOUND, 'board-or-reader-not-found'],
   [GUARDIAN_CONTROLLER_STATUS_DOOR_NUMBER_IS_OUT_OF_BOARD_MODEL, 'door-number-out-of-board-model'],
   [DEVICE_STATUS_DOOR_NUMBER_MUST_BE_UNIQUE, 'door-number-duplicate'],
   [DEVICE_STATUS_DOOR_NUMBER_IS_NOT_VALID, 'door-number-invalid'],
@@ -79,6 +80,7 @@ const CODE_TO_ERROR: Array<[number, BuildingDoorErrorCode]> = [
   [BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE, 'readers-not-in-same-place'],
   [CAMERA_STATUS_CAMERA_NOT_FOUND, 'camera-not-found'],
   [BUILDING_DOOR_STATUS_READER_DEVICE_CAN_NOT_BE_BOARD, 'reader-is-board'],
+  [BUILDING_DOOR_STATUS_READER_DEVICE_IS_USED_BY_ANOTHER_DOOR, 'reader-used-by-another-door'],
   [DEVICE_STATUS_DEVICE_DOOR_READER_IS_NOT_VALID, 'reader-required'],
   [GUARDIAN_CONTROLLER_STATUS_DOOR_IS_USED_IN_ACCESS_LEVEL, 'used-in-access-level'],
   [GUARDIAN_CONTROLLER_STATUS_DOOR_IS_CONNECTED_TO_PORT, 'connected-to-port'],
@@ -86,15 +88,30 @@ const CODE_TO_ERROR: Array<[number, BuildingDoorErrorCode]> = [
   [DEVICE_STATUS_DEVICE_DOOR_NOT_FOUND, 'not-found'],
 ];
 
-/** The error of the door itself; an error of its reader device comes back as the `DeviceError` of a device form. */
-function mapBuildingDoorError(err: unknown): BuildingDoorError | DeviceError {
+/** Row of GET BuildingDoor/GridViewData: PascalCase, "" for an empty value. */
+export interface BuildingDoorGridRow {
+  Id: string;
+  DoorNumber: number;
+  Title: string;
+  DeviceTitle: string;
+  IoType: DoorIoType;
+  DoorUsage: DoorUsage;
+  ElevatorTitle: string;
+  ParkingTitle: string;
+  ReaderDeviceTitle: string;
+  ReaderCameraTitle: string;
+  /** The building and floor of its reader, or of its camera when it has no reader: a door has no place of its own. */
+  BuildingTitle: string;
+  BuildingFloorTitle: string;
+  OpenDoorDelay: number;
+  IsActive: boolean;
+}
+
+function mapBuildingDoorError(err: unknown): BuildingDoorError {
   if (!(err instanceof AxiosError)) return new BuildingDoorError('unknown');
   if (!err.response) return new BuildingDoorError('network-error');
   const codes = extractErrorCodes(err.response.data);
-  const match = CODE_TO_ERROR.find(([code]) => codes.includes(code));
-  if (match) return new BuildingDoorError(match[1]);
-  const readerError = mapDeviceError(err);
-  return readerError.code === 'unknown' ? new BuildingDoorError('unknown') : readerError;
+  return new BuildingDoorError(CODE_TO_ERROR.find(([code]) => codes.includes(code))?.[1] ?? 'unknown');
 }
 
 /** By board title and door number. */
@@ -116,11 +133,12 @@ export async function searchAllBuildingDoors(): Promise<BuildingDoorFullInfo[]> 
   return searchBuildingDoors({});
 }
 
-/** The door with its reader device, lists and titles, for its form; null when there is no such door or the user may not see it. */
+/** Reads a door for its form, with its lists and the titles of what it points to. Null when it does not exist or the user may not see it. */
 export async function getBuildingDoorById(id: string): Promise<BuildingDoor | null> {
   const [{ data: door }, [titles]] = await Promise.all([
     httpClient.get<BuildingDoor | ''>(BUILDING_DOOR_ENDPOINTS.getById(id)),
-    // GetById answers the ids only; an elevator, parking or camera that is not in the user's own lists still needs its name in the form.
+    // GetById answers only the ids of the reader, camera, elevator and parking. Their titles are read here, because the form shows
+    // them also when the user may not see those records and so does not have them in the lists.
     searchBuildingDoors({ ids: [id] }),
   ]);
   if (!door || !titles) return null;
@@ -139,13 +157,8 @@ export async function getBuildingDoorById(id: string): Promise<BuildingDoor | nu
   };
 }
 
-/**
- * Saves the door with its reader device. The answer is the device results of the people who pass the door (`httpClient` shows them),
- * not the door itself. Throws a `BuildingDoorError`, or a `DeviceError` when the reader device is refused.
- */
+/** Saves the door. The answer is the device results of the people who pass it (`httpClient` shows them), not the door itself. */
 export async function saveBuildingDoor(payload: BuildingDoorSavePayload, isEdit: boolean): Promise<void> {
-  const readerIssue = payload.readerDevice && validateDevicePayload(payload.readerDevice);
-  if (readerIssue) throw new DeviceError(readerIssue);
   try {
     await httpClient.post(BUILDING_DOOR_ENDPOINTS.save(isEdit ? 1 : 0), payload);
   } catch (err) {
@@ -153,7 +166,7 @@ export async function saveBuildingDoor(payload: BuildingDoorSavePayload, isEdit:
   }
 }
 
-/** Deletes the door and its reader device. */
+/** Deletes the door. Its reader and camera are not deleted and can then be chosen for another door. */
 export async function deleteBuildingDoor(id: string): Promise<void> {
   try {
     await httpClient.post(BUILDING_DOOR_ENDPOINTS.delete(id));
