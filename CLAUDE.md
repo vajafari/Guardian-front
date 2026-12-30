@@ -33,9 +33,14 @@ npm run lint       # oxlint (.oxlintrc.json: react, typescript, oxc plugins)
 - No test runner in this repo, and none is wanted for now — do not add tests or a test setup unless the user asks.
   But every change must be verified live by Claude itself — see "Verify every change yourself" below (the change and its
   dependencies after every change; big, general test runs only when the user asks).
-- `.env` (git-ignored, copy from `.env.example`): `VITE_API_BASE_URL=https://localhost:44318`. Restart Vite after changing it.
+- `.env` (git-ignored, copy from `.env.example`): `VITE_API_BASE_URL=https://localhost:44318`. The dev server starts itself
+  again when it changes, and when `vite.config.ts` does.
   Date handling reads two more (see "Dates and times" below): `VITE_SERVER_TIME_ZONE` (default `Asia/Tehran`) and
   `VITE_API_ACCEPTS_UTC` (default `false`).
+- **The dev server shows every change by itself**, so it is not started again for one: components and styles in place, and the texts of the
+  locale files too (`i18n/index.ts` takes them over without loading the page again). `server.watch.awaitWriteFinish` in `vite.config.ts` must
+  stay: without it Vite's file watcher ignores a change that comes less than 50 ms after the previous one of the same file, and the server goes
+  on with the old code until it is started again (measured: 12 of 75 quick changes were lost without it, none of 240 with it).
 - Dev server must be **https**: the captcha cookie `cidcn` (`SameSite=None; Secure`) needs same scheme as the backend. Backend CORS
   (`Guardian.Api/appsettings.Development.json` → `CorsSettings.AllowedOrigins`) allows `https://localhost:5173` and `:5174`;
   a different host/port must be added there. Requests are credentialed where the captcha is involved.
@@ -776,9 +781,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `tools/ui-check/out/` (git-ignored) — open them and look at them. Wait for the relevant API response
      (`page.waitForResponse`) before reading a grid; it renders a placeholder row first. Navigate with `waitUntil: 'commit'`.
    - The dev server must be running (`npm run dev`, in the background) and the page opened on `https://localhost:5173`
-     (that origin is in the backend's CORS list; `127.0.0.1` is not). A dev server that someone else started can miss a file change
-     and keep serving a stale module (found live: a `ReferenceError: MoneyInput is not defined` for an import that was on disk):
-     `touch` the changed files and compare `curl -sk https://localhost:5173/src/<file>` with the source before trusting a failure.
+     (that origin is in the backend's CORS list; `127.0.0.1` is not). It follows every change of a file (see Commands). Run the checks on it and
+     not only on a build: StrictMode is on there, and it shows faults that a build hides.
 4. Cover all sides of the change, not just the happy path:
    - add / edit / delete / cancel flows, and that the grid and detail pages show the new state after reload;
    - validation and every backend error code mapped in the service → the right translated message;

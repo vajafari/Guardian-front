@@ -180,8 +180,8 @@ backend's CORS `WithOrigins(...)` needs `https://localhost:5173`, not
 Guardian talks to a real backend now (no more mocked auth). The base URL comes
 from the `VITE_API_BASE_URL` env var. `.env` is git-ignored (each machine
 points at its own backend) — copy `.env.example` to `.env` and adjust it
-locally. Vite only reads `.env*` files at startup, so restart `npm run dev`
-after changing it.
+locally. `npm run dev` starts itself again when `.env` changes. It also shows
+every change of the code by itself, so it never has to be started again.
 
 **Sign-in** — `POST {VITE_API_BASE_URL}/api/core/Auth/Token` with
 `{ userId, secret }` (mapped from the username/password form fields),

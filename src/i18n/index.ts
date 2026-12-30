@@ -31,4 +31,12 @@ i18n
     },
   });
 
+// While developing, a changed text is shown at once. Without this the browser would load the whole page again, and what is typed on it would be lost.
+import.meta.hot?.accept(['./locales/en.json', './locales/fa.json', './locales/ar.json'], (changed) => {
+  SUPPORTED_LANGUAGES.forEach((language, index) => {
+    if (changed[index]) i18n.addResourceBundle(language, 'translation', changed[index].default, true, true);
+  });
+  void i18n.changeLanguage(i18n.language);
+});
+
 export default i18n;

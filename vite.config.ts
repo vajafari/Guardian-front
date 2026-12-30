@@ -29,6 +29,13 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: trustedCertificate ? [react()] : [react(), basicSsl()],
-    server: trustedCertificate ? { https: trustedCertificate } : {},
+    server: {
+      ...(trustedCertificate && { https: trustedCertificate }),
+      // The page follows every change of the code by itself. Without this
+      // option the watcher ignores a change that comes less than 50 ms after
+      // the previous change of the same file, and the server then goes on
+      // with the old code until it is started again.
+      watch: { awaitWriteFinish: { stabilityThreshold: 60, pollInterval: 20 } },
+    },
   }
 })
