@@ -168,6 +168,7 @@
     "baseInfoGroup": "المعلومات الأساسية",
     "propertyGroup": "العقارات",
     "hardwareGroup": "الأجهزة والوصول",
+    "cctvGroup": "كاميرات المراقبة",
     "finGroup": "الشؤون المالية",
     "accessGroup": "إدارة الوصول",
     "dashboard": "لوحة التحكم",
@@ -182,7 +183,7 @@
     "cameras": "الكاميرات",
     "networkVideoRecorders": "أجهزة تسجيل الفيديو (NVR)",
     "trafficMonitoring": "مراقبة المرور",
-    "cameraMonitoring": "مراقبة الكاميرات",
+    "cameraMonitoring": "المراقبة بالفيديو",
     "fieldOfStudies": "التخصصات",
     "positions": "المناصب",
     "finSetup": "الإعداد المالي",
@@ -1378,7 +1379,7 @@
     }
   },
   "cameraMonitoring": {
-    "title": "مراقبة الكاميرات",
+    "title": "المراقبة بالفيديو",
     "hint": "تُعرض هنا الصورة الحية للكاميرات المسموح لك بمشاهدتها.",
     "summaryAll": "جميع الكاميرات ({{total}}) على الشاشة · {{live}} بث مباشر",
     "summarySome": "{{shown}} من {{total}} كاميرا على الشاشة · {{live}} بث مباشر",

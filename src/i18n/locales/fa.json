@@ -168,6 +168,7 @@
     "baseInfoGroup": "اطلاعات پایه",
     "propertyGroup": "ساختمان و ملک",
     "hardwareGroup": "سخت‌افزار و دسترسی",
+    "cctvGroup": "دوربین مدار بسته",
     "finGroup": "مالی",
     "accessGroup": "مدیریت دسترسی",
     "dashboard": "داشبورد",
@@ -182,7 +183,7 @@
     "cameras": "دوربین‌ها",
     "networkVideoRecorders": "دستگاه‌های ضبط تصویر (NVR)",
     "trafficMonitoring": "مانیتورینگ تردد",
-    "cameraMonitoring": "مانیتورینگ دوربین",
+    "cameraMonitoring": "نظارت تصویری",
     "fieldOfStudies": "رشته تحصیلی",
     "positions": "سمت‌ها",
     "finSetup": "راه‌اندازی مالی",
@@ -1378,7 +1379,7 @@
     }
   },
   "cameraMonitoring": {
-    "title": "مانیتورینگ دوربین",
+    "title": "نظارت تصویری",
     "hint": "تصویر زندهٔ دوربین‌هایی که اجازهٔ دیدنشان را دارید اینجا نمایش داده می‌شود.",
     "summaryAll": "همهٔ {{total}} دوربین روی صفحه است · {{live}} تصویر زنده",
     "summarySome": "{{shown}} دوربین از {{total}} دوربین روی صفحه است · {{live}} تصویر زنده",

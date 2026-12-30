@@ -105,10 +105,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'devices', icon: HiOutlineServer, path: '/devices' },
       { key: 'doors', icon: MdOutlineSensorDoor, path: '/doors' },
       { key: 'boardDesigner', icon: HiOutlineChip, path: '/devices/board-designer', matchSubpaths: true },
-      { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
       { key: 'trafficMonitoring', icon: HiOutlineStatusOnline, path: '/traffic-monitoring' },
-      { key: 'cameraMonitoring', icon: HiOutlineDesktopComputer, path: '/camera-monitoring' },
-      { key: 'networkVideoRecorders', icon: HiOutlineFilm, path: '/network-video-recorders' },
       { key: 'calendarTemplates', icon: HiOutlineTemplate, path: '/calendar-templates' },
       { key: 'calendars', icon: HiOutlineCalendar, path: '/calendars' },
       { key: 'accessLevels', icon: HiOutlineLockClosed, path: '/access-levels' },
@@ -117,6 +114,15 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'wiegands', icon: HiOutlineWifi, path: '/wiegands' },
       { key: 'accessGroups', icon: HiOutlineCollection, path: '/access-groups' },
       { key: 'tempAccessPersons', icon: HiOutlineFingerPrint, path: '/temp-access-persons' },
+    ],
+  },
+  {
+    key: 'cctvGroup',
+    icon: HiOutlineVideoCamera,
+    items: [
+      { key: 'cameras', icon: HiOutlineVideoCamera, path: '/cameras' },
+      { key: 'networkVideoRecorders', icon: HiOutlineFilm, path: '/network-video-recorders' },
+      { key: 'cameraMonitoring', icon: HiOutlineDesktopComputer, path: '/camera-monitoring' },
     ],
   },
   {

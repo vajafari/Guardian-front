@@ -58,7 +58,7 @@ function withoutId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
 }
 
 /**
- * «مانیتورینگ دوربین»: the live picture of the cameras the signed-in user may watch, as a wall of tiles.
+ * «نظارت تصویری»: the live picture of the cameras the signed-in user may watch, as a wall of tiles.
  * The user picks which cameras are on the wall and how many are in a row; that view is kept in their profile.
  * The picture comes from the live server (MediaMTX) as HLS; the backend only gives the address of each camera.
  */

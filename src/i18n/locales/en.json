@@ -168,6 +168,7 @@
     "baseInfoGroup": "Base information",
     "propertyGroup": "Property",
     "hardwareGroup": "Hardware & access",
+    "cctvGroup": "CCTV",
     "finGroup": "Financial",
     "accessGroup": "Access management",
     "dashboard": "Dashboard",
@@ -182,7 +183,7 @@
     "cameras": "Cameras",
     "networkVideoRecorders": "Video recorders (NVR)",
     "trafficMonitoring": "Traffic monitoring",
-    "cameraMonitoring": "Camera monitoring",
+    "cameraMonitoring": "Video surveillance",
     "fieldOfStudies": "Fields of study",
     "positions": "Positions",
     "finSetup": "Financial setup",
@@ -1379,7 +1380,7 @@
     }
   },
   "cameraMonitoring": {
-    "title": "Camera monitoring",
+    "title": "Video surveillance",
     "hint": "The live picture of the cameras you may watch is shown here.",
     "summaryAll": "All {{total}} cameras are on the wall · {{live}} live",
     "summarySome": "{{shown}} of {{total}} cameras are on the wall · {{live}} live",

@@ -62,3 +62,30 @@ export async function openSession({
     close: () => browser.close(),
   };
 }
+
+/**
+ * Runs a part of a check in a browser of its own, so that the parts of a check can run at the same time. `results` comes from
+ * `createResults` (access-world.mjs), `language` is the language of the page, `width` its width; the other options are those of `openSession`.
+ */
+export async function browserPart({ check, section }, name, run, { language = 'fa', width, ...options } = {}) {
+  const start = Date.now();
+  await section(name, async () => {
+    const session = await openSession(options);
+    try {
+      const { page } = session;
+      page.setDefaultTimeout(10000);
+      if (language !== 'fa') await page.evaluate((code) => localStorage.setItem('guardian.language', code), language);
+      if (width) await page.setViewportSize({ width, height: 900 });
+      const pageErrors = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
+      await run(session);
+      check(`${name}: no page error`, pageErrors.length === 0, pageErrors.join(' | '));
+    } catch (error) {
+      await session.shot(`stopped-${name.replace(/[^a-z0-9]+/gi, '-')}`).catch(() => {});
+      throw error;
+    } finally {
+      await session.close();
+    }
+  });
+  console.log(`     (${name}: ${Math.round((Date.now() - start) / 1000)} s)`);
+}

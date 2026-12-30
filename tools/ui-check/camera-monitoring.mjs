@@ -1,4 +1,4 @@
-// Live check of «مانیتورینگ دوربین» (/camera-monitoring): the wall of live camera pictures.
+// Live check of «نظارت تصویری» (/camera-monitoring): the wall of live camera pictures.
 //
 // What the test environment needs:
 //   - the backend with MediamtxServiceSettings pointing at a running live server (MediaMTX), and CORS for GUARDIAN_UI_URL;
@@ -166,7 +166,7 @@ await withSession({}, 'admin', async ({ page, shot, apiLog }) => {
     };
   });
 
-  check('the menu has «مانیتورینگ دوربین»', await menuHas(page, fa.menu.cameraMonitoring));
+  check('the menu has «نظارت تصویری»', await menuHas(page, fa.menu.cameraMonitoring));
   await openWall(page);
   await resetView(page);
   await openWall(page);
@@ -399,9 +399,9 @@ await withSession({}, 'admin', async ({ page, shot, apiLog }) => {
   await page.goto(`${BASE_URL}/user-groups`, { waitUntil: 'commit' });
   await page.getByRole('button', { name: fa.userGroups.addButton, exact: true }).click();
   await page.locator('#userGroupMenus').waitFor();
-  check('the user group form lists «مانیتورینگ دوربین» once, with the communication menus', await page.locator('#userGroupMenu-1007').count() === 1
-    && (await page.locator('label[for="userGroupMenu-1007"]').innerText()).trim() === 'مانیتورینگ دوربین'
-    && await page.locator('#userGroupMenu-1007').evaluate((select) => select.closest('.mb-3').children[0].textContent.trim()) === '1000 ارتباطات');
+  check('the user group form lists «نظارت تصویری» once, with the cameras', await page.locator('#userGroupMenu-1007').count() === 1
+    && (await page.locator('label[for="userGroupMenu-1007"]').innerText()).trim() === 'نظارت تصویری'
+    && await page.locator('#userGroupMenu-1007').evaluate((select) => select.closest('.mb-3').children[0].textContent.trim()) === 'دوربین مدار بسته');
 
   // The server errors seen while the live server was on are only the expected ones.
   const unexpected = apiLog.filter(({ status, url }) => status >= 400 && !url.includes('/Camera/GetLiveViewModel/') && !url.includes('/Camera/PingMediaMtx')

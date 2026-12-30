@@ -3,7 +3,8 @@ import { chooseOption } from './searchable-select.mjs';
 // menu («اطلاعات پایه», «ساختمان و ملک»), the BuildingManagement row names the units page too, no menu is lost or listed
 // twice, and saved grants come back at their new places (add, then edit).
 // Test data: user group «PW Menu Places» (access type "all buildings"), deleted again at the end (also when a check fails).
-// node tools/ui-check/user-group-menus.mjs   (env GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD, GUARDIAN_API_URL for the backend)
+// node tools/ui-check/user-group-menus.mjs   (env GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD, GUARDIAN_API_URL for the backend,
+// GUARDIAN_UI_DB for its database, default Guardian)
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
@@ -21,7 +22,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 }
 function rows(query) {
-  const output = execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-s', '|', '-f', '65001',
+  const output = execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-s', '|', '-f', '65001',
     '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
   return output ? output.split(/\r?\n/).filter(Boolean).map((line) => line.split('|')) : [];
 }
@@ -50,10 +51,11 @@ async function cleanup() {
 await cleanup();
 
 // The menus as they were before the change: the same codes, only moved (63 menus: the locations menu 5 is gone, the video recorders 1008 and the device events report 10021 came; the survey module has its own section
-// «11000 نظرسنجی» at the end). The first three sections are the new arrangement.
+// «11000 نظرسنجی» at the end). The first four sections are the new arrangement.
 const EXPECTED_SECTIONS = [
   ['اطلاعات پایه', ['مدیریت افراد', 'مدیریت پیمانکاران', 'رشته‌های تحصیلی', 'سمت‌ها']],
   ['ساختمان و ملک', ['ساختمان‌ها، واحدها، فضاها و قراردادها', 'آسانسور']],
+  ['دوربین مدار بسته', ['دوربین‌ها', 'دستگاه‌های ضبط تصویر (NVR)', 'نظارت تصویری']],
   ['1 اطلاعات پایه > 1 عمومی', ['کاربران', 'گروه‌های دسترسی', 'تنظیمات نرم افزار']],
 ];
 const UNTOUCHED_SECTIONS = ['1000 ارتباطات', '2000 کنترل دسترسی > GuardianController 2060-2079', '2000 کنترل دسترسی', '3000 مراجعین', '4000 پارکینگ',
@@ -91,7 +93,7 @@ async function adminFa() {
     // --- the arrangement
     const sections = await readSections(page);
     const titles = sections.map((section) => section.title);
-    check('sections: the side menu\'s two groups come first, then the base information, then the backend\'s numbered sections',
+    check('sections: the side menu\'s three groups come first, then the base information, then the backend\'s numbered sections',
       same(titles, [...EXPECTED_SECTIONS.map(([title]) => title), ...UNTOUCHED_SECTIONS]), titles.join(' | '));
     for (const [title, expectedRows] of EXPECTED_SECTIONS) {
       const section = sections.find((candidate) => candidate.title === title);
@@ -99,6 +101,9 @@ async function adminFa() {
     }
     const accessControl = sections.find((section) => section.title === '2000 کنترل دسترسی');
     check('section «2000 کنترل دسترسی»: elevators left it, the other menus stayed', same(accessControl.rows, ACCESS_CONTROL_ROWS), accessControl.rows.join(' / '));
+    check('cameras, video recorders and camera monitoring left «1000 ارتباطات», the traffic monitoring stayed',
+      ![1001, 1007, 1008].some((code) => sections.find((section) => section.title === '1000 ارتباطات').codes.includes(code))
+      && sections.find((section) => section.title === '1000 ارتباطات').codes.includes(1005));
     check('contractors left the base-information section', !sections.find((section) => section.title === '1 اطلاعات پایه > 1 عمومی').rows.some((row) => ['مدیریت پیمانکاران', 'سمت‌ها', 'مدیریت افراد'].includes(row)));
     check('no menu of locations is left', !sections.some((section) => section.codes.includes(5) || section.rows.some((row) => /نواحی|منطقه|مناطق/.test(row))));
     check('the units page is named in the BuildingManagement row, inside «ساختمان و ملک»', await sectionOf(page, 4) === 'ساختمان و ملک'
@@ -184,7 +189,7 @@ async function layout(language, colorScheme, locale) {
     let result = await fits();
     check(`${tag}: the menu list does not overflow sideways, every title and select inside it`, result.overflowX <= 1 && result.outside === 0, JSON.stringify(result));
     const sections = await readSections(page);
-    check(`${tag}: same sections and rows as in Persian (the list is not translated)`, same(sections.slice(0, 2).map((section) => section.title), ['اطلاعات پایه', 'ساختمان و ملک']));
+    check(`${tag}: same sections and rows as in Persian (the list is not translated)`, same(sections.slice(0, 3).map((section) => section.title), EXPECTED_SECTIONS.slice(0, 3).map(([title]) => title)));
     await dialog.locator('#userGroupMenu-4').scrollIntoViewIfNeeded();
     await shot(`user-group-menus-${language}-${colorScheme}`);
     if (language === 'ar') {
@@ -201,9 +206,7 @@ async function layout(language, colorScheme, locale) {
 }
 
 try {
-  await adminFa();
-  await layout('en', 'dark', 'en-US');
-  await layout('ar', 'light', 'ar-SA');
+  await Promise.all([adminFa(), layout('en', 'dark', 'en-US'), layout('ar', 'light', 'ar-SA')]);
 } finally {
   await cleanup();
   check('test group deleted again', rows(`SELECT COUNT(*) FROM core.UserGroup WHERE Title = '${GROUP_TITLE}'`)[0][0] === '0');

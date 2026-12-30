@@ -1,11 +1,12 @@
 /**
  * Menu codes and keys follow Guardian.Api.Assets.Auth.UserMenuCodeConstants.
  *
- * The user group form lists the menus by section, in the order of this array. The first two sections are the side menu's
- * «اطلاعات پایه» and «ساختمان و ملک» groups (keep their names equal to `menu.baseInfoGroup` / `menu.propertyGroup` in
- * fa.json) and hold the menus the side menu shows there, whatever their backend code range; the other sections keep the
- * backend's numbered ones. A side-menu page without a code of its own is listed with the pages that share its code: the units
- * page uses BuildingManagement (4) like the buildings, floors, spaces and contracts pages, so that row names them all.
+ * The user group form lists the menus by section, in the order of this array. The first three sections are the side menu's
+ * «اطلاعات پایه», «ساختمان و ملک» and «دوربین مدار بسته» groups (keep their names equal to `menu.baseInfoGroup`,
+ * `menu.propertyGroup` and `menu.cctvGroup` in fa.json) and hold the menus the side menu shows there, whatever
+ * their backend code range; the other sections keep the backend's numbered ones. A side-menu page without a code of its own is
+ * listed with the pages that share its code: the units page uses BuildingManagement (4) like the buildings, floors, spaces and
+ * contracts pages, so that row names them all.
  * Titles are Persian only, like the rest of this list.
  */
 export interface MenuCatalogEntry {
@@ -17,6 +18,7 @@ export interface MenuCatalogEntry {
 
 const BASE_INFO_SECTION = 'اطلاعات پایه';
 const PROPERTY_SECTION = 'ساختمان و ملک';
+const CCTV_SECTION = 'دوربین مدار بسته';
 
 export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 6, backendKeyName: 'PersonManagement', section: BASE_INFO_SECTION, title: 'مدیریت افراد' },
@@ -25,16 +27,16 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 3, backendKeyName: 'PositionManagement', section: BASE_INFO_SECTION, title: 'سمت‌ها' },
   { code: 4, backendKeyName: 'BuildingManagement', section: PROPERTY_SECTION, title: 'ساختمان‌ها، واحدها، فضاها و قراردادها' },
   { code: 2105, backendKeyName: 'AccessControlElevatorManagement', section: PROPERTY_SECTION, title: 'آسانسور' },
+  { code: 1001, backendKeyName: 'CameraManagement', section: CCTV_SECTION, title: 'دوربین‌ها' },
+  { code: 1008, backendKeyName: 'NetworkVideoRecorderManagement', section: CCTV_SECTION, title: 'دستگاه‌های ضبط تصویر (NVR)' },
+  { code: 1007, backendKeyName: 'MonitoringGeneralCamera', section: CCTV_SECTION, title: 'نظارت تصویری' },
   { code: 8, backendKeyName: 'UserManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'کاربران' },
   { code: 9, backendKeyName: 'UserGroupManagement', section: '1 اطلاعات پایه > 1 عمومی', title: 'گروه‌های دسترسی' },
   { code: 99, backendKeyName: 'SoftwareConfig', section: '1 اطلاعات پایه > 1 عمومی', title: 'تنظیمات نرم افزار' },
   { code: 1000, backendKeyName: 'DeviceManagement', section: '1000 ارتباطات', title: 'دستگاه‌ها و درب‌ها' },
-  { code: 1001, backendKeyName: 'CameraManagement', section: '1000 ارتباطات', title: 'دوربین‌ها' },
   { code: 1002, backendKeyName: 'DeviceSendData', section: '1000 ارتباطات', title: 'ارسال اطلاعات به دستگاه' },
   { code: 1003, backendKeyName: 'DeviceReceiveData', section: '1000 ارتباطات', title: 'دریافت اطلاعات از دستگاه' },
   { code: 1005, backendKeyName: 'MonitoringGeneralByDevice', section: '1000 ارتباطات', title: 'مانیتورینگ تردد' },
-  { code: 1007, backendKeyName: 'MonitoringGeneralCamera', section: '1000 ارتباطات', title: 'مانیتورینگ دوربین' },
-  { code: 1008, backendKeyName: 'NetworkVideoRecorderManagement', section: '1000 ارتباطات', title: 'دستگاه‌های ضبط تصویر (NVR)' },
   { code: 1010, backendKeyName: 'AttendanceExpiredManagement', section: '1000 ارتباطات', title: 'ترددهای ارسال نشده' },
   { code: 2060, backendKeyName: 'CalendarTemplateManagement', section: '2000 کنترل دسترسی > GuardianController 2060-2079', title: 'قالب‌های تقویم' },
   { code: 2061, backendKeyName: 'CalendarManagement', section: '2000 کنترل دسترسی > GuardianController 2060-2079', title: 'تقویم‌ها' },

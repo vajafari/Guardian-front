@@ -159,7 +159,7 @@ context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext
               the tab is in front and again on coming back to it (`hooks/useUnreadNotificationList` loads the list for the bell and the page)
 data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog of the menu codes this app uses, following backend
               UserMenuCodeConstants; isActiveMenuGrant; the permission list of the user-group form is built from it, and its first
-              two sections «اطلاعات پایه» and «ساختمان و ملک» mirror the side menu's groups of the same names — when a menu
+              three sections «اطلاعات پایه», «ساختمان و ملک» and «دوربین مدار بسته» mirror the side menu's groups of the same names — when a menu
               moves in `SideMenu.tsx`, move its catalog row too; a page that shares an existing code, such as the units page on
               code 4, is named in that row's title), operationResultMessages.ts (device/communication result code → Persian
               text), deviceEvents.ts (the kinds of events of a door and of its reader; names `deviceEvents.<number>`), refusalReasons.ts
@@ -274,6 +274,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   chosen direction never counts (`isDoorCounted`). A missing door is not checked in the client: the backend
   says it (`36260`; `36261` a door outside the level; `36262` the level form would take a counting door away from a space; `39016` a plan
   with a traffic count in a space without a counting door).
+  **Cameras** have a side-menu group of their own, «دوربین مدار بسته» (user decision): the cameras, the video recorders and the camera
+  monitoring, whose page is called «نظارت تصویری»; the traffic monitoring stays with the hardware.
   **Photos and movies of an event**: a rule says «this event of this door → this camera takes a photo or records a movie» (the seconds before and
   after, 0 to 60). The rules have no page: they are the last tab, «عملیات روی رویدادها», of the edit form of a saved camera (`cameraActionService`),
   each saved by itself. The events are three kinds — a valid passage, a refused passage, an event of the door or of its reader —, and the
@@ -282,7 +284,7 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   recorder stands in no building. A rule whose camera has no recorder is saved with a warning. The backend sends the cameras and the
   recorders to the camera service after every save; «همگام‌سازی با سرویس دوربین» on both pages sends the list again by hand. The files are
   seen in the details window of the reports. A camera or a door with a rule and a recorder with a camera are not deleted.
-  Camera monitoring «مانیتورینگ دوربین» `/camera-monitoring` (menu 1007 `MonitoringGeneralCamera`, also open with the cameras menu 1001;
+  Camera monitoring «نظارت تصویری» `/camera-monitoring` (menu 1007 `MonitoringGeneralCamera`, also open with the cameras menu 1001;
   `pages/CameraMonitoringPage`, `components/CameraWallTile` + `CameraWallCameraList`, `api/cameraMonitoringService`,
   `utils/hlsLivePlayer`): a wall of the live pictures of the active cameras the user may see. The backend only gives each camera's HLS
   address and a watch-only Basic credential (`Camera/GetLiveViewModel/{id}`, asked only for the cameras on the wall); the picture itself
@@ -630,8 +632,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      forms that share FormSection/FormTabs), `building-units-page.mjs` (the `/building-units` grid: columns, default and clicked
      sorts, filters, paging, Excel/CSV, view / add with the placement tab / edit / delete incl. the in-use refusal, load
      failures, en/dark + ar layout, permissions), `user-group-menus.mjs` (the user-group form's permission list: sections that
-     mirror the side menu, every code of the catalog once, add / edit round trip of grants, en/ar layout; it reads and deletes rows with `sqlcmd` on the
-     `Guardian` database of server `.`, so it runs only against that dev database),
+     mirror the side menu, every code of the catalog once, add / edit round trip of grants, en/ar layout; it reads and deletes rows with `sqlcmd` in
+     the database `GUARDIAN_UI_DB`, default Guardian, of server `.`),
      `car-form.mjs` (car form tabs/sections, plate parts per type, plate display order), `car-traffic-tab.mjs` (the car form's «تردد و پارکینگ»
      tab: parking / entry / notes sections, «فعال» on the details tab, save and edit round trip, en/ar/390 px), `car-park-place-groups.mjs` (the car form's
      park place group picker: add, edit with saved groups ticked, untick, cancel/Escape, the building of each group), `grid-exports.mjs` (Excel/CSV: every filtered row over all
