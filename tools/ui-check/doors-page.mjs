@@ -30,10 +30,11 @@ const elevator = await world.addElevator('آسانسور', [1]);
 /** Neither an entry nor an exit. */
 const lift = await world.addDoor(3, 'درب آسانسور', { ioType: 0, doorUsage: 2, elevatorId: elevator.id });
 const otherBuilding = await world.addBuilding('مجتمع');
+const back = await world.addDoor(3, 'درب پشتی');
 const store = await world.addDoor(4, 'درب انبار', { ioType: 3, isActive: false, readerPlace: { buildingId: otherBuilding.id, buildingFloorId: null } });
 const otherBoard = await world.addBoard('برد دوم');
 const freeReader = await world.addReader('ریدر آزاد');
-const doors = [lobby, yard, lift, store];
+const doors = [lobby, yard, back, lift, store];
 
 async function openPage(page) {
   const loaded = page.waitForResponse((response) => response.url().includes(GRID));
@@ -84,9 +85,9 @@ async function gridPart({ page, shot }) {
   const headers = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map((text) => text.trim()).filter(Boolean);
   const expected = [f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, place.building, place.floor, f.doorUnlockDuration, f.isActive];
   check('the columns', expected.every((header) => headers.some((text) => text.startsWith(header))) && !headers.some((text) => text.includes('منطقه')), headers.join(' | '));
-  check('the doors of the board', sameTitles(await titles(page), doors), (await titles(page)).join(' | '));
+  check('the doors of both boards', sameTitles(await titles(page), doors), (await titles(page)).join(' | '));
   const row = (await gridRow(page, lift.title).locator('td').allInnerTexts()).map((text) => text.trim());
-  check('a door with its board, direction, usage, elevator and reader', [boardTitle, '3', d.ioTypes[0], d.usages[2], elevator.title, lift.readerDeviceTitle, world.buildingTitle, world.floorTitle, '5', t.common.yes]
+  check('a door with its board, direction, usage, elevator and reader', [lift.deviceTitle, '3', d.ioTypes[0], d.usages[2], elevator.title, lift.readerDeviceTitle, world.buildingTitle, world.floorTitle, '5', t.common.yes]
     .every((text) => row.includes(text)), row.join(' | '));
   check('its place is that of its reader, not of its board', (await gridRow(page, store.title).innerText()).includes(otherBuilding.title));
   await shot('doors-page-fa');
@@ -101,7 +102,7 @@ async function gridPart({ page, shot }) {
     && lines[0].split(',').length === 13 && lines[0].startsWith([f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, `عنوان ${place.building}`, place.floor].join(',')), `${csv.name} ${lines[0]}`);
   const line = lines.find((text) => text.includes(lift.title)) ?? '';
   // The server writes this file, and its texts have no half-space in «هیچکدام».
-  check('CSV: the texts of the grid, no numbers of lists', [boardTitle, 'هیچکدام', elevator.title, world.buildingTitle, world.floorTitle].every((text) => line.includes(text)), line);
+  check('CSV: the texts of the grid, no numbers of lists', [lift.deviceTitle, 'هیچکدام', elevator.title, world.buildingTitle, world.floorTitle].every((text) => line.includes(text)), line);
   const excel = await download(page, t.gridView.export.excel);
   check('Excel: a workbook', excel.name.startsWith('door-list') && excel.name.endsWith('.xlsx') && excel.bytes.subarray(0, 2).toString() === 'PK', excel.name);
 
@@ -114,10 +115,10 @@ async function filterPart({ page }) {
   await afterFilter(page, () => setFilterValues(page, filterLabel(f.usage), []));
   const active = page.getByLabel(filterLabel(f.isActive), { exact: true });
   check('inactive', sameTitles(await afterFilter(page, () => active.selectOption({ label: t.common.no })), [store]));
-  check('active', sameTitles(await afterFilter(page, () => active.selectOption({ label: t.common.yes })), [lobby, yard, lift]));
+  check('active', sameTitles(await afterFilter(page, () => active.selectOption({ label: t.common.yes })), [lobby, yard, back, lift]));
   await afterFilter(page, () => active.selectOption(''));
-  for (const [header, text, shown] of [[f.elevator, elevator.title, [lift]], [f.readerDevice, yard.readerDeviceTitle, [yard]], [place.building, world.buildingTitle, [lobby, yard, lift]],
-    [place.building, otherBuilding.title, [store]], [place.floor, world.floorTitle, [lobby, yard, lift]], [f.title, 'لابی', [lobby]], [f.doorNumber, '2', [yard]]]) {
+  for (const [header, text, shown] of [[f.elevator, elevator.title, [lift]], [f.readerDevice, yard.readerDeviceTitle, [yard]], [place.building, world.buildingTitle, [lobby, yard, back, lift]],
+    [place.building, otherBuilding.title, [store]], [place.floor, world.floorTitle, [lobby, yard, back, lift]], [f.title, 'لابی', [lobby]], [f.doorNumber, '2', [yard]]]) {
     await filterGrid(page, t, header, text, GRID);
     check(`text of «${header}»`, sameTitles(await titles(page), shown), (await titles(page)).join(' | '));
     await filterGrid(page, t, header, '', GRID);

@@ -13,6 +13,31 @@ export const NORMAL_DOOR: DoorUsage = 1;
 export const ELEVATOR_DOOR: DoorUsage = 2;
 export const PARKING_DOOR: DoorUsage = 3;
 
+/**
+ * What the active doors of a board are. An elevator door needs a separate board, because the board works differently for it: it turns floor buttons on
+ * instead of opening a lock. Doors for people and parking doors can be together on one board (`passage`). `mixed` is an older board that still has
+ * both. It takes no new door until they are separated.
+ */
+export type BoardKind = 'elevator' | 'passage' | 'mixed';
+
+function boardKindFor(doorUsage: DoorUsage): BoardKind {
+  return doorUsage === ELEVATOR_DOOR ? 'elevator' : 'passage';
+}
+
+/**
+ * The kind of the board that has these doors. An inactive door does not count, because the board does not get it. The answer is null when no door is
+ * active: such a board takes every door.
+ */
+export function boardKindOf(doors: readonly Pick<BuildingDoorBase, 'doorUsage' | 'isActive'>[]): BoardKind | null {
+  const [kind = null, ...others] = new Set(doors.filter(({ isActive }) => isActive).map(({ doorUsage }) => boardKindFor(doorUsage)));
+  return others.length ? 'mixed' : kind;
+}
+
+/** Whether a board of this kind takes a new door of this usage. */
+export function fitsBoard(doorUsage: DoorUsage, boardKind: BoardKind | null): boolean {
+  return boardKind === null || boardKind === boardKindFor(doorUsage);
+}
+
 /** The directions that a door of this usage can have. A parking door always has one: it tells the server whether a car comes in or goes out. */
 export function doorIoTypeOptions(doorUsage: DoorUsage): readonly DoorIoType[] {
   return doorUsage === PARKING_DOOR ? DOOR_IO_TYPE_OPTIONS.filter((ioType) => ioType !== NO_DIRECTION) : DOOR_IO_TYPE_OPTIONS;
@@ -123,6 +148,7 @@ export type BuildingDoorErrorCode =
   | 'door-number-out-of-board-model'
   | 'io-type-invalid'
   | 'usage-invalid'
+  | 'elevator-needs-separate-board'
   | 'elevator-required'
   | 'elevator-not-found'
   | 'parking-required'

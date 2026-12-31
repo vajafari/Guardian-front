@@ -1,6 +1,6 @@
 // Live check of the board designer (/devices/board-designer, components/GuardianBoardDesigner): the box of six elements (the board, a door of each kind,
 // the reader and the camera; only what the licence has), and the doors. The kind of a door is chosen in the box and does not change; an elevator door
-// gets its elevator and a parking door its parking in the settings. A new door has the first free number, a reader that is chosen from the
+// gets its elevator and a parking door its parking in the settings, and is on another board than the other two kinds (board-door-kinds.mjs). A new door has the first free number, a reader that is chosen from the
 // defined ones, and ports that are connected to it before the save (the server gives a new door its own id, so the page reads the id back). A
 // parking door has a reader, a camera or both, and with a reader on a board that does not ask the server the page says so. A whole new board is
 // made with its first door, and what the server refuses is named on its item.
@@ -39,6 +39,7 @@ const [reader, liftReader, gateReader, boardReader] = [
 const farReader = await world.addReader('ریدر بی طبقه', { buildingFloorId: null });
 const pushBoard = await world.addBoard('برد پوش', { connectionMode: 2 });
 const [emptyBoard, gateBoard] = [await world.addBoard('برد خالی'), await world.addBoard('برد پارکینگ')];
+const cabin = await world.addDoor(1, 'درب آسانسور یک', { doorUsage: 2, elevatorId: elevator.id });
 const gate = await world.addDoor(1, 'درب راهبند', { deviceId: pushBoard.id, doorUsage: 3, parkingId: parking.id });
 const walk = await world.addDoor(1, 'درب پیاده', { deviceId: gateBoard.id });
 
@@ -56,12 +57,13 @@ async function boxPart({ page, shot, settings, palette, canvas, field, inSetting
   await section('the box', async () => {
     await openDesigner(page, boardId, lobby.title);
     check('six elements in one list, without groups', is(await elements(), all) && await palette.locator('[aria-expanded]').count() === 0, (await elements()).join(' | '));
-    check('the board is already on the canvas, the others can be added', is(await enabled(), all.slice(1)), (await enabled()).join(' | '));
+    check('what a board with doors for people takes can be added', is(await enabled(), all.slice(1).filter((name) => name !== d.doorKinds[2])), (await enabled()).join(' | '));
     check('all of them are in view at once', await palette.evaluate(({ scrollHeight, clientHeight }) => scrollHeight <= clientHeight) && await fitsSideways(palette));
     await shot('board-designer-box');
   });
 
   await section('the doors of the box', async () => {
+    const second = `${prefix} درب دوم`;
     await page.goto(`${BASE_URL}/devices/board-designer/${emptyBoard.id}`, { waitUntil: 'commit' });
     await element(kinds.board).waitFor();
     check('before the board nothing else can be added, and the canvas says so', is(await enabled(), [kinds.board]) && await canvas.getByText(d.dropBoard).isVisible(), (await enabled()).join(' | '));
@@ -73,14 +75,20 @@ async function boxPart({ page, shot, settings, palette, canvas, field, inSetting
     const needs = { 1: '0,0,0,0', 2: '0,1,0,0', 3: '1,0,1,0' };
     /** The direction that each kind starts with, and the ones that it can have. */
     const directions = { 1: ['1', '1,2,3,0'], 2: ['0', '1,2,3,0'], 3: ['1', '1,2,3'] };
-    for (const usage of [1, 2, 3]) {
+    const addsDoor = async (usage, number) => {
       await add(d.doorKinds[usage]);
       check(`${d.doorKinds[usage]}: a door with its name, the next number, what its kind needs, and no way to change the kind`, await heading() === d.doorKinds[usage] && await field(f.title).inputValue() === d.doorKinds[usage]
-        && await selectedValue(settings, inSettings(f.doorNumber)) === String(usage) && await ownFields(field) === needs[usage]
-        && (await node(d.doorKinds[usage]).innerText()).includes(channelName('door', usage)), await ownFields(field));
+        && await selectedValue(settings, inSettings(f.doorNumber)) === String(number) && await ownFields(field) === needs[usage]
+        && (await node(d.doorKinds[usage]).innerText()).includes(channelName('door', number)), await ownFields(field));
       const direction = [await selectedValue(settings, inSettings(f.ioType)), (await optionValues(settings, inSettings(f.ioType))).join()];
       check(`${d.doorKinds[usage]}: starts as «${t.buildingDoors.ioTypes[directions[usage][0]]}»`, is(direction, directions[usage]), direction.join(' / '));
-    }
+    };
+    await addsDoor(2, 1);
+    await page.keyboard.press('Delete'); // the other two kinds are not on one board with it
+    await addsDoor(1, 1);
+    await add(d.doorKinds[1]);
+    await field(f.title).fill(second);
+    await addsDoor(3, 3);
     await field(f.title).fill('');
     check('a door without a title is named by its kind on the canvas', await node(d.doorKinds[3]).isVisible());
     await saveRefused(page, d.readerRequired);
@@ -94,7 +102,7 @@ async function boxPart({ page, shot, settings, palette, canvas, field, inSetting
     await status.getByText(fill(d.noFreeDoorNumber, { total: 4 }), { exact: true }).waitFor();
     check('the board has no room for a fifth door', await canvas.locator('.guardian-node[data-kind=door]').count() === 4);
     await shot('board-designer-box-doors');
-    await node(d.doorKinds[2]).click();
+    await node(second).click();
     await page.keyboard.press('Delete');
     await node(d.doorKinds[3]).click();
     check('the number of a door that was taken off is free again', (await optionValues(settings, inSettings(f.doorNumber))).join() === '2,3');
@@ -165,18 +173,19 @@ async function doorPart({ page, shot, settings, add, field, inSettings, node, te
   });
 
   await section('an elevator door', async () => {
+    await openDesigner(page, cabin.deviceId, cabin.title);
     await add(d.doorKinds[2]);
     await field(f.title).fill(lift);
     await choose(`${f.readerDevice} *`, liftReader.title);
     await saveRefused(page, d.elevatorRequired);
     check('it needs its elevator', !await doorNamed(lift));
     await choose(`${f.elevator} *`, elevator.title);
-    check('the elevator is chosen in its settings, and the door names it on the canvas', (await node(lift).innerText()).includes(`${channelName('door', 4)} · ${elevator.title}`) && await lines('reader').count() === 4, await node(lift).innerText());
+    check('the elevator is chosen in its settings, and the door names it on the canvas', (await node(lift).innerText()).includes(`${channelName('door', 2)} · ${elevator.title}`) && await lines('reader').count() === 2, await node(lift).innerText());
     await shot('board-designer-elevator');
     await saveDesign(page);
     const door = await doorOf((await doorNamed(lift)).id);
-    check('saved with the elevator and the reader, and without a direction', door.doorUsage === 2 && door.ioType === 0 && door.doorNumber === 4 && sameIds([door.elevatorId, door.readerDeviceId], [elevator.id, liftReader.id]), JSON.stringify(door));
-    await openDesigner(page, boardId, lift);
+    check('saved with the elevator and the reader, and without a direction', door.doorUsage === 2 && door.ioType === 0 && door.doorNumber === 2 && sameIds([door.elevatorId, door.readerDeviceId], [elevator.id, liftReader.id]), JSON.stringify(door));
+    await openDesigner(page, cabin.deviceId, lift);
     await node(lift).click();
     check('after a reload it is there again, and still an elevator door', (await pickerText(field(`${f.elevator} *`))).startsWith(elevator.title) && (await node(lift).innerText()).includes(elevator.title)
       && await field(f.usage).count() === 0 && await settings.getByText(standaloneHint).count() === 0 && await selectedLabel(settings, inSettings(f.ioType)) === t.buildingDoors.ioTypes[0]);

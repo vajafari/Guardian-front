@@ -4459,6 +4459,11 @@
       "3": "Parking"
     },
     "elevatorHint": "An accepted card makes the buttons of that person's floors work for as long as the «Door unlock duration». The floors are defined on the «Elevators» page.",
+    "boardKinds": {
+      "elevator": "This is an elevator board and only takes elevator doors.",
+      "passage": "An elevator door needs a separate board and can't be on this one.",
+      "mixed": "This board has both elevator doors and other doors. It takes no new door until they are on separate boards."
+    },
     "listsError": "The lists of this form (boards, readers, elevators, parkings, cameras, calendars or access groups) couldn't be loaded.",
     "boardIsFull": "Every door number of this board is in use.",
     "parkingHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",
@@ -4490,6 +4495,7 @@
       "door-number-out-of-board-model": "This number is outside the board model's capacity",
       "io-type-invalid": "The direction of the door is invalid. A parking door cannot be “None”.",
       "usage-invalid": "The door usage is invalid",
+      "elevator-needs-separate-board": "An elevator door can't be on the same board as a door for people or a parking door. It needs a separate board.",
       "elevator-required": "Choose the elevator of an elevator door",
       "elevator-not-found": "The selected elevator wasn't found or you can't access it",
       "parking-required": "Choose the parking of a parking door",

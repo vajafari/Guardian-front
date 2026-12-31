@@ -1,4 +1,5 @@
 import isEqual from 'lodash/isEqual';
+import sortBy from 'lodash/sortBy';
 import { deleteBuildingDoor, getBuildingDoorById, saveBuildingDoor, searchBuildingDoorsByBoards } from '../api/buildingDoorService';
 import { listAllDevices, saveDevice } from '../api/deviceService';
 import {
@@ -256,10 +257,11 @@ export function isBoardChanged(nodes: readonly BoardNode[], saved: readonly Boar
 /**
  * The changed doors, in the order in which they can be saved. A reader or a camera reads for only one door, so the door that gives it up
  * must be saved before the door that takes it. The answer is null when doors have swapped theirs, because then none of them can be the first.
+ * Otherwise the doors that are turned off go first: the board takes an active door of the other kind only after them (`fitsBoard`).
  */
 export function doorSaveOrder(nodes: readonly BoardNode[], baseline: readonly BoardNode[]): DoorNode[] | null {
   const savedDoors = new Map(baseline.filter((node) => node.kind === 'door').map((node) => [node.data.id, node.data]));
-  const waiting = changedNodes(nodes, baseline).filter((node) => node.kind === 'door');
+  const waiting = sortBy(changedNodes(nodes, baseline).filter((node) => node.kind === 'door'), ({ data }) => data.isActive);
   const givesUpFor = ({ data: { id } }: DoorNode, { data }: DoorNode) => {
     const saved = savedDoors.get(id);
     return id !== data.id && saved !== undefined

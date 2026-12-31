@@ -202,11 +202,11 @@ async function settingsPart({ page, shot, settings, canvas, field, inSettings, s
     check('on a check box Delete removes the door', await node(front.title).count() === 0);
     await press(page, UNDO);
 
-    await add(d.doorKinds[2]);
+    await add(d.doorKinds[3]);
     await press(page, DELETE);
     check('a new door goes with Delete while the focus is still in the box', await drawing(canvas) === opened);
     await press(page, UNDO);
-    check('and comes back selected', await selected(canvas) === d.doorKinds[2], await selected(canvas));
+    check('and comes back selected', await selected(canvas) === d.doorKinds[3], await selected(canvas));
     await chooseOption(settings, field(f.doorNumber), { value: '4' });
     await press(page, UNDO);
     check('its number is a step', await selectedValue(settings, inSettings(f.doorNumber)) === '3');

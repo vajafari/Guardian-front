@@ -44,7 +44,8 @@ const gate = await world.addDoor(1, 'درب راهبند', { deviceId: gates.id,
 const walk = await world.addDoor(2, 'درب پیاده', { deviceId: gates.id });
 const lifts = await world.addBoard('برد آسانسور');
 const [liftOne, old] = [
-  await world.addDoor(1, 'درب آسانسور یک', { deviceId: lifts.id, doorUsage: 2, elevatorId: elevator.id }), await world.addDoor(2, 'درب قدیمی', { deviceId: lifts.id }),
+  await world.addDoor(1, 'درب آسانسور یک', { deviceId: lifts.id, doorUsage: 2, elevatorId: elevator.id }),
+  await world.addDoor(2, 'درب قدیمی', { deviceId: lifts.id, doorUsage: 2, elevatorId: elevator.id }),
 ];
 const plain = await world.addBoard('برد ساده');
 const front = await world.addDoor(1, 'درب جلو', { deviceId: plain.id, doorUsage: 2, elevatorId: elevator.id });

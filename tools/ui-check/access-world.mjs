@@ -16,6 +16,7 @@ const lower = (id) => String(id).toLowerCase();
 const PRODUCER_GUARDIAN = 16;
 const NATURE_EXCLUSIVE = 1;
 const NATURE_COMMON = 2;
+const ELEVATOR_DOOR = 2;
 export const RENT_CONTRACT = 2;
 export const PRINCIPAL_ROLE = 1;
 
@@ -202,17 +203,22 @@ export async function createWorld(tag) {
   const addSimpleReader = (title, extra) => addReader(title, { deviceTypeId: simpleReaderType.id, deviceIp: null, tcpPort: 0, ...extra });
   /**
    * A door with a new reader of its own, named after the door; `readerPlace` moves the reader and `extra` changes any field of the door's
-   * save (`readerDeviceId`: another reader, or null for none).
+   * save (`readerDeviceId`: another reader, or null for none). An elevator door that names no board is on the board of the elevator doors,
+   * because it cannot be on one board with a door for people or a parking door.
    */
   const addDoor = async (doorNumber, title, { readerPlace, ...extra } = {}) => {
     const readerDeviceId = extra.readerDeviceId === undefined ? (await addReader(`ریدر ${title}`, readerPlace)).id : extra.readerDeviceId;
+    const deviceId = extra.deviceId ?? (extra.doorUsage === ELEVATOR_DOOR ? (await liftBoard()).id : boardId);
     await api('/api/core/BuildingDoor/Save/0', {
-      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, ioType: 1, doorUsage: 1, doorUnlockDuration: 5, ...extra, readerDeviceId,
+      doorNumber, title: `${prefix} ${title}`, isActive: true, ioType: 1, doorUsage: 1, doorUnlockDuration: 5, ...extra, deviceId, readerDeviceId,
     });
     return (await boardDoors()).find((door) => door.title === `${prefix} ${title}`);
   };
   /** Another board, for doors on several boards: `addDoor(1, title, { deviceId: (await addBoard(title)).id })`; `extra` changes any field of its save. */
   const addBoard = async (title, extra) => ({ id: await addBoardDevice(`${prefix} ${title}`, extra), title: `${prefix} ${title}` });
+  let liftBoardAdded;
+  /** The board of the elevator doors, made with the first of them. */
+  const liftBoard = () => (liftBoardAdded ??= addBoard('برد درب های آسانسور'));
   /** A plate camera; `extra` changes any field of its save (`cameraTask: 1` = a monitoring camera). */
   const addCamera = async (title, extra = {}) => {
     await api('/api/core/Camera/Save/0', {

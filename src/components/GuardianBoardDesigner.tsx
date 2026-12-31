@@ -18,7 +18,7 @@ import {
 } from '../utils/guardianBoardCanvasModel';
 import { useDoorChoices } from '../hooks/useDoorChoices';
 import { useUndoableState } from '../hooks/useUndoableState';
-import { BuildingDoorError } from '../types/buildingDoor';
+import { boardKindOf, BuildingDoorError } from '../types/buildingDoor';
 import { DeviceError, STANDALONE_CONNECTION, type DeviceFullInfo, type DevicePayload } from '../types/device';
 import type { GuardianControllerBoardModel } from '../types/guardianControllerBoard';
 import { IoPortError, RelayError, WiegandError, type GpioType } from '../types/guardianControllerPort';
@@ -543,7 +543,8 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
       ) : (
         <>
           <div className="guardian-designer">
-            <GuardianBoardPalette usages={usages} isBoardPlaced={Boolean(positions.board)} disabled={saving} onAdd={add} />
+            <GuardianBoardPalette usages={usages} boardKind={boardKindOf(doorNodes.map(({ data }) => data))} isBoardPlaced={Boolean(positions.board)}
+              disabled={saving} onAdd={add} />
             <section className="guardian-designer-workspace">
               <GuardianBoardCanvas boardTitle={boardInfo.title} boardModel={boardModel.title} terminals={terminals} nodes={nodes}
                 equipment={shownEquipment} doorDetails={doorDetails} positions={positions} wires={wires} selection={selection} disabled={saving}

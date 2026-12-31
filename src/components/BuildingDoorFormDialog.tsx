@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveBuildingDoor, searchBuildingDoorsByBoards } from '../api/buildingDoorService';
 import { getAllCalendars } from '../api/calendarService';
@@ -6,8 +6,8 @@ import { getAllAccessGroups } from '../api/guardianControllerAccessGroupService'
 import { useDoorChoices } from '../hooks/useDoorChoices';
 import { useFormTabs } from '../hooks/useFormTabs';
 import {
-  BuildingDoorError, defaultDoorIoType, doorIoTypeOptions, ELEVATOR_DOOR, NO_DIRECTION, NORMAL_DOOR, PARKING_DOOR,
-  type BuildingDoor, type BuildingDoorErrorCode, type DoorIoType, type DoorUsage,
+  boardKindOf, BuildingDoorError, defaultDoorIoType, doorIoTypeOptions, ELEVATOR_DOOR, fitsBoard, NO_DIRECTION, NORMAL_DOOR, PARKING_DOOR,
+  type BoardKind, type BuildingDoor, type BuildingDoorErrorCode, type BuildingDoorFullInfo, type DoorIoType, type DoorUsage,
 } from '../types/buildingDoor';
 import type { CalendarListItem } from '../types/calendar';
 import { STANDALONE_CONNECTION } from '../types/device';
@@ -16,6 +16,7 @@ import { readDoorAccessFeature, toDoorAccessFeaturePayload } from '../utils/door
 import { needsReaderDevice, savedEquipment } from '../utils/doorEquipment';
 import { firstUnusedPortNumber, GUARDIAN_C3_DOOR_COUNT } from '../utils/guardianControllerBoardCapacity';
 import { withObjectName } from '../utils/objectTitle';
+import { BoardKindHint } from './BoardKindHint';
 import { DoorAccessFeatureFields } from './DoorAccessFeatureFields';
 import { EquipmentPickerField } from './EquipmentPicker';
 import { CheckTile, FormSection } from './FormSection';
@@ -60,6 +61,8 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
   const [boardId, setBoardId] = useState('');
   const [doorNumber, setDoorNumber] = useState('');
   const [isBoardFull, setIsBoardFull] = useState(false);
+  /** What the other doors of the board are. Null too while they are being read or could not be read; the server then says what does not fit. */
+  const [boardKind, setBoardKind] = useState<BoardKind | null>(null);
   const [title, setTitle] = useState('');
   const [ioType, setIoType] = useState(defaultDoorIoType(NORMAL_DOOR));
   const [doorUsage, setDoorUsage] = useState<DoorUsage>(NORMAL_DOOR);
@@ -77,6 +80,10 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
   const [listAttempt, setListAttempt] = useState(0);
   const choices = useDoorChoices(isOpen);
   const { usages, parkings } = choices.of(door);
+  const usageOptions = usages.filter((usage) => usage === door?.doorUsage || fitsBoard(usage, boardKind));
+  /** A saved door that does not fit the other doors stands on an older board with both kinds. */
+  const hintKind = door?.isActive && !fitsBoard(door.doorUsage, boardKind) ? 'mixed' : boardKind;
+  const noUsageText = usageOptions.length ? undefined : t(`buildingDoors.boardKinds.${boardKind}`);
   const pickers = choices.pickers(({ title: readerTitle, doorId, doorTitle }, kind) => (doorId ? {
     title: doorTitle ?? '—',
     refusal: doorId === door?.id ? undefined : t(`equipmentPicker.${kind}.taken`, { title: readerTitle, door: doorTitle ?? '—' }),
@@ -95,6 +102,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
     setBoardId(fixedBoard?.id ?? '');
     setDoorNumber(door ? String(door.doorNumber) : '');
     setIsBoardFull(false);
+    setBoardKind(null);
     setTitle(door?.title ?? '');
     setIoType(door?.ioType ?? defaultDoorIoType(NORMAL_DOOR));
     setDoorUsage(door?.doorUsage ?? NORMAL_DOOR);
@@ -124,32 +132,40 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
     return () => { active = false; };
   }, [isOpen, listAttempt]);
 
+  const changeBoard = (id: string) => {
+    setBoardId(id);
+    setDoorNumber('');
+    setIsBoardFull(false);
+    setBoardKind(null);
+  };
+
   /** A door that becomes an elevator door has no direction at first. When it gets another usage, it has a direction again. */
   const changeUsage = (usage: DoorUsage) => {
     setDoorUsage(usage);
     setIoType((current) => (usage === ELEVATOR_DOOR ? NO_DIRECTION : current || door?.ioType || defaultDoorIoType(usage)));
   };
 
-  // A new door gets the first free number of its board.
+  /** A new door gets the first free number of its board. When the board does not take its usage, it gets the first usage that the board takes. */
+  const applyBoardDoors = useEffectEvent((doors: BuildingDoorFullInfo[]) => {
+    const kind = boardKindOf(doors.filter(({ id }) => id !== door?.id));
+    setBoardKind(kind);
+    if (door) return;
+    const firstFree = firstUnusedPortNumber(doors.map((entry) => entry.doorNumber), GUARDIAN_C3_DOOR_COUNT);
+    setDoorNumber((current) => current || (firstFree ? String(firstFree) : ''));
+    setIsBoardFull(firstFree === null);
+    const fitting = usages.filter((usage) => fitsBoard(usage, kind));
+    if (fitting.length && !fitting.includes(doorUsage)) changeUsage(fitting[0]);
+  });
   useEffect(() => {
-    if (!isOpen || door || !boardId) return;
+    if (!isOpen || !boardId) return;
     let active = true;
     searchBuildingDoorsByBoards([boardId]).then((doors) => {
-      if (!active) return;
-      const firstFree = firstUnusedPortNumber(doors.map((entry) => entry.doorNumber), GUARDIAN_C3_DOOR_COUNT);
-      setDoorNumber((current) => current || (firstFree ? String(firstFree) : ''));
-      setIsBoardFull(firstFree === null);
+      if (active) applyBoardDoors(doors);
     }).catch(() => {
-      // The field stays empty and editable if the doors could not be read.
+      // The number stays empty and editable if the doors could not be read, and every usage can be chosen.
     });
     return () => { active = false; };
   }, [isOpen, door, boardId]);
-
-  const changeBoard = (id: string) => {
-    setBoardId(id);
-    setDoorNumber('');
-    setIsBoardFull(false);
-  };
 
   const showError = (code: BuildingDoorErrorCode) => {
     setError(code);
@@ -245,7 +261,9 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
               <FormSection title={t('buildingDoors.equipmentSection')}>
                 <FormItem label={t('buildingDoors.fields.usage')} htmlFor="doorUsage">
                   <SearchableSelect id="doorUsage" value={doorUsage} onChange={(value) => changeUsage(Number(value) as DoorUsage)} allowEmpty={false}
-                    options={usages.map((value) => ({ value: String(value), label: t(`buildingDoors.usages.${value}`) }))} />
+                    validationMessage={noUsageText} emptyText={noUsageText}
+                    options={usageOptions.map((value) => ({ value: String(value), label: t(`buildingDoors.usages.${value}`) }))} />
+                  <BoardKindHint boardKind={hintKind} usages={usages} className="mt-1" />
                 </FormItem>
                 {isParking && (
                   <FormItem label={t('buildingDoors.fields.parking')} htmlFor="doorParking" asterisk>

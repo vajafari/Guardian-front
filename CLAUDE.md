@@ -284,6 +284,12 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   **A saved device keeps its type and its building** (user rule; `13548`, `13549`, and `13605` for the building of a camera). When another one is needed,
   the user deactivates the device, defines a new one and chooses it for the door. The new one may have the same serial number, since only active
   devices must not share one (`13541`). The old one stays with its own type and building, so the reports of its traffics stay right.
+  **One kind of doors per board** (user rule): an elevator door needs a separate board, because the board works differently for it. The active doors of a
+  board are either all elevator doors, or doors for people and parking doors (`36276`). `boardKindOf` and `fitsBoard` in `types/buildingDoor` say what a
+  board is and what it takes. The door form lists only the usages that its board takes, and a new door gets the first of them; the box of the board
+  designer disables the elements that the board does not take; both say why (`BoardKindHint`). An inactive door does not count, because the board does
+  not get it, so turning the other doors off makes room. A board that had both kinds before this rule stays editable, but it takes no new door until
+  the two kinds are separated.
   **Simple readers** (producer «سایر», 32): a long-range antenna, a card reader, a QR reader, a keypad, or several of them in one device. Such a reader is
   wired to a board, so the board sees what it reads; a door chooses it like any other reader. Two things make it different, and the code keeps
   them apart: it has *no network address* (`hasNetworkAddress(producer)` in `types/device`: no IP, port, password, connection or settings), and it
@@ -784,7 +790,9 @@ The user expects Claude to test new or changed code itself, against the real Bac
      what the picker offers and why the others cannot be chosen; the elevator of a door; a removed door whose reader, port and number go to other doors), `board-designer-points.mjs` (the hidden points and the ends of the
      lines: drawn from each side to each side, moved along the edge and to the other side of the board, kept after a move, a save, a reload and an undo, the side
      that the page chooses, a touch screen), `board-designer-undo.mjs` (Delete, Ctrl+Z and Ctrl+Y on the items, the settings and the dragged items, with a
-     Persian keyboard, in dialogs and the side menu, and after a refused and a finished save, also of a door with ports; the five use `board-designer-helpers.mjs`), `cameras-page.mjs`
+     Persian keyboard, in dialogs and the side menu, and after a refused and a finished save, also of a door with ports; the five use `board-designer-helpers.mjs`), `board-door-kinds.mjs` (one kind of
+     doors per board: what the server refuses and takes, the usages that the door form offers with the reason of the others, the box of the designer, doors
+     that are turned off and on, an older board with both kinds, a licence without elevators), `cameras-page.mjs`
      (the camera form without direction and module, the fixed building of a saved one, the door it reads for, a camera in use), `network-video-recorders.mjs` (the recorders page, its form, a recorder in
      use, the button that sends the lists to the camera service — its answers are simulated —, a view-only user and one without the menu),
      `camera-actions.mjs` (the recorder and channel of a camera, the rules of a camera: the three kinds of events, the seconds of a movie,
@@ -801,7 +809,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      that menu), `space-counting-doors.mjs` (the same fields of a space, the view dialog, a plan with a traffic count, the level form that
      would take a counting door away; both use `counting-door-helpers.mjs`). They and `space-default-access.mjs` make and delete
      their own data through the API with **`access-world.mjs`** (`createWorld(tag)`: a board with two doors and their readers, a calendar, two
-     levels, a building with units and spaces, elevators, parkings and simple readers on request), so they run on any backend, at the same time as each
+     levels, a building with units and spaces, elevators, parkings and simple readers on request; an elevator door gets a board of its own), so they run on any backend, at the same time as each
      other, and need no SQL. The restricted users of `doors-page.mjs`, `devices-page.mjs`, `simple-readers.mjs`, `cameras-page.mjs`,
      `network-video-recorders.mjs` and `parking.mjs` come from environment variables (named at the top of each script). Write new checks this way; the
      older ones read and clean the dev database with `sqlcmd`. The parts of a check that do not depend on each other run at the same time, each in a

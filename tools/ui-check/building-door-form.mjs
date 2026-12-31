@@ -43,9 +43,11 @@ const readers = {
 };
 const people = await world.addBoard('برد اشخاص');
 const first = await world.addDoor(1, 'درب یک', { deviceId: people.id });
+const gateBoard = await world.addBoard('برد راهبند');
+const gate = await world.addDoor(1, 'درب راهبند', { deviceId: gateBoard.id, doorUsage: 2, elevatorId: elevator.id });
+const cabin = await world.addDoor(1, 'درب کابین', { doorUsage: 2, elevatorId: elevator.id });
 const gates = await world.addBoard('برد پارکینگ');
-const gate = await world.addDoor(1, 'درب راهبند', { deviceId: gates.id, doorUsage: 2, elevatorId: elevator.id });
-const exit = await world.addDoor(2, 'درب خروجی', { deviceId: gates.id, doorUsage: 3, parkingId: parking.id, readerCameraId: cameras.exit.id });
+const exit = await world.addDoor(1, 'درب خروجی', { deviceId: gates.id, doorUsage: 3, parkingId: parking.id, readerCameraId: cameras.exit.id });
 const push = await world.addBoard('برد پوش', { connectionMode: 2, ...farPlace });
 const strict = await world.addBoard('برد شلوغ');
 const busy = await world.addDoor(1, 'درب شلوغ', { deviceId: strict.id });
@@ -108,7 +110,7 @@ async function peoplePart({ page, shot }) {
   check('it gets the first free number and starts as an entry door for people', await selectedLabel(dialog, '#doorIoType') === d.ioTypes[1] && await selectedLabel(dialog, '#doorUsage') === d.usages[1]
     && await dialog.locator('#doorElevator, #doorParking, #doorReaderCamera').count() === 0);
   check('the directions and the usages', JSON.stringify(await optionTexts(dialog, '#doorIoType')) === JSON.stringify([d.ioTypes[1], d.ioTypes[2], d.ioTypes[3], d.ioTypes[0]])
-    && JSON.stringify(await optionTexts(dialog, '#doorUsage')) === JSON.stringify([d.usages[1], d.usages[2], d.usages[3]]), await optionTexts(dialog, '#doorUsage'));
+    && JSON.stringify(await optionTexts(dialog, '#doorUsage')) === JSON.stringify([d.usages[1], d.usages[3]]), await optionTexts(dialog, '#doorUsage'));
   await shot('building-door-add');
   await openTab(dialog, d.tabs.accessLevels);
   check('a new door is in no level yet', await dialog.getByText(d.accessLevels.empty).isVisible());
@@ -178,6 +180,8 @@ async function peoplePart({ page, shot }) {
   check('the door has the other reader; the first one is free and stays defined', door.ioType === 3 && door.doorHeldTimeoutInSecond === 40
     && sameIds([door.readerDeviceId], [readers.spare.id]) && await isFree(readers.store.id), JSON.stringify(door));
 
+  // An elevator door is not on one board with an active door for people, so the other door of the board is turned off first.
+  await api(`${DOOR_URL}/Save/1`, { ...await doorOf(first.id), isActive: false });
   dialog = await openDoor(page, title);
   ({ reader, camera, elevator: elevatorField } = fieldsOf(dialog));
   await chooseOption(dialog, '#doorUsage', { value: '2' });
@@ -209,7 +213,7 @@ async function peoplePart({ page, shot }) {
 
 async function parkingPart({ page, shot }) {
   const oldReader = gate.readerDeviceId;
-  await openBoard(page, gates.id, gate.title);
+  await openBoard(page, gateBoard.id, gate.title);
   let dialog = await openDoor(page, gate.title);
   let { reader, camera, elevator: elevatorField } = fieldsOf(dialog);
   check('the saved elevator and reader are shown', await pickerText(elevatorField) === `${elevator.title} ${world.buildingTitle}` && await pickerText(reader) === `${gate.readerDeviceTitle} ${place}`,
@@ -273,6 +277,7 @@ async function parkingPart({ page, shot }) {
   door = await doorOf(gate.id);
   check('saved with the reader alone', door.readerCameraId === null && sameIds([door.readerDeviceId], [oldReader]));
 
+  await openBoard(page, gates.id, exit.title);
   dialog = await openDoor(page, exit.title);
   ({ reader, camera } = fieldsOf(dialog));
   await chooseOption(dialog, '#doorUsage', { value: '1' });
@@ -396,6 +401,7 @@ async function restPart({ page, shot }) {
   await doorRow(page, spareDoor.title).waitFor({ state: 'detached' });
   check('a free door is deleted; its reader is free and stays defined', !await doorByNumber(boardId, 3) && await isFree(spareDoor.readerDeviceId));
 
+  await openBoard(page, cabin.deviceId, cabin.title);
   await page.route('**/api/core/Elevator/GetAll', (route) => route.abort());
   await page.getByRole('button', { name: d.addButton }).click();
   const dialog = page.getByRole('dialog', { name: d.addTitle });
@@ -405,7 +411,6 @@ async function restPart({ page, shot }) {
   await dialog.getByRole('button', { name: t.devices.retry }).click();
   await dialog.getByText(d.listsError).waitFor({ state: 'detached' });
   await formReady(dialog);
-  await chooseOption(dialog, '#doorUsage', { value: '2' });
   await chooseRecords(fieldsOf(dialog).elevator, t, f.elevator, elevator.title);
   check('the retry reads the lists', (await pickerText(fieldsOf(dialog).elevator)).startsWith(elevator.title));
 }
