@@ -1,4 +1,7 @@
-/** IoTypeEnumeration for the passes that a traffic count counts: 1 entry, 2 exit, 3 both. A pass has the direction of its door. */
+/**
+ * IoTypeEnumeration for the passes that a traffic count counts: 1 entry, 2 exit, 3 both. A pass has the direction of its door. 3 counts every
+ * pass, also the passes of a door without a direction.
+ */
 export type CountingIoType = 1 | 2 | 3;
 
 /** Every value, in the order the forms and filters list them. */

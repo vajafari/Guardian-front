@@ -6,7 +6,9 @@ import {
   getIoPortsByDevice, getRelaysByDevice, getWiegandsByDevice,
   saveIoPort, saveRelay, saveWiegand,
 } from '../api/guardianControllerPortService';
-import { ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoor, type BuildingDoorSavePayload, type DoorUsage } from '../types/buildingDoor';
+import {
+  defaultDoorIoType, ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoor, type BuildingDoorSavePayload, type DoorUsage,
+} from '../types/buildingDoor';
 import {
   DOOR_GPIO_TYPES, RELAY_TYPE_OPTIONS,
   type GpioType, type IoPortSavePayload, type RelaySavePayload, type RelayType, type WiegandSavePayload,
@@ -91,8 +93,8 @@ export function createDoorNode(doorUsage: DoorUsage, deviceId: string, title: st
   return {
     kind: 'door',
     data: {
-      id: crypto.randomUUID(), deviceId, title, isActive: true, doorUsage, doorNumber, ioType: 1, elevatorId: null, parkingId: null,
-      readerDeviceId: null, readerCameraId: null, doorUnlockDuration: 3, doorHeldTimeoutInSecond: null,
+      id: crypto.randomUUID(), deviceId, title, isActive: true, doorUsage, doorNumber, ioType: defaultDoorIoType(doorUsage), elevatorId: null,
+      parkingId: null, readerDeviceId: null, readerCameraId: null, doorUnlockDuration: 3, doorHeldTimeoutInSecond: null,
       ...toDoorAccessFeaturePayload(readDoorAccessFeature(null)),
     },
   };

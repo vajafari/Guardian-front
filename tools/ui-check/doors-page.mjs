@@ -27,7 +27,8 @@ const users = Object.fromEntries(['VIEW', 'DEVICE', 'PORT', 'TEMP'].map((key) =>
 }]));
 
 const elevator = await world.addElevator('آسانسور', [1]);
-const lift = await world.addDoor(3, 'درب آسانسور', { ioType: 2, doorUsage: 2, elevatorId: elevator.id });
+/** Neither an entry nor an exit. */
+const lift = await world.addDoor(3, 'درب آسانسور', { ioType: 0, doorUsage: 2, elevatorId: elevator.id });
 const otherBuilding = await world.addBuilding('مجتمع');
 const store = await world.addDoor(4, 'درب انبار', { ioType: 3, isActive: false, readerPlace: { buildingId: otherBuilding.id, buildingFloorId: null } });
 const otherBoard = await world.addBoard('برد دوم');
@@ -85,20 +86,22 @@ async function gridPart({ page, shot }) {
   check('the columns', expected.every((header) => headers.some((text) => text.startsWith(header))) && !headers.some((text) => text.includes('منطقه')), headers.join(' | '));
   check('the doors of the board', sameTitles(await titles(page), doors), (await titles(page)).join(' | '));
   const row = (await gridRow(page, lift.title).locator('td').allInnerTexts()).map((text) => text.trim());
-  check('a door with its board, direction, usage, elevator and reader', [boardTitle, '3', d.ioTypes[2], d.usages[2], elevator.title, lift.readerDeviceTitle, world.buildingTitle, world.floorTitle, '5', t.common.yes]
+  check('a door with its board, direction, usage, elevator and reader', [boardTitle, '3', d.ioTypes[0], d.usages[2], elevator.title, lift.readerDeviceTitle, world.buildingTitle, world.floorTitle, '5', t.common.yes]
     .every((text) => row.includes(text)), row.join(' | '));
   check('its place is that of its reader, not of its board', (await gridRow(page, store.title).innerText()).includes(otherBuilding.title));
   await shot('doors-page-fa');
 
-  check('the directions are a list', JSON.stringify(await filterOptionTexts(page, filterLabel(f.ioType))) === JSON.stringify([d.ioTypes[1], d.ioTypes[2], d.ioTypes[3]]));
-  check('direction', sameTitles(await afterFilter(page, () => setFilterValues(page, filterLabel(f.ioType), [2, 3])), [lift, store]));
+  check('the directions are a list', JSON.stringify(await filterOptionTexts(page, filterLabel(f.ioType))) === JSON.stringify([d.ioTypes[1], d.ioTypes[2], d.ioTypes[3], d.ioTypes[0]]));
+  check('doors without a direction', sameTitles(await afterFilter(page, () => setFilterValues(page, filterLabel(f.ioType), [0])), [lift]));
+  check('two directions', sameTitles(await afterFilter(page, () => setFilterValues(page, filterLabel(f.ioType), [0, 3])), [lift, store]));
 
   const csv = await download(page, t.gridView.export.csv);
   const lines = csv.bytes.toString('utf8').replace(/^﻿/u, '').split('\r\n').filter(Boolean);
   check('CSV: the filtered doors with the columns of the grid', csv.name.startsWith('door-list') && csv.name.endsWith('.csv') && lines.length === 3
     && lines[0].split(',').length === 13 && lines[0].startsWith([f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, `عنوان ${place.building}`, place.floor].join(',')), `${csv.name} ${lines[0]}`);
   const line = lines.find((text) => text.includes(lift.title)) ?? '';
-  check('CSV: the texts of the grid, no numbers of lists', [boardTitle, d.ioTypes[2], elevator.title, world.buildingTitle, world.floorTitle].every((text) => line.includes(text)), line);
+  // The server writes this file, and its texts have no half-space in «هیچکدام».
+  check('CSV: the texts of the grid, no numbers of lists', [boardTitle, 'هیچکدام', elevator.title, world.buildingTitle, world.floorTitle].every((text) => line.includes(text)), line);
   const excel = await download(page, t.gridView.export.excel);
   check('Excel: a workbook', excel.name.startsWith('door-list') && excel.name.endsWith('.xlsx') && excel.bytes.subarray(0, 2).toString() === 'PK', excel.name);
 

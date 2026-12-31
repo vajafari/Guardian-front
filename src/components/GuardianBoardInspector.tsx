@@ -1,7 +1,7 @@
 import { cloneElement, useId, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DoorChoices, EquipmentPickers } from '../hooks/useDoorChoices';
-import { DOOR_IO_TYPE_OPTIONS, PARKING_DOOR, type BuildingDoorSavePayload, type DoorIoType } from '../types/buildingDoor';
+import { doorIoTypeOptions, PARKING_DOOR, type BuildingDoorSavePayload, type DoorIoType } from '../types/buildingDoor';
 import {
   CONTACT_TYPE_OPTIONS, DOOR_GPIO_TYPES, GPIO_TYPE_OPTIONS, RELAY_TYPE_OPTIONS, ioDirectionOf,
   type ContactType, type GpioType, type RelayType, type WiegandDataType,
@@ -154,7 +154,7 @@ export function GuardianBoardDoorInspector({
       {EQUIPMENT_KINDS.filter((kind) => fitsDoorUsage(kind, data.doorUsage)).map(equipmentField)}
       {isParking && data.readerDeviceId && isBoardStandalone && <StandaloneBoardAlert />}
       <EnumField label={t('buildingDoors.fields.ioType')} labels={(value) => t(`buildingDoors.ioTypes.${value}`)}
-        values={DOOR_IO_TYPE_OPTIONS} value={data.ioType} onChange={(value) => change({ ioType: value as DoorIoType })} />
+        values={doorIoTypeOptions(data.doorUsage)} value={data.ioType} onChange={(value) => change({ ioType: value as DoorIoType })} />
       <SecondsField label={t('buildingDoors.fields.doorUnlockDuration')} value={Number.isNaN(data.doorUnlockDuration) ? null : data.doorUnlockDuration}
         min={0} required invalidText={t('boardDesigner.invalidUnlockDuration')} onChange={(seconds) => change({ doorUnlockDuration: seconds ?? NaN })} />
       <ActiveField label={t('buildingDoors.fields.isActive')} checked={data.isActive} onChange={(isActive) => change({ isActive })} />

@@ -75,7 +75,7 @@ function EventFields({ details, canEditDescription }: { details: EventDetails; c
     { label: field('car'), value: details.car },
     { label: field('plate'), value: details.plate && <bdi dir="ltr">{plateDisplayText(details.plate)}</bdi> },
     { label: field('parkPlaceGroup'), value: details.parkPlaceGroup },
-    // 0 (unknown) is a value of the direction, but not of the verification style.
+    // 0 is a value of the direction (none), but not of the verification style (unknown).
     { label: field('ioType'), value: typeof details.ioType === 'number' && t(`attendanceReports.ioTypes.${details.ioType}`) },
     { label: field('verificationStyle'), value: details.verificationStyle && t(`attendanceReports.verificationStyles.${details.verificationStyle}`) },
     { label: field('source'), value: details.source && t(`attendanceReports.sources.${details.source}`) },

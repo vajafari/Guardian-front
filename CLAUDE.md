@@ -268,7 +268,9 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   «آزاد», «قفل» or «عادی» for the chosen floors: no duration, and the present state is neither read nor shown (user decision).
   **One door, one reader**: every door is a door of a Guardian board and has one form, `BuildingDoorFormDialog`, opened from the doors page and the
   page of a board; the board designer has the same fields beside its canvas. The direction («نوع ورود و خروج») and the usage («کاربری درب»: people /
-  elevator / parking, the last two only when the licence has the module) are on the door; a device and a camera have neither. **Readers, plate cameras
+  elevator / parking, the last two only when the licence has the module) are on the door; a device and a camera have neither. The direction may be
+  «هیچ‌کدام» (0), and a new elevator door starts with it; only a parking door must have a direction (`36263`), so its list does not have «هیچ‌کدام»
+  (`doorIoTypeOptions`). A traffic has the direction of its door; one without a direction has no direction badge on its card. **Readers, plate cameras
   and elevators are defined on their own pages and only chosen for a door** (user decision), on a grid (`EquipmentPicker`): a door for people has a
   reader, an elevator door a reader and an elevator, a parking door a reader, a plate camera or both (`utils/doorEquipment`). A reader and a camera
   read for one door, so one that another door has cannot be chosen, and the picker names that door (`36273` for a reader). A deleted door leaves its
@@ -320,7 +322,7 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   chosen access level (`hooks/useAccessLevelDoors` → `GuardianControllerAccessLevel/GetDoors/{id}`); another level drops the doors it does
   not have (`utils/countingDoors`), and the save waits while the doors are being read. The temp access form takes the door by itself when a
   new count is on a level with one door; the space form never chooses by itself. Each door in the list shows its own direction, and a warning names the chosen doors whose passes the
-  chosen direction never counts (`isDoorCounted`). A missing door is not checked in the client: the backend
+  chosen direction never counts (`isDoorCounted`: a two-way door and one without a direction are counted only under «ورود و خروج»). A missing door is not checked in the client: the backend
   says it (`36260`; `36261` a door outside the level; `36262` the level form would take a counting door away from a space; `39016` a plan
   with a traffic count in a space without a counting door).
   **Cameras** have a side-menu group of their own, «دوربین مدار بسته» (user decision): the cameras, the video recorders and the camera

@@ -6,7 +6,7 @@ import { getAllAccessGroups } from '../api/guardianControllerAccessGroupService'
 import { useDoorChoices } from '../hooks/useDoorChoices';
 import { useFormTabs } from '../hooks/useFormTabs';
 import {
-  BuildingDoorError, DOOR_IO_TYPE_OPTIONS, ELEVATOR_DOOR, NORMAL_DOOR, PARKING_DOOR,
+  BuildingDoorError, defaultDoorIoType, doorIoTypeOptions, ELEVATOR_DOOR, NO_DIRECTION, NORMAL_DOOR, PARKING_DOOR,
   type BuildingDoor, type BuildingDoorErrorCode, type DoorIoType, type DoorUsage,
 } from '../types/buildingDoor';
 import type { CalendarListItem } from '../types/calendar';
@@ -61,7 +61,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
   const [doorNumber, setDoorNumber] = useState('');
   const [isBoardFull, setIsBoardFull] = useState(false);
   const [title, setTitle] = useState('');
-  const [ioType, setIoType] = useState<DoorIoType>(1);
+  const [ioType, setIoType] = useState(defaultDoorIoType(NORMAL_DOOR));
   const [doorUsage, setDoorUsage] = useState<DoorUsage>(NORMAL_DOOR);
   const [elevatorId, setElevatorId] = useState('');
   const [parkingId, setParkingId] = useState('');
@@ -96,7 +96,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
     setDoorNumber(door ? String(door.doorNumber) : '');
     setIsBoardFull(false);
     setTitle(door?.title ?? '');
-    setIoType(door?.ioType ?? 1);
+    setIoType(door?.ioType ?? defaultDoorIoType(NORMAL_DOOR));
     setDoorUsage(door?.doorUsage ?? NORMAL_DOOR);
     setElevatorId(door?.elevatorId ?? '');
     setParkingId(door?.parkingId ?? '');
@@ -123,6 +123,12 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
     });
     return () => { active = false; };
   }, [isOpen, listAttempt]);
+
+  /** A door that becomes an elevator door has no direction at first. When it gets another usage, it has a direction again. */
+  const changeUsage = (usage: DoorUsage) => {
+    setDoorUsage(usage);
+    setIoType((current) => (usage === ELEVATOR_DOOR ? NO_DIRECTION : current || door?.ioType || defaultDoorIoType(usage)));
+  };
 
   // A new door gets the first free number of its board.
   useEffect(() => {
@@ -224,7 +230,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
                 </FormItem>
                 <FormItem label={t('buildingDoors.fields.ioType')} htmlFor="doorIoType">
                   <SearchableSelect id="doorIoType" value={ioType} onChange={(value) => setIoType(Number(value) as DoorIoType)} allowEmpty={false}
-                    options={DOOR_IO_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingDoors.ioTypes.${value}`) }))} />
+                    options={doorIoTypeOptions(doorUsage).map((value) => ({ value: String(value), label: t(`buildingDoors.ioTypes.${value}`) }))} />
                 </FormItem>
                 <FormItem label={t('buildingDoors.fields.doorUnlockDuration')} htmlFor="doorUnlockDuration" asterisk>
                   <Input id="doorUnlockDuration" type="number" min={0} value={doorUnlockDuration} onChange={(event) => setDoorUnlockDuration(event.target.value)} required />
@@ -238,7 +244,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
 
               <FormSection title={t('buildingDoors.equipmentSection')}>
                 <FormItem label={t('buildingDoors.fields.usage')} htmlFor="doorUsage">
-                  <SearchableSelect id="doorUsage" value={doorUsage} onChange={(value) => setDoorUsage(Number(value) as DoorUsage)} allowEmpty={false}
+                  <SearchableSelect id="doorUsage" value={doorUsage} onChange={(value) => changeUsage(Number(value) as DoorUsage)} allowEmpty={false}
                     options={usages.map((value) => ({ value: String(value), label: t(`buildingDoors.usages.${value}`) }))} />
                 </FormItem>
                 {isParking && (

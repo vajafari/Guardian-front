@@ -1,6 +1,7 @@
 // Live check of the door form (components/BuildingDoorFormDialog): a door chooses its reader, elevator and plate camera on a grid from the
-// ones that are already defined, each by the usage of the door; what is taken off a door stays defined; the hint on a board that does not ask
-// the server, the special feature, the read-only levels, lists that fail and what the server refuses.
+// ones that are already defined, each by the usage of the door; what is taken off a door stays defined; the direction of a door, which may be
+// none for every door but a parking door; the hint on a board that does not ask the server, the special feature, the read-only levels, lists
+// that fail and what the server refuses.
 // The parts run at the same time, each on doors of its own. Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/building-door-form.mjs
@@ -9,7 +10,7 @@ import { createResults, createWorld, fill, fitsSideways, formReady, locales, ope
 import {
   chooseRecords, clearButton, confirmPicker, findRecord, openPicker, pickerMessage, pickerText, refusal, selectableOnly,
 } from './equipment-picker-helpers.mjs';
-import { chooseOption, isValid, openSelect, optionTexts, selectedLabel, waitForOptions } from './searchable-select.mjs';
+import { chooseOption, isValid, openSelect, optionTexts, optionValues, selectedLabel, waitForOptions } from './searchable-select.mjs';
 
 const results = createResults();
 const { check, finish } = results;
@@ -85,6 +86,8 @@ async function isRefused(page, dialog, reason, tab = d.tabs.details) {
   await dialog.getByText(d.errors[reason], { exact: true }).waitFor();
   return status === 500 && await selectedTab(dialog) === tab;
 }
+/** The directions that the form offers, in their order. */
+const directions = async (dialog) => (await optionValues(dialog, '#doorIoType')).join();
 const closeForm = async (page, dialog) => {
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
@@ -104,7 +107,7 @@ async function peoplePart({ page, shot }) {
   await page.waitForFunction(() => document.querySelector('#doorNumber')?.value === '2');
   check('it gets the first free number and starts as an entry door for people', await selectedLabel(dialog, '#doorIoType') === d.ioTypes[1] && await selectedLabel(dialog, '#doorUsage') === d.usages[1]
     && await dialog.locator('#doorElevator, #doorParking, #doorReaderCamera').count() === 0);
-  check('the directions and the usages', JSON.stringify(await optionTexts(dialog, '#doorIoType')) === JSON.stringify([d.ioTypes[1], d.ioTypes[2], d.ioTypes[3]])
+  check('the directions and the usages', JSON.stringify(await optionTexts(dialog, '#doorIoType')) === JSON.stringify([d.ioTypes[1], d.ioTypes[2], d.ioTypes[3], d.ioTypes[0]])
     && JSON.stringify(await optionTexts(dialog, '#doorUsage')) === JSON.stringify([d.usages[1], d.usages[2], d.usages[3]]), await optionTexts(dialog, '#doorUsage'));
   await shot('building-door-add');
   await openTab(dialog, d.tabs.accessLevels);
@@ -180,13 +183,28 @@ async function peoplePart({ page, shot }) {
   await chooseOption(dialog, '#doorUsage', { value: '2' });
   check('an elevator door asks for its elevator and keeps its reader', await pickerMessage(elevatorField) === p.elevator.required && await dialog.getByText(d.elevatorHint).isVisible()
     && (await pickerText(reader)).startsWith(readers.spare.title) && await camera.count() === 0);
+  check('and is neither an entry nor an exit, until another direction is chosen', await selectedLabel(dialog, '#doorIoType') === d.ioTypes[0] && await directions(dialog) === '1,2,3,0', await selectedLabel(dialog, '#doorIoType'));
   await chooseRecords(elevatorField, t, f.elevator, elevator.title);
   check('the field shows the elevator and its building', await pickerText(elevatorField) === `${elevator.title} ${world.buildingTitle}`, await pickerText(elevatorField));
   await shot('building-door-elevator');
   await save(page, dialog);
   door = await doorOf(door.id);
-  check('saved with the elevator', door.doorUsage === 2 && sameIds([door.elevatorId, door.readerDeviceId], [elevator.id, readers.spare.id]) && door.parkingId === null);
-  check('the table names the elevator', (await doorRow(page, title).innerText()).includes(`${d.usages[2]} — ${elevator.title}`));
+  check('saved with the elevator and without a direction', door.doorUsage === 2 && door.ioType === 0 && sameIds([door.elevatorId, door.readerDeviceId], [elevator.id, readers.spare.id]) && door.parkingId === null, JSON.stringify(door));
+  await doorRow(page, title).filter({ hasText: elevator.title }).waitFor();
+  const cells = await doorRow(page, title).locator('td').allInnerTexts();
+  check('the table names the elevator and says that there is no direction', cells[2] === d.ioTypes[0] && cells[3] === `${d.usages[2]} — ${elevator.title}`, cells.join(' | '));
+
+  dialog = await openDoor(page, title);
+  check('the form shows the saved «هیچ‌کدام»', await selectedLabel(dialog, '#doorIoType') === d.ioTypes[0]);
+  await chooseOption(dialog, '#doorUsage', { value: '3' });
+  check('as a parking door it is an entry door again, and «هیچ‌کدام» cannot be chosen', await selectedLabel(dialog, '#doorIoType') === d.ioTypes[1] && await directions(dialog) === '1,2,3', await selectedLabel(dialog, '#doorIoType'));
+  await chooseOption(dialog, '#doorUsage', { value: '1' });
+  check('and as a door for people too', await selectedLabel(dialog, '#doorIoType') === d.ioTypes[1]);
+  await chooseOption(dialog, '#doorIoType', { value: '0' });
+  await shot('building-door-no-direction');
+  const none = await save(page, dialog);
+  door = await doorOf(door.id);
+  check('a door for people can have no direction either', none.status === 200 && none.body.ioType === 0 && door.ioType === 0 && door.doorUsage === 1 && door.elevatorId === null, JSON.stringify(door));
 }
 
 async function parkingPart({ page, shot }) {
@@ -197,8 +215,11 @@ async function parkingPart({ page, shot }) {
   check('the saved elevator and reader are shown', await pickerText(elevatorField) === `${elevator.title} ${world.buildingTitle}` && await pickerText(reader) === `${gate.readerDeviceTitle} ${place}`,
     `${await pickerText(elevatorField)} / ${await pickerText(reader)}`);
   check('only a parking door has a camera', await camera.count() === 0);
+  const direction = await selectedLabel(dialog, '#doorIoType');
   await chooseOption(dialog, '#doorUsage', { value: '3' });
   check('the elevator goes, the parking comes', await elevatorField.count() === 0 && !await isValid(dialog, '#doorParking'));
+  check('a direction that was saved with an elevator door stays, and a parking door cannot be without one', direction === d.ioTypes[1] && await selectedLabel(dialog, '#doorIoType') === direction
+    && await directions(dialog) === '1,2,3', direction);
   check('a reader on a standalone board: a warning that the board does not ask the server', await dialog.getByText(standaloneHint).isVisible() && await dialog.getByText(d.parkingHint).count() === 0);
   const list = await openSelect(dialog, '#doorParking');
   check('the parking is listed with its building', (await list.locator(`[role=option][data-value="${parking.id}"]`).innerText()).includes(world.buildingTitle));
@@ -226,6 +247,11 @@ async function parkingPart({ page, shot }) {
 
   dialog = await openDoor(page, gate.title);
   ({ reader, camera } = fieldsOf(dialog));
+  // The form does not offer it, so the check changes what is sent.
+  await page.route(`**${DOOR_URL}/Save/**`, (route) => route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), ioType: 0 }) }));
+  check('the server refuses a parking door without a direction, and the form says so', await isRefused(page, dialog, 'io-type-invalid') && (await doorOf(gate.id)).ioType === 1);
+  await shot('building-door-parking-no-direction');
+  await page.unroute(`**${DOOR_URL}/Save/**`);
   await chooseRecords(reader, t, f.readerDevice, readers.far.title);
   check('a reader in another place than the camera is refused', await isRefused(page, dialog, 'readers-not-in-same-place') && sameIds([(await doorOf(gate.id)).readerDeviceId], [oldReader]));
   await shot('building-door-readers-apart');

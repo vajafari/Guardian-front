@@ -10,8 +10,8 @@ import { BASE_URL, openSession } from './session.mjs';
 import { createResults, fill, locales, sameIds, signIn } from './access-world.mjs';
 import { filterCount, setFilterValues } from './multiselect-filter-helpers.mjs';
 import {
-  ALL_FIELDS, attendanceOf, card, cards, dataOf, DEFAULT_FIELDS, expectedTexts, LATEST, mediaBytes, pass, plain, readCards, readLatest, readMonitoringProfile,
-  refuse, setTrafficFilter, startWithDefaultView, trafficFilterOptions, trafficIds, trafficsAreRead,
+  ALL_FIELDS, attendanceOf, card, cardTexts, cards, dataOf, DEFAULT_FIELDS, expectedTexts, LATEST, mediaBytes, pass, plain, readCards, readLatest, readMonitoringProfile,
+  refuse, setTrafficFilter, startWithDefaultView, trafficFilterOptions, trafficIds, trafficsAreRead, withoutDirection,
 } from './traffic-helpers.mjs';
 
 const { check, section, finish } = createResults();
@@ -34,6 +34,10 @@ await pass(firstDoor, people[0].personNumberOnDevice, Date.now() - 180_000);
 await refuse(firstDoor, 'PW-CARD-1', { moment: Date.now() - 170_000 });
 await pass(farDoor, people[1].personNumberOnDevice, Date.now() - 160_000);
 await refuse(farDoor, 'PW-CARD-2', { userIdOnDevice: people[1].personNumberOnDevice, moment: Date.now() - 150_000 });
+await withoutDirection(api, firstDoor, async () => {
+  await pass(firstDoor, people[1].personNumberOnDevice, Date.now() - 140_000);
+  await refuse(firstDoor, 'PW-CARD-3', { moment: Date.now() - 130_000 });
+});
 
 const giveViewBack = await startWithDefaultView(api);
 const { 7: cameraView } = await readMonitoringProfile(api);
@@ -77,10 +81,12 @@ await section('the cards', async () => {
   check('the number of them is in the header', (await page.getByTestId('traffic-summary').innerText()).trim() === fill(m.summary, { count: events.length.toLocaleString('fa-IR', { useGrouping: false }) }));
   const shown = await readCards(page);
   const wrong = events.flatMap((event, index) => {
-    const texts = Object.fromEntries(Object.entries(expectedTexts(event, t)).filter(([name]) => DEFAULT_FIELDS.includes(name)));
+    const texts = Object.fromEntries(Object.entries(cardTexts(event, t)).filter(([name]) => DEFAULT_FIELDS.includes(name)));
     return json(shown[index].texts) === json(texts) && shown[index].result === event.eventType ? [] : [`${json(shown[index].texts)} / ${json(texts)}`];
   });
   check('each has the default fields with the right texts, and none that is empty', wrong.length === 0, wrong[0]);
+  const undirected = events.filter((event) => attendanceOf(event).ioType === 0).map((event) => shown.find(({ id }) => id === attendanceOf(event).id));
+  check('a traffic of a door without a direction, allowed or refused, has no badge for it', new Set(undirected.map(({ result }) => result)).size === 2 && undirected.every(({ order }) => !order.includes('ioType')), json(undirected));
   check('the clock runs', await page.getByTestId('wall-clock').isVisible());
   await shot('traffic-monitoring-1-cards');
 });
@@ -101,7 +107,7 @@ await section('the fields', async () => {
   for (const name of ALL_FIELDS.filter((field) => !DEFAULT_FIELDS.includes(field))) await fieldRow(headers[name]).locator('input').check();
   const events = await latest();
   const shown = await readCards(page);
-  const wrong = events.flatMap((event, index) => (json(shown[index].texts) === json(expectedTexts(event, t)) ? [] : [`${json(shown[index].texts)} / ${json(expectedTexts(event, t))}`]));
+  const wrong = events.flatMap((event, index) => (json(shown[index].texts) === json(cardTexts(event, t)) ? [] : [`${json(shown[index].texts)} / ${json(cardTexts(event, t))}`]));
   check('with all of them each traffic shows everything it has', wrong.length === 0, wrong[0]);
   const seen = new Set(events.flatMap((event) => Object.keys(expectedTexts(event, t))));
   untested.push(...ALL_FIELDS.filter((name) => name !== 'photo' && !seen.has(name)).map((name) => `no traffic has the field «${headers[name]}»`));
@@ -130,6 +136,7 @@ const FILTERS = [
   ['trafficFilterSources', 'attendanceSources', t.attendanceReports.sources[1], 1],
   ['trafficFilterSources', 'attendanceSources', t.attendanceReports.sources[2], 2],
   ['trafficFilterIoTypes', 'ioTypes', t.attendanceReports.ioTypes[1], 1],
+  ['trafficFilterIoTypes', 'ioTypes', t.attendanceReports.ioTypes[0], 0],
   ['trafficFilterResults', 'eventTypes', m.results[2], 2],
 ];
 const has = (key, value) => (body) => json(body[key]) === json([value]);
@@ -137,7 +144,7 @@ const has = (key, value) => (body) => json(body[key]) === json([value]);
 await section('the filters', async () => {
   await page.getByTestId('toggle-filters').click();
   const everything = await latest();
-  for (const [id, key, label, value] of FILTERS.filter(([, , , filterValue]) => filterValue)) {
+  for (const [id, key, label, value] of FILTERS.filter(([, , , filterValue]) => filterValue !== undefined && filterValue !== null)) {
     await readsAgain(() => setTrafficFilter(page, id, [label]), has(key, value));
     const events = await latest(50, { [key]: [value] });
     await showsExactly(`«${label}»: ${events.length} traffics`, events);
@@ -155,7 +162,7 @@ await section('the doors and devices follow the buildings', async () => {
   const body = await readsAgain(() => setTrafficFilter(page, 'trafficFilterBuildings', [firstDoor.buildingTitle]), has('buildingIds', firstDoor.buildingId));
   check('a chosen door of another building is taken back', body.doorIds.length === 0, json(body));
   const offered = await trafficFilterOptions(page, 'trafficFilterDoors');
-  check('only the doors of the building are offered', json(offered) === json((await allDoors()).filter((door) => door.buildingId === firstDoor.buildingId).map(doorText)), json(offered));
+  check('only the doors of the building are offered', sameIds(offered, (await allDoors()).filter((door) => door.buildingId === firstDoor.buildingId).map(doorText)), json(offered));
   const devices = await trafficFilterOptions(page, 'trafficFilterDevices');
   check('and only its boards and readers', own.every((door) => devices.includes(door.deviceTitle) && (!door.readerDeviceId || devices.includes(`${door.readerDeviceTitle} — ${door.title}`)))
     && !devices.includes(`${farDoor.readerDeviceTitle} — ${farDoor.title}`), json(devices));

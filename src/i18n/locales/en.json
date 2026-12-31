@@ -2018,7 +2018,7 @@
       "description": "Description"
     },
     "ioTypes": {
-      "0": "Unspecified",
+      "0": "None",
       "1": "In",
       "2": "Out",
       "3": "In & out"
@@ -3737,6 +3737,7 @@
     "doors": "Counting doors",
     "ioType": "Counted direction",
     "ioTypes": {
+      "0": "None",
       "1": "In",
       "2": "Out",
       "3": "In & out"
@@ -3748,7 +3749,7 @@
     "hint": "Only passes of these doors are counted. When the count is used up, the person can no longer pass these doors, but the other doors of the access level stay open to them.",
     "severalBoardsHint": "These doors are on several boards, and each board counts on its own.",
     "uncountedDoors": "With “{{ioType}}” chosen, passes of these doors are not counted: {{doors}}",
-    "ioTypeHint": "A pass has the direction of its door. An “In & out” door is counted only when “In & out” is chosen here too."
+    "ioTypeHint": "A pass has the direction of its door. An “In & out” door and a door with the direction “None” are counted only when “In & out” is chosen here."
   },
   "ioPorts": {
     "title": "Controller board IO ports",
@@ -4486,6 +4487,7 @@
       "minutes": "Minutes"
     },
     "ioTypes": {
+      "0": "None",
       "1": "Entry",
       "2": "Exit",
       "3": "Entry and exit"
@@ -4525,7 +4527,7 @@
       "door-number-invalid": "The door number is invalid",
       "door-number-duplicate": "This door number is already used on this board",
       "door-number-out-of-board-model": "This number is outside the board model's capacity",
-      "io-type-invalid": "The direction of the door is invalid",
+      "io-type-invalid": "The direction of the door is invalid. A parking door cannot be “None”.",
       "usage-invalid": "The door usage is invalid",
       "elevator-required": "Choose the elevator of an elevator door",
       "elevator-not-found": "The selected elevator wasn't found or you can't access it",

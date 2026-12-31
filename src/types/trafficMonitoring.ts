@@ -10,7 +10,7 @@ export const TRAFFIC_RESULTS: readonly TrafficResult[] = [ALLOWED_TRAFFIC, REFUS
 export const TRAFFIC_SOURCES: readonly number[] = [1, 2, 3, 4];
 export const PLATE_CAMERA_SOURCE = 2;
 
-/** IoTypeEnumeration of a pass on a one-way door for coming in and for going out; 3 = a door that works both ways. */
+/** IoTypeEnumeration of a pass through an exit door. The others: 0 no direction, 1 entry, 3 a door that works both ways. */
 export const EXIT_DIRECTION = 2;
 
 interface TrafficMessageData {
@@ -21,7 +21,7 @@ interface TrafficMessageData {
     attendanceUniqueId: string | null;
     doorUsage: number;
     attendanceSource: number;
-    /** 0 or null = the device that reported it is the reader of no door. */
+    /** The direction of the door. 0 or null = the door has none, or the device that reported the traffic is the reader of no door. */
     ioType: number | null;
     plateString: string | null;
     /** Only of a passage that was let in. */

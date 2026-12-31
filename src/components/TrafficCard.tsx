@@ -37,6 +37,8 @@ export const TrafficCard = memo(function TrafficCard({ traffic, fields, size, ph
   const { t } = useTranslation();
   const name = traffic.fullName || t('trafficMonitoring.unknownPerson');
   const shown = fields.filter(({ propertyName }) => propertyName !== 'photo'
+    // A badge stands without its name, so a traffic without a direction has no badge for it.
+    && (propertyName !== 'ioType' || traffic.ioType)
     && (propertyName === NAME_FIELD || ((traffic as unknown as GridViewRow)[propertyName] ?? '') !== ''));
 
   return (

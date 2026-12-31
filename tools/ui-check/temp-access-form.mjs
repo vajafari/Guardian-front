@@ -2,6 +2,7 @@
 // («درب‌های شمارش») and for a kind of pass («نوع تردد»).
 // - without a count the two fields are not there and nothing is sent; with a count the doors come from the chosen level;
 // - the only door of a level is taken by itself; another level drops the doors it does not have; doors on two boards: a hint;
+// - a door whose passes the chosen kind never counts is named, also a door without a direction;
 // - the save waits while the doors are read; doors that cannot be read, and what the backend refuses (36260, 36261);
 // - editing, taking the count off, the columns and filters of the grid;
 // - a user with only this menu, a view-only user, en (dark), ar (390 px), a 1366x650 screen.
@@ -86,8 +87,11 @@ try {
   const closed = await world.addDoor(3, 'درب بسته', { isActive: false });
   const otherBoard = await world.addBoard('برد دو');
   const gate = await world.addDoor(1, 'درب پشتی', { deviceId: otherBoard.id, ioType: 2 });
+  /** Neither an entry nor an exit. */
+  const cabin = await world.addDoor(4, 'درب بی جهت', { ioType: 0 });
   const withClosed = await world.addLevel('با درب بسته', [lobby, closed]);
   const twoBoards = await world.addLevel('دو برد', [lobby, yard, gate]);
+  const withCabin = await world.addLevel('با درب بی جهت', [lobby, cabin]);
   const changing = await world.addLevel('در حال تغییر', [lobby, yard]);
 
   const t = locales.fa;
@@ -130,9 +134,22 @@ try {
     await chooseOption(dialog, KIND, { value: '2' });
     check('«خروج» does not count an entry door', await dialog.getByText(uncounted(2, yard), { exact: true }).isVisible());
     await chooseOption(dialog, KIND, { value: '3' });
-    check('«ورود و خروج» counts every door: no warning', await dialog.getByText(c.uncountedDoors.split('{{')[0]).count() === 0);
+    const isEveryDoorCounted = async () => await dialog.getByText(c.uncountedDoors.split('{{')[0]).count() === 0;
+    check('«ورود و خروج» counts every door: no warning', await isEveryDoorCounted());
     await chooseOption(dialog, KIND, { value: '1' });
     await shot('temp-access-form-fa');
+    await chooseLevel(dialog, withCabin);
+    await waitForDoors(dialog);
+    check('a door without a direction is listed as «هیچ‌کدام»', optionName(cabin).endsWith(`(${c.ioTypes[0]})`) && JSON.stringify(await doorOptions(dialog)) === JSON.stringify([optionName(lobby), optionName(cabin)]), await doorOptions(dialog));
+    await chooseDoors(dialog, [doorName(lobby), doorName(cabin)]);
+    check('«ورود» does not count it', await dialog.getByText(uncounted(1, cabin), { exact: true }).isVisible());
+    await chooseOption(dialog, KIND, { value: '2' });
+    check('and «خروج» does not either', await dialog.getByText(uncounted(2, lobby, cabin), { exact: true }).isVisible());
+    await shot('temp-access-form-no-direction');
+    await chooseOption(dialog, KIND, { value: '3' });
+    check('«ورود و خروج» does', await isEveryDoorCounted());
+    await chooseOption(dialog, KIND, { value: '1' });
+    await chooseDoors(dialog, [doorName(cabin)]);
     await chooseLevel(dialog, withClosed);
     await waitForDoorCount(dialog, 0);
     check('a level without the chosen doors drops them; an inactive door is marked', JSON.stringify(await doorOptions(dialog))

@@ -71,11 +71,15 @@ async function boxPart({ page, shot, settings, palette, canvas, field, inSetting
     check('Ctrl+Z takes the board off the canvas again', is(await enabled(), [kinds.board]));
     await page.keyboard.press('Control+y');
     const needs = { 1: '0,0,0,0', 2: '0,1,0,0', 3: '1,0,1,0' };
+    /** The direction that each kind starts with, and the ones that it can have. */
+    const directions = { 1: ['1', '1,2,3,0'], 2: ['0', '1,2,3,0'], 3: ['1', '1,2,3'] };
     for (const usage of [1, 2, 3]) {
       await add(d.doorKinds[usage]);
       check(`${d.doorKinds[usage]}: a door with its name, the next number, what its kind needs, and no way to change the kind`, await heading() === d.doorKinds[usage] && await field(f.title).inputValue() === d.doorKinds[usage]
         && await selectedValue(settings, inSettings(f.doorNumber)) === String(usage) && await ownFields(field) === needs[usage]
         && (await node(d.doorKinds[usage]).innerText()).includes(channelName('door', usage)), await ownFields(field));
+      const direction = [await selectedValue(settings, inSettings(f.ioType)), (await optionValues(settings, inSettings(f.ioType))).join()];
+      check(`${d.doorKinds[usage]}: starts as «${t.buildingDoors.ioTypes[directions[usage][0]]}»`, is(direction, directions[usage]), direction.join(' / '));
     }
     await field(f.title).fill('');
     check('a door without a title is named by its kind on the canvas', await node(d.doorKinds[3]).isVisible());
@@ -171,11 +175,11 @@ async function doorPart({ page, shot, settings, add, field, inSettings, node, te
     await shot('board-designer-elevator');
     await saveDesign(page);
     const door = await doorOf((await doorNamed(lift)).id);
-    check('saved with the elevator and the reader', door.doorUsage === 2 && door.doorNumber === 4 && sameIds([door.elevatorId, door.readerDeviceId], [elevator.id, liftReader.id]), JSON.stringify(door));
+    check('saved with the elevator and the reader, and without a direction', door.doorUsage === 2 && door.ioType === 0 && door.doorNumber === 4 && sameIds([door.elevatorId, door.readerDeviceId], [elevator.id, liftReader.id]), JSON.stringify(door));
     await openDesigner(page, boardId, lift);
     await node(lift).click();
     check('after a reload it is there again, and still an elevator door', (await pickerText(field(`${f.elevator} *`))).startsWith(elevator.title) && (await node(lift).innerText()).includes(elevator.title)
-      && await field(f.usage).count() === 0 && await settings.getByText(standaloneHint).count() === 0);
+      && await field(f.usage).count() === 0 && await settings.getByText(standaloneHint).count() === 0 && await selectedLabel(settings, inSettings(f.ioType)) === t.buildingDoors.ioTypes[0]);
   });
 }
 

@@ -31,6 +31,17 @@ const nextMoment = () => {
 export const pass = (door, userIdOnDevice, moment = nextMoment()) => submit('HardwareEvent/SubmitIoEvent', {
   deviceId: door.deviceId, doorId: door.id, userIdOnDevice, attendanceDateTime: utc(moment), verificationStyle: 3, ioType: 1, statusCode: 0, rfCardNumber: '1',
 });
+/** Does something while the door is neither an entry nor an exit, for example `pass`, and gives the door its direction back. */
+export async function withoutDirection(api, door, run) {
+  const { calendarCodesFullInfo: calendarCodes, masterAccessPrimerGroupsFullInfo: masterAccessPrimerGroups, ...saved } = await api(`/api/core/BuildingDoor/GetById/${door.id}`);
+  const save = (ioType) => api('/api/core/BuildingDoor/Save/1', { ...saved, calendarCodes, masterAccessPrimerGroups, ioType });
+  await save(0);
+  try {
+    await run();
+  } finally {
+    await save(saved.ioType);
+  }
+}
 /** The board refuses a card, of a person whom it knows or of nobody. */
 export const refuse = (door, rfCardNumber, { userIdOnDevice = null, moment = nextMoment(), image = null } = {}) => submit('HardwareEvent/SubmitInvalidIoEvent', {
   id: 1, userIdOnDevice, rfCardNumber, deviceId: door.deviceId, doorId: door.id, attendanceDateTime: utc(moment), verificationStyle: 3, statusCode: 0,
@@ -110,6 +121,9 @@ export function expectedTexts(event, t) {
   };
   return Object.fromEntries(Object.entries(texts).map(([name, text]) => [name, plain(text)]).filter(([, text]) => text !== ''));
 }
+
+/** The same on a card. Its badges stand without a name, so a traffic without a direction (0) has no badge for it. */
+export const cardTexts = (event, t) => Object.fromEntries(Object.entries(expectedTexts(event, t)).filter(([name]) => name !== 'ioType' || attendanceOf(event).ioType));
 
 // ---------------------------------------------------------------- the page
 

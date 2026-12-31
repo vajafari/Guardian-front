@@ -1,8 +1,10 @@
 import type { InstallPlace, InstallPlaceTitles } from './building';
 
-/** IoTypeEnumeration of a door: 1 entry, 2 exit, 3 both. Every pass of the door gets this direction. */
-export type DoorIoType = 1 | 2 | 3;
-export const DOOR_IO_TYPE_OPTIONS: readonly DoorIoType[] = [1, 2, 3];
+/** IoTypeEnumeration of a door: 0 none, 1 entry, 2 exit, 3 both. Every pass of the door gets this direction. */
+export type DoorIoType = 0 | 1 | 2 | 3;
+/** A door that is neither an entry nor an exit, for example the door of an elevator. */
+export const NO_DIRECTION: DoorIoType = 0;
+export const DOOR_IO_TYPE_OPTIONS: readonly DoorIoType[] = [1, 2, 3, NO_DIRECTION];
 
 /** DoorUsageEnumeration: 1 people entering and leaving, 2 elevator, 3 parking. The board's own logic differs per usage. */
 export type DoorUsage = 1 | 2 | 3;
@@ -10,6 +12,16 @@ export const DOOR_USAGE_OPTIONS: readonly DoorUsage[] = [1, 2, 3];
 export const NORMAL_DOOR: DoorUsage = 1;
 export const ELEVATOR_DOOR: DoorUsage = 2;
 export const PARKING_DOOR: DoorUsage = 3;
+
+/** The directions that a door of this usage can have. A parking door always has one: it tells the server whether a car comes in or goes out. */
+export function doorIoTypeOptions(doorUsage: DoorUsage): readonly DoorIoType[] {
+  return doorUsage === PARKING_DOOR ? DOOR_IO_TYPE_OPTIONS.filter((ioType) => ioType !== NO_DIRECTION) : DOOR_IO_TYPE_OPTIONS;
+}
+
+/** The direction that a new door of this usage starts with. */
+export function defaultDoorIoType(doorUsage: DoorUsage): DoorIoType {
+  return doorUsage === ELEVATOR_DOOR ? NO_DIRECTION : 1;
+}
 
 /** BuildingDoorCalendarModeEnumeration: 1 open, 2 close. */
 export type DoorCalendarMode = 1 | 2;
