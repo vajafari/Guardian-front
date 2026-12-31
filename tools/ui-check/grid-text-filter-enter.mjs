@@ -1,8 +1,9 @@
 // Live check: a text filter of a grid, and the search boxes of the person grids, search when Enter is pressed — not on every
-// typed character (fewer queries to the database); every other filter (list, date, number) still applies after a short pause.
+// typed character (fewer queries to the database). A list applies its ticks the same way; a date or a number after a short pause.
 // - persons grid: typing a name / number in a column filter sends nothing and leaves the export disabled; Enter sends one
-//   request («شامل») whose rows and total match the database; a new operator searches at once with the typed text; a list
-//   filter applies without Enter and leaves a typed text waiting; invalid text is not searched; the funnel clears everything;
+//   request («شامل») whose rows and total match the database; a new operator searches at once with the typed text; the ticks of
+//   a list wait too, and applying them searches with everything typed in one request; invalid text is not searched; the funnel
+//   clears everything;
 // - persons page search box: one name lookup per Enter, the list keeps what was searched when the edit page is left and
 //   re-entered; - person picker (car form): toolbar search and column filter on Enter, the dialog stays open, a local grid
 //   («selected only») filters in the browser on Enter without any request;
@@ -12,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
 import { pickerDialog } from './person-picker-helpers.mjs';
-import { filterSummary, setFilterValues } from './multiselect-filter-helpers.mjs';
+import { applyFilter, filterSummary, openFilter, tickOptions } from './multiselect-filter-helpers.mjs';
 
 const fa = JSON.parse(readFileSync(new URL('../../src/i18n/locales/fa.json', import.meta.url), 'utf8'));
 const fill = (text, params) => text.replace(/\{\{(\w+)\}\}/gu, (_, key) => params[key]);
@@ -21,7 +22,7 @@ function check(name, ok, detail = '') {
   results.push({ name, ok });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 }
-const sql = (query) => execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
+const sql = (query) => execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
   '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).replace(/^﻿/u, '').trim();
 
 const GRID = /Person\/GridViewPersonFullInfoWithDevice/u;
@@ -107,21 +108,17 @@ try {
   const equalNames = await columnTexts(page, fa.persons.fields.lastName);
   check('operator «برابر»: only that exact last name', equalNames.length > 0 && equalNames.every((text) => text === 'محمدی'), equalNames.slice(0, 3).join(', '));
 
-  // A list filter applies by itself and leaves a text still waiting for Enter.
+  // Applying a list searches with everything in the filter row, like Enter in a text field: one request for the typed text and the ticks.
   grid.reset();
   await firstName.fill('زز');
+  await tickOptions(await openFilter(page, personTypeLabel), ({ value }) => value === '2');
+  await page.waitForTimeout(LONG_PAUSE);
+  check('the ticks of a list and a typed first name wait', grid.urls.length === 0, `${grid.urls.length} requests`);
   loaded = gridResponse(page);
-  await setFilterValues(page, personTypeLabel, ['2']);
+  await applyFilter(page, personTypeLabel);
   response = await loaded;
   await page.waitForTimeout(800);
-  check('a list filter applies without Enter, the typed first name keeps waiting',
-    grid.urls.length === 1 && condition(response.url()).includes('PersonType=2¤3') && !condition(response.url()).includes('FirstName'), condition(response.url()));
-  grid.reset();
-  loaded = gridResponse(page);
-  await firstName.press('Enter');
-  response = await loaded;
-  await page.waitForTimeout(500);
-  check('Enter then searches with everything typed', grid.urls.length === 1 && condition(response.url()).includes('FirstName=زز¤5')
+  check('applying the list searches with everything typed, in one request', grid.urls.length === 1 && condition(response.url()).includes('FirstName=زز¤5')
     && condition(response.url()).includes('PersonType=2¤3') && condition(response.url()).includes('LastName=محمدی¤1'), condition(response.url()));
 
   // The funnel clears every filter in one request.

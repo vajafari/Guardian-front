@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteCamera, mapCameraGridRow, type CameraGridRow } from '../api/cameraService';
+import { deleteCamera, listCameras, mapCameraGridRow, type CameraGridRow } from '../api/cameraService';
 import { CAMERA_ENDPOINTS } from '../api/config';
 import { CameraError, type CameraErrorCode, type CameraFullInfo } from '../types/camera';
 import { Button, Card } from '../components/ui';
@@ -9,16 +9,24 @@ import { CameraFormDialog } from '../components/CameraFormDialog';
 import { CameraServiceSync } from '../components/CameraServiceSync';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
-import { cameraGridColumns } from '../utils/cameraGrid';
+import { useFilterRecords } from '../hooks/useFilterRecords';
+import { cameraGridColumns, toCameraCells } from '../utils/cameraGrid';
 
 export function CamerasPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const [revision, setRevision] = useState(0);
+  const cameras = useFilterRecords(listCameras, revision);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCamera, setEditingCamera] = useState<CameraFullInfo | null>(null);
   const [deletingCamera, setDeletingCamera] = useState<CameraFullInfo | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<CameraErrorCode | null>(null);
+
+  const reload = () => {
+    gridRef.current?.reload();
+    setRevision((value) => value + 1);
+  };
 
   const openAdd = () => {
     setEditingCamera(null);
@@ -37,7 +45,7 @@ export function CamerasPage() {
     try {
       await deleteCamera(deletingCamera.id);
       setDeletingCamera(null);
-      gridRef.current?.reload();
+      reload();
     } catch (err) {
       setDeleteError(err instanceof CameraError ? err.code : 'unknown');
     } finally {
@@ -60,7 +68,7 @@ export function CamerasPage() {
         dataUrl={CAMERA_ENDPOINTS.gridView}
         rowKey={(row) => row.Id}
         emptyText={t('cameras.empty')}
-        columns={cameraGridColumns(t)}
+        columns={cameraGridColumns(t, cameras.map(toCameraCells))}
         actions={(row) => (
           <>
             <Button variant="plain" size="xs" icon={<HiOutlinePencil />}
@@ -84,7 +92,7 @@ export function CamerasPage() {
         isOpen={isFormOpen}
         camera={editingCamera}
         onClose={() => setIsFormOpen(false)}
-        onSaved={() => gridRef.current?.reload()}
+        onSaved={reload}
       />
 
       <ConfirmDialog

@@ -24,7 +24,7 @@ import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useKeepScreenOn } from '../hooks/useKeepScreenOn';
 import { useProfileSettings } from '../hooks/useProfileSettings';
-import { trafficFieldLayout, useTrafficFields } from '../hooks/useTrafficFields';
+import { trafficFieldLayout, trafficTableColumns, useTrafficFields } from '../hooks/useTrafficFields';
 import {
   TRAFFIC_CARD_SIZES,
   TRAFFIC_COUNTS,
@@ -349,7 +349,7 @@ export function TrafficMonitoringPage() {
             dataUrl="traffic-monitoring"
             localRows={traffics}
             onLocalRefresh={refresh}
-            columns={fields}
+            columns={trafficTableColumns(fields, traffics)}
             columnLayout={{ value: layout, onChange: changeFields }}
             rowKey={({ id }) => id}
             rowClassName={(row) => `${trafficToneClass(row)} ${freshIds.has(row.id) ? 'traffic-fresh' : ''}`}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineEye, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { searchBuildingsWithFloors } from '../api/buildingService';
 import { deleteBuildingUnit, mapBuildingUnitGridRow, type BuildingUnitGridRow } from '../api/buildingUnitService';
 import { BUILDING_UNIT_ENDPOINTS } from '../api/config';
 import { BuildingUnitError, type BuildingUnitFullInfo } from '../types/buildingUnit';
@@ -9,11 +10,13 @@ import { BuildingUnitFormDialog } from '../components/BuildingUnitFormDialog';
 import { BuildingUnitViewDialog } from '../components/BuildingUnitViewDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import { buildingUnitGridColumns, buildingUnitGridSort } from '../utils/buildingUnitGrid';
 
 export function BuildingUnitsPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const buildings = useFilterRecords(searchBuildingsWithFloors);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<BuildingUnitFullInfo | null>(null);
   const [viewingUnit, setViewingUnit] = useState<BuildingUnitFullInfo | null>(null);
@@ -67,7 +70,7 @@ export function BuildingUnitsPage() {
         emptyText={t('buildingUnits.empty')}
         profileKey="building-units"
         defaultSort={buildingUnitGridSort}
-        columns={buildingUnitGridColumns(t)}
+        columns={buildingUnitGridColumns(t, buildings)}
         actions={(row) => (
           <>
             <Button variant="plain" size="xs" icon={<HiOutlineEye />} aria-label={t('buildingUnits.viewTitle')}

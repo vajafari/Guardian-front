@@ -14,7 +14,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 }
 function sql(query) {
-  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
+  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
     '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
 }
 const cleanup = () => sql("DELETE core.CarParkPlaceGroup WHERE ParkPlaceGroupId IN (SELECT Id FROM core.ParkPlaceGroup WHERE Title LIKE 'PW Exp%'); DELETE core.ParkPlaceGroup WHERE Title LIKE 'PW Exp%'");

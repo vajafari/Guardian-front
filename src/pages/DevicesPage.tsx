@@ -2,24 +2,32 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteDevice, mapDeviceGridRow, type DeviceGridRow } from '../api/deviceService';
+import { deleteDevice, listAllDevices, mapDeviceGridRow, type DeviceGridRow } from '../api/deviceService';
 import { DEVICE_ENDPOINTS } from '../api/config';
 import { DeviceError, deviceKindOf, type DeviceFullInfo, type DeviceKind } from '../types/device';
 import { Button, Card } from '../components/ui';
 import { DeviceFormDialog } from '../components/DeviceFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
-import { deviceGridColumns } from '../utils/deviceGrid';
+import { useFilterRecords } from '../hooks/useFilterRecords';
+import { deviceGridColumns, toDeviceGridCells } from '../utils/deviceGrid';
 
 /** The boards and the readers, each with its own form. Which reader a door has is chosen in the door form or in the board designer. */
 export function DevicesPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const gridRef = useRef<GridViewHandle>(null);
+  const [revision, setRevision] = useState(0);
+  const devices = useFilterRecords(listAllDevices, revision);
   const [form, setForm] = useState<{ isOpen: boolean; kind: DeviceKind; device: DeviceFullInfo | null }>({ isOpen: false, kind: 'board', device: null });
   const [deleting, setDeleting] = useState<DeviceGridRow | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const reload = () => {
+    gridRef.current?.reload();
+    setRevision((value) => value + 1);
+  };
 
   const openForm = (kind: DeviceKind, device: DeviceFullInfo | null) => setForm({ isOpen: true, kind, device });
 
@@ -30,7 +38,7 @@ export function DevicesPage() {
     try {
       await deleteDevice(deleting.Id);
       setDeleting(null);
-      gridRef.current?.reload();
+      reload();
     } catch (err) {
       const code = err instanceof DeviceError ? err.code : 'unknown';
       setDeleteError(code === 'in-use' && deleting.DoorTitle ? t('devices.readerOfDoor', { door: deleting.DoorTitle }) : t(`devices.errors.${code}`));
@@ -54,7 +62,7 @@ export function DevicesPage() {
         rowKey={(row) => row.Id}
         emptyText={t('devices.empty')}
         onRowClick={(row) => navigate(`/devices/${row.Id}`)}
-        columns={deviceGridColumns(t)}
+        columns={deviceGridColumns(t, devices.map(toDeviceGridCells))}
         actions={(row) => {
           const kind = deviceKindOf(row.ProducerNumber);
           const editLabel = t(`devices.${kind}.editTitle`);
@@ -77,7 +85,7 @@ export function DevicesPage() {
         kind={form.kind}
         device={form.device}
         onClose={() => setForm((current) => ({ ...current, isOpen: false }))}
-        onSaved={() => gridRef.current?.reload()}
+        onSaved={reload}
       />
 
       <ConfirmDialog

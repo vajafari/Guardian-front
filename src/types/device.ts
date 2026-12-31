@@ -71,10 +71,15 @@ export interface DeviceFullInfo extends Device, InstallPlaceTitles {
   producerNumber: Producer;
   /** `DeviceType.hasUserStorage` of its type. */
   hasUserStorage: boolean;
+  /** `floorActualNumber` of its floor: the floors of a building are listed in this order. */
+  buildingFloorActualNumber: number | null;
   /** The door whose reader this device is; empty for a board, and for a reader that no door has chosen. */
   doorId: string | null;
   doorTitle: string | null;
 }
+
+/** Row of GET /api/core/Device/GetAllWithoutPassword. */
+export type DeviceListItem = Omit<DeviceFullInfo, 'devicePassword' | 'deviceIp' | 'deviceSettingInJson'>;
 
 /** Body of POST /api/core/Device/Save/{editMode}. ConnectionType is always 1 (Ethernet, the enum's only value). */
 export interface DevicePayload extends Device {

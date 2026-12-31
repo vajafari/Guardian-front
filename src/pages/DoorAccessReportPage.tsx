@@ -12,6 +12,7 @@ import { MultiSelectDropdown } from '../components/MultiSelectDropdown';
 import { PersonPickerField } from '../components/PersonPickerField';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { localDateTimeToApi } from '../utils/dateTime';
+import { recordFilter } from '../utils/gridViewFilters';
 import { personDisplayName } from '../utils/personGrid';
 
 const SOURCES: readonly PersonDoorAccessSource[] = [1, 2, 3];
@@ -88,8 +89,14 @@ export function DoorAccessReportPage() {
         ] },
         render: (row) => t(`doorAccessReport.personStates.${row.personIsActive ? 'active' : 'inactive'}`),
       },
-      { propertyName: 'doorTitle', header: t('doorAccessReport.columns.door'), sortable: true, filter: { type: 'text' } },
-      { propertyName: 'deviceTitle', header: t('doorAccessReport.columns.board'), sortable: true, filter: { type: 'text' } },
+      {
+        propertyName: 'doorTitle', header: t('doorAccessReport.columns.door'), sortable: true,
+        filter: recordFilter(rows ?? [], 'doorId', ['deviceTitle', 'doorTitle'], ({ deviceTitle, doorTitle }) => `${deviceTitle} — ${doorTitle}`),
+      },
+      {
+        propertyName: 'deviceTitle', header: t('doorAccessReport.columns.board'), sortable: true,
+        filter: recordFilter(rows ?? [], 'deviceId', ['deviceTitle'], ({ deviceTitle }) => deviceTitle),
+      },
       {
         propertyName: 'sourceType', header: t('doorAccessReport.columns.source'), sortable: true,
         filter: { type: 'multiSelect', options: SOURCES.map((source) => ({ value: String(source), label: t(`doorAccessReport.sources.${source}`) })) },
@@ -100,7 +107,7 @@ export function DoorAccessReportPage() {
       { propertyName: 'validFrom', header: t('doorAccessReport.columns.validFrom'), sortable: true, dataType: 'date', filter: { type: 'dateRange' }, render: (row) => period(row, row.validFrom) },
       { propertyName: 'validTo', header: t('doorAccessReport.columns.validTo'), sortable: true, dataType: 'date', filter: { type: 'dateRange' }, render: (row) => period(row, row.validTo) },
     ];
-  }, [t, formatDate, formatDateTime]);
+  }, [t, formatDate, formatDateTime, rows]);
 
   return (
     <Card>

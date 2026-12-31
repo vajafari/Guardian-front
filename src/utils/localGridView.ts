@@ -44,7 +44,8 @@ function matches(raw: unknown, { operator, value }: GridViewFilterValue): boolea
   switch (operator) {
     case 'equal': return raw != null && actual === comparable;
     case 'notEqual': return raw != null && actual !== comparable;
-    case 'contain': return filter.split(',').includes(text);
+    case 'contain':
+    case 'filterValueReplacement': return filter.split(',').includes(text);
     case 'notContain': return !filter.split(',').includes(text);
     case 'like':
     case 'fullTextSearchContain': return text.includes(filter);

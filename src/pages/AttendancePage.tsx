@@ -1,17 +1,25 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineEye } from 'react-icons/hi';
+import { searchAllBuildingDoors } from '../api/buildingDoorService';
+import { searchBuildings } from '../api/buildingService';
 import { ATTENDANCE_ENDPOINTS } from '../api/config';
+import { listDevicesOfReports } from '../api/deviceService';
 import { EventDetailsDialog } from '../components/EventDetailsDialog';
 import { GridView } from '../components/GridView';
 import { Button, Card } from '../components/ui';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import type { AttendanceGridRow } from '../types/attendance';
 import type { EventDetails } from '../types/eventDetails';
 import { attendanceDetails } from '../utils/eventDetails';
+import { buildingFilter, deviceFilter, doorFilter } from '../utils/recordFilters';
 
 export function AttendancePage() {
   const { t } = useTranslation();
   const [details, setDetails] = useState<EventDetails | null>(null);
+  const buildings = useFilterRecords(searchBuildings);
+  const devices = useFilterRecords(listDevicesOfReports);
+  const doors = useFilterRecords(searchAllBuildingDoors);
 
   return (
     <Card>
@@ -37,19 +45,19 @@ export function AttendancePage() {
           {
             propertyName: 'BuildingTitle',
             header: t('attendanceReports.fields.building'),
-            filterOperator: 'like',
+            filter: buildingFilter(buildings),
             render: (row) => row.BuildingTitle || '—',
           },
           {
             propertyName: 'DeviceTitle',
             header: t('attendanceReports.fields.device'),
-            filterOperator: 'like',
+            filter: deviceFilter(devices),
             render: (row) => row.DeviceTitle || '—',
           },
           {
             propertyName: 'DoorTitle',
             header: t('attendanceReports.fields.door'),
-            filterOperator: 'like',
+            filter: doorFilter(doors),
             render: (row) => row.DoorTitle || '—',
           },
           {

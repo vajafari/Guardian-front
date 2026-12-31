@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { searchBuildings } from '../api/buildingService';
 import { deleteContract, getContractById, mapContractGridRow, type ContractGridRow } from '../api/contractService';
 import { CONTRACT_ENDPOINTS } from '../api/config';
 import type { ContractEditModel, ContractFullInfo } from '../types/contract';
@@ -8,10 +9,13 @@ import { Alert, Button, Card } from '../components/ui';
 import { ContractFormDialog } from '../components/ContractFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useFilterRecords } from '../hooks/useFilterRecords';
+import { buildingFilter } from '../utils/recordFilters';
 
 export function ContractsPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const buildings = useFilterRecords(searchBuildings);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingContract, setEditingContract] = useState<ContractEditModel | null>(null);
   const [deletingContract, setDeletingContract] = useState<ContractFullInfo | null>(null);
@@ -89,7 +93,7 @@ export function ContractsPage() {
             propertyName: 'BuildingTitle',
             header: t('contracts.fields.building'),
             sortable: true,
-            filterOperator: 'like',
+            filter: buildingFilter(buildings),
           },
           {
             propertyName: 'BuildingUnitTitle',

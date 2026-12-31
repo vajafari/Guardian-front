@@ -35,7 +35,8 @@ export interface CameraFullInfo extends Camera, InstallPlaceTitles {
 }
 
 /** Row of GET /api/core/Camera/GetAllCameras: a camera without its user names, passwords and RTSP address. */
-export type CameraListItem = InstallPlace & InstallPlaceTitles & Pick<CameraFullInfo, 'id' | 'title' | 'cameraTask' | 'isActive' | 'doorId' | 'doorTitle'>;
+export type CameraListItem = InstallPlace & InstallPlaceTitles & Pick<CameraFullInfo,
+  'id' | 'title' | 'cameraTask' | 'isActive' | 'doorId' | 'doorTitle' | 'networkVideoRecorderId' | 'networkVideoRecorderTitle'>;
 
 /** POST /api/core/Camera/Save/{editMode} body. */
 export interface CameraPayload extends InstallPlace {

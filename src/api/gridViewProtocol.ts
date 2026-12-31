@@ -27,6 +27,7 @@ const OPERATOR_CODES: Record<GridViewOperator, number> = {
   isNotNull: 16,
   bitwiseAnd: 17,
   bitwiseOr: 18,
+  filterValueReplacement: 19,
   fullTextSearchContain: 20,
 };
 
@@ -71,7 +72,7 @@ export function buildConditionString(filters: readonly GridViewFilterGroup[]): s
         if (!/^[\w.]+$/u.test(propertyName) || !isGridViewFilterValueValid(conditionValue)) {
           throw new Error('Invalid grid filter');
         }
-        if ((operator === 'contain' || operator === 'notContain') && conditionValue.split(',').length > 1000) {
+        if ((operator === 'contain' || operator === 'notContain' || operator === 'filterValueReplacement') && conditionValue.split(',').length > 1000) {
           throw new Error('Too many values in grid filter');
         }
         return `${propertyName}=${conditionValue}¤${OPERATOR_CODES[operator]}`;

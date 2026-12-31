@@ -23,6 +23,7 @@ export type GridViewOperator =
   | 'isNotNull'
   | 'bitwiseAnd'
   | 'bitwiseOr'
+  | 'filterValueReplacement'
   | 'fullTextSearchContain';
 
 export type GridViewSortDirection = 'asc' | 'desc';
@@ -38,7 +39,17 @@ export interface GridViewFilterOption {
 export type GridViewColumnFilter =
   | { type: 'text' | 'number' | 'date' | 'datetime-local'; operators?: readonly GridViewOperator[] }
   | { type: 'numberRange' | 'dateRange' | 'dateTimeRange' }
-  | { type: 'select' | 'multiSelect'; options: readonly GridViewFilterOption[] };
+  | {
+      type: 'select' | 'multiSelect';
+      options: readonly GridViewFilterOption[];
+      /** The property that has the values of the options, when the column itself shows another one: the id of a record behind its title. */
+      propertyName?: string;
+      /**
+       * Of a `multiSelect` only; without it the filter sends `contain`. `filterValueReplacement` is for a row that has several records, such as the
+       * buildings of a survey: the backend then has a condition of its own for the property and puts the chosen values into it.
+       */
+      operator?: 'filterValueReplacement';
+    };
 
 export interface GridViewColumn<TRow extends object = GridViewRow> {
   /** Backend property name this column reads/sorts/filters by (PascalCase, e.g. "Title"). */

@@ -2,17 +2,21 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { HiOutlineBan, HiOutlinePlus } from 'react-icons/hi';
+import { searchBuildings } from '../api/buildingService';
 import type { PayrollGridRow } from '../api/payrollService';
 import { PAYROLL_ENDPOINTS } from '../api/config';
 import { Button, Card } from '../components/ui';
 import { PayrollFormDialog } from '../components/PayrollFormDialog';
 import { PayrollCancelDialog } from '../components/PayrollCancelDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useFilterRecords } from '../hooks/useFilterRecords';
+import { buildingFilter } from '../utils/recordFilters';
 
 export function PayrollsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const gridRef = useRef<GridViewHandle>(null);
+  const buildings = useFilterRecords(searchBuildings);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
@@ -49,9 +53,10 @@ export function PayrollsPage() {
             filterOperator: 'like',
           },
           {
-            propertyName: 'BuildingTitle',
+            propertyName: 'BuildingId',
             header: t('payrolls.fields.building'),
-            filterOperator: 'like',
+            filter: buildingFilter(buildings),
+            render: (row) => buildings.find(({ id }) => id === row.BuildingId)?.title ?? '—',
           },
           {
             propertyName: 'TotalSalary',

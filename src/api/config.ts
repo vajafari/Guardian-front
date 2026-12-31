@@ -203,6 +203,8 @@ export const DEVICE_ENDPOINTS = {
   getFirstUnusedNumber: '/api/core/Device/GetFirstUnusedNumber',
   getActiveProducer: '/api/core/Device/GetActiveProducer',
   gridView: '/api/core/Device/GridViewData',
+  /** Every device with its titles, without its password, IP address and settings: for the reports, whose users may not manage devices. */
+  getAllWithoutPassword: '/api/core/Device/GetAllWithoutPassword',
   /** Devices with their titles, by id. */
   getFullInfoByIds: '/api/core/Device/GetFullInfoByIds',
   /** Boards only; a reader is saved with its door (BuildingDoor/Save). */

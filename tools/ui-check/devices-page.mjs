@@ -1,7 +1,7 @@
 // Live check of the page «دستگاه‌ها» (/devices, pages/DevicesPage) and of the page of one device (pages/DeviceDetailPage): boards and
 // readers are added, edited and deleted here, each in its own form (components/DeviceFormDialog) with its place (building and floor) and
 // its settings; of a saved one the number, the type and the building never change, but its floor does. A reader names the door that has
-// chosen it, and is not deleted while one has.
+// chosen it, and is not deleted while one has. The lists of the column filters: device-grid-filters.mjs.
 // The parts run at the same time. Test data: access-world.mjs (made and deleted through the API), once for the parts that only read («PW
 // Devices») and once for those that change something («PW Boards»).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
@@ -103,12 +103,6 @@ async function gridPart({ page, shot }) {
   loaded = page.waitForResponse((response) => response.url().includes(GRID));
   await setFilterValues(page, producerFilter, []);
   await loaded;
-  for (const [column, text, titles] of [[v.fields.door, yard.title, [yard.readerDeviceTitle]], [place.floor, world.floorTitle, [lobby.readerDeviceTitle, yard.readerDeviceTitle, free.title]], [place.building, otherBuilding.title, []]]) {
-    await filterGrid(page, t, column, text, GRID);
-    if (titles.length === 0) await page.getByText(v.empty).waitFor();
-    check(`text of «${column}»`, titles.length === 0 ? await gridRow(page, free.title).count() === 0 : sameTitles(await shownTitles(page), titles));
-    await filterGrid(page, t, column, '', GRID);
-  }
 }
 
 async function detailPart({ page, shot }) {

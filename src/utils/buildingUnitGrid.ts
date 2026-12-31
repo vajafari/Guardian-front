@@ -1,7 +1,9 @@
 import type { TFunction } from 'i18next';
 import type { BuildingUnitGridRow } from '../api/buildingUnitService';
 import type { GridViewSortValue } from '../api/gridViewProtocol';
+import type { BuildingFullInfo } from '../types/buildingFloor';
 import type { GridViewColumn } from '../types/gridView';
+import { buildingFilter, floorFilter } from './recordFilters';
 
 const UNIT_TYPES = [1, 2, 3, 4, 5] as const;
 
@@ -12,21 +14,24 @@ export const buildingUnitGridSort: readonly GridViewSortValue[] = [
   { propertyName: 'Title', direction: 'asc' },
 ];
 
-/** The columns of `BuildingUnit/GridView` rows: the units page and the contract form's unit picker. */
-export function buildingUnitGridColumns(t: TFunction): GridViewColumn<BuildingUnitGridRow>[] {
+/**
+ * The columns of `BuildingUnit/GridView` rows: the units page and the unit picker. The filters offer the `buildings` and their floors
+ * (`searchBuildingsWithFloors`).
+ */
+export function buildingUnitGridColumns(t: TFunction, buildings: readonly BuildingFullInfo[]): GridViewColumn<BuildingUnitGridRow>[] {
   return [
     {
       propertyName: 'BuildingTitle',
       header: t('buildingUnits.fields.building'),
       sortable: true,
-      filterOperator: 'like',
+      filter: buildingFilter(buildings),
     },
     {
-      // Shown by its title, but sorted and filtered by its number: sorted as text, "طبقه 10" would come before "طبقه 2".
+      // Shown by its title, but sorted by its number: sorted as text, "طبقه 10" would come before "طبقه 2".
       propertyName: 'FloorActualNumber',
       header: t('buildingUnits.fields.buildingFloor'),
       sortable: true,
-      filter: { type: 'numberRange' },
+      filter: floorFilter(buildings),
       render: (row) => row.FloorTitle,
     },
     {

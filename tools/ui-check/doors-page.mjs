@@ -120,7 +120,7 @@ async function filterPart({ page }) {
   for (const [header, text, shown] of [[f.elevator, elevator.title, [lift]], [f.readerDevice, yard.readerDeviceTitle, [yard]], [place.building, world.buildingTitle, [lobby, yard, back, lift]],
     [place.building, otherBuilding.title, [store]], [place.floor, world.floorTitle, [lobby, yard, back, lift]], [f.title, 'لابی', [lobby]], [f.doorNumber, '2', [yard]]]) {
     await filterGrid(page, t, header, text, GRID);
-    check(`text of «${header}»`, sameTitles(await titles(page), shown), (await titles(page)).join(' | '));
+    check(`by «${header}»`, sameTitles(await titles(page), shown), (await titles(page)).join(' | '));
     await filterGrid(page, t, header, '', GRID);
   }
 }
@@ -129,7 +129,10 @@ async function changePart({ page, shot }) {
   const [title, newTitle] = [`${prefix} درب بام`, `${prefix} درب پشت بام`];
   const doorOf = async (name) => (await world.boardDoors()).find((door) => door.title === name);
   await openPage(page);
-  await onlyOwn(page);
+  const boards = () => filterOptionTexts(page, filterLabel(f.board));
+  const isBoardOffered = (await boards()).includes(otherBoard.title);
+  // By the title: the new door is on a board that has no door yet, so the filter of the board does not offer it.
+  await filterGrid(page, t, f.title, prefix, GRID);
   await page.getByRole('button', { name: d.addButton }).click();
   let dialog = page.getByRole('dialog', { name: d.addTitle });
   await formReady(dialog);
@@ -144,13 +147,14 @@ async function changePart({ page, shot }) {
   check('another board: its first free number', await dialog.getByText(d.boardIsFull).count() === 0);
   await dialog.locator('#doorTitle').fill(title);
   await chooseRecords(dialog.locator('#doorReader'), t, f.readerDevice, freeReader.title);
-  const loaded = page.waitForResponse((response) => response.url().includes(GRID));
+  const loaded = Promise.all([GRID, 'BuildingDoor/SearchFullInfo'].map((path) => page.waitForResponse((response) => response.url().includes(path))));
   check('saved', await save(page, dialog) === 200);
   await loaded;
   await gridRow(page, title).waitFor();
   const door = await doorOf(title);
   check('on that board with the chosen reader, and the grid shows it', sameIds([door.deviceId, door.readerDeviceId], [otherBoard.id, freeReader.id]) && door.doorNumber === 1
     && (await gridRow(page, title).innerText()).includes(freeReader.title), JSON.stringify(door));
+  check('its board can be chosen in the filter now', !isBoardOffered && (await boards()).includes(otherBoard.title), (await boards()).join(' | '));
   check('it stands where its reader is', sameIds([door.buildingId, door.buildingFloorId], [world.buildingId, world.floorId]), JSON.stringify(door));
 
   await gridRow(page, lobby.title).getByRole('button', { name: t.guardianBoard.doorCommands.title }).click();

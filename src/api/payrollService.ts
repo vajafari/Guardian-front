@@ -18,7 +18,8 @@ export interface PayrollGridRow {
   DocumentDate: string;
   PeriodStart: string;
   FundTitle: string;
-  BuildingTitle: string;
+  /** The backend sends no title of the building. */
+  BuildingId: string;
   TotalSalary: number;
   TotalInsurance: number;
   TotalBonusAccrual: number;

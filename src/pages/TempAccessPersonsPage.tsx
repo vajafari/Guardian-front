@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineBan, HiOutlinePencil, HiOutlinePlus, HiOutlineRefresh, HiOutlineTrash, HiOutlineUpload } from 'react-icons/hi';
+import { searchAllBuildingDoors } from '../api/buildingDoorService';
 import {
   deleteTempAccessPerson,
   deleteTempAccessPersonsFromDevices,
@@ -14,10 +15,13 @@ import { Alert, Button, Card, Dialog } from '../components/ui';
 import { TempAccessPersonFormDialog } from '../components/TempAccessPersonFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useFilterRecords } from '../hooks/useFilterRecords';
+import { anyOfFilter, doorFilter } from '../utils/recordFilters';
 
 export function TempAccessPersonsPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const doors = useFilterRecords(searchAllBuildingDoors);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<TempAccessPersonFullInfo | null>(null);
   const [deleting, setDeleting] = useState<{ id: string } | null>(null);
@@ -124,7 +128,10 @@ export function TempAccessPersonsPage() {
             filter: { type: 'multiSelect', options: COUNTING_IO_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`countingDoors.ioTypes.${value}`) })) },
             render: (row) => (row.CountingIoType ? t(`countingDoors.ioTypes.${row.CountingIoType}`) : '—'),
           },
-          { propertyName: 'CountingDoorTitles', header: t('countingDoors.doors'), filterOperator: 'like', render: (row) => row.CountingDoorTitles || '—' },
+          {
+            propertyName: 'CountingDoorTitles', header: t('countingDoors.doors'),
+            filter: anyOfFilter(doorFilter(doors), 'CountingDoors'), render: (row) => row.CountingDoorTitles || '—',
+          },
         ]}
         actions={(row) => (
           <>

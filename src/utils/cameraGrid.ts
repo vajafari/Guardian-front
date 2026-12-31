@@ -2,14 +2,20 @@ import type { TFunction } from 'i18next';
 import type { CameraGridRow } from '../api/cameraService';
 import type { CameraListItem } from '../types/camera';
 import type { GridViewColumn } from '../types/gridView';
+import { recordFilter } from './gridViewFilters';
+import { rowPlaceTitle } from './installPlace';
 
 const PICKER_COLUMNS = ['Title', 'BuildingTitle', 'BuildingFloorTitle', 'DoorTitle', 'IsActive'] as const;
 
-/** The cells of a camera in its picker: fewer than on the cameras page, because this list has no address, recorder or producer. */
-export type CameraPickerCells = Pick<CameraGridRow, 'Id' | typeof PICKER_COLUMNS[number]>;
+/** The cells of a camera of `Camera/GetAllCameras`: fewer than those of the cameras page, because this list has no address or producer. */
+export type CameraCells = Pick<CameraGridRow, 'Id' | 'BuildingId' | 'BuildingFloorId' | 'DoorId' | 'NetworkVideoRecorderId' | 'NetworkVideoRecorderTitle'
+  | typeof PICKER_COLUMNS[number]>;
 
-/** The columns of `Camera/GridViewData` rows: the cameras page. */
-export function cameraGridColumns(t: TFunction): GridViewColumn<CameraPickerCells & Partial<CameraGridRow>>[] {
+/**
+ * The columns of `Camera/GridViewData` rows: the cameras page. The buildings, floors, doors and video recorders that the filters offer are those
+ * of `cameras`.
+ */
+export function cameraGridColumns(t: TFunction, cameras: readonly CameraCells[]): GridViewColumn<CameraCells & Partial<CameraGridRow>>[] {
   return [
     {
       propertyName: 'Title',
@@ -33,13 +39,13 @@ export function cameraGridColumns(t: TFunction): GridViewColumn<CameraPickerCell
       propertyName: 'BuildingTitle',
       header: t('installPlace.building'),
       sortable: true,
-      filterOperator: 'like',
+      filter: recordFilter(cameras, 'BuildingId', ['BuildingTitle'], (row) => row.BuildingTitle),
     },
     {
       propertyName: 'BuildingFloorTitle',
       header: t('installPlace.floor'),
       sortable: true,
-      filterOperator: 'like',
+      filter: recordFilter(cameras, 'BuildingFloorId', ['BuildingTitle', 'BuildingFloorTitle'], rowPlaceTitle),
       render: (row) => row.BuildingFloorTitle || '—',
     },
     {
@@ -56,13 +62,13 @@ export function cameraGridColumns(t: TFunction): GridViewColumn<CameraPickerCell
       propertyName: 'DoorTitle',
       header: t('cameras.fields.door'),
       sortable: true,
-      filterOperator: 'like',
+      filter: recordFilter(cameras, 'DoorId', ['DoorTitle', 'BuildingTitle'], (row) => `${row.DoorTitle} — ${row.BuildingTitle}`),
     },
     {
       propertyName: 'NetworkVideoRecorderTitle',
       header: t('cameras.fields.networkVideoRecorder'),
       sortable: true,
-      filterOperator: 'like',
+      filter: recordFilter(cameras, 'NetworkVideoRecorderId', ['NetworkVideoRecorderTitle'], (row) => row.NetworkVideoRecorderTitle),
       render: (row) => row.NetworkVideoRecorderTitle || '—',
     },
     {
@@ -82,18 +88,23 @@ export function cameraGridColumns(t: TFunction): GridViewColumn<CameraPickerCell
 }
 
 /** The columns of the camera picker. */
-export function cameraPickerColumns(t: TFunction): GridViewColumn<CameraPickerCells>[] {
+export function cameraPickerColumns(t: TFunction, cameras: readonly CameraCells[]): GridViewColumn<CameraCells>[] {
   const shown: ReadonlySet<string> = new Set(PICKER_COLUMNS);
-  return cameraGridColumns(t).filter(({ propertyName }) => shown.has(propertyName));
+  return cameraGridColumns(t, cameras).filter(({ propertyName }) => shown.has(propertyName));
 }
 
-export function toCameraPickerCells(camera: CameraListItem): CameraPickerCells {
+export function toCameraCells(camera: CameraListItem): CameraCells {
   return {
     Id: camera.id,
     Title: camera.title,
+    BuildingId: camera.buildingId,
     BuildingTitle: camera.buildingTitle,
+    BuildingFloorId: camera.buildingFloorId ?? '',
     BuildingFloorTitle: camera.buildingFloorTitle ?? '',
+    DoorId: camera.doorId ?? '',
     DoorTitle: camera.doorTitle ?? '',
+    NetworkVideoRecorderId: camera.networkVideoRecorderId ?? '',
+    NetworkVideoRecorderTitle: camera.networkVideoRecorderTitle ?? '',
     IsActive: camera.isActive,
   };
 }

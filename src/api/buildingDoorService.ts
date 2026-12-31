@@ -95,15 +95,22 @@ export interface BuildingDoorGridRow {
   Id: string;
   DoorNumber: number;
   Title: string;
+  DeviceId: string;
   DeviceTitle: string;
   IoType: DoorIoType;
   DoorUsage: DoorUsage;
+  ElevatorId: string;
   ElevatorTitle: string;
+  ParkingId: string;
   ParkingTitle: string;
+  ReaderDeviceId: string;
   ReaderDeviceTitle: string;
+  ReaderCameraId: string;
   ReaderCameraTitle: string;
   /** The building and floor of its reader, or of its camera when it has no reader: a door has no place of its own. */
+  BuildingId: string;
   BuildingTitle: string;
+  BuildingFloorId: string;
   BuildingFloorTitle: string;
   DoorUnlockDuration: number;
   IsActive: boolean;

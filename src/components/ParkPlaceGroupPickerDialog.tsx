@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listParkPlaceGroups, type ParkPlaceGroupGridRow } from '../api/parkPlaceGroupService';
 import { listParkings } from '../api/parkingService';
-import type { GridViewFilterOption } from '../types/gridView';
+import type { ParkingFullInfo } from '../types/parking';
+import { buildingOfFilter, parkingFilter } from '../utils/recordFilters';
 import { GridView } from './GridView';
 import { PickerDialog, PickerSelectedOnly } from './PickerDialog';
 
@@ -15,18 +16,14 @@ interface ParkPlaceGroupPickerDialogProps {
 
 interface ParkPlaceGroupPickerRow extends ParkPlaceGroupGridRow {
   ParkingTitle: string;
+  BuildingId: string;
   BuildingTitle: string;
 }
 
 interface PickerData {
   revision: number;
   rows: ParkPlaceGroupPickerRow[] | null;
-  parkings: GridViewFilterOption[];
-  buildings: GridViewFilterOption[];
-}
-
-function toTitleOptions(titles: string[]): GridViewFilterOption[] {
-  return [...new Set(titles)].map((title) => ({ label: title, value: title }));
+  parkings: ParkingFullInfo[];
 }
 
 async function loadRows(): Promise<Omit<PickerData, 'revision'>> {
@@ -40,10 +37,10 @@ async function loadRows(): Promise<Omit<PickerData, 'revision'>> {
       SimultaneousCarCount: group.simultaneousCarCount,
       Priority: group.priority,
       ParkingTitle: parkingsById.get(group.parkingId)?.title ?? '—',
+      BuildingId: parkingsById.get(group.parkingId)?.buildingId ?? '',
       BuildingTitle: parkingsById.get(group.parkingId)?.buildingTitle ?? '—',
     })),
-    parkings: toTitleOptions(parkings.map((parking) => parking.title)),
-    buildings: toTitleOptions(parkings.map((parking) => parking.buildingTitle)),
+    parkings,
   };
 }
 
@@ -63,13 +60,14 @@ export function ParkPlaceGroupPickerDialog({ selectedIds, onClose, onConfirm }: 
     let active = true;
     loadRows()
       .then((result) => active && setData({ revision, ...result }))
-      .catch(() => active && setData({ revision, rows: null, parkings: [], buildings: [] }));
+      .catch(() => active && setData({ revision, rows: null, parkings: [] }));
     return () => {
       active = false;
     };
   }, [revision]);
 
   const rows = current?.rows ?? [];
+  const parkings = current?.parkings ?? [];
   const reload = () => setRevision((value) => value + 1);
 
   return (
@@ -91,13 +89,13 @@ export function ParkPlaceGroupPickerDialog({ selectedIds, onClose, onConfirm }: 
             propertyName: 'ParkingTitle',
             header: t('parkPlaceGroups.fields.parking'),
             sortable: true,
-            filter: { type: 'select', options: current?.parkings ?? [] },
+            filter: parkingFilter(parkings),
           },
           {
             propertyName: 'BuildingTitle',
             header: t('parkings.fields.building'),
             sortable: true,
-            filter: { type: 'select', options: current?.buildings ?? [] },
+            filter: buildingOfFilter(parkings),
           },
           {
             propertyName: 'SimultaneousCarCount',

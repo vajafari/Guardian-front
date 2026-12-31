@@ -12,6 +12,7 @@ import {
   HiOutlineTrash,
   HiOutlineUsers,
 } from 'react-icons/hi';
+import { searchBuildings } from '../api/buildingService';
 import { SURVEY_ENDPOINTS } from '../api/config';
 import { closeSurvey, copySurvey, deleteSurvey, publishSurvey } from '../api/surveyService';
 import { SurveyError, type SurveyGridRow } from '../types/survey';
@@ -21,6 +22,8 @@ import { GridView, type GridViewHandle } from '../components/GridView';
 import { SurveyStateBadge } from '../components/SurveyStateBadge';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
+import { useFilterRecords } from '../hooks/useFilterRecords';
+import { anyOfFilter, buildingFilter } from '../utils/recordFilters';
 
 type SurveyAction = 'publish' | 'close' | 'delete';
 
@@ -29,6 +32,7 @@ export function SurveysPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const gridRef = useRef<GridViewHandle>(null);
+  const buildings = useFilterRecords(searchBuildings);
   const { canEdit } = useMenuAccess();
   const canEditSurveys = canEdit(menuCodesForPath('/surveys'));
   const [pending, setPending] = useState<{ action: SurveyAction; row: SurveyGridRow } | null>(null);
@@ -128,7 +132,10 @@ export function SurveysPage() {
           },
           { propertyName: 'ParticipantCount', header: t('surveys.columns.participants'), sortable: true, filter: { type: 'numberRange' } },
           { propertyName: 'EligibleCount', header: t('surveys.columns.eligible'), sortable: true, filter: { type: 'numberRange' } },
-          { propertyName: 'BuildingTitles', header: t('surveys.columns.buildings'), sortable: true, filterOperator: 'like' },
+          {
+            propertyName: 'BuildingTitles', header: t('surveys.columns.buildings'), sortable: true,
+            filter: anyOfFilter(buildingFilter(buildings), 'SurveyBuildings'),
+          },
           {
             propertyName: 'RespondentBasis',
             header: t('surveys.columns.basis'),

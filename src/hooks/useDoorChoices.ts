@@ -12,7 +12,7 @@ import type { CameraListItem } from '../types/camera';
 import { deviceKindOf, type DeviceFullInfo } from '../types/device';
 import type { ElevatorFullInfo } from '../types/elevator';
 import type { ParkingFullInfo } from '../types/parking';
-import { toCameraPickerCells } from '../utils/cameraGrid';
+import { toCameraCells } from '../utils/cameraGrid';
 import { toDeviceGridCells } from '../utils/deviceGrid';
 import type { EquipmentKind } from '../utils/doorEquipment';
 import { toElevatorGridCells } from '../utils/elevatorGrid';
@@ -43,7 +43,7 @@ export interface DoorChoices extends DoorLists {
    * The rows of the pickers of readers, plate cameras and elevators. A reader or a camera reads for only one door. `doorOf` answers which
    * door that is, or null when it is free. When that door keeps it, `refusal` is the text that tells the user why it cannot be chosen.
    */
-  pickers: (doorOf: (reader: DoorReader, kind: EquipmentKind) => { title: string; refusal?: string } | null) => EquipmentPickers;
+  pickers: (doorOf: (reader: DoorReader, kind: EquipmentKind) => { id: string; title: string; refusal?: string } | null) => EquipmentPickers;
 }
 
 const NO_LISTS: DoorLists = { boards: [], readers: [], plateCameras: [], elevators: [], parkings: [] };
@@ -98,16 +98,16 @@ export function useDoorChoices(isOpen: boolean): DoorChoices {
     },
     pickers: (doorOf) => {
       const refusals = new Map<string, string>();
-      const doorTitle = (reader: DoorReader, kind: EquipmentKind) => {
+      const doorCells = (reader: DoorReader, kind: EquipmentKind) => {
         const door = doorOf(reader, kind);
         if (door?.refusal) refusals.set(reader.id, door.refusal);
-        return door?.title ?? '';
+        return { DoorId: door?.id ?? '', DoorTitle: door?.title ?? '' };
       };
       const common = { status, onRetry: retry };
       const refusal = ({ Id }: { Id: string }) => refusals.get(Id) ?? null;
       return {
-        reader: { ...common, refusal, rows: lists.readers.map((reader) => ({ ...toDeviceGridCells(reader), DoorTitle: doorTitle(reader, 'reader') })) },
-        camera: { ...common, refusal, rows: lists.plateCameras.map((camera) => ({ ...toCameraPickerCells(camera), DoorTitle: doorTitle(camera, 'camera') })) },
+        reader: { ...common, refusal, rows: lists.readers.map((reader) => ({ ...toDeviceGridCells(reader), ...doorCells(reader, 'reader') })) },
+        camera: { ...common, refusal, rows: lists.plateCameras.map((camera) => ({ ...toCameraCells(camera), ...doorCells(camera, 'camera') })) },
         elevator: { ...common, rows: lists.elevators.map(toElevatorGridCells) },
       };
     },

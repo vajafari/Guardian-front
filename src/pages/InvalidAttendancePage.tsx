@@ -1,15 +1,19 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineEye } from 'react-icons/hi';
+import { searchAllBuildingDoors } from '../api/buildingDoorService';
+import { searchBuildings } from '../api/buildingService';
 import { ATTENDANCE_ENDPOINTS } from '../api/config';
 import { EventDetailsDialog } from '../components/EventDetailsDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { Button, Card } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { REFUSAL_REASONS } from '../data/refusalReasons';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import type { InvalidAttendanceGridRow } from '../types/attendance';
 import type { EventDetails } from '../types/eventDetails';
 import { invalidAttendanceDetails, refusalReasonText } from '../utils/eventDetails';
+import { buildingFilter, doorFilter } from '../utils/recordFilters';
 
 /** AttendanceInvalidGridViewReport: only its write access saves a description (the page also opens with another menu). */
 const INVALID_ATTENDANCE_REPORT_MENU = 10062;
@@ -19,6 +23,8 @@ export function InvalidAttendancePage() {
   const { canEdit } = useMenuAccess();
   const gridRef = useRef<GridViewHandle>(null);
   const [details, setDetails] = useState<EventDetails | null>(null);
+  const buildings = useFilterRecords(searchBuildings);
+  const doors = useFilterRecords(searchAllBuildingDoors);
 
   return (
     <Card>
@@ -44,13 +50,13 @@ export function InvalidAttendancePage() {
           {
             propertyName: 'BuildingTitle',
             header: t('attendanceReports.fields.building'),
-            filterOperator: 'like',
+            filter: buildingFilter(buildings),
             render: (row) => row.BuildingTitle || '—',
           },
           {
             propertyName: 'DoorTitle',
             header: t('attendanceReports.fields.door'),
-            filterOperator: 'like',
+            filter: doorFilter(doors),
             render: (row) => row.DoorTitle || '—',
           },
           {

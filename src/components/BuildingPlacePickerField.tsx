@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineCube, HiOutlineHome } from 'react-icons/hi2';
+import { searchBuildingsWithFloors, searchBuildingsWithUnits } from '../api/buildingService';
 import type { BuildingSpaceGridRow } from '../api/buildingSpaceService';
 import type { BuildingUnitGridRow } from '../api/buildingUnitService';
 import { BUILDING_SPACE_ENDPOINTS, BUILDING_UNIT_ENDPOINTS } from '../api/config';
 import type { GridViewFilterGroup } from '../api/gridViewProtocol';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import { buildingSpaceGridColumns } from '../utils/buildingSpaceGrid';
 import { buildingUnitGridColumns, buildingUnitGridSort } from '../utils/buildingUnitGrid';
 import { GridView } from './GridView';
@@ -42,6 +44,8 @@ function BuildingPlacePickerDialog({
   // The chosen places in the order they were chosen; a place keeps its title while its grid page is not shown.
   const [choice, setChoice] = useState<readonly BuildingPlace[]>(selected);
   const [selectedOnly, setSelectedOnly] = useState(false);
+  const allBuildings = useFilterRecords(kind === 'unit' ? searchBuildingsWithFloors : searchBuildingsWithUnits);
+  const buildings = buildingId ? allBuildings.filter(({ id }) => id === buildingId) : allBuildings;
   const selection = new Set(choice.map(({ id }) => id));
 
   const unitPlace = (row: BuildingUnitGridRow): BuildingPlace => ({
@@ -76,7 +80,7 @@ function BuildingPlacePickerDialog({
           dataUrl={BUILDING_UNIT_ENDPOINTS.gridView}
           profileKey={profileKey}
           rowKey={(row) => row.Id}
-          columns={buildingUnitGridColumns(t).filter(({ propertyName }) => !buildingId || propertyName !== 'BuildingTitle')}
+          columns={buildingUnitGridColumns(t, buildings).filter(({ propertyName }) => !buildingId || propertyName !== 'BuildingTitle')}
           defaultSort={buildingUnitGridSort}
           externalFilters={filters}
           emptyText={t(buildingId ? 'buildingPlacePicker.unitEmpty' : 'buildingUnits.empty')}
@@ -89,7 +93,7 @@ function BuildingPlacePickerDialog({
           dataUrl={BUILDING_SPACE_ENDPOINTS.gridView}
           profileKey={profileKey}
           rowKey={(row) => row.Id}
-          columns={buildingSpaceGridColumns(t).filter(({ propertyName }) => (!buildingId || propertyName !== 'BuildingTitle') && (!exclusiveOnly || propertyName !== 'SpaceNature'))}
+          columns={buildingSpaceGridColumns(t, buildings).filter(({ propertyName }) => (!buildingId || propertyName !== 'BuildingTitle') && (!exclusiveOnly || propertyName !== 'SpaceNature'))}
           defaultSort={[{ propertyName: 'Title', direction: 'asc' }]}
           externalFilters={filters}
           emptyText={t('buildingPlacePicker.spaceEmpty')}

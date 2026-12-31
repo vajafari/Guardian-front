@@ -28,6 +28,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { GridView } from './GridView';
 import { PersonDeviceEnrollDialog, type PersonDeviceEnrollTarget } from './PersonDeviceEnrollDialog';
 import { useProducerLabel } from '../hooks/useProducerLabel';
+import { recordFilter } from '../utils/gridViewFilters';
 import { Alert, Button, Spinner } from './ui';
 
 interface GeneralProfile {
@@ -40,6 +41,7 @@ interface GeneralProfile {
 interface DeviceRow {
   id: string;
   deviceNumber: number | null;
+  deviceId: string;
   deviceTitle: string;
   producer: string;
   verificationStyle: string;
@@ -173,6 +175,7 @@ export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendin
     return {
       id: row.id,
       deviceNumber: device?.deviceNumber ?? null,
+      deviceId: row.deviceId ?? '',
       deviceTitle: device?.title ?? t('persons.device.unknownDevice'),
       producer: producerLabel(row.producerNumber, row.sdkVersion),
       // An empty field of a device row takes the general row's value on that device.
@@ -192,7 +195,8 @@ export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendin
   const deviceColumns = useMemo<GridViewColumn<DeviceRow>[]>(() => [
     { propertyName: 'deviceNumber', header: t('persons.device.columns.deviceNumber'), sortable: true, filter: { type: 'number' },
       render: (row) => (row.deviceNumber == null ? '—' : String(row.deviceNumber)) },
-    { propertyName: 'deviceTitle', header: t('persons.device.columns.device'), sortable: true, filter: { type: 'text' } },
+    { propertyName: 'deviceTitle', header: t('persons.device.columns.device'), sortable: true,
+      filter: recordFilter(deviceRows, 'deviceId', ['deviceTitle'], (row) => row.deviceTitle) },
     { propertyName: 'producer', header: t('persons.device.fields.producer'), sortable: true, filter: { type: 'text' } },
     { propertyName: 'verificationStyle', header: t('persons.device.fields.verificationStyle'), sortable: true, filter: { type: 'text' } },
     { propertyName: 'privilege', header: t('persons.device.fields.privilege'), sortable: true, filter: { type: 'text' } },
@@ -200,7 +204,7 @@ export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendin
       render: (row) => (row.rfCardNumber ? <bdi dir="ltr">{row.rfCardNumber}</bdi> : inherited) },
     { propertyName: 'hasPassword', header: t('persons.device.fields.devicePassword'),
       render: (row) => (row.hasPassword ? t('persons.device.passwordSet') : inherited) },
-  ], [t, inherited]);
+  ], [t, inherited, deviceRows]);
 
   // The images of a card: its producer's first, then those of producer "All" that every producer falls back to.
   const imagesOf = (producer: EnrollProducer) => (images ?? [])

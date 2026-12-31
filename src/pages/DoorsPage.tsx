@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineLightningBolt, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
-import { deleteBuildingDoor, type BuildingDoorGridRow } from '../api/buildingDoorService';
+import { deleteBuildingDoor, searchAllBuildingDoors, type BuildingDoorGridRow } from '../api/buildingDoorService';
 import { BUILDING_DOOR_ENDPOINTS } from '../api/config';
 import { BuildingDoorFormDialog } from '../components/BuildingDoorFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -11,14 +11,17 @@ import { Alert, Button, Card } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useBuildingDoorForm } from '../hooks/useBuildingDoorForm';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import { BuildingDoorError } from '../types/buildingDoor';
-import { doorGridColumns } from '../utils/doorGrid';
+import { doorGridColumns, toDoorGridCells } from '../utils/doorGrid';
 
 /** Every door of every board: the place to look a door up, define it, choose its reader and send it a command. */
 export function DoorsPage() {
   const { t } = useTranslation();
   const { canEdit } = useMenuAccess();
   const gridRef = useRef<GridViewHandle>(null);
+  const [revision, setRevision] = useState(0);
+  const doors = useFilterRecords(searchAllBuildingDoors, revision);
   const doorForm = useBuildingDoorForm();
   const [commandDoor, setCommandDoor] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; title: string } | null>(null);
@@ -27,6 +30,11 @@ export function DoorsPage() {
   // The commands go through the devices menu, the doors also through the ports menu.
   const canCommand = canEdit(menuCodesForPath('/devices'));
 
+  const reload = () => {
+    gridRef.current?.reload();
+    setRevision((value) => value + 1);
+  };
+
   const confirmDelete = async () => {
     if (!deleting) return;
     setIsDeleting(true);
@@ -34,7 +42,7 @@ export function DoorsPage() {
     try {
       await deleteBuildingDoor(deleting.id);
       setDeleting(null);
-      gridRef.current?.reload();
+      reload();
     } catch (err) {
       setDeleteError(t(`buildingDoors.errors.${err instanceof BuildingDoorError ? err.code : 'unknown'}`));
     } finally {
@@ -63,7 +71,7 @@ export function DoorsPage() {
           { format: 'excel', url: BUILDING_DOOR_ENDPOINTS.gridViewExcel, filename: 'door-list.xlsx', includeVisibleColumns: true },
           { format: 'csv', url: BUILDING_DOOR_ENDPOINTS.gridViewCsv, filename: 'door-list.csv', includeVisibleColumns: true },
         ]}
-        columns={doorGridColumns(t)}
+        columns={doorGridColumns(t, doors.map(toDoorGridCells))}
         actions={(row) => (
           <>
             {canCommand && (
@@ -81,7 +89,7 @@ export function DoorsPage() {
         )}
       />
 
-      <BuildingDoorFormDialog {...doorForm.dialog} onSaved={() => gridRef.current?.reload()} />
+      <BuildingDoorFormDialog {...doorForm.dialog} onSaved={reload} />
       <GuardianControllerDoorCommandsDialog door={commandDoor} onClose={() => setCommandDoor(null)} />
       <ConfirmDialog
         isOpen={!!deleting}

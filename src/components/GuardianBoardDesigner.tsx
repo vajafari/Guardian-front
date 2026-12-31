@@ -190,9 +190,13 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     Title: data.title,
     IoType: data.ioType,
     DoorUsage: data.doorUsage,
+    ElevatorId: data.elevatorId ?? '',
     ElevatorTitle: recordTitle('elevator', data.elevatorId),
+    ParkingId: data.parkingId ?? '',
     ParkingTitle: parkings.find(({ value }) => value === data.parkingId)?.label ?? (data.parkingId ? saved?.parkingTitle : null) ?? '',
+    ReaderDeviceId: data.readerDeviceId ?? '',
     ReaderDeviceTitle: recordTitle('reader', data.readerDeviceId),
+    ReaderCameraId: data.readerCameraId ?? '',
     ReaderCameraTitle: recordTitle('camera', data.readerCameraId),
     IsActive: data.isActive,
   }));
@@ -206,9 +210,9 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
    */
   const pickers = doorChoices.pickers(({ id, title, doorId, doorTitle }, kind) => {
     const door = doorNodes.find(({ data }) => data[EQUIPMENT_FIELDS[kind]] === id);
-    if (door) return { title: door.data.title };
+    if (door) return { id: door.data.id, title: door.data.title };
     if (!doorId || ownDoorIds.has(doorId)) return null;
-    return { title: doorTitle ?? '—', refusal: t(`equipmentPicker.${kind}.taken`, { title, door: doorTitle ?? '—' }) };
+    return { id: doorId, title: doorTitle ?? '—', refusal: t(`equipmentPicker.${kind}.taken`, { title, door: doorTitle ?? '—' }) };
   });
 
   useEffect(() => {

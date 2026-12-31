@@ -5,7 +5,8 @@
 // Test data: unit 9801 on floor 3 of block A, the access level "PW Unit Page Level" (no doors), and for the "in use" check a space
 // PW-UNITPG-1 that the unit owns. All are deleted again at the end (also when a check fails).
 // Needs: dev server, a backend with the BuildingUnit/GridView full-info fix, GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin) and
-// GUARDIAN_UI_TEST_PASSWORD (pw_check_view_4, pw_check_edit_4, pw_check_none: groups "PW View 4" / "PW Edit 4" / "PW None", menu code 4).
+// GUARDIAN_UI_TEST_PASSWORD (pw_check_view_4, pw_check_edit_4, pw_check_none: groups "PW View 4" / "PW Edit 4" / "PW None", menu code 4);
+// optional GUARDIAN_UI_DB, the database of the backend (default Guardian).
 // node tools/ui-check/building-units-page.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -29,7 +30,7 @@ function check(name, ok, detail = '') {
 }
 /** Rows of a query as arrays of columns (ids and numbers only: sqlcmd prints this DB's Persian text as '?'). */
 function rows(query) {
-  const output = execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-s', '|', '-f', '65001',
+  const output = execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-s', '|', '-f', '65001',
     '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
   return output ? output.split(/\r?\n/).filter(Boolean).map((line) => line.split('|')) : [];
 }
@@ -118,7 +119,8 @@ const typeFilter = async (box, value) => {
   await box.fill(value);
   await box.press('Enter');
 };
-const filterBox = (page, t, header) => page.getByLabel(fill(t.gridView.filterColumn, { column: header }), { exact: true });
+const listLabel = (t, header) => fill(t.gridView.filterColumn, { column: header });
+const filterBox = (page, t, header) => page.getByLabel(listLabel(t, header), { exact: true });
 const rangeBox = (page, t, key, header) => page.getByLabel(fill(t.gridView[key], { column: header }), { exact: true });
 const sortButton = (page, header) => page.locator('thead tr.grid-view-headings th button.grid-view-sort', { hasText: header });
 const unitRowOf = (page) => page.locator('tbody tr.grid-view-row', { hasText: UNIT_TITLE });
@@ -231,18 +233,18 @@ async function adminFa() {
     let filtered = await applyFilter(page, () => typeFilter(filterBox(page, t, u.fields.title), '101'));
     const like101 = Number(scalar(`SELECT COUNT(*) FROM core.BuildingUnit WHERE Title LIKE '%101%'`));
     check('filter: unit number contains 101', filtered.totalRows === like101 && filtered.rows.every((row) => row.Title.includes('101')), `${filtered.totalRows} / db ${like101}`);
-    filtered = await applyFilter(page, () => typeFilter(filterBox(page, t, u.fields.building), blockA.title));
+    filtered = await applyFilter(page, () => setFilterValues(page, listLabel(t, u.fields.building), [blockAId]));
     const blockAAnd101 = Number(scalar(`SELECT COUNT(*) FROM core.BuildingUnit bu JOIN core.BuildingFloor f ON f.Id = bu.BuildingFloorId WHERE f.BuildingId = '${blockAId}' AND bu.Title LIKE '%101%'`));
-    check('filter: building name together with the unit number', filtered.totalRows === blockAAnd101 && filtered.rows.every((row) => row.BuildingTitle === blockA.title), `${filtered.totalRows} / db ${blockAAnd101}`);
+    check('filter: a building together with the unit number', filtered.totalRows === blockAAnd101 && filtered.rows.every((row) => row.BuildingTitle === blockA.title), `${filtered.totalRows} / db ${blockAAnd101}`);
     await clearFilters(page, t);
-    await rangeBox(page, t, 'rangeStart', u.fields.buildingFloor).fill('3');
-    filtered = await applyFilter(page, () => rangeBox(page, t, 'rangeEnd', u.fields.buildingFloor).fill('3'));
+    const thirdFloors = rows('SELECT LOWER(CAST(Id AS char(36))) FROM core.BuildingFloor WHERE FloorActualNumber = 3').flat();
+    filtered = await applyFilter(page, () => setFilterValues(page, listLabel(t, u.fields.buildingFloor), thirdFloors));
     const onFloor3 = Number(scalar(`SELECT COUNT(*) FROM core.BuildingUnit bu JOIN core.BuildingFloor f ON f.Id = bu.BuildingFloorId WHERE f.FloorActualNumber = 3`));
-    check('filter: floor number range 3 to 3 (both blocks)', filtered.totalRows === onFloor3 && filtered.totalRows > 0 && filtered.rows.every((row) => row.FloorActualNumber === 3), `${filtered.totalRows} / db ${onFloor3}`);
+    check('filter: the third floors of all buildings together', filtered.totalRows === onFloor3 && filtered.totalRows > 0 && filtered.rows.every((row) => row.FloorActualNumber === 3), `${filtered.totalRows} / db ${onFloor3}`);
     const filteredCells = await cellsOf(bodyRows(page).first());
     check('filter: the floor column still shows the floor title', filteredCells[1] === floor3Title, filteredCells[1]);
     await clearFilters(page, t);
-    filtered = await applyFilter(page, () => setFilterValues(page, fill(t.gridView.filterColumn, { column: u.fields.unitType }), ['2']));
+    filtered = await applyFilter(page, () => setFilterValues(page, listLabel(t, u.fields.unitType), ['2']));
     const commercial = Number(scalar('SELECT COUNT(*) FROM core.BuildingUnit WHERE UnitType = 2'));
     check('filter: unit type "commercial"', filtered.totalRows === commercial, `${filtered.totalRows} / db ${commercial}`);
     if (commercial === 0) check('filter: no match shows the empty text', await page.getByText(u.empty, { exact: true }).isVisible());

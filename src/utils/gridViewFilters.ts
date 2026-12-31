@@ -1,6 +1,8 @@
 import { isGridViewFilterValueValid, isValueFreeOperator, type GridViewFilterValue } from '../api/gridViewProtocol';
-import type { GridViewColumn, GridViewOperator } from '../types/gridView';
+import i18n from '../i18n';
+import type { GridViewColumn, GridViewColumnFilter, GridViewOperator } from '../types/gridView';
 import { localDateTimeToApi, localDayStartToApi } from './dateTime';
+import { queryLocalGrid } from './localGridView';
 
 export interface GridViewFilterDraft {
   values: string[];
@@ -14,6 +16,21 @@ export function getGridViewColumnFilter<TRow extends object>(column: GridViewCol
   return column.filter ?? (column.filterOperator
     ? { type: 'text' as const, operators: column.filterOperator === 'like' ? TEXT_OPERATORS : undefined }
     : undefined);
+}
+
+/**
+ * The list filter of a column that shows the title of another record, for example the building of a device. The choices are the records that the
+ * `rows` have, in the order of their `sortBy` columns. The filter compares their ids, because two records can have the same title.
+ * `propertyName` is the id column of the grid, when it is called otherwise than the id of the `rows`.
+ */
+export function recordFilter<TRow extends object>(
+  rows: readonly TRow[], idName: keyof TRow & string, sortBy: readonly (keyof TRow & string)[], label: (row: TRow) => string,
+  propertyName: string = idName,
+): GridViewColumnFilter {
+  const sorted = queryLocalGrid(rows, [], sortBy.map((name) => ({ propertyName: name, direction: 'asc' })), i18n.resolvedLanguage);
+  const labels = new Map(sorted.map((row) => [String(row[idName] ?? ''), label(row)]));
+  labels.delete('');
+  return { type: 'multiSelect', propertyName, options: [...labels].map(([value, title]) => ({ value, label: title })) };
 }
 
 /** A column filtered by typing text: its search runs when Enter is pressed, not on every typed character. */
@@ -56,7 +73,7 @@ export function getGridViewFilterOperator<TRow extends object>(
   draft: GridViewFilterDraft = EMPTY_DRAFT,
 ): GridViewOperator {
   const filter = getGridViewColumnFilter(column);
-  if (filter?.type === 'multiSelect') return 'contain';
+  if (filter?.type === 'multiSelect') return filter.operator ?? 'contain';
   if (filter?.type === 'select' || !filter) return 'equal';
   return draft.operator ?? column.filterOperator ?? ('operators' in filter ? filter.operators?.[0] : undefined) ?? 'equal';
 }
@@ -67,7 +84,7 @@ export function getGridViewFilterConditions<TRow extends object>(
 ): GridViewFilterValue[] {
   const filter = getGridViewColumnFilter(column);
   if (!filter) return [];
-  const { propertyName } = column;
+  const propertyName = ('propertyName' in filter && filter.propertyName) || column.propertyName;
   const [first = '', second = ''] = draft.values;
   // An instant column is filtered with instants: a day runs from local midnight to the next local midnight, and a
   // date-time range includes its whole last minute.

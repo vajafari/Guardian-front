@@ -4,6 +4,7 @@
 // a check asks for them. Everything is named «PW <tag> …», so checks with different tags can run at the same time.
 // Nothing is created for people: the checks use the first active people of the database.
 import { readFileSync } from 'node:fs';
+import { filterTrigger, setFilterText } from './multiselect-filter-helpers.mjs';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 export const API_URL = process.env.GUARDIAN_API_URL ?? 'https://localhost:44318';
@@ -314,14 +315,22 @@ export const gridRow = (scope, text) => scope.locator('tr.grid-view-row').filter
   has: (scope.page ? scope.page() : scope).locator('td', { hasText: new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }),
 });
 
-/** Narrows a grid to a title with its text filter, which is searched on Enter, and waits for the answer. */
+/**
+ * Narrows a grid to the rows that have this text in a column («» = all rows) and waits for the answer: a text filter is typed and searched with
+ * Enter, and in a list filter every choice with the text is ticked and applied.
+ */
 export async function filterGrid(page, t, header, text, urlPart) {
-  const box = page.getByLabel(fill(t.gridView.filterColumn, { column: header }), { exact: true });
-  await box.waitFor();
-  const loaded = page.waitForResponse((response) => response.url().includes(urlPart) && response.request().method() === 'GET');
-  await box.fill(text);
-  await box.press('Enter');
-  await loaded;
+  const label = fill(t.gridView.filterColumn, { column: header });
+  const list = filterTrigger(page, label);
+  const box = page.locator(`input[aria-label="${label}"]`);
+  await box.or(list).first().waitFor();
+  const isList = await list.count() > 0;
+  const filter = async () => {
+    if (isList) return setFilterText(page, label, text);
+    await box.fill(text);
+    return box.press('Enter');
+  };
+  await Promise.all([page.waitForResponse((response) => response.url().includes(urlPart) && response.request().method() === 'GET'), filter()]);
   await page.waitForTimeout(200);
 }
 

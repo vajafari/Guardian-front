@@ -13,7 +13,7 @@ export function GridViewFilter<TRow extends object>({
   column: GridViewColumn<TRow>;
   value?: GridViewFilterDraft;
   onChange: (value: GridViewFilterDraft) => void;
-  /** A text filter searches only when it is submitted: Enter in its field (no argument) or a new operator (given). */
+  /** Searches at once: Enter in a text filter (no argument), a new operator of one, or the applied choice of a list. */
   onSubmit: (value?: GridViewFilterDraft) => void;
 }) {
   const { t } = useTranslation();
@@ -62,7 +62,7 @@ export function GridViewFilter<TRow extends object>({
     return (
       <div>
         <GridViewMultiSelectFilter header={column.header} options={filter.options} values={value.values.filter(Boolean)}
-          invalid={Boolean(error)} onChange={setValues} />
+          invalid={Boolean(error)} onApply={(values) => onSubmit({ ...value, values })} />
         {error && <span className="text-xs text-error">{t(error)}</span>}
       </div>
     );

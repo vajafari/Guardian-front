@@ -1,10 +1,15 @@
 import type { TFunction } from 'i18next';
 import type { BuildingSpaceGridRow } from '../api/buildingSpaceService';
 import { SPACE_NATURE_OPTIONS, SPACE_TYPE_OPTIONS } from '../types/buildingSpace';
+import type { BuildingFullInfo } from '../types/buildingFloor';
 import type { GridViewColumn } from '../types/gridView';
+import { buildingFilter, floorFilter, ownerUnitFilter } from './recordFilters';
 
-/** The columns of `BuildingSpace/GridView` rows: the spaces page and the contract form's space picker. */
-export function buildingSpaceGridColumns(t: TFunction): GridViewColumn<BuildingSpaceGridRow>[] {
+/**
+ * The columns of `BuildingSpace/GridView` rows: the spaces page and the space picker. The filters offer the `buildings`, their floors and their
+ * units (`searchBuildingsWithUnits`).
+ */
+export function buildingSpaceGridColumns(t: TFunction, buildings: readonly BuildingFullInfo[]): GridViewColumn<BuildingSpaceGridRow>[] {
   return [
     {
       propertyName: 'Title',
@@ -40,18 +45,18 @@ export function buildingSpaceGridColumns(t: TFunction): GridViewColumn<BuildingS
       propertyName: 'BuildingTitle',
       header: t('buildingSpaces.fields.building'),
       sortable: true,
-      filterOperator: 'like',
+      filter: buildingFilter(buildings),
     },
     {
       propertyName: 'BuildingFloorTitle',
       header: t('buildingSpaces.fields.buildingFloor'),
-      filterOperator: 'like',
+      filter: floorFilter(buildings),
       render: (row) => row.BuildingFloorTitle || '—',
     },
     {
       propertyName: 'OwnerBuildingUnitTitle',
       header: t('buildingSpaces.fields.ownerBuildingUnit'),
-      filterOperator: 'like',
+      filter: ownerUnitFilter(buildings),
       render: (row) => row.OwnerBuildingUnitTitle || '—',
     },
     {

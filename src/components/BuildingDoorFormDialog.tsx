@@ -85,6 +85,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
   const hintKind = door?.isActive && !fitsBoard(door.doorUsage, boardKind) ? 'mixed' : boardKind;
   const noUsageText = usageOptions.length ? undefined : t(`buildingDoors.boardKinds.${boardKind}`);
   const pickers = choices.pickers(({ title: readerTitle, doorId, doorTitle }, kind) => (doorId ? {
+    id: doorId,
     title: doorTitle ?? '—',
     refusal: doorId === door?.id ? undefined : t(`equipmentPicker.${kind}.taken`, { title: readerTitle, door: doorTitle ?? '—' }),
   } : null));

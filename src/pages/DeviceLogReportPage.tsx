@@ -1,17 +1,22 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineEye } from 'react-icons/hi';
+import { searchAllBuildingDoors } from '../api/buildingDoorService';
+import { searchBuildings } from '../api/buildingService';
 import { DEVICE_LOG_ENDPOINTS } from '../api/config';
+import { listDevicesOfReports } from '../api/deviceService';
 import { EventDetailsDialog } from '../components/EventDetailsDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { Button, Card } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { DEVICE_LOG_EVENTS } from '../data/deviceEvents';
 import { menuCodesForPath } from '../data/menuAccess';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import { useProducerLabel } from '../hooks/useProducerLabel';
 import type { DeviceLogGridRow } from '../types/attendance';
 import type { EventDetails } from '../types/eventDetails';
 import { deviceEventDetails } from '../utils/eventDetails';
+import { buildingFilter, deviceFilter, doorFilter } from '../utils/recordFilters';
 
 /** ProducerEnumeration. */
 const PRODUCERS = [16, 1, 2, 4, 8];
@@ -23,6 +28,9 @@ export function DeviceLogReportPage() {
   const producerLabel = useProducerLabel();
   const gridRef = useRef<GridViewHandle>(null);
   const [details, setDetails] = useState<EventDetails | null>(null);
+  const buildings = useFilterRecords(searchBuildings);
+  const devices = useFilterRecords(listDevicesOfReports);
+  const doors = useFilterRecords(searchAllBuildingDoors);
 
   return (
     <Card>
@@ -50,9 +58,9 @@ export function DeviceLogReportPage() {
             sortable: true,
             filter: { type: 'dateTimeRange' },
           },
-          { propertyName: 'BuildingTitle', header: t('attendanceReports.fields.building'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'DoorTitle', header: t('attendanceReports.fields.door'), sortable: true, filterOperator: 'like' },
-          { propertyName: 'DeviceTitle', header: t('attendanceReports.fields.device'), sortable: true, filterOperator: 'like' },
+          { propertyName: 'BuildingTitle', header: t('attendanceReports.fields.building'), sortable: true, filter: buildingFilter(buildings) },
+          { propertyName: 'DoorTitle', header: t('attendanceReports.fields.door'), sortable: true, filter: doorFilter(doors) },
+          { propertyName: 'DeviceTitle', header: t('attendanceReports.fields.device'), sortable: true, filter: deviceFilter(devices) },
           {
             propertyName: 'ProducerNumber',
             header: t('attendanceReports.fields.producer'),

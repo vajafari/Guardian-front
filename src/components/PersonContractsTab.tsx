@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { searchBuildings } from '../api/buildingService';
 import { CONTRACT_ENDPOINTS } from '../api/config';
 import {
   deleteContract,
@@ -16,6 +17,8 @@ import { ContractFormDialog } from './ContractFormDialog';
 import { GridView, type GridViewHandle } from './GridView';
 import { Alert, Button, Spinner } from './ui';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { useFilterRecords } from '../hooks/useFilterRecords';
+import { buildingFilter } from '../utils/recordFilters';
 
 /** A contract of a new person, kept until the person is saved: the body to send, and the same contract to show and edit. */
 export interface PendingContract {
@@ -74,6 +77,7 @@ export function PersonContractsTab({ personId, personName, canEdit, pendingContr
     gridRef.current?.reload();
   };
 
+  const buildings = useFilterRecords(searchBuildings);
   const contractIds = useMemo(() => [...new Set((memberships ?? []).map((row) => row.contractId))], [memberships]);
   const rolesByContract = useMemo(() => {
     const roles = new Map<string, number[]>();
@@ -130,7 +134,7 @@ export function PersonContractsTab({ personId, personName, canEdit, pendingContr
       render: (row) => (rolesByContract.get(row.Id) ?? []).map((role) => t(`contracts.contractPersonRoles.${role}`)).join(t('applicationInfo.listSeparator')) || '—',
     },
     { propertyName: 'ContractType', header: t('contracts.fields.contractType'), render: (row) => t(`contracts.contractTypes.${row.ContractType}`) },
-    { propertyName: 'BuildingTitle', header: t('contracts.fields.building'), sortable: true, filterOperator: 'like' },
+    { propertyName: 'BuildingTitle', header: t('contracts.fields.building'), sortable: true, filter: buildingFilter(buildings) },
     {
       propertyName: 'BuildingUnitTitle', header: t('contracts.fields.target'),
       render: (row) => row.BuildingUnitTitle || row.BuildingSpaceTitle || '—',
@@ -138,7 +142,7 @@ export function PersonContractsTab({ personId, personName, canEdit, pendingContr
     // Contract.StartDate / EndDate are SQL `date`: a date-only range filter.
     { propertyName: 'StartDate', dataType: 'date', header: t('contracts.fields.startDate'), sortable: true, filter: { type: 'dateRange' } },
     { propertyName: 'EndDate', dataType: 'date', header: t('contracts.fields.endDate'), sortable: true, filter: { type: 'dateRange' } },
-  ], [t, rolesByContract]);
+  ], [t, rolesByContract, buildings]);
 
   if (loadFailed) {
     return (

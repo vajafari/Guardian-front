@@ -2,7 +2,7 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { DEVICE_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { DeviceError, type DeviceErrorCode, type DeviceFullInfo, type DevicePayload } from '../types/device';
+import { DeviceError, type DeviceErrorCode, type DeviceFullInfo, type DeviceListItem, type DevicePayload } from '../types/device';
 
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const DEVICE_LIMIT = 33;
@@ -46,8 +46,8 @@ const CODE_TO_ERROR: Array<[number, DeviceErrorCode]> = [
 
 /**
  * GridViewData rows come back PascalCase (unlike every other endpoint in this
- * app, which is camelCase) and use "" instead of null for empty nvarchar
- * fields — this maps that shape to the rest of the app's convention.
+ * app, which is camelCase) and use "" instead of null for every empty
+ * field — this maps that shape to the rest of the app's convention.
  */
 export interface DeviceGridRow {
   Id: string;
@@ -71,6 +71,7 @@ export interface DeviceGridRow {
   HasUserStorage: boolean;
   BuildingTitle: string;
   BuildingFloorTitle: string;
+  BuildingFloorActualNumber: number | '';
   DoorId: string;
   DoorTitle: string;
 }
@@ -102,6 +103,7 @@ export function mapDeviceGridRow(row: DeviceGridRow): DeviceFullInfo {
     hasUserStorage: row.HasUserStorage,
     buildingTitle: row.BuildingTitle,
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
+    buildingFloorActualNumber: row.BuildingFloorActualNumber === '' ? null : row.BuildingFloorActualNumber,
     doorId: emptyToNull(row.DoorId),
     doorTitle: emptyToNull(row.DoorTitle),
   };
@@ -120,6 +122,15 @@ export async function listAllDevices(): Promise<DeviceFullInfo[]> {
     params: { C: '', S: 'DeviceNumber¤1', P: 1, I: 1000 },
   });
   return data.rows.map(mapDeviceGridRow);
+}
+
+/**
+ * Every device with its titles, also the inactive ones, for the filters of the reports: the traffics of a device that was replaced stay in them.
+ * It is open to the menus of these reports, and the server leaves out the password, the IP address and the settings.
+ */
+export async function listDevicesOfReports(): Promise<DeviceListItem[]> {
+  const { data } = await httpClient.get<DeviceListItem[]>(DEVICE_ENDPOINTS.getAllWithoutPassword);
+  return data;
 }
 
 export async function getFirstUnusedDeviceNumber(): Promise<number> {

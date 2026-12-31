@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ATTENDANCE_ENDPOINTS } from '../api/config';
+import { listParkings } from '../api/parkingService';
 import { EventDetailsDialog } from '../components/EventDetailsDialog';
 import { GridView } from '../components/GridView';
 import { Button, Card } from '../components/ui';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import type { ParkingAttendanceGridRow } from '../types/attendance';
 import type { EventDetails } from '../types/eventDetails';
 import { plateDisplayText } from '../utils/carPlate';
 import { parkingAttendanceDetails } from '../utils/eventDetails';
+import { buildingOfFilter, parkingFilter } from '../utils/recordFilters';
 
 export function ParkingAttendancePage() {
   const { t } = useTranslation();
   const [details, setDetails] = useState<EventDetails | null>(null);
+  const parkings = useFilterRecords(listParkings);
 
   return (
     <Card>
@@ -38,14 +42,14 @@ export function ParkingAttendancePage() {
             propertyName: 'ParkingTitle',
             header: t('attendanceReports.fields.parking'),
             sortable: true,
-            filterOperator: 'like',
+            filter: parkingFilter(parkings),
             render: (row) => row.ParkingTitle || '—',
           },
           {
             propertyName: 'BuildingTitle',
             header: t('attendanceReports.fields.building'),
             sortable: true,
-            filterOperator: 'like',
+            filter: buildingOfFilter(parkings),
             render: (row) => row.BuildingTitle || '—',
           },
           {

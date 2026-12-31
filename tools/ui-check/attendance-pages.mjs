@@ -1,6 +1,7 @@
 // Live check of the traffic reports (/attendance, /attendance/invalid, /attendance/parking, /attendance/cars-in-parking), of the device
 // event report (/device-log-report) and of the lists of elevators and parkings: every text filter answers and shows only matching rows
-// (a filter on a joined column used to fail on the count query), the lists of refusal reasons and of events filter too, a refused
+// (a filter on a joined column used to fail on the count query; a building, a door, a device and a parking are chosen from a list, see
+// grid-record-filters.mjs), the lists of refusal reasons and of events filter too, a refused
 // traffic shows its door, its card and why it was refused, and the CSV files have the columns of the pages. The window of a row is in
 // event-details.mjs. Only reads; a page without rows is named at the end, so run it on a database that has some traffics and events.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL. node tools/ui-check/attendance-pages.mjs
@@ -14,13 +15,13 @@ const api = await signIn();
 const t = locales.fa;
 const r = t.attendanceReports.fields;
 const PAGES = [
-  ['/attendance', '/api/core/Attendance/GridViewData', [[r.building, 'BuildingTitle'], [r.device, 'DeviceTitle'], [r.door, 'DoorTitle']]],
-  ['/attendance/invalid', '/api/core/Attendance/GridViewInvalidAttendance', [[r.building, 'BuildingTitle'], [r.door, 'DoorTitle'], [r.cardNumber, 'RfCardNumber']]],
-  ['/attendance/parking', '/api/core/Attendance/GridViewParkingAttendance', [[r.plate, 'PlateString'], [r.parking, 'ParkingTitle'], [r.building, 'BuildingTitle']]],
-  ['/attendance/cars-in-parking', '/api/core/Attendance/GridViewCarsInParking', [[r.plate, 'PlateString'], [r.parking, 'ParkingTitle'], [r.building, 'BuildingTitle']]],
-  ['/device-log-report', '/api/core/DeviceLog/GridViewData', [[r.building, 'BuildingTitle'], [r.door, 'DoorTitle'], [r.device, 'DeviceTitle'], [r.description, 'Description']]],
-  ['/elevators', '/api/core/Elevator/GridViewData', [[t.elevators.fields.title, 'Title'], [t.elevators.fields.building, 'BuildingTitle']]],
-  ['/parkings', '/api/core/Parking/GridViewData', [[t.parkings.fields.title, 'Title'], [t.parkings.fields.building, 'BuildingTitle']]],
+  ['/attendance', '/api/core/Attendance/GridViewData', []],
+  ['/attendance/invalid', '/api/core/Attendance/GridViewInvalidAttendance', [[r.cardNumber, 'RfCardNumber']]],
+  ['/attendance/parking', '/api/core/Attendance/GridViewParkingAttendance', [[r.plate, 'PlateString']]],
+  ['/attendance/cars-in-parking', '/api/core/Attendance/GridViewCarsInParking', [[r.plate, 'PlateString']]],
+  ['/device-log-report', '/api/core/DeviceLog/GridViewData', [[r.description, 'Description']]],
+  ['/elevators', '/api/core/Elevator/GridViewData', [[t.elevators.fields.title, 'Title']]],
+  ['/parkings', '/api/core/Parking/GridViewData', [[t.parkings.fields.title, 'Title']]],
 ];
 const untested = [];
 const allRows = async (grid) => (await api(`${grid}?C=&S=&P=1&I=100000`)).rows;

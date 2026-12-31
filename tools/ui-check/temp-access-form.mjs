@@ -264,13 +264,10 @@ try {
     await row.waitFor();
     check('the kind filters the rows', await savedRow(page, first, residents).count() === 0);
     await setFilterValues(page, kindFilter, []);
-    const doorFilter = page.getByLabel(fill(t.gridView.filterColumn, { column: c.doors }), { exact: true });
-    const loaded = page.waitForResponse((response) => response.url().includes(`${TEMP_ACCESS}/GridViewData`) && decodeURIComponent(response.url().replaceAll('+', ' ')).includes(yard.title));
-    await doorFilter.fill(yard.title);
-    await doorFilter.press('Enter');
-    await loaded;
+    await setFilterValues(page, fill(t.gridView.filterColumn, { column: c.doors }), [yard.id]);
     await savedRow(page, first, residents).waitFor({ state: 'detached' });
-    check('the doors filter the rows by title', await row.isVisible());
+    await row.waitFor();
+    check('a chosen counting door filters the rows', await savedRow(page, first, residents).count() === 0);
     await shot('temp-access-grid-fa');
   });
 

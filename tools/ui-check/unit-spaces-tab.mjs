@@ -27,7 +27,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 }
 function rows(query) {
-  const output = execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-s', '|', '-f', '65001',
+  const output = execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-s', '|', '-f', '65001',
     '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
   return output ? output.split(/\r?\n/).filter(Boolean).map((line) => line.split('|')) : [];
 }
@@ -384,11 +384,8 @@ try {
       if (await button.isEnabled()) await apply(() => button.click());
     };
 
-    // text filters: the title, number, building, floor, owner unit and access level — compared with the unfiltered rows
-    const textColumns = [
-      [f.title, 'Title', 0], [f.spaceNumber, 'SpaceNumber', 1], [f.building, 'BuildingTitle', 4], [f.buildingFloor, 'BuildingFloorTitle', 5], [f.ownerBuildingUnit, 'OwnerBuildingUnitTitle', 6],
-      [f.accessLevel, 'AccessLevelTitle', 7],
-    ];
+    // text filters: the title, number and access level — compared with the unfiltered rows
+    const textColumns = [[f.title, 'Title', 0], [f.spaceNumber, 'SpaceNumber', 1], [f.accessLevel, 'AccessLevelTitle', 7]];
     for (const [header, property, index] of textColumns) {
       const sample = String(all.find((row) => row[property])[property]);
       const needle = sample.length > 3 ? sample.slice(0, 3) : sample;
@@ -400,6 +397,17 @@ try {
       const cells = await columnCells(index);
       check(`spaces grid: «${header}» filter (Enter) — total equals the rows containing «${needle}»`,
         body.totalRows === expected && cells.length > 0 && cells.every((text) => text.includes(needle)), `${body.totalRows} / ${expected}`);
+      await clear();
+    }
+
+    // the building, the floor and the owner unit are chosen from a list
+    for (const [header, id, title, index] of [[f.building, 'BuildingId', 'BuildingTitle', 4], [f.buildingFloor, 'BuildingFloorId', 'BuildingFloorTitle', 5],
+      [f.ownerBuildingUnit, 'OwnerBuildingUnitId', 'OwnerBuildingUnitTitle', 6]]) {
+      const sample = all.find((row) => row[id]);
+      const expected = all.filter((row) => row[id] === sample[id]).length;
+      const body = await apply(() => setFilterValues(page, fill(fa.gridView.filterColumn, { column: header }), [sample[id]]));
+      const cells = await columnCells(index);
+      check(`spaces grid: «${header}» list — total equals the rows of «${sample[title]}»`, body.totalRows === expected && cells.length > 0 && cells.every((text) => text === String(sample[title])), `${body.totalRows} / ${expected}`);
       await clear();
     }
 

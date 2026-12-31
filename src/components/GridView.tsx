@@ -205,7 +205,7 @@ function GridViewContent<TRow extends object>({
     ?? defaultSort;
   const pageSize = preferences.pageSize ?? itemsPerPage;
   const draftError = columns.some((column) => getGridViewFilterError(column, filterDrafts[column.propertyName]));
-  // Typed in a text field and not searched yet (Enter), or waiting for the short pause of another filter.
+  // Typed in a text field and not searched yet (Enter), or waiting for the short pause of a number, a date or a yes/no filter.
   const hasPendingFilters = Object.keys(filterDrafts).some((name) => !isSameFilterDraft(filterDrafts[name], appliedFilters[name]));
   const textFilterNames = columns.filter(isTextFilterColumn).map(({ propertyName }) => propertyName).join(',');
   const activeFilters = columns.flatMap((column) => getGridViewFilterConditions(column, appliedFilters[column.propertyName]));
@@ -251,8 +251,8 @@ function GridViewContent<TRow extends object>({
     return () => observer.disconnect();
   }, []);
 
-  // A filter typed in a text field is searched when Enter is pressed (submitFilters), so a search costs one query and not one
-  // per character; the other filters (dates, numbers, lists) apply after a short pause.
+  // A text is searched when Enter is pressed and the ticks of a list when the user applies them (submitFilters), so a search costs one
+  // query and not one per character or tick. The other filters (dates, numbers, yes/no) apply after a short pause.
   useEffect(() => {
     if (draftError) return;
     const textNames = new Set(textFilterNames.split(','));
@@ -331,7 +331,7 @@ function GridViewContent<TRow extends object>({
     setAppliedFilters(EMPTY_FILTERS);
   };
 
-  /** Searches with everything typed in the filter row: Enter in a text filter, or a new operator of one (`changed`). */
+  /** Searches with everything in the filter row: Enter in a text filter, or a new operator of one or the applied choice of a list (`changed`). */
   const submitFilters = (changed?: { propertyName: string; value: GridViewFilterDraft }) => {
     const next = changed ? { ...filterDrafts, [changed.propertyName]: changed.value } : filterDrafts;
     setFilterDrafts(next);

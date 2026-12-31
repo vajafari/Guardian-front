@@ -8,6 +8,7 @@
 // GUARDIAN_UI_VIEW_PASSWORD (view-only). node tools/ui-check/cameras-page.mjs
 import { BASE_URL, browserPart } from './session.mjs';
 import { createResults, createWorld, fill, filterGrid, fitsSideways, gridRow, locales, openTab, sameIds, selectedTab } from './access-world.mjs';
+import { filterOptionTexts } from './multiselect-filter-helpers.mjs';
 import { chooseOption, isValid, optionTexts, selectedLabel, selectedValue, waitForOptions } from './searchable-select.mjs';
 
 const results = createResults();
@@ -65,11 +66,12 @@ async function gridPart({ page, shot }) {
   check('the door filters the rows', await page.locator('tr.grid-view-row').count() === 1 && await gridRow(page, gate).count() === 1);
   await shot('cameras-page-fa');
   await filterGrid(page, t, v.fields.door, '', GRID);
-  for (const [header, text, count] of [[place.building, world.buildingTitle, 1], [place.building, other.title, 0], [place.floor, world.floorTitle, 1]]) {
+  for (const [header, text] of [[place.building, world.buildingTitle], [place.floor, world.floorTitle]]) {
     await filterGrid(page, t, header, text, GRID);
-    check(`«${header}» = «${text}» → ${count}`, await page.locator('tr.grid-view-row').count() === count);
+    check(`«${header}» = «${text}» → its camera`, await page.locator('tr.grid-view-row').count() === 1 && await gridRow(page, gate).count() === 1);
     await filterGrid(page, t, header, '', GRID);
   }
+  check('a building without a camera is not offered', !(await filterOptionTexts(page, fill(t.gridView.filterColumn, { column: place.building }))).includes(other.title));
 }
 
 async function changePart({ page, shot }) {

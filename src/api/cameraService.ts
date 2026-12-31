@@ -124,10 +124,15 @@ function mapCameraError(err: unknown): CameraError {
   return new CameraError('unknown');
 }
 
+/** Every camera the user may see, without its user names, passwords and RTSP address. */
+export async function listCameras(): Promise<CameraListItem[]> {
+  const { data } = await httpClient.get<CameraListItem[]>(CAMERA_ENDPOINTS.getAll);
+  return data;
+}
+
 /** The plate recognition cameras the user may see, each with the door it reads for: the choices of a parking door. */
 export async function listPlateCameras(): Promise<CameraListItem[]> {
-  const { data } = await httpClient.get<CameraListItem[]>(CAMERA_ENDPOINTS.getAll);
-  return data.filter((camera) => camera.cameraTask === PLATE_RECOGNITION);
+  return (await listCameras()).filter((camera) => camera.cameraTask === PLATE_RECOGNITION);
 }
 
 export async function saveCamera(payload: CameraPayload, isEdit: boolean): Promise<void> {

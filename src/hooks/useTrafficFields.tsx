@@ -2,13 +2,14 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TrafficPhoto } from '../components/TrafficPhoto';
 import type { TrafficPhotos } from '../api/trafficPhotos';
-import type { GridViewColumn, GridViewFilterOption } from '../types/gridView';
+import type { GridViewColumn, GridViewColumnFilter, GridViewFilterOption } from '../types/gridView';
 import { DOOR_IO_TYPE_OPTIONS, DOOR_USAGE_OPTIONS } from '../types/buildingDoor';
 import { EXIT_DIRECTION, REFUSED_TRAFFIC, TRAFFIC_RESULTS, TRAFFIC_SOURCES, type Traffic } from '../types/trafficMonitoring';
 import { plateDisplayText } from '../utils/carPlate';
 import { dateToLocalIsoDate, formatIsoDate, formatTimeWithSeconds, isolateLtr } from '../utils/dateTime';
 import { refusalReasonText } from '../utils/eventDetails';
 import type { GridColumnLayout } from '../utils/gridProfile';
+import { recordFilter } from '../utils/gridViewFilters';
 
 /** VerificationStyle values of `attendanceReports.verificationStyles`, 0 (unknown) left out. */
 const VERIFICATION_STYLES = Array.from({ length: 23 }, (_, index) => index + 1);
@@ -90,6 +91,20 @@ export function useTrafficFields(photos: TrafficPhotos): GridViewColumn<Traffic>
       text('carTag', t('trafficMonitoring.fields.carTag')),
     ];
   }, [t, language, options, photos]);
+}
+
+/**
+ * The fields as the columns of the table: a door, a building, a device and a camera are filtered by a list of those that the shown traffics have.
+ * They are not in `useTrafficFields`, because the fields would then change with every traffic and all the cards would be drawn again.
+ */
+export function trafficTableColumns(fields: readonly GridViewColumn<Traffic>[], traffics: readonly Traffic[]): GridViewColumn<Traffic>[] {
+  const lists: Partial<Record<string, GridViewColumnFilter>> = {
+    door: recordFilter(traffics, 'doorId', ['door', 'building'], (row) => [row.door, row.building].filter(Boolean).join(' — ')),
+    building: recordFilter(traffics, 'buildingId', ['building'], (row) => row.building),
+    device: recordFilter(traffics, 'deviceId', ['device', 'building'], (row) => [row.device, row.building].filter(Boolean).join(' — ')),
+    camera: recordFilter(traffics, 'cameraId', ['camera', 'building'], (row) => [row.camera, row.building].filter(Boolean).join(' — ')),
+  };
+  return fields.map((field) => ({ ...field, filter: lists[field.propertyName] ?? field.filter }));
 }
 
 /** The user's fields in the user's order; a field that the saved view does not know (or no saved view at all) is as the page has it. */

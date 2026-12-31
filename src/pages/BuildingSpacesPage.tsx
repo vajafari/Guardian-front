@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineCog, HiOutlineEye, HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { searchBuildingsWithUnits } from '../api/buildingService';
 import { deleteBuildingSpace, mapBuildingSpaceGridRow, type BuildingSpaceGridRow } from '../api/buildingSpaceService';
 import { BUILDING_SPACE_ENDPOINTS } from '../api/config';
 import type { BuildingSpaceFullInfo } from '../types/buildingSpace';
@@ -10,11 +11,13 @@ import { BuildingSpaceViewDialog } from '../components/BuildingSpaceViewDialog';
 import { SpaceRsvSettingsDialog } from '../components/SpaceRsvSettingsDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import { buildingSpaceGridColumns } from '../utils/buildingSpaceGrid';
 
 export function BuildingSpacesPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const buildings = useFilterRecords(searchBuildingsWithUnits);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<BuildingSpaceFullInfo | null>(null);
   const [viewingSpace, setViewingSpace] = useState<BuildingSpaceFullInfo | null>(null);
@@ -61,7 +64,7 @@ export function BuildingSpacesPage() {
         dataUrl={BUILDING_SPACE_ENDPOINTS.gridView}
         rowKey={(row) => row.Id}
         emptyText={t('buildingSpaces.empty')}
-        columns={buildingSpaceGridColumns(t)}
+        columns={buildingSpaceGridColumns(t, buildings)}
         actions={(row) => (
           <>
             {(row.IsReservable || row.IsMembershipEnabled) && (

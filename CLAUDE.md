@@ -187,6 +187,8 @@ hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateF
               useTreeExpansion (open/closed nodes; for a tree with a search box: the browsed tree and, apart, the found tree — a
               search starts afresh with each change of its text, so "collapse all" before a search never hides its matches),
               useBlobUrl (the object URL of a file that is read with the user's token, freed by itself),
+              useFilterRecords (the records that a list filter of a grid offers, such as the buildings or the doors; read again when the page raises
+              `revision` after a save or a delete),
               useProfileSettings (the settings of a page that are kept in the user's profile: read once, saved shortly after a change and when
               the page closes; both monitoring pages), useKeepScreenOn (the screen does not turn off while the page is in front; both
               monitoring pages), useTrafficFields (the fields of a traffic: columns of the table and lines of a card)
@@ -195,7 +197,8 @@ pages/        <Entity>sPage.tsx (list), <Entity>DetailPage.tsx (/:id), reports, 
 routes/       ProtectedRoute
 styles/       theme.css (CSS-variable color tokens), components.css (@apply classes for kit + grid), fonts.css (IRANSans for fa)
 types/        one file per entity: payload/DTO interfaces, status unions, and a typed <Entity>Error class
-utils/        gridViewFilters, gridProfile (read/write column layout in the profile JSON), localGridView (client-side
+utils/        gridViewFilters, recordFilters (the list filters of the columns that show a building, a floor, a unit, a door, a device or a parking),
+              gridProfile (read/write column layout in the profile JSON), localGridView (client-side
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               deviceGrid / cameraGrid / elevatorGrid / doorGrid (the columns of those pages, shared with their pickers), doorEquipment (which
               usage of a door takes a reader, a plate camera or an elevator), guardianBoardCanvasModel / guardianBoardPage /
@@ -489,16 +492,33 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
 - Filter values may not contain `α β ¤ =`.
 - **A list column is filtered by several values** (user rule, every grid): a column that shows an enum or another short list is
-  `filter: { type: 'multiSelect', options }` — `GridViewMultiSelectFilter`: the field names the chosen values (with a count) and opens a
-  floating list of checkboxes (never narrower than 240 px, labels wrap; a search box from 6 options; «پاک کردن»; the field's X;
-  applies at once like the other non-text filters). It sends one `contain` condition with a comma list (server `IN`, local grid
-  `split(',')`), so an option's value must not hold a comma. A yes/no column stays `type: 'select'` (a native drop-down, as wide as
-  a list filter) and so does a column whose values are free-text titles (`ParkingTitle` and `BuildingTitle` of the park place group picker). Playwright's
-  `selectOption` does not work on a multi-select filter: checks use `multiselect-filter-helpers.mjs`.
+  `filter: { type: 'multiSelect', options }` — `GridViewMultiSelectFilter`. Its field says only how many values are chosen («۲ مورد») and never
+  names them, so a choice makes no column wider (user rule). It opens a floating list of checkboxes (never narrower than 240 px, labels wrap;
+  from 6 options with a search box and the chosen values first). **The ticks wait** (user rule): Enter or «اعمال» sends one query for the whole
+  choice, Escape and a click outside drop the ticks that were not applied, «پاک کردن» in the list only unticks, and the X of the field clears the
+  filter at once. It sends one `contain` condition with a comma list (server `IN`, local grid `split(',')`), so an option's value must not hold a
+  comma. A yes/no column stays `type: 'select'` (a native drop-down, as wide as a list filter). Playwright's `selectOption` does not work on a
+  multi-select filter: checks use `multiselect-filter-helpers.mjs`.
+- **A column that shows the title of another record is chosen from a list and never typed** (user rule, every grid): a building, a floor, a unit, a
+  door, a device, a board, a camera, a video recorder, an elevator, a parking. `recordFilter` (`utils/gridViewFilters`) makes the list from rows
+  that have the id and the title, and the condition goes to the id column (`propertyName` of the filter), because two records can have the same
+  title. Where the records come from:
+  - The devices, cameras, doors, elevators and parkings pages and their pickers take the choices from all rows of the grid itself (`listAllDevices`,
+    `listCameras`, `searchAllBuildingDoors`, …), read again after every save and delete, so a list has only what a row really has.
+  - Every other grid takes them from the service of the record through `utils/recordFilters` (`buildingFilter`, `floorFilter`, `ownerUnitFilter`,
+    `doorFilter`, `deviceFilter`, `parkingFilter`, …) and `useFilterRecords(<service function>)`.
+  - A cell with several records (the buildings of a survey, the counting doors of a temp access) uses `anyOfFilter`: the operator
+    `filterValueReplacement` (19), whose condition is written in the repository of the grid («the row has one of the chosen records»).
+
+  A new one needs three things in the backend: the id in the alias list of the grid's repository, the menus of the page in the roles of the endpoint
+  that gives the records, and no password in what that endpoint returns (the traffic and event reports read the devices with
+  `Device/GetAllWithoutPassword`, never with `Device/GridViewData`). The conditions travel in the address of a GET: IIS takes about 50 chosen records in
+  one filter (2048 characters) and answers 404 to more. Check a new list with `grid-record-filters.mjs`, whose table `GRIDS` has every page.
 - **A text filter searches on Enter** (user rule, every grid): a column with `filterOperator` or `filter: {type: 'text'}` (name,
   person number, title, ...) keeps what is typed and sends a request only when Enter is pressed in its field (`submitFilters`;
   choosing another operator of that filter searches at once with the typed text) — fewer queries to the database. While typed
-  text is not searched the Excel/CSV buttons stay disabled. Every other filter (list, date, date range, number) still applies
+  text is not searched the Excel/CSV buttons stay disabled. Enter in a text and applying a list both search with everything in the filter
+  row, so a typed name and the ticks of a list cost one query together. The other filters (date, date range, number, yes/no) apply
   after a 400 ms pause. A toolbar search box of a grid (persons page, person picker) is the shared
   `GridViewSearchBox` and follows the same rule: keep the typed text and the searched text (`appliedQuery`) apart and set the
   second one in `onSearch`; never search on `onChange`/a timer.
@@ -708,7 +728,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      view-only and mixed-permission users; `GUARDIAN_UI_DB` names the database), `person-picker.mjs` (choosing people on the grid: single/multiple, reopen ticked,
      car type rules, user/access group, reservation, door access report, summary grid without the persons menu; helpers in
      `person-picker-helpers.mjs`), `grid-text-filter-enter.mjs` (text filters and the person search boxes search on Enter, one
-     request each; list filters still apply by themselves; operator change, invalid text, clear, local grid, picker,
+     request each; an applied list and a typed text go in one request; operator change, invalid text, clear, local grid, picker,
      cars), `persons-grid.mjs` (persons list: columns, sync, add/edit navigation, filters), `person-contact-tab.mjs` (the person page's
      «اطلاعات تماس» tab and the notes under registration), `check-tree-toolbar.mjs` (a tree's search box and expand
      buttons on one row: the places tree of the access level form; a flat list, the buildings of a user group, has only the box; en/ar/390 px),
@@ -727,7 +747,11 @@ The user expects Claude to test new or changed code itself, against the real Bac
      (side-menu group «دوربین مدار بسته»: its three pages in order, links, and only the allowed ones for each user; the pages of the hardware group, without
      lists of the ports of the boards), `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
      `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
-     `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, the local grid of the door access report; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
+     `grid-multiselect-filter.mjs` (how a list filter works: the field says only the number and no column grows, ticks that wait for Enter or «اعمال» and then send one request, ticks that
+     Escape or a click outside drops, the X, several columns together, the search box and the arrow keys of a long list, the CSV, a local grid, the yes/no select, en dark / ar / 390 px),
+     `grid-record-filters.mjs` (which columns have a list of records: every grid with a building, floor, unit, door, device, camera, recorder, elevator or parking, the local grids and
+     the pickers inside a form; the choices against the rows, two choices in one query of ids and their total, lists that cannot be read, and with `GUARDIAN_UI_TEST_PASSWORD` that the menu
+     of a page is enough for its lists; it only reads and names the columns that no row fills),
      `calendar-template-form.mjs` (the calendar template form and the calendar form: only the rows scroll at 1366×650 — title, fields, «افزودن بازه» and «ذخیره» stay in view —, a row added is in view, deleting rows down to none, a space template, the pool's 12 rows, en dark / ar / 390 px; and the drop-down height = text box height in those forms, the reservations toolbar and the car form; nothing is saved),
      `contractor-form.mjs` (the contractor form: type drop-down, contracts tab, people tab, detail page, delete refusals, en/dark/ar/narrow,
      permissions — it creates the `pw_ctrf_*` users itself and needs `GUARDIAN_UI_TEST_PASSWORD`),
@@ -779,6 +803,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      parking menus), `doors-page.mjs` (the `/doors` grid: columns,
      filters, exports, add / edit / delete — the reader stays —, a door with traffic, restricted users), `devices-page.mjs` (boards and readers
      in one list, each added, edited and deleted in its own form, the fixed type and building of a saved one, the door a reader reads for, refusals),
+     `device-grid-filters.mjs` (the list filters of the devices grid and of the reader picker: type, door, building and floor; two records with one title,
+     the lists after a save and a delete, lists that cannot be read, a chosen record that is gone, en dark / ar 390 px, a view-only user),
      `simple-readers.mjs` (the readers of the producer «سایر»: the form with one tab, the grid and its file, the page of a reader, chosen in the door form and in the
      board designer, not offered for a person and not in the results of a sync; a reader that is replaced by a new one with the same serial number, of another type
      and in another building; en dark / ar / 390 px; a view-only user), `board-designer.mjs` (the six elements of the box,
@@ -799,7 +825,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      filters, edit, refusals, a camera or door with a rule), `event-details.mjs` (the details window of the five reports with photos, movies,
      the picture of the reader and nothing at all, files that fail, the description, a view-only user; it reads the rows that the database has
      and names what it could not cover), `attendance-pages.mjs` (it only reads: the text filters of the traffic
-     and parking reports (parking and building too), the elevators and the parkings against the API, the door, card and reason columns of a refused
+     and parking reports, the elevators and the parkings against the API, the door, card and reason columns of a refused
      traffic, the device event report), `door-access-report.mjs` (the
      report: contract / group / temporary rows, another moment, filters, a user with only that menu), `person-car-forms.mjs` (no
      access on the person page, the car's «روش شناسایی خودرو»), `user-group-buildings.mjs` (the buildings and persons of each access type of a
@@ -812,7 +838,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      levels, a building with units and spaces, elevators, parkings and simple readers on request; an elevator door gets a board of its own), so they run on any backend, at the same time as each
      other, and need no SQL. The restricted users of `doors-page.mjs`, `devices-page.mjs`, `simple-readers.mjs`, `cameras-page.mjs`,
      `network-video-recorders.mjs` and `parking.mjs` come from environment variables (named at the top of each script). Write new checks this way; the
-     older ones read and clean the dev database with `sqlcmd`. The parts of a check that do not depend on each other run at the same time, each in a
+     older ones read and clean the dev database with `sqlcmd` (many of them the one that `GUARDIAN_UI_DB` names, default Guardian). The parts of a check that do not depend on each other run at the same time, each in a
      browser of its own (`browserPart` of `session.mjs`).
      The pickers of readers, cameras, elevators and doors: `equipment-picker-helpers.mjs` (`openPicker`, `findRecord`, `chooseRecords`, …).
      A check that works a database drop-down uses the helpers of

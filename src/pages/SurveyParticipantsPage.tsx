@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { HiOutlineArrowLeft, HiOutlineChartBar, HiOutlineDocumentText } from 'react-icons/hi';
 import { HiOutlineArrowDownTray } from 'react-icons/hi2';
+import { searchBuildingTrees } from '../api/buildingService';
 import { SURVEY_ENDPOINTS } from '../api/config';
 import { downloadSurveyAnswersExcel, getSurveyById, getSurveyParticipationById } from '../api/surveyService';
 import {
@@ -18,9 +19,11 @@ import { SurveyStateBadge } from '../components/SurveyStateBadge';
 import { SurveyAnswerForm } from '../components/SurveyAnswerForm';
 import { answersToDrafts, sortSurveyQuestions } from '../utils/surveyAnswers';
 import { useDateFormat } from '../hooks/useDateFormat';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import { downloadBlob } from '../utils/reportExport';
 import { todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
+import { buildingFilter, floorFilter, surveyPlaceFilter } from '../utils/recordFilters';
 
 type ParticipantsTab = 'answered' | 'notAnswered';
 const TABS: ParticipantsTab[] = ['answered', 'notAnswered'];
@@ -46,6 +49,8 @@ export function SurveyParticipantsPage() {
     return () => controller.abort();
   }, [id]);
 
+  const allBuildings = useFilterRecords(searchBuildingTrees);
+  const buildings = allBuildings.filter(({ id: buildingId }) => survey?.surveyBuildingsFullInfo.some((of) => of.buildingId === buildingId));
   const placeKinds = [1, 2].map((value) => ({ value: String(value), label: t(`surveys.placeKinds.${value}`) }));
   const yesNo = [{ value: 'true', label: t('common.yes') }, { value: 'false', label: t('common.no') }];
 
@@ -130,9 +135,9 @@ export function SurveyParticipantsPage() {
               emptyText={t('surveys.participants.answeredEmpty')}
               defaultSort={[{ propertyName: 'InsertedAt', direction: 'desc' }]}
               columns={[
-                { propertyName: 'BuildingTitle', header: t('surveys.participants.columns.building'), sortable: true, filterOperator: 'like' },
-                { propertyName: 'FloorTitle', header: t('surveys.participants.columns.floor'), sortable: true, filterOperator: 'like' },
-                { propertyName: 'PlaceTitle', header: t('surveys.participants.columns.place'), sortable: true, filterOperator: 'like' },
+                { propertyName: 'BuildingTitle', header: t('surveys.participants.columns.building'), sortable: true, filter: buildingFilter(buildings) },
+                { propertyName: 'FloorTitle', header: t('surveys.participants.columns.floor'), sortable: true, filter: floorFilter(buildings) },
+                { propertyName: 'PlaceTitle', header: t('surveys.participants.columns.place'), sortable: true, filter: surveyPlaceFilter(buildings) },
                 {
                   propertyName: 'PlaceKind', header: t('surveys.participants.columns.placeKind'), sortable: true,
                   filter: { type: 'multiSelect', options: placeKinds }, render: (row) => t(`surveys.placeKinds.${row.PlaceKind}`),
@@ -158,9 +163,9 @@ export function SurveyParticipantsPage() {
                 emptyText={t('surveys.participants.notAnsweredEmpty')}
                 defaultSort={[{ propertyName: 'PlaceTitle', direction: 'asc' }]}
                 columns={[
-                  { propertyName: 'BuildingTitle', header: t('surveys.participants.columns.building'), sortable: true, filterOperator: 'like' },
-                  { propertyName: 'FloorTitle', header: t('surveys.participants.columns.floor'), sortable: true, filterOperator: 'like' },
-                  { propertyName: 'PlaceTitle', header: t('surveys.participants.columns.place'), sortable: true, filterOperator: 'like' },
+                  { propertyName: 'BuildingTitle', header: t('surveys.participants.columns.building'), sortable: true, filter: buildingFilter(buildings) },
+                  { propertyName: 'FloorTitle', header: t('surveys.participants.columns.floor'), sortable: true, filter: floorFilter(buildings) },
+                  { propertyName: 'PlaceTitle', header: t('surveys.participants.columns.place'), sortable: true, filter: surveyPlaceFilter(buildings) },
                   {
                     propertyName: 'PlaceKind', header: t('surveys.participants.columns.placeKind'), sortable: true,
                     filter: { type: 'multiSelect', options: placeKinds }, render: (row) => t(`surveys.placeKinds.${row.PlaceKind}`),

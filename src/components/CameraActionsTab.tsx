@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlinePencil, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { searchAllBuildingDoors } from '../api/buildingDoorService';
 import { deleteCameraAction, mapCameraActionGridRow, type CameraActionGridRow } from '../api/cameraActionService';
 import { CAMERA_ACTION_ENDPOINTS } from '../api/config';
 import { CAMERA_ACTION_EVENTS } from '../data/deviceEvents';
+import { useFilterRecords } from '../hooks/useFilterRecords';
 import type { CameraFullInfo } from '../types/camera';
 import { CAMERA_ACTION_TYPE_OPTIONS, CameraActionError, type CameraAction, type CameraActionErrorCode } from '../types/cameraAction';
 import type { GridViewColumn } from '../types/gridView';
+import { buildingOfFilter, doorFilter } from '../utils/recordFilters';
 import { CameraActionFormDialog } from './CameraActionFormDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { GridView, type GridViewHandle } from './GridView';
@@ -19,6 +22,7 @@ import { Button } from './ui';
 export function CameraActionsTab({ camera }: { camera: Pick<CameraFullInfo, 'id' | 'networkVideoRecorderId'> }) {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const doors = useFilterRecords(searchAllBuildingDoors);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingAction, setEditingAction] = useState<CameraAction | null>(null);
   const [deletingAction, setDeletingAction] = useState<CameraAction | null>(null);
@@ -47,7 +51,7 @@ export function CameraActionsTab({ camera }: { camera: Pick<CameraFullInfo, 'id'
 
   const columns = useMemo<GridViewColumn<CameraActionGridRow>[]>(() => [
     { propertyName: 'Title', header: t('cameraActions.fields.title'), sortable: true, filterOperator: 'like', className: 'font-semibold' },
-    { propertyName: 'DoorTitle', header: t('cameraActions.fields.door'), sortable: true, filterOperator: 'like' },
+    { propertyName: 'DoorTitle', header: t('cameraActions.fields.door'), sortable: true, filter: doorFilter(doors) },
     {
       propertyName: 'EventType', header: t('cameraActions.fields.eventKind'), sortable: true,
       filter: { type: 'multiSelect', options: CAMERA_ACTION_EVENTS.map((value) => ({ value: String(value), label: t(`deviceEvents.${value}`) })) },
@@ -63,8 +67,8 @@ export function CameraActionsTab({ camera }: { camera: Pick<CameraFullInfo, 'id'
       render: (row) => (row.DurationBeforeInSecond === '' ? '—' : row.DurationBeforeInSecond) },
     { propertyName: 'DurationAfterInSecond', header: t('cameraActions.fields.after'), sortable: true, className: 'tabular-nums',
       render: (row) => (row.DurationAfterInSecond === '' ? '—' : row.DurationAfterInSecond) },
-    { propertyName: 'BuildingTitle', header: t('cameraActions.fields.building'), sortable: true, filterOperator: 'like' },
-  ], [t]);
+    { propertyName: 'BuildingTitle', header: t('cameraActions.fields.building'), sortable: true, filter: buildingOfFilter(doors) },
+  ], [t, doors]);
 
   return (
     <div>

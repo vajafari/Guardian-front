@@ -4,7 +4,7 @@ import { chooseOption } from './searchable-select.mjs';
 // unticked, all removed. Cancel and Escape drop the picker's changes and leave the car form open. Also from the person's
 // cars tab, and en/dark.
 // Test data (removed before and after the run): groups «PW Group A/B/C» in the first parking, car «PW Park Car» of the
-// person with device number 3.
+// active person with the lowest number on device. GUARDIAN_UI_DB names the database (default Guardian).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin). node tools/ui-check/car-park-place-groups.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 }
 function sql(query) {
-  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
+  return execFileSync('sqlcmd', ['-S', '.', '-U', 'sa', '-P', 'master', '-d', process.env.GUARDIAN_UI_DB ?? 'Guardian', '-C', '-h', '-1', '-W', '-f', '65001',
     '-Q', `SET NOCOUNT ON; ${query}`], { encoding: 'utf8' }).trim();
 }
 const cleanup = () => sql(`DELETE core.CarParkPlaceGroup WHERE CarId IN (SELECT Id FROM core.Car WHERE Title LIKE 'PW Park%')
@@ -39,7 +39,8 @@ const parkingId = sql('SELECT TOP 1 Id FROM core.Parking ORDER BY InsertedAt');
 sql(['A', 'B', 'C'].map((letter, index) => `INSERT core.ParkPlaceGroup (Id, Title, SimultaneousCarCount, Priority, ParkingId, InsertedAt)
   VALUES (NEWID(), N'PW Group ${letter}', ${index + 1}, ${index + 50}, '${parkingId}', SYSDATETIME())`).join(';'));
 const buildingTitle = sql(`SELECT b.Title FROM core.Parking p JOIN core.Building b ON b.Id = p.BuildingId WHERE p.Id = '${parkingId}'`);
-const person = sql("SELECT CONCAT(Id, '|', FirstName, ' ', LastName, '|', FirstName, '|', LastName) FROM core.Person WHERE PersonNumberOnDevice = 3").split('|');
+const person = sql(`SELECT TOP 1 CONCAT(Id, '|', FirstName, ' ', LastName, '|', FirstName, '|', LastName) FROM core.Person
+  WHERE IsActive = 1 AND FirstName <> '' AND LastName <> '' ORDER BY PersonNumberOnDevice`).split('|');
 const pageErrors = [];
 
 const carDialog = (page) => page.getByRole('dialog').filter({ has: page.locator('#carTitle') });

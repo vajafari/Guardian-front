@@ -38,6 +38,12 @@ export async function searchBuildingsWithFloors(): Promise<BuildingFullInfo[]> {
   return sortBuildings(data).map(sortBuildingTree);
 }
 
+/** Every building the user may see with its floors and their units. */
+export async function searchBuildingsWithUnits(): Promise<BuildingFullInfo[]> {
+  const { data } = await httpClient.post<BuildingFullInfo[]>(BUILDING_ENDPOINTS.search, { includeFloorsFullInfo: true, includeUnitsFullInfo: true });
+  return sortBuildings(data).map(sortBuildingTree);
+}
+
 /** Every building the user may see with its floors, units and spaces, each unit and space with its access level: one call for the whole tree. */
 export async function searchBuildingTrees(): Promise<BuildingFullInfo[]> {
   const { data } = await httpClient.post<BuildingFullInfo[]>(BUILDING_ENDPOINTS.search, {

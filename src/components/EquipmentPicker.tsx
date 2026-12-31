@@ -5,12 +5,12 @@ import type { IconType } from 'react-icons';
 import { HiOutlineLogin } from 'react-icons/hi';
 import { DEVICE_PRODUCERS, deviceKindOf } from '../types/device';
 import type { GridViewColumn } from '../types/gridView';
-import { cameraPickerColumns, type CameraPickerCells } from '../utils/cameraGrid';
+import { cameraPickerColumns, type CameraCells } from '../utils/cameraGrid';
 import { deviceGridColumns, type DeviceGridCells } from '../utils/deviceGrid';
 import { EQUIPMENT_ICONS, type EquipmentKind } from '../utils/doorEquipment';
 import { boardDoorColumns, type BoardDoorCells } from '../utils/doorGrid';
 import { elevatorGridColumns, type ElevatorGridCells } from '../utils/elevatorGrid';
-import { installPlaceTitle } from '../utils/installPlace';
+import { rowPlaceTitle } from '../utils/installPlace';
 import { GridView } from './GridView';
 import { PickerDialog, PickerSelectedOnly } from './PickerDialog';
 import { PickerField, type PickerItem } from './PickerField';
@@ -18,7 +18,7 @@ import { PickerField, type PickerItem } from './PickerField';
 /** The type of the rows of each picker. */
 interface PickerCells extends Record<EquipmentKind, { Id: string; Title: string }> {
   reader: DeviceGridCells;
-  camera: CameraPickerCells;
+  camera: CameraCells;
   elevator: ElevatorGridCells;
   door: BoardDoorCells;
 }
@@ -35,7 +35,8 @@ export interface EquipmentChoices<K extends PickerKind> {
 
 interface Listing<K extends PickerKind> {
   icon: IconType;
-  columns: (t: TFunction) => GridViewColumn<PickerCells[K]>[];
+  /** `rows` are the listed rows, for the filters that offer what the rows have. */
+  columns: (t: TFunction, rows: readonly PickerCells[K][]) => GridViewColumn<PickerCells[K]>[];
   /** The columns that sort the rows at first. A reader or camera without a door comes first, because it is free to be chosen. */
   sortBy: readonly (keyof PickerCells[K] & string)[];
   /** The second line of the field, under the title of the chosen record. */
@@ -44,12 +45,11 @@ interface Listing<K extends PickerKind> {
 
 const READER_PRODUCERS = DEVICE_PRODUCERS.filter((producer) => deviceKindOf(producer) === 'reader');
 
-const placeOf = (row: { BuildingTitle: string; BuildingFloorTitle: string }) =>
-  installPlaceTitle({ buildingTitle: row.BuildingTitle, buildingFloorTitle: row.BuildingFloorTitle || null });
-
 const LISTINGS: { [K in PickerKind]: Listing<K> } = {
-  reader: { icon: EQUIPMENT_ICONS.reader, columns: (t) => deviceGridColumns(t, READER_PRODUCERS), sortBy: ['DoorTitle', 'Title'], detail: placeOf },
-  camera: { icon: EQUIPMENT_ICONS.camera, columns: cameraPickerColumns, sortBy: ['DoorTitle', 'Title'], detail: placeOf },
+  reader: {
+    icon: EQUIPMENT_ICONS.reader, columns: (t, rows) => deviceGridColumns(t, rows, READER_PRODUCERS), sortBy: ['DoorTitle', 'Title'], detail: rowPlaceTitle,
+  },
+  camera: { icon: EQUIPMENT_ICONS.camera, columns: cameraPickerColumns, sortBy: ['DoorTitle', 'Title'], detail: rowPlaceTitle },
   elevator: { icon: EQUIPMENT_ICONS.elevator, columns: elevatorGridColumns, sortBy: ['Title'], detail: (row) => row.BuildingTitle },
   door: { icon: HiOutlineLogin, columns: boardDoorColumns, sortBy: ['DoorNumber'], detail: (row, t) => t(`buildingDoors.usages.${row.DoorUsage}`) },
 };
@@ -83,6 +83,7 @@ export function EquipmentPickerDialog<K extends PickerKind>({
   const { rows, refusal = () => null, status, onRetry } = choices;
   const isSelectable = (row: PickerCells[K]) => refusal(row) === null;
   const selectable = rows.filter(isSelectable);
+  const listed = selectableOnly ? selectable : rows;
   const noneSelectable = selectableOnly && rows.length > 0 && selectable.length === 0;
   const emptyKey = status === 'loading' ? 'persons.loading' : `equipmentPicker.${kind}.${noneSelectable ? 'noneSelectable' : 'empty'}`;
   const chosenIds = new Set(choice.map(({ id }) => id));
@@ -104,10 +105,10 @@ export function EquipmentPickerDialog<K extends PickerKind>({
       <GridView<PickerCells[K]>
         dataUrl={`${kind}-picker`}
         profileKey={`${kind}-picker`}
-        localRows={(selectableOnly ? selectable : rows).filter((row) => !selectedOnly || chosenIds.has(row.Id))}
+        localRows={listed.filter((row) => !selectedOnly || chosenIds.has(row.Id))}
         onLocalRefresh={onRetry}
         rowKey={(row) => row.Id}
-        columns={columns(t)}
+        columns={columns(t, listed)}
         defaultSort={sortBy.map((propertyName) => ({ propertyName, direction: 'asc' }))}
         emptyText={t(emptyKey)}
         rowClassName={(row) => (isSelectable(row) ? '' : 'opacity-60')}
