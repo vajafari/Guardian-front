@@ -1,47 +1,27 @@
+import { cloneElement, useId, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cloneElement, useId, type ReactElement } from 'react';
 import type { DoorChoices, EquipmentPickers } from '../hooks/useDoorChoices';
-import { DOOR_IO_TYPE_OPTIONS, PARKING_DOOR, type BuildingDoorSavePayload, type DoorIoType, type DoorUsage } from '../types/buildingDoor';
-import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
-import type { ContactType, GpioType, RelayType, WiegandDataType } from '../types/guardianControllerPort';
+import { DOOR_IO_TYPE_OPTIONS, PARKING_DOOR, type BuildingDoorSavePayload, type DoorIoType } from '../types/buildingDoor';
 import {
-  EQUIPMENT_FIELDS, EQUIPMENT_KINDS, doorUsageRefusal, fitsDoorUsage, needsReaderDevice, savedEquipment, type EquipmentKind,
-} from '../utils/doorEquipment';
-import type { BoardDoorCells } from '../utils/doorGrid';
-import type { BoardEquipment } from '../utils/guardianBoardEquipment';
-import {
-  BOARD_NODE_CAPACITY_KEYS, BOARD_NODE_DESCRIPTION_LIMIT, BOARD_NODE_TITLE_LIMIT,
-  channelNumber, isBoardDoorDelayValid, NODE_LOCALES, requiresDoor, type BoardNode, type DoorNode,
-} from '../utils/guardianBoardLayout';
+  CONTACT_TYPE_OPTIONS, DOOR_GPIO_TYPES, GPIO_TYPE_OPTIONS, RELAY_TYPE_OPTIONS, ioDirectionOf,
+  type ContactType, type GpioType, type RelayType, type WiegandDataType,
+} from '../types/guardianControllerPort';
 import { MAX_DEVICE_INTEGER } from '../utils/deviceValidation';
-import { GPIO_COMPONENT_TYPES, RELAY_COMPONENT_TYPES, boardComponent, gpioComponent } from '../utils/guardianBoardCanvasModel';
-import { Button, Input } from './ui';
-import { EquipmentPickerField } from './EquipmentPicker';
+import {
+  EQUIPMENT_FIELDS, EQUIPMENT_KINDS, fitsDoorUsage, needsReaderDevice, savedEquipment, type EquipmentKind,
+} from '../utils/doorEquipment';
+import { channelName } from '../utils/guardianBoardCanvasModel';
+import {
+  BOARD_NODE_DESCRIPTION_LIMIT, BOARD_NODE_TITLE_LIMIT, NODE_LOCALES, isBoardTimeValid, type BoardTerminal, type DoorNode, type PortNode,
+} from '../utils/guardianBoardLayout';
+import type { BoardEquipment } from '../utils/guardianBoardPage';
+import { EquipmentPickerField, type EquipmentChoices } from './EquipmentPicker';
 import type { PickerItem } from './PickerField';
 import { SearchableSelect } from './SearchableSelect';
 import { StandaloneBoardAlert } from './StandaloneBoardAlert';
+import { Button, Input } from './ui';
 
-type Props = {
-  node: BoardNode;
-  nodes: BoardNode[];
-  capacity: GuardianControllerBoardCapacity;
-  removedDoorNumbers: readonly number[];
-  doorChoices: DoorChoices;
-  /** The rows to choose readers, cameras and elevators from. */
-  pickers: EquipmentPickers;
-  pickerNote?: string;
-  /** The doors on the canvas, as rows of the door picker. */
-  doors: readonly BoardDoorCells[];
-  isBoardStandalone: boolean;
-  isSaved: boolean;
-  onUpdate: (node: BoardNode) => void;
-  onTerminal: (number: number) => void;
-  onDoor: (id: string) => void;
-  onEquipment: (kind: EquipmentKind, recordId: string | null) => void;
-  onRemove: () => void;
-};
-
-/** The labels of the reader, camera and elevator in the settings of a door. */
+/** The labels of the reader, the camera and the elevator in the settings of a door. */
 const DOOR_FIELD_LABELS: Record<EquipmentKind, string> = {
   reader: 'buildingDoors.fields.readerDevice', camera: 'buildingDoors.fields.readerCamera', elevator: 'buildingDoors.fields.elevator',
 };
@@ -63,34 +43,105 @@ function EnumField({ label, labels, values, value, onChange }: {
   value: number;
   onChange: (value: number) => void;
 }) {
-  return <Field label={label}>
-    <SearchableSelect value={value} onChange={(nextValue) => onChange(Number(nextValue))} allowEmpty={false}>
-      {values.map((option) => <option key={option} value={option}>{labels(option)}</option>)}
-    </SearchableSelect>
-  </Field>;
+  return (
+    <Field label={label}>
+      <SearchableSelect value={value} onChange={(nextValue) => onChange(Number(nextValue))} allowEmpty={false}>
+        {values.map((option) => <option key={option} value={option}>{labels(option)}</option>)}
+      </SearchableSelect>
+    </Field>
+  );
 }
 
-/** The fields of a door: what it is used for and what is connected to it. */
-function DoorFields({ node, doorChoices, pickers, pickerNote, isBoardStandalone, onUpdate, onEquipment }:
-  Pick<Props, 'doorChoices' | 'pickers' | 'pickerNote' | 'isBoardStandalone' | 'onUpdate' | 'onEquipment'> & { node: DoorNode }) {
-  const { t } = useTranslation();
-  const { data } = node;
-  const isParking = data.doorUsage === PARKING_DOOR;
-  const change = (patch: Partial<BuildingDoorSavePayload>) => onUpdate({ ...node, data: { ...data, ...patch } });
-  const { usages, parkings } = doorChoices.of(node.saved ?? null);
-  const isRequired = { reader: needsReaderDevice(data), camera: !data.readerDeviceId, elevator: true };
-
+/** A number of seconds. The value of an empty box is null. */
+function SecondsField({ label, value, min, required, placeholder, invalidText, onChange }: {
+  label: string;
+  value: number | null;
+  min: number;
+  required?: boolean;
+  placeholder?: string;
+  invalidText: string;
+  onChange: (value: number | null) => void;
+}) {
+  const isInvalid = value === null ? required : !isBoardTimeValid(value, min);
   return (
     <>
-      <EnumField label={t('buildingDoors.fields.ioType')} labels={(value) => t(`buildingDoors.ioTypes.${value}`)}
-        values={DOOR_IO_TYPE_OPTIONS} value={data.ioType} onChange={(value) => change({ ioType: value as DoorIoType })} />
-      {/* What belongs to the other usages goes away with the usage. */}
-      <EnumField label={t('buildingDoors.fields.usage')} labels={(value) => t(`buildingDoors.usages.${value}`)}
-        values={usages} value={data.doorUsage}
-        onChange={(value) => change({ doorUsage: value as DoorUsage, elevatorId: null, parkingId: null, readerCameraId: null })} />
+      <Field label={label}>
+        <Input type="number" min={min} max={MAX_DEVICE_INTEGER} required={required} placeholder={placeholder} value={value ?? ''}
+          invalid={isInvalid} aria-invalid={isInvalid} onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))} />
+      </Field>
+      {isInvalid && <p className="text-xs text-red-600 dark:text-red-400">{invalidText}</p>}
+    </>
+  );
+}
+
+function ActiveField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+function Hint({ children }: { children: ReactNode }) {
+  return <p className="text-xs text-gray-500 dark:text-gray-400">{children}</p>;
+}
+
+/** The button at the end of the settings. It does the same as the Delete key. */
+function RemoveButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <Button type="button" className="mt-1 text-red-600 dark:text-red-400" size="sm" aria-keyshortcuts="Delete" onClick={onClick}>{children}</Button>
+  );
+}
+
+type DoorProps = {
+  node: DoorNode;
+  /** The numbers that a new door can have. A saved door keeps its number. */
+  freeNumbers: readonly number[];
+  isSaved: boolean;
+  doorChoices: DoorChoices;
+  /** The rows to choose readers, cameras and elevators from. */
+  pickers: EquipmentPickers;
+  isBoardStandalone: boolean;
+  onUpdate: (node: DoorNode) => void;
+  onEquipment: (kind: EquipmentKind, recordId: string | null) => void;
+  onRemove: () => void;
+};
+
+/** The settings of a door. Its usage is chosen with the element of the box and does not change afterwards. */
+export function GuardianBoardDoorInspector({
+  node, freeNumbers, isSaved, doorChoices, pickers, isBoardStandalone, onUpdate, onEquipment, onRemove,
+}: DoorProps) {
+  const { t, i18n } = useTranslation();
+  const { data } = node;
+  const isParking = data.doorUsage === PARKING_DOOR;
+  const isRequired = { reader: needsReaderDevice(data), camera: !data.readerDeviceId, elevator: true };
+  const change = (patch: Partial<BuildingDoorSavePayload>) => onUpdate({ ...node, data: { ...data, ...patch } });
+
+  const equipmentField = (kind: EquipmentKind) => {
+    const recordId = data[EQUIPMENT_FIELDS[kind]];
+    const label = t(DOOR_FIELD_LABELS[kind]);
+    return (
+      <Field key={kind} label={isRequired[kind] ? `${label} *` : label}>
+        <EquipmentPickerField kind={kind} choices={pickers[kind]} title={label} stacked
+          value={recordId ? [recordId] : []} saved={savedEquipment(node.saved, kind)} onChange={([id = null]) => onEquipment(kind, id)} />
+      </Field>
+    );
+  };
+
+  return (
+    <div className="grid gap-3">
+      <h5>{t(`boardDesigner.doorKinds.${data.doorUsage}`)}</h5>
+      <Field label={t('buildingDoors.fields.title')}>
+        <Input value={data.title} maxLength={BOARD_NODE_TITLE_LIMIT} required onChange={(event) => change({ title: event.target.value })} />
+      </Field>
+      {!isSaved && (
+        <EnumField label={t('buildingDoors.fields.doorNumber')} labels={(number) => channelName(t, i18n.language, 'door', number)}
+          values={freeNumbers} value={data.doorNumber} onChange={(doorNumber) => change({ doorNumber })} />
+      )}
       {isParking && (
         <Field label={`${t('buildingDoors.fields.parking')} *`}>
-          <SearchableSelect options={parkings} value={data.parkingId ?? ''} loading={doorChoices.status === 'loading'}
+          <SearchableSelect options={doorChoices.of(node.saved ?? null).parkings} value={data.parkingId ?? ''} loading={doorChoices.status === 'loading'}
             onChange={(value) => change({ parkingId: value || null })} />
         </Field>
       )}
@@ -100,135 +151,145 @@ function DoorFields({ node, doorChoices, pickers, pickerNote, isBoardStandalone,
           <button className="underline" type="button" onClick={doorChoices.retry}>{t('devices.retry')}</button>
         </div>
       )}
-      {EQUIPMENT_KINDS.filter((kind) => fitsDoorUsage(kind, data.doorUsage)).map((kind) => {
-        const recordId = data[EQUIPMENT_FIELDS[kind]];
-        const label = t(DOOR_FIELD_LABELS[kind]);
-        return (
-          <Field key={kind} label={isRequired[kind] ? `${label} *` : label}>
-            <EquipmentPickerField kind={kind} choices={pickers[kind]} title={label} note={pickerNote} stacked
-              value={recordId ? [recordId] : []} saved={savedEquipment(node.saved, kind)} onChange={([id = null]) => onEquipment(kind, id)} />
-          </Field>
-        );
-      })}
+      {EQUIPMENT_KINDS.filter((kind) => fitsDoorUsage(kind, data.doorUsage)).map(equipmentField)}
       {isParking && data.readerDeviceId && isBoardStandalone && <StandaloneBoardAlert />}
-      <Field label={t('buildingDoors.fields.openDoorDelay')}>
-        <Input type="number" min={0} max={MAX_DEVICE_INTEGER} required
-          value={Number.isNaN(data.openDoorDelay) ? '' : data.openDoorDelay}
-          invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
-          aria-invalid={!isBoardDoorDelayValid(data.openDoorDelay)}
-          onChange={(event) => change({ openDoorDelay: event.target.value === '' ? NaN : Number(event.target.value) })} />
-      </Field>
-      {!isBoardDoorDelayValid(data.openDoorDelay) && <p className="text-xs text-red-600 dark:text-red-400">{t('boardDesigner.invalidTime')}</p>}
-    </>
-  );
-}
-
-type EquipmentProps = Pick<Props, 'pickers' | 'pickerNote' | 'doors' | 'onRemove'> & {
-  equipment: BoardEquipment;
-  /** The chosen record with its title, for the case that it is not among the rows of the picker because the user may not see it. */
-  saved: readonly PickerItem[];
-  onRecord: (recordId: string) => void;
-  onDoors: (doorIds: string[]) => void;
-};
-
-/** The settings of a reader, camera or elevator on the canvas: which one it is and which door it is connected to. */
-export function GuardianBoardEquipmentInspector({ equipment, saved, pickers, pickerNote, doors, onRecord, onDoors, onRemove }: EquipmentProps) {
-  const { t } = useTranslation();
-  const { kind, recordId, doorIds } = equipment;
-  const title = t(`boardDesigner.kinds.${kind}`);
-  const refusal = ({ DoorUsage, Title }: BoardDoorCells) => {
-    const reason = doorUsageRefusal(kind, DoorUsage);
-    return reason && t(`boardDesigner.${reason}`, { door: Title });
-  };
-  return (
-    <div className="grid gap-3">
-      <h5>{title}</h5>
-      <Field label={`${title} *`}>
-        <EquipmentPickerField kind={kind} choices={pickers[kind]} title={title} note={pickerNote} stacked required
-          value={recordId ? [recordId] : []} saved={saved} onChange={([id]) => onRecord(id)} />
-      </Field>
-      <Field label={t('boardDesigner.kinds.door')}>
-        <EquipmentPickerField kind="door" mode={kind === 'elevator' ? 'multiple' : 'single'} title={t('boardDesigner.kinds.door')} stacked
-          choices={{ rows: doors, refusal, status: 'ready' }}
-          value={doorIds} blockedText={recordId ? undefined : t(`equipmentPicker.${kind}.chooseFirst`)} onChange={onDoors} />
-      </Field>
-      <p className="text-xs text-gray-500 dark:text-gray-400">{t(`boardDesigner.equipmentHints.${kind}`)}</p>
-      <Button type="button" className="mt-1 text-red-600 dark:text-red-400" size="sm" aria-keyshortcuts="Delete" onClick={onRemove}>{t('boardDesigner.removeFromPage')}</Button>
+      <EnumField label={t('buildingDoors.fields.ioType')} labels={(value) => t(`buildingDoors.ioTypes.${value}`)}
+        values={DOOR_IO_TYPE_OPTIONS} value={data.ioType} onChange={(value) => change({ ioType: value as DoorIoType })} />
+      <SecondsField label={t('buildingDoors.fields.doorUnlockDuration')} value={Number.isNaN(data.doorUnlockDuration) ? null : data.doorUnlockDuration}
+        min={0} required invalidText={t('boardDesigner.invalidUnlockDuration')} onChange={(seconds) => change({ doorUnlockDuration: seconds ?? NaN })} />
+      <ActiveField label={t('buildingDoors.fields.isActive')} checked={data.isActive} onChange={(isActive) => change({ isActive })} />
+      <RemoveButton onClick={onRemove}>{t('common.delete')}</RemoveButton>
     </div>
   );
 }
 
-export function GuardianBoardInspector({
-  node, nodes, capacity, removedDoorNumbers, doorChoices, pickers, pickerNote, doors, isBoardStandalone, isSaved, onUpdate, onTerminal, onDoor,
-  onEquipment, onRemove,
-}: Props) {
-  const { t } = useTranslation();
-  const { kind, data } = node;
+type TerminalProps = {
+  terminal: BoardTerminal;
+  /** The port that uses the terminal. A free terminal has none. */
+  port?: PortNode;
+  /** The doors on the canvas that the terminal can be connected to. */
+  doors: EquipmentChoices<'door'>;
+  /** The time that the lock of the port's door stays open. A relay without a time of its own stays on that long. */
+  doorUnlockDuration?: number;
+  onUpdate: (port: PortNode) => void;
+  /** Connects the terminal to this door. */
+  onDoor: (doorId: string) => void;
+  /** Uses an IO port for something that belongs to the whole board and not to a door. */
+  onGpioType: (gpioType: GpioType) => void;
+  /** Makes the terminal free. */
+  onFree: () => void;
+};
+
+/** The settings of a terminal of the board: the door it is connected to, and what the Wiegand port, relay or IO port there does. */
+export function GuardianBoardTerminalInspector({ terminal, port, doors, doorUnlockDuration, onUpdate, onDoor, onGpioType, onFree }: TerminalProps) {
+  const { t, i18n } = useTranslation();
+  const { kind, number } = terminal;
   const locale = NODE_LOCALES[kind];
-  const updateCommon = (patch: Partial<{ title: string; isActive: boolean }>) => {
-    onUpdate({ ...node, data: { ...data, ...patch } } as BoardNode);
-  };
-  const number = channelNumber(node);
-  const takenNumbers = new Set(nodes.filter((entry) => entry.kind === kind && entry.data.id !== data.id).map(channelNumber));
-  if (kind === 'door') removedDoorNumbers.forEach((value) => takenNumbers.add(value));
+  const doorId = port?.data.doorId;
+  const changeCommon = (patch: Partial<Pick<PortNode['data'], 'title' | 'description' | 'isActive'> & { contactType: ContactType }>) =>
+    port && onUpdate({ ...port, data: { ...port.data, ...patch } } as PortNode);
+
   return (
     <div className="grid gap-3">
-      <h5>{t(boardComponent(node).labelKey)}</h5>
-      <Field label={t('buildingDoors.fields.title')}>
-        <Input value={data.title} maxLength={BOARD_NODE_TITLE_LIMIT} required onChange={(event) => updateCommon({ title: event.target.value })} />
+      <h5>{channelName(t, i18n.language, kind, number)}</h5>
+      {!port && <Hint>{t(`boardDesigner.terminalHints.${kind}`)}</Hint>}
+      <Field label={t('boardDesigner.kinds.door')}>
+        <EquipmentPickerField kind="door" title={t('boardDesigner.kinds.door')} stacked choices={doors} value={doorId ? [doorId] : []}
+          onChange={([id]) => (id ? onDoor(id) : onFree())} />
       </Field>
-      <Field label={t(kind === 'door' ? 'buildingDoors.fields.doorNumber' : 'boardDesigner.terminal')}>
-        <SearchableSelect value={number} disabled={isSaved} onChange={(value) => onTerminal(Number(value))} allowEmpty={false}>
-          <option value={0}>{t('boardDesigner.unconnected')}</option>
-          {Array.from({ length: capacity[BOARD_NODE_CAPACITY_KEYS[kind]] }, (_, index) => {
-            const channel = index + 1;
-            return <option key={channel} value={channel} disabled={takenNumbers.has(channel)}>
-              {t(`boardDesigner.kinds.${kind}`)} {channel}
-            </option>;
-          })}
-        </SearchableSelect>
-      </Field>
-      {kind === 'door' ? (
-        <DoorFields node={node} doorChoices={doorChoices} pickers={pickers} pickerNote={pickerNote} isBoardStandalone={isBoardStandalone}
-          onUpdate={onUpdate} onEquipment={onEquipment} />
-      ) : (
+      {kind === 'gpio' && !doorId && (
+        <Field label={t('ioPorts.fields.gpioType')}>
+          <SearchableSelect value={port?.kind === 'gpio' ? port.data.gpioType : ''} placeholder={t('boardDesigner.unused')}
+            onChange={(value) => (value ? onGpioType(Number(value) as GpioType) : onFree())}>
+            {GPIO_TYPE_OPTIONS.filter((type) => !DOOR_GPIO_TYPES.includes(type)).map((type) => (
+              <option key={type} value={type}>{t(`ioPorts.gpioTypes.${type}`)}</option>
+            ))}
+          </SearchableSelect>
+        </Field>
+      )}
+      {port && (
         <>
-          <Field label={t('boardDesigner.kinds.door') + (requiresDoor(node) ? ' *' : '')}>
-            <EquipmentPickerField kind="door" title={t('boardDesigner.kinds.door')} stacked
-              choices={{ rows: doors, refusal: ({ DoorNumber }) => (DoorNumber > 0 ? null : t('boardDesigner.assignDoorNumber')), status: 'ready' }}
-              value={data.doorId ? [data.doorId] : []} onChange={([id = '']) => onDoor(id)} />
+          {port.kind === 'wiegand' && (
+            <EnumField label={t('wiegands.fields.wiegandDataType')} labels={(value) => t(`wiegands.dataTypes.${value}`)}
+              values={[1, 2]} value={port.data.wiegandDataType}
+              onChange={(value) => onUpdate({ ...port, data: { ...port.data, wiegandDataType: value as WiegandDataType } })} />
+          )}
+          {port.kind === 'relay' && (
+            <EnumField label={t('relays.fields.relayType')} labels={(value) => t(`relays.relayTypes.${value}`)}
+              values={RELAY_TYPE_OPTIONS} value={port.data.relayType}
+              onChange={(value) => onUpdate({ ...port, data: { ...port.data, relayType: value as RelayType } })} />
+          )}
+          {port.kind === 'gpio' && (
+            <>
+              {doorId && (
+                <EnumField label={t('ioPorts.fields.gpioType')} labels={(value) => t(`ioPorts.gpioTypes.${value}`)}
+                  values={DOOR_GPIO_TYPES} value={port.data.gpioType}
+                  onChange={(value) => onUpdate({ ...port, data: { ...port.data, gpioType: value as GpioType } })} />
+              )}
+              <Field label={t('ioPorts.fields.ioDirection')}>
+                <Input value={t(`ioPorts.ioDirections.${ioDirectionOf(port.data.gpioType)}`)} disabled />
+              </Field>
+            </>
+          )}
+          {port.kind !== 'wiegand' && (
+            <EnumField label={t(`${locale}.fields.contactType`)} labels={(value) => t(`${locale}.contactTypes.${value}`)}
+              values={CONTACT_TYPE_OPTIONS} value={port.data.contactType} onChange={(value) => changeCommon({ contactType: value as ContactType })} />
+          )}
+          {port.kind === 'relay' && (
+            <SecondsField label={t('relays.fields.activationDuration')} value={port.data.activationDuration} min={1}
+              placeholder={isBoardTimeValid(doorUnlockDuration ?? NaN) ? t('relays.sameAsDoorTime', { seconds: doorUnlockDuration }) : t('relays.sameAsDoor')}
+              invalidText={t('boardDesigner.invalidActivationDuration')}
+              onChange={(activationDuration) => onUpdate({ ...port, data: { ...port.data, activationDuration } })} />
+          )}
+          <Field label={t(`${locale}.fields.title`)}>
+            <Input value={port.data.title} maxLength={BOARD_NODE_TITLE_LIMIT} required onChange={(event) => changeCommon({ title: event.target.value })} />
           </Field>
-          {kind === 'wiegand' && <EnumField label={t('wiegands.fields.wiegandDataType')}
-            labels={(value) => t(`wiegands.dataTypes.${value}`)} values={[1, 2]} value={data.wiegandDataType}
-            onChange={(value) => onUpdate({ kind, data: { ...data, wiegandDataType: value as WiegandDataType } })} />}
-          {kind === 'relay' && <EnumField label={t('relays.fields.relayType')}
-            labels={(value) => t(`relays.relayTypes.${value}`)} values={RELAY_COMPONENT_TYPES} value={data.relayType}
-            onChange={(value) => onUpdate({ kind, data: { ...data, relayType: value as RelayType } })} />}
-          {kind === 'gpio' && <EnumField label={t('ioPorts.fields.gpioType')}
-            labels={(value) => t(gpioComponent(value as GpioType).labelKey)} values={GPIO_COMPONENT_TYPES} value={data.gpioType}
-            onChange={(value) => onUpdate({ kind, data: { ...data, gpioType: value as GpioType } })} />}
-          {kind !== 'wiegand' && <EnumField label={t(`${locale}.fields.contactType`)}
-            labels={(value) => t(`${locale}.contactTypes.${value}`)} values={[1, 2]} value={data.contactType}
-            onChange={(value) => {
-              const contactType = value as ContactType;
-              if (kind === 'relay') onUpdate({ kind, data: { ...data, contactType } });
-              else onUpdate({ kind, data: { ...data, contactType } });
-            }} />}
           <Field label={t(`${locale}.fields.description`)}>
-            <Input value={data.description ?? ''} maxLength={BOARD_NODE_DESCRIPTION_LIMIT} onChange={(event) => {
-              const description = event.target.value || null;
-              if (kind === 'wiegand') onUpdate({ kind, data: { ...data, description } });
-              else if (kind === 'relay') onUpdate({ kind, data: { ...data, description } });
-              else onUpdate({ kind, data: { ...data, description } });
-            }} />
+            <Input value={port.data.description ?? ''} maxLength={BOARD_NODE_DESCRIPTION_LIMIT}
+              onChange={(event) => changeCommon({ description: event.target.value || null })} />
           </Field>
+          <ActiveField label={t(`${locale}.fields.isActive`)} checked={port.data.isActive} onChange={(isActive) => changeCommon({ isActive })} />
+          <RemoveButton onClick={onFree}>{t('boardDesigner.freeTerminal')}</RemoveButton>
         </>
       )}
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={data.isActive} onChange={(event) => updateCommon({ isActive: event.target.checked })} />
-        {t(`${locale}.fields.isActive`)}
-      </label>
-      <Button type="button" className="mt-1 text-red-600 dark:text-red-400" size="sm" aria-keyshortcuts="Delete" onClick={onRemove}>{t('common.delete')}</Button>
+    </div>
+  );
+}
+
+type EquipmentProps = Pick<DoorProps, 'pickers'> & {
+  equipment: BoardEquipment;
+  /** The user has selected the line to the door, and not the reader or the camera itself. */
+  isLineSelected: boolean;
+  /** The chosen record with its title, for the case that it is not among the rows of the picker because the user may not see it. */
+  saved: readonly PickerItem[];
+  /** The doors on the canvas that the reader or the camera can be connected to. */
+  doors: EquipmentChoices<'door'>;
+  onRecord: (recordId: string) => void;
+  onDoor: (doorId: string | null) => void;
+  /** Takes the element off the canvas, or only disconnects it while its line is selected. */
+  onRemove: () => void;
+};
+
+/** The settings of a reader or a camera on the canvas: which one it is and which door it is connected to. */
+export function GuardianBoardEquipmentInspector({
+  equipment, isLineSelected, saved, pickers, doors, onRecord, onDoor, onRemove,
+}: EquipmentProps) {
+  const { t } = useTranslation();
+  const { kind, recordId, doorId } = equipment;
+  const title = t(`boardDesigner.kinds.${kind}`);
+  return (
+    <div className="grid gap-3">
+      <h5>{title}</h5>
+      <Field label={`${title} *`}>
+        <EquipmentPickerField kind={kind} choices={pickers[kind]} title={title} stacked required
+          value={recordId ? [recordId] : []} saved={saved} onChange={([id]) => onRecord(id)} />
+      </Field>
+      <Field label={t('boardDesigner.kinds.door')}>
+        <EquipmentPickerField kind="door" title={t('boardDesigner.kinds.door')} stacked choices={doors} value={doorId ? [doorId] : []}
+          blockedText={recordId ? undefined : t(`equipmentPicker.${kind}.chooseFirst`)} onChange={([id = null]) => onDoor(id)} />
+      </Field>
+      <Hint>{t(`boardDesigner.equipmentHints.${kind}`)}</Hint>
+      <RemoveButton onClick={onRemove}>{t(isLineSelected ? 'boardDesigner.disconnect' : 'boardDesigner.removeFromPage')}</RemoveButton>
     </div>
   );
 }

@@ -71,6 +71,7 @@ export function IoPortsPage() {
           { propertyName: 'IoNumber', header: t('ioPorts.fields.ioNumber'), sortable: true },
           { propertyName: 'Title', header: t('ioPorts.fields.title'), sortable: true, filterOperator: 'like' },
           { propertyName: 'GpioType', header: t('ioPorts.fields.gpioType'), render: (row) => t(`ioPorts.gpioTypes.${row.GpioType}`) },
+          { propertyName: 'IoDirection', header: t('ioPorts.fields.ioDirection'), render: (row) => t(`ioPorts.ioDirections.${row.IoDirection}`) },
           { propertyName: 'DoorTitle', header: t('ioPorts.fields.door'), render: (row) => row.DoorTitle || '—' },
           { propertyName: 'IsActive', header: t('ioPorts.fields.isActive'), render: (row) => (row.IsActive ? t('common.yes') : t('common.no')) },
         ]}

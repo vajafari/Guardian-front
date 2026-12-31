@@ -306,8 +306,7 @@
       "required": "Choose an elevator from the table.",
       "empty": "No elevators found",
       "loadError": "The elevators couldn't be loaded.",
-      "hint": "Elevators are defined on the \"Elevators\" page.",
-      "chooseFirst": "Choose the elevator first"
+      "hint": "Elevators are defined on the \"Elevators\" page."
     },
     "door": {
       "none": "No door chosen",
@@ -3763,6 +3762,7 @@
       "ioNumber": "Number",
       "title": "Title",
       "gpioType": "Type",
+      "ioDirection": "Direction",
       "contactType": "Contact type",
       "door": "Door",
       "description": "Description",
@@ -3775,6 +3775,10 @@
       "4": "Exit button",
       "5": "Smoke detector",
       "6": "Aux output"
+    },
+    "ioDirections": {
+      "1": "Input",
+      "2": "Output"
     },
     "contactTypes": {
       "1": "Normally open",
@@ -3790,6 +3794,7 @@
       "door-required": "A door is required for this type",
       "door-wrong-board": "The selected door is on a different board",
       "gpio-type-must-be-unique-per-door": "A door can only have one IO port of this type",
+      "gpio-type-can-not-have-door": "An IO port of this type isn't connected to a door",
       "not-found": "Not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -3812,9 +3817,12 @@
       "title": "Title",
       "relayType": "Type",
       "contactType": "Contact type",
+      "activationDuration": "Relay activation duration (seconds)",
       "description": "Description",
       "isActive": "Active"
     },
+    "sameAsDoor": "Same as the door",
+    "sameAsDoorTime": "Same as the door ({{seconds}} seconds)",
     "relayTypes": {
       "1": "Main lock",
       "2": "Alarm buzzer",
@@ -3834,6 +3842,7 @@
       "door-required": "A door is required",
       "door-wrong-board": "The selected door is on a different board",
       "relay-type-must-be-unique-per-door": "A door can only have one relay of this type",
+      "activation-duration-invalid": "The activation duration of the relay must be at least 1 second",
       "not-found": "Relay not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -3899,73 +3908,53 @@
       "door": "Door",
       "reader": "Reader",
       "camera": "Camera",
-      "elevator": "Elevator",
       "wiegand": "Wiegand",
       "relay": "Relay",
-      "gpio": "GPIO",
-      "lock": "Lock",
-      "contact": "Door contact",
-      "exitButton": "Exit button"
+      "gpio": "GPIO"
     },
     "doorKinds": {
       "1": "Pedestrian door",
       "2": "Elevator door",
       "3": "Parking door"
     },
-    "relayKinds": {
-      "1": "Door lock",
-      "2": "Alarm relay",
-      "3": "Aux device"
-    },
-    "groups": {
-      "io": "IO",
-      "device": "Device"
-    },
     "dropBoard": "Drag the board here or select it from Equipment.",
-    "chooseSocket": "Select the connection point on the other side to finish the connection.",
-    "connectHint": "To connect, drag a line from one of the four points of an item and drop it on another item or on one of its points. You can also select the two points in order.",
-    "selectItem": "Select an item to edit its settings.",
-    "shortcuts": "Delete removes the selected item. Ctrl+Z undoes the last change and Ctrl+Y does it again.",
-    "terminal": "Board terminal",
-    "unconnected": "Disconnected",
-    "socket": "{{kind}} \"{{title}}\", {{side}} connection point",
-    "sides": {
-      "top": "top",
-      "right": "right",
-      "bottom": "bottom",
-      "left": "left"
-    },
+    "connectHint": "To connect, drag a line from a board terminal or from the edge of a door, reader or camera and drop it on the other item. To move the end of a line, drag it along the edge.",
+    "selectItem": "Select an item on the canvas or a terminal of the board to edit its settings.",
+    "shortcuts": "Delete removes the selected item from the canvas and frees the selected terminal. Ctrl+Z undoes the last change and Ctrl+Y does it again.",
     "editDoorLink": "Edit door link for {{title}}",
-    "editTerminalLink": "Edit board link for {{title}}",
-    "assignDoorNumber": "Assign a free door number before connecting equipment to this door.",
-    "unassignedEquipment": "Items without a door number or terminal stay on this canvas as drafts ({{count}}).",
-    "looseEquipment": "A reader, camera or elevator without a door isn't saved ({{count}}).",
-    "saveRemovedDoors": "Save the removed doors before reusing their numbers.",
-    "fixedTerminal": "A saved port keeps its channel. Remove it and add a new port to use a different channel.",
-    "occupied": "That channel is already in use.",
-    "incompatible": "These two can't be connected. Readers, cameras, elevators and ports connect to a door, and a port connects to a terminal of its own kind on the board.",
-    "cameraOnlyForParking": "A camera can only be connected to a parking door. First set the usage of door \"{{door}}\" to \"Parking\".",
-    "elevatorOnlyForElevator": "An elevator can only be connected to an elevator door. First set the usage of door \"{{door}}\" to \"Elevator\".",
+    "looseEquipment": "A reader or camera without a door isn't saved ({{count}}).",
+    "noFreeDoorNumber": "All doors of this board ({{total}}) are on the canvas.",
+    "incompatible": "These two can't be connected. Readers, cameras, Wiegand ports, relays and GPIOs only connect to a door. When a reader is on a Wiegand port, connect both to the same door.",
+    "cameraOnlyForParking": "A camera only connects to a parking door, and \"{{door}}\" isn't one.",
+    "doorFull": {
+      "wiegand": "Door \"{{door}}\" already has a Wiegand port, and a door can only have one.",
+      "relay": "Door \"{{door}}\" already has a relay of every type and can't have another one.",
+      "gpio": "Door \"{{door}}\" already has a door contact and an exit button and can't have another GPIO."
+    },
+    "terminalHints": {
+      "wiegand": "This Wiegand port is free. Drag a line from it to a door or choose the door here.",
+      "relay": "This relay is free. Drag a line from it to a door or choose the door here.",
+      "gpio": "This GPIO is free. For a door contact or an exit button, connect it to a door. The detectors and the auxiliary output aren't connected to a door; only choose their type."
+    },
+    "unused": "Not used",
     "readersSwapped": "The readers or cameras of some doors were swapped, which can't be saved in one go. First choose another free reader or camera for one of those doors and save.",
-    "removedDoorReaders": "The reader and camera of a door that you removed from the canvas become free after saving.",
     "removeFromPage": "Take off the canvas",
+    "disconnect": "Disconnect",
+    "freeTerminal": "Free the terminal",
     "equipmentHints": {
       "reader": "A reader is connected to one door, whatever the usage of that door is. Taking it off the canvas doesn't delete the reader itself.",
-      "camera": "A camera is connected to one parking door only. Taking it off the canvas doesn't delete the camera itself.",
-      "elevator": "An elevator is connected to elevator doors only and can have several. Taking it off the canvas doesn't delete the elevator itself."
+      "camera": "A camera is connected to one parking door only. Taking it off the canvas doesn't delete the camera itself."
     },
-    "detachFirst": "Disconnect or remove the equipment linked to this door first.",
     "titleRequired": "Enter a title for the selected item.",
     "titleTooLong": "The item title can have at most 200 characters.",
     "descriptionTooLong": "The item description can have at most 4000 characters.",
-    "terminalRequired": "Connect the selected equipment to a free board terminal.",
     "readerRequired": "The selected door has no reader. Add a reader from Equipment and connect it to the door.",
     "readerOrCameraRequired": "The selected parking door has neither a reader nor a camera. Connect at least one of them to it.",
-    "elevatorRequired": "The selected elevator door has no elevator. Add the elevator from Equipment and connect it to the door.",
+    "elevatorRequired": "Choose the elevator of the selected elevator door in its settings.",
     "parkingRequired": "Choose the parking of the selected door.",
-    "doorRequired": "Connect the selected equipment to a door.",
-    "duplicateRole": "This door already has equipment of the same kind and role.",
-    "invalidTime": "Enter a valid opening delay.",
+    "duplicateRole": "The door of this terminal already has another relay or GPIO of the same type.",
+    "invalidUnlockDuration": "Enter a valid door unlock duration.",
+    "invalidActivationDuration": "The activation duration of the relay must be at least 1 second. If it's empty, the time of the door is used.",
     "saved": "Board configuration saved.",
     "layoutStorageError": "Board configuration saved. The browser could not store the canvas positions.",
     "loadError": "Could not load the board configuration.",
@@ -4476,7 +4465,7 @@
       "parking": "Parking",
       "readerDevice": "Reader device",
       "readerCamera": "Plate camera",
-      "openDoorDelay": "Open door delay (seconds)",
+      "doorUnlockDuration": "Door unlock duration (seconds)",
       "doorHeldTimeoutInSecond": "Held-open alarm timeout (seconds)",
       "doorHeldTimeoutDefault": "Board default",
       "isActive": "Active",
@@ -4503,7 +4492,7 @@
       "2": "Elevator",
       "3": "Parking"
     },
-    "elevatorHint": "An accepted card makes the buttons of that person's floors work for as long as the «Open door delay». The floors are defined on the «Elevators» page.",
+    "elevatorHint": "An accepted card makes the buttons of that person's floors work for as long as the «Door unlock duration». The floors are defined on the «Elevators» page.",
     "listsError": "The lists of this form (boards, readers, elevators, parkings, cameras, calendars or access groups) couldn't be loaded.",
     "boardIsFull": "Every door number of this board is in use.",
     "parkingHint": "On a parking door the board first checks the person itself, then asks the server about the car and the parking rules.",

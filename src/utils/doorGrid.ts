@@ -14,11 +14,7 @@ export type BoardDoorCells = Pick<BuildingDoorGridRow, 'Id' | typeof BOARD_DOOR_
 export function doorGridColumns(t: TFunction): GridViewColumn<BoardDoorCells & Partial<BuildingDoorGridRow>>[] {
   return [
     { propertyName: 'DeviceTitle', header: t('buildingDoors.fields.board'), sortable: true, filterOperator: 'like' },
-    {
-      propertyName: 'DoorNumber', header: t('buildingDoors.fields.doorNumber'), sortable: true, filter: { type: 'number' },
-      // A new door of the board designer may have no number yet.
-      render: (row) => row.DoorNumber || '—',
-    },
+    { propertyName: 'DoorNumber', header: t('buildingDoors.fields.doorNumber'), sortable: true, filter: { type: 'number' } },
     { propertyName: 'Title', header: t('buildingDoors.fields.title'), sortable: true, filterOperator: 'like' },
     {
       propertyName: 'IoType', header: t('buildingDoors.fields.ioType'), sortable: true,
@@ -36,7 +32,7 @@ export function doorGridColumns(t: TFunction): GridViewColumn<BoardDoorCells & P
     { propertyName: 'ReaderCameraTitle', header: t('buildingDoors.fields.readerCamera'), sortable: true, filterOperator: 'like' },
     { propertyName: 'BuildingTitle', header: t('installPlace.building'), sortable: true, filterOperator: 'like' },
     { propertyName: 'BuildingFloorTitle', header: t('installPlace.floor'), sortable: true, filterOperator: 'like' },
-    { propertyName: 'OpenDoorDelay', header: t('buildingDoors.fields.openDoorDelay'), sortable: true, filter: { type: 'number' } },
+    { propertyName: 'DoorUnlockDuration', header: t('buildingDoors.fields.doorUnlockDuration'), sortable: true, filter: { type: 'number' } },
     {
       propertyName: 'IsActive', header: t('buildingDoors.fields.isActive'), sortable: true,
       filter: { type: 'select', options: [{ value: '1', label: t('common.yes') }, { value: '0', label: t('common.no') }] },

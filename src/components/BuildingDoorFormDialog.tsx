@@ -34,7 +34,7 @@ interface BuildingDoorFormDialogProps {
 }
 
 const DOOR_TABS = ['details', 'accessFeature', 'accessLevels'] as const;
-const DEFAULT_OPEN_DOOR_DELAY = '3';
+const DEFAULT_DOOR_UNLOCK_DURATION = '3';
 const TITLE_MAX_LENGTH = 200;
 const LEVEL_HEADER_CLASS = 'px-2 py-2 text-start font-semibold text-gray-500 dark:text-gray-400';
 const HINT_CLASS = 'text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2';
@@ -65,7 +65,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
   const [doorUsage, setDoorUsage] = useState<DoorUsage>(NORMAL_DOOR);
   const [elevatorId, setElevatorId] = useState('');
   const [parkingId, setParkingId] = useState('');
-  const [openDoorDelay, setOpenDoorDelay] = useState(DEFAULT_OPEN_DOOR_DELAY);
+  const [doorUnlockDuration, setDoorUnlockDuration] = useState(DEFAULT_DOOR_UNLOCK_DURATION);
   const [doorHeldTimeout, setDoorHeldTimeout] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [readerDeviceId, setReaderDeviceId] = useState('');
@@ -100,7 +100,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
     setDoorUsage(door?.doorUsage ?? NORMAL_DOOR);
     setElevatorId(door?.elevatorId ?? '');
     setParkingId(door?.parkingId ?? '');
-    setOpenDoorDelay(door ? String(door.openDoorDelay) : DEFAULT_OPEN_DOOR_DELAY);
+    setDoorUnlockDuration(door ? String(door.doorUnlockDuration) : DEFAULT_DOOR_UNLOCK_DURATION);
     setDoorHeldTimeout(door?.doorHeldTimeoutInSecond != null ? String(door.doorHeldTimeoutInSecond) : '');
     setIsActive(door?.isActive ?? true);
     setReaderDeviceId(door?.readerDeviceId ?? '');
@@ -167,7 +167,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
         parkingId: isParking ? parkingId || null : null,
         readerDeviceId: readerDeviceId || null,
         readerCameraId: isParking ? readerCameraId || null : null,
-        openDoorDelay: Number(openDoorDelay),
+        doorUnlockDuration: Number(doorUnlockDuration),
         doorHeldTimeoutInSecond: doorHeldTimeout === '' ? null : Number(doorHeldTimeout),
         ...toDoorAccessFeaturePayload(accessFeature),
       }, isEdit);
@@ -226,8 +226,8 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
                   <SearchableSelect id="doorIoType" value={ioType} onChange={(value) => setIoType(Number(value) as DoorIoType)} allowEmpty={false}
                     options={DOOR_IO_TYPE_OPTIONS.map((value) => ({ value: String(value), label: t(`buildingDoors.ioTypes.${value}`) }))} />
                 </FormItem>
-                <FormItem label={t('buildingDoors.fields.openDoorDelay')} htmlFor="doorOpenDelay" asterisk>
-                  <Input id="doorOpenDelay" type="number" min={0} value={openDoorDelay} onChange={(event) => setOpenDoorDelay(event.target.value)} required />
+                <FormItem label={t('buildingDoors.fields.doorUnlockDuration')} htmlFor="doorUnlockDuration" asterisk>
+                  <Input id="doorUnlockDuration" type="number" min={0} value={doorUnlockDuration} onChange={(event) => setDoorUnlockDuration(event.target.value)} required />
                 </FormItem>
                 <FormItem label={t('buildingDoors.fields.doorHeldTimeoutInSecond')} htmlFor="doorHeldTimeout">
                   <Input id="doorHeldTimeout" type="number" min={0} value={doorHeldTimeout} placeholder={t('buildingDoors.fields.doorHeldTimeoutDefault')}

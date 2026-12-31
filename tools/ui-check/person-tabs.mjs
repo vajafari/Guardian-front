@@ -111,7 +111,7 @@ await api('/api/core/Device/Save/0', token, deviceBody(deviceNumber + 1, ZK_DEVI
 const DEVICE = sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Device'");
 await api('/api/core/BuildingDoor/Save/0', token, {
   deviceId: sql("SELECT LOWER(CAST(Id AS char(36))) FROM core.Device WHERE Title = 'PW Tabs Board'"), readerDeviceId: DEVICE,
-  doorNumber: 1, title: 'PW Tabs Door', isActive: true, ioType: 1, doorUsage: 1, openDoorDelay: 5,
+  doorNumber: 1, title: 'PW Tabs Door', isActive: true, ioType: 1, doorUsage: 1, doorUnlockDuration: 5,
 });
 
 // a unit without a contract: a second usage contract on the same unit overlaps the first one (error 4620)

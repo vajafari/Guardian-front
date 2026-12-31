@@ -5,7 +5,9 @@ import { searchBuildingDoorsByBoards } from '../api/buildingDoorService';
 import { listAllDevices } from '../api/deviceService';
 import { listDeviceTypes } from '../api/deviceTypeService';
 import { PRODUCER_GUARDIAN, type DeviceFullInfo } from '../types/device';
-import { IoPortError, type ContactType, type GpioType, type IoPort, type IoPortErrorCode } from '../types/guardianControllerPort';
+import {
+  CONTACT_TYPE_OPTIONS, DOOR_GPIO_TYPES, GPIO_TYPE_OPTIONS, IoPortError, ioDirectionOf, type ContactType, type GpioType, type IoPort, type IoPortErrorCode,
+} from '../types/guardianControllerPort';
 import type { BuildingDoorFullInfo } from '../types/buildingDoor';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
@@ -18,10 +20,6 @@ interface IoPortFormDialogProps {
   onClose: () => void;
   onSaved: () => void;
 }
-
-const DOOR_REQUIRED_GPIO_TYPES: GpioType[] = [1, 4]; // DoorContact, ExitButton
-const GPIO_TYPE_OPTIONS: GpioType[] = [1, 2, 3, 4, 5, 6];
-const CONTACT_TYPE_OPTIONS: ContactType[] = [1, 2];
 
 export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFormDialogProps) {
   const { t } = useTranslation();
@@ -40,7 +38,7 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
   const [error, setError] = useState<IoPortErrorCode | null>(null);
 
   const isEdit = ioPort !== null;
-  const isDoorRequired = DOOR_REQUIRED_GPIO_TYPES.includes(gpioType);
+  const hasDoor = DOOR_GPIO_TYPES.includes(gpioType);
 
   const reset = () => {
     setDeviceId(ioPort?.deviceId ?? '');
@@ -67,19 +65,24 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
   }, [isOpen, ioPort]);
 
   useEffect(() => {
-    if (!deviceId) {
+    if (!isOpen || !deviceId) {
       setDoors([]);
       return;
     }
-    searchBuildingDoorsByBoards([deviceId]).then(setDoors);
+    // The answer for a board is not used any more when another board has been chosen in the meantime.
+    let isCurrent = true;
+    searchBuildingDoorsByBoards([deviceId]).then((rows) => {
+      if (isCurrent) setDoors(rows);
+    });
     if (!ioPort) {
       getIoPortsByDevice(deviceId).then((existing) => {
         const firstFree = firstUnusedPortNumber(existing.map((p) => p.ioNumber), GUARDIAN_C3_CAPACITY.ioPortCount);
-        if (firstFree) setIoNumber(String(firstFree));
+        if (isCurrent && firstFree) setIoNumber(String(firstFree));
       });
     }
+    return () => { isCurrent = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deviceId]);
+  }, [isOpen, deviceId]);
 
   const handleDeviceChange = (newDeviceId: string) => {
     setDeviceId(newDeviceId);
@@ -96,7 +99,7 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
         {
           id: ioPort?.id ?? crypto.randomUUID(),
           deviceId,
-          doorId: doorId || null,
+          doorId: hasDoor ? doorId : null,
           ioNumber: Number(ioNumber),
           title,
           gpioType,
@@ -159,6 +162,9 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
                 ))}
               </SearchableSelect>
             </FormItem>
+            <FormItem label={t('ioPorts.fields.ioDirection')} htmlFor="ioPortDirection">
+              <Input id="ioPortDirection" value={t(`ioPorts.ioDirections.${ioDirectionOf(gpioType)}`)} disabled />
+            </FormItem>
             <FormItem label={t('ioPorts.fields.contactType')} htmlFor="ioPortContactType">
               <SearchableSelect id="ioPortContactType" value={contactType} onChange={(nextValue) => setContactType(Number(nextValue) as ContactType)} allowEmpty={false}>
                 {CONTACT_TYPE_OPTIONS.map((value) => (
@@ -168,22 +174,24 @@ export function IoPortFormDialog({ isOpen, ioPort, onClose, onSaved }: IoPortFor
                 ))}
               </SearchableSelect>
             </FormItem>
-            <FormItem label={t('ioPorts.fields.door')} htmlFor="ioPortDoor">
-              <SearchableSelect
-                id="ioPortDoor"
-                value={doorId}
-                onChange={(value) => setDoorId(value)}
-                disabled={!deviceId}
-                required={isDoorRequired}
-              >
-                <option value="">—</option>
-                {doors.map((door) => (
-                  <option key={door.id} value={door.id}>
-                    {door.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </FormItem>
+            {hasDoor && (
+              <FormItem label={t('ioPorts.fields.door')} htmlFor="ioPortDoor">
+                <SearchableSelect
+                  id="ioPortDoor"
+                  value={doorId}
+                  onChange={(value) => setDoorId(value)}
+                  disabled={!deviceId}
+                  required
+                >
+                  <option value="">—</option>
+                  {doors.map((door) => (
+                    <option key={door.id} value={door.id}>
+                      {door.title}
+                    </option>
+                  ))}
+                </SearchableSelect>
+              </FormItem>
+            )}
           </div>
 
           <FormItem label={t('ioPorts.fields.description')} htmlFor="ioPortDescription" className="mt-3">

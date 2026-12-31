@@ -71,6 +71,7 @@ export function RelaysPage() {
           { propertyName: 'RelayNumber', header: t('relays.fields.relayNumber'), sortable: true },
           { propertyName: 'Title', header: t('relays.fields.title'), sortable: true, filterOperator: 'like' },
           { propertyName: 'RelayType', header: t('relays.fields.relayType'), render: (row) => t(`relays.relayTypes.${row.RelayType}`) },
+          { propertyName: 'ActivationDuration', header: t('relays.fields.activationDuration'), sortable: true, render: (row) => row.ActivationDuration || t('relays.sameAsDoor') },
           { propertyName: 'DoorTitle', header: t('relays.fields.door'), render: (row) => row.DoorTitle || '—' },
           { propertyName: 'IsActive', header: t('relays.fields.isActive'), render: (row) => (row.IsActive ? t('common.yes') : t('common.no')) },
         ]}

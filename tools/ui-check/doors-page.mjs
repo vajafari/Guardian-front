@@ -81,7 +81,7 @@ async function gridPart({ page, shot }) {
   check('the page is in the side menu', await page.locator('#side-menu-navigation').getByText(t.menu.doors, { exact: true }).isVisible());
   await onlyOwn(page);
   const headers = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map((text) => text.trim()).filter(Boolean);
-  const expected = [f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, place.building, place.floor, f.openDoorDelay, f.isActive];
+  const expected = [f.board, f.doorNumber, f.title, f.ioType, f.usage, f.elevator, f.parking, f.readerDevice, f.readerCamera, place.building, place.floor, f.doorUnlockDuration, f.isActive];
   check('the columns', expected.every((header) => headers.some((text) => text.startsWith(header))) && !headers.some((text) => text.includes('منطقه')), headers.join(' | '));
   check('the doors of the board', sameTitles(await titles(page), doors), (await titles(page)).join(' | '));
   const row = (await gridRow(page, lift.title).locator('td').allInnerTexts()).map((text) => text.trim());

@@ -6,10 +6,9 @@ import { ELEVATOR_DOOR, PARKING_DOOR, type BuildingDoorBase, type BuildingDoorTi
 /** What a door is connected to besides the ports of its board. Each is defined on its own page and only chosen for the door. */
 export const EQUIPMENT_KINDS = ['reader', 'camera', 'elevator'] as const;
 export type EquipmentKind = typeof EQUIPMENT_KINDS[number];
-
-export function isEquipment<Item extends { kind: string }>(item: Item): item is Extract<Item, { kind: EquipmentKind }> {
-  return (EQUIPMENT_KINDS as readonly string[]).includes(item.kind);
-}
+/** What reads for a door. In the board designer these two stand on the canvas; an elevator is only a setting of its door. */
+export const READER_KINDS = ['reader', 'camera'] as const satisfies readonly EquipmentKind[];
+export type ReaderKind = typeof READER_KINDS[number];
 
 export const EQUIPMENT_ICONS: Record<EquipmentKind, IconType> = {
   reader: HiOutlineFingerPrint, camera: HiOutlineVideoCamera, elevator: HiOutlineSwitchVertical,
@@ -27,12 +26,6 @@ const TITLE_FIELDS = {
 /** A camera is only for a parking door and an elevator only for an elevator door; a reader is for every door. */
 export function fitsDoorUsage(kind: EquipmentKind, usage: DoorUsage): boolean {
   return kind === 'reader' || usage === (kind === 'camera' ? PARKING_DOOR : ELEVATOR_DOOR);
-}
-
-/** Why an element of this kind cannot be connected to a door of this usage, as a text key of `boardDesigner`. The answer is null when it can. */
-export function doorUsageRefusal(kind: EquipmentKind, usage: DoorUsage): string | null {
-  if (fitsDoorUsage(kind, usage)) return null;
-  return kind === 'camera' ? 'cameraOnlyForParking' : 'elevatorOnlyForElevator';
 }
 
 /** Only a parking door may be read by its camera alone. */

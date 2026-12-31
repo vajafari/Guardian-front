@@ -63,7 +63,8 @@ export interface BuildingDoorBase {
   readerDeviceId: string | null;
   /** The plate recognition camera that reads for a parking door. */
   readerCameraId: string | null;
-  openDoorDelay: number;
+  /** How many seconds the lock of the door stays open after an allowed pass. A relay of the door may have a time of its own. */
+  doorUnlockDuration: number;
   doorHeldTimeoutInSecond: number | null;
   masterAccessPrimerToggleMode: boolean;
   masterAccessPrimerResetPeriod: MasterAccessPrimerResetPeriod;

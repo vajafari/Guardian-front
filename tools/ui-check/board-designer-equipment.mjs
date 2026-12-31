@@ -1,17 +1,18 @@
-// Live check of the readers, plate cameras and elevators of the board designer (/devices/board-designer): elements of the equipment box that are
-// dropped on the canvas, linked to a defined record in a grid and then connected to a door that fits its usage; one record moves between
-// doors, an elevator serves several, what no door has is not saved, places are kept, and lists that fail or hide a record.
+// Live check of the readers and plate cameras of the board designer (/devices/board-designer): elements of the box that are dropped on the canvas, linked
+// to a defined record in a grid and then connected with a line to a door that fits; one record moves between doors, a line can be cut without
+// losing its reader, what no door has is not saved, places are kept, and lists that fail or hide a record. An elevator is not an element: it is
+// chosen in the settings of its door, and several doors may have the same one.
 // The picker lists only what can be chosen: a record of a door on this canvas can (it moves), one of a door of another board cannot, and a click
-// on it says why.
-// The doors and boards themselves: board-designer.mjs, the connection points: board-designer-points.mjs. Test data: access-world.mjs (made
+// on it says why. A door that is taken off the canvas gives its reader, its ports and its number to other doors in the same save.
+// The doors and boards themselves: board-designer.mjs, the ends of the lines: board-designer-points.mjs. Test data: access-world.mjs (made
 // and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/board-designer-equipment.mjs
 import { createResults, createWorld, fill, fitsSideways, locales, sameIds } from './access-world.mjs';
-import { designerPart, openDesigner, saveDesign, saveRefused } from './board-designer-helpers.mjs';
+import { confirmSave, designerPart, drag, dragTo, openDesigner, saveDesign, saveRefused } from './board-designer-helpers.mjs';
 import { confirmPicker, findRecord, openPicker, pickerText, refusal, selectableOnly } from './equipment-picker-helpers.mjs';
 import { pickerDialog } from './person-picker-helpers.mjs';
-import { chooseOption } from './searchable-select.mjs';
+import { selectedValue } from './searchable-select.mjs';
 
 const results = createResults();
 const { check, finish } = results;
@@ -29,10 +30,11 @@ const deviceOf = async (id) => (await api('/api/core/Device/GetFullInfoByIds', {
 /** The producer number of a Guardian board; every other device is a reader. */
 const GUARDIAN = 16;
 const loose = (notes, count) => notes.getByText(fill(d.looseEquipment, { count }), { exact: true });
+const doorText = (door, usage = 1) => `${door.title} ${usages[usage]}`;
 
 const elevator = await world.addElevator('آسانسور', [1]);
 const parking = await world.addParking('پارکینگ');
-const spare = await world.addReader('ریدر آزاد');
+const [spare, cabin] = [await world.addReader('ریدر آزاد'), await world.addReader('ریدر کابین')];
 const [gateCamera, exitCamera, freeCamera, watchCamera] = [
   await world.addCamera('پلاک خوان ورودی'), await world.addCamera('پلاک خوان خروجی'), await world.addCamera('پلاک خوان آزاد'),
   await world.addCamera('نظارتی', { cameraTask: 1 }),
@@ -41,15 +43,23 @@ const gates = await world.addBoard('برد پارکینگ', { connectionMode: 2 
 const gate = await world.addDoor(1, 'درب راهبند', { deviceId: gates.id, doorUsage: 3, parkingId: parking.id });
 const walk = await world.addDoor(2, 'درب پیاده', { deviceId: gates.id });
 const lifts = await world.addBoard('برد آسانسور');
-const [liftOne, liftTwo, old] = [
-  await world.addDoor(1, 'درب آسانسور یک', { deviceId: lifts.id }), await world.addDoor(2, 'درب آسانسور دو', { deviceId: lifts.id }),
-  await world.addDoor(3, 'درب قدیمی', { deviceId: lifts.id }),
+const [liftOne, old] = [
+  await world.addDoor(1, 'درب آسانسور یک', { deviceId: lifts.id, doorUsage: 2, elevatorId: elevator.id }), await world.addDoor(2, 'درب قدیمی', { deviceId: lifts.id }),
 ];
 const plain = await world.addBoard('برد ساده');
 const front = await world.addDoor(1, 'درب جلو', { deviceId: plain.id, doorUsage: 2, elevatorId: elevator.id });
 const twins = await world.addBoard('برد دو درب');
 const east = await world.addDoor(1, 'درب شرقی', { deviceId: twins.id });
 const west = await world.addDoor(2, 'درب غربی', { deviceId: twins.id });
+const cleared = await world.addBoard('برد حذف درب');
+const staying = await world.addDoor(1, 'درب ماندنی', { deviceId: cleared.id });
+const leaving = await world.addDoor(2, 'درب رفتنی', { deviceId: cleared.id });
+const portsOf = (kind) => api(`/api/core/GuardianController${kind}/GetAll/${cleared.id}`);
+const port = { deviceId: cleared.id, doorId: leaving.id, description: null, isActive: true };
+await api('/api/core/GuardianControllerRelay/Save/0', {
+  ...port, id: crypto.randomUUID(), relayNumber: 1, title: `${world.prefix} رله قفل`, relayType: 1, contactType: 1, activationDuration: null,
+});
+await api('/api/core/GuardianControllerWiegand/Save/0', { ...port, id: crypto.randomUUID(), wiegandNumber: 1, title: `${world.prefix} ویگند`, wiegandDataType: 1 });
 
 /** Types a title that no listed row has into the filter of the open picker and waits for the text of an empty list. */
 async function findsNothing(picker, title, emptyText) {
@@ -65,16 +75,16 @@ async function doubleClick(picker, title) {
   await picker.waitFor({ state: 'detached' });
 }
 
-async function readerPart({ page, shot, settings, element, canvas, field, notes, node, socket, drawLine, wires, placeOf, choose }) {
+async function readerPart({ page, shot, settings, element, canvas, field, notes, node, item, point, lines, lineEnd, placeOf, choose }) {
   await openDesigner(page, boardId, lobby.title);
   check('the saved readers stand on the canvas, each with a line to its door', await node(lobby.readerDeviceTitle).isVisible() && await node(yard.readerDeviceTitle).isVisible()
-    && await wires('reader').count() === 2 && await notes.innerText() === '');
+    && await lines('reader').count() === 2 && await notes.innerText() === '');
 
-  await (await element(d.kinds.reader)).dragTo(canvas, { targetPosition: { x: 330, y: 260 } });
+  await element(d.kinds.reader).dragTo(canvas, { targetPosition: { x: 420, y: 480 } });
   const picker = pickerDialog(page, d.kinds.reader);
   await picker.locator('tr.grid-view-row').first().waitFor();
-  const [box, area, dropped] = [await node(p.reader.none).locator('xpath=..').boundingBox(), await canvas.boundingBox(), await placeOf(p.reader.none)];
-  check('a reader dropped on the canvas stands there and asks which one it is', Math.abs(box.x - area.x - 306) < 4 && Math.abs(box.y - area.y - 240) < 4, JSON.stringify({ box, area }));
+  const [box, area, dropped] = [await item(p.reader.none).boundingBox(), await canvas.boundingBox(), await placeOf(p.reader.none)];
+  check('a reader dropped on the canvas stands there and asks which one it is', Math.abs(box.x - area.x - 396) < 4 && Math.abs(box.y - area.y - 460) < 4, JSON.stringify({ box, area }));
   const own = await findRecord(picker, t, lobby.readerDeviceTitle);
   check('a reader of this board is listed with its door and can be chosen', (await own.innerText()).includes(lobby.title) && await own.locator('input.grid-view-checkbox').isEnabled());
   await findsNothing(picker, front.readerDeviceTitle, p.reader.empty);
@@ -101,16 +111,14 @@ async function readerPart({ page, shot, settings, element, canvas, field, notes,
   check('the page says that it is not saved', await loose(notes, 1).isVisible());
   await shot('board-designer-equipment-loose');
 
-  await socket('reader', spare.title, 'right').click();
-  check('after one point the page asks for the other', await page.getByText(d.chooseSocket).isVisible());
-  await socket('door', lobby.title, 'left').click();
-  check('two clicks connect it; the reader that the door had waits without a door', await pickerText(field(d.kinds.door)) === `${lobby.title} ${usages[1]}`
-    && await wires('reader').count() === 2 && await node(lobby.readerDeviceTitle).isVisible() && await loose(notes, 1).isVisible(), await pickerText(field(d.kinds.door)));
+  await dragTo(page, point(item(spare.title), 'right'), node(lobby.title));
+  check('a line from it to a door connects it; the reader that the door had waits without a door', await pickerText(field(d.kinds.door)) === doorText(lobby)
+    && await lines('reader').count() === 2 && await node(lobby.readerDeviceTitle).isVisible() && await loose(notes, 1).isVisible(), await pickerText(field(d.kinds.door)));
   await saveDesign(page);
   check('saved: the door has it, the other one is free and stays defined', sameIds([await readerOf(lobby)], [spare.id]) && (await deviceOf(lobby.readerDeviceId)).doorId === null);
 
-  await drawLine(socket('reader', yard.readerDeviceTitle, 'top'), node(lobby.title));
-  check('a reader dragged to another door moves there', await pickerText(field(d.kinds.door)) === `${lobby.title} ${usages[1]}` && await wires('reader').count() === 1 && await loose(notes, 2).isVisible());
+  await dragTo(page, lineEnd(`reader:${yard.readerDeviceId}`, 'door'), node(lobby.title));
+  check('the end of a line that is put on another door takes the reader there', await pickerText(field(d.kinds.door)) === doorText(lobby) && await lines('reader').count() === 1 && await loose(notes, 2).isVisible());
   await saveRefused(page, d.readerRequired);
   check('the door that lost its reader is opened', await field(f.title).inputValue() === yard.title);
   await choose(`${f.readerDevice} *`, spare.title);
@@ -125,21 +133,21 @@ async function readerPart({ page, shot, settings, element, canvas, field, notes,
 
   await node(yard.readerDeviceTitle).click();
   await settings.getByRole('button', { name: d.removeFromPage }).click();
-  check('taken off the canvas with its line', await node(yard.readerDeviceTitle).count() === 0 && await wires('reader').count() === 1);
+  check('taken off the canvas with its line', await node(yard.readerDeviceTitle).count() === 0 && await lines('reader').count() === 1);
   await saveRefused(page, d.readerRequired);
   check('its door cannot be without one', await field(f.title).inputValue() === lobby.title && await pickerText(field(`${f.readerDevice} *`)) === p.reader.none);
   await shot('board-designer-equipment-reader-required');
 }
 
-/** A reader that a door on the same canvas already has, and lists in which nothing can be chosen. */
-async function movePart({ page, shot, canvas, element, add, field, notes, node, wires, placeOf, settings }) {
+/** A reader that a door on the same canvas already has, a line that is cut, and lists in which nothing can be chosen. */
+async function movePart({ page, shot, canvas, element, add, field, notes, node, item, point, lines, lineEnd, placeOf, settings }) {
   await openDesigner(page, twins.id, east.title);
   const before = await placeOf(east.readerDeviceTitle);
-  await (await element(d.kinds.reader)).dragTo(canvas, { targetPosition: { x: 330, y: 260 } });
+  await element(d.kinds.reader).dragTo(canvas, { targetPosition: { x: 420, y: 480 } });
   const dropped = await placeOf(p.reader.none);
   await doubleClick(pickerDialog(page, d.kinds.reader), east.readerDeviceTitle);
   check('a new element that gets the reader of a door on the canvas: the reader moves to it and keeps its door', await placeOf(east.readerDeviceTitle) === dropped && dropped !== before
-    && await node(p.reader.none).count() === 0 && await wires('reader').count() === 2 && await pickerText(field(d.kinds.door)) === `${east.title} ${usages[1]}` && await notes.innerText() === '');
+    && await node(p.reader.none).count() === 0 && await lines('reader').count() === 2 && await pickerText(field(d.kinds.door)) === doorText(east) && await notes.innerText() === '');
   await shot('board-designer-equipment-moved');
   await page.keyboard.press('Control+z');
   check('one undo puts it back and takes the element away', await placeOf(east.readerDeviceTitle) === before && await node(p.reader.none).count() === 0);
@@ -147,10 +155,20 @@ async function movePart({ page, shot, canvas, element, add, field, notes, node, 
   await node(west.title).click();
   const readers = await openPicker(field(`${f.readerDevice} *`), f.readerDevice);
   await doubleClick(readers, east.readerDeviceTitle);
-  check('in the settings of a door too: it takes the reader of the other door', await pickerText(field(`${f.readerDevice} *`)) === `${east.readerDeviceTitle} ${place}` && await wires('reader').count() === 1);
+  check('in the settings of a door too: it takes the reader of the other door', await pickerText(field(`${f.readerDevice} *`)) === `${east.readerDeviceTitle} ${place}` && await lines('reader').count() === 1);
   await saveRefused(page, d.readerRequired);
   check('the other door then needs a reader', await field(f.title).inputValue() === east.title && sameIds([await readerOf(west)], [west.readerDeviceId]));
   await page.keyboard.press('Control+z');
+
+  const west1 = `reader:${west.readerDeviceId}`;
+  await lineEnd(west1, 'item').click();
+  check('a click on a line opens its reader, with a button for the line alone', await settings.getByRole('button', { name: d.disconnect }).isVisible() && await settings.getByRole('button', { name: d.removeFromPage }).count() === 0
+    && await pickerText(field(d.kinds.door)) === doorText(west));
+  await settings.getByRole('button', { name: d.disconnect }).click();
+  check('the line goes and the reader stays on the canvas', await lines('reader').count() === 1 && await node(west.readerDeviceTitle).isVisible() && await loose(notes, 1).isVisible()
+    && await pickerText(field(d.kinds.door)) === p.door.none && await settings.getByRole('button', { name: d.removeFromPage }).isVisible());
+  await dragTo(page, point(item(west.title), 'bottom'), node(west.readerDeviceTitle));
+  check('a line from the door connects it again', await lines('reader').count() === 2 && await notes.innerText() === '' && await pickerText(field(d.kinds.door)) === doorText(west));
 
   const isOnCanvas = ({ Id }) => [east, west].some(({ readerDeviceId }) => sameIds([readerDeviceId], [Id]));
   await page.route('**/api/core/Device/GridViewData*', async (route) => {
@@ -186,10 +204,10 @@ async function movePart({ page, shot, canvas, element, add, field, notes, node, 
   check('a camera on a board without a parking door: the door says why', await refusal(doors).innerText() === fill(d.cameraOnlyForParking, { door: west.title }), await refusal(doors).innerText());
   await shot('board-designer-equipment-door-refused');
   await doors.getByRole('button', { name: t.common.cancel, exact: true }).click();
-  check('nothing is connected', await wires('camera').count() === 0 && await settings.getByText(d.equipmentHints.camera).isVisible());
+  check('nothing is connected', await lines('camera').count() === 0 && await settings.getByText(d.equipmentHints.camera).isVisible());
 }
 
-async function cameraPart({ page, shot, settings, add, field, status, notes, node, socket, drawLine, wires, placeOf, choose }) {
+async function cameraPart({ page, shot, settings, add, field, status, notes, node, item, point, lines, placeOf, choose }) {
   await openDesigner(page, gates.id, gate.title);
   await add(d.kinds.camera);
   let picker = pickerDialog(page, d.kinds.camera);
@@ -202,22 +220,19 @@ async function cameraPart({ page, shot, settings, add, field, status, notes, nod
     && await page.getByRole('dialog').count() === 0 && await loose(notes, 1).isVisible(), await pickerText(field(d.kinds.door)));
   await shot('board-designer-equipment-empty');
 
-  await drawLine(socket('camera', p.camera.none, 'bottom'), node(walk.title));
+  await dragTo(page, point(item(p.camera.none), 'bottom'), node(walk.title));
   await status.getByText(fill(d.cameraOnlyForParking, { door: walk.title })).waitFor();
-  check('a camera is not connected to a door for people', await wires('camera').count() === 0);
-  await drawLine(socket('camera', p.camera.none, 'right'), node(gate.title));
+  check('a camera is not connected to a door for people', await lines('camera').count() === 0);
+  await dragTo(page, point(item(p.camera.none), 'left'), node(gate.title));
   picker = pickerDialog(page, d.kinds.camera);
   await (await findRecord(picker, t, gateCamera.title)).locator('input.grid-view-checkbox').check();
   await confirmPicker(picker, t);
-  check('connected to a parking door while empty, it asks which camera it is', await pickerText(field(d.kinds.door)) === `${gate.title} ${usages[3]}` && await wires('camera').count() === 1
+  check('connected to a parking door while empty, it asks which camera it is', await pickerText(field(d.kinds.door)) === doorText(gate, 3) && await lines('camera').count() === 1
     && await notes.innerText() === '', await pickerText(field(d.kinds.door)));
+  check('the door has both its reader and the camera', await lines('reader').count() === 2);
 
   const first = await placeOf(gateCamera.title);
-  await node(gateCamera.title).scrollIntoViewIfNeeded();
-  const box = await node(gateCamera.title).boundingBox();
-  await page.mouse.move(box.x + 60, box.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(box.x - 50, box.y - 40, { steps: 6 });
+  await drag(page, node(gateCamera.title), -110, -40);
   await page.mouse.up();
   const moved = await placeOf(gateCamera.title);
   await shot('board-designer-equipment-camera');
@@ -228,7 +243,7 @@ async function cameraPart({ page, shot, settings, add, field, status, notes, nod
   await node(gateCamera.title).click();
   await choose(`${d.kinds.camera} *`, exitCamera.title);
   check('another camera in its settings takes its place and its door', await placeOf(exitCamera.title) === moved && await node(gateCamera.title).count() === 0
-    && await pickerText(field(d.kinds.door)) === `${gate.title} ${usages[3]}`);
+    && await pickerText(field(d.kinds.door)) === doorText(gate, 3));
   await saveDesign(page);
   check('and is saved', sameIds([(await doorOf(gate.id)).readerCameraId], [exitCamera.id]));
   await settings.getByRole('button', { name: d.removeFromPage }).click();
@@ -237,72 +252,84 @@ async function cameraPart({ page, shot, settings, add, field, status, notes, nod
   check('taken off the canvas the door keeps its reader alone, and the camera stays defined', door.readerCameraId === null && sameIds([door.readerDeviceId], [gate.readerDeviceId])
     && (await api('/api/core/Camera/GetAllCameras')).some(({ id }) => id === exitCamera.id));
 
-  await add(d.kinds.elevator);
-  await doubleClick(pickerDialog(page, d.kinds.elevator), elevator.title);
-  await socket('elevator', elevator.title, 'top').click();
-  await socket('door', gate.title, 'bottom').click();
-  await status.getByText(fill(d.elevatorOnlyForElevator, { door: gate.title })).waitFor();
-  check('an elevator is not connected to a parking door', await wires('elevator').count() === 0);
+  await add(d.kinds.reader);
+  await doubleClick(pickerDialog(page, d.kinds.reader), spare.title);
   await page.getByRole('button', { name: d.backToBoards }).click();
   const question = page.getByRole('dialog').last();
   await question.getByText(d.discard).waitFor();
   await question.getByRole('button', { name: t.common.cancel }).click();
-  check('leaving with an element that is not saved asks first', await node(elevator.title).isVisible());
+  check('leaving with an element that is not saved asks first', await node(spare.title).isVisible());
 }
 
-async function elevatorPart({ page, shot, settings, add, field, saveButton, status, node, socket, drawLine, wires, choose }) {
+async function elevatorPart({ page, shot, settings, add, field, node, canvas, lines, choose }) {
+  const second = `${world.prefix} درب آسانسور دو`;
   await openDesigner(page, lifts.id, liftOne.title);
-  for (const lift of [liftOne, liftTwo]) {
-    await node(lift.title).click();
-    await chooseOption(settings, field(f.usage), { value: '2' });
-  }
-  await add(d.kinds.elevator);
-  await doubleClick(pickerDialog(page, d.kinds.elevator), elevator.title);
-  const doors = await openPicker(field(d.kinds.door), d.kinds.door);
-  check('only elevator doors are offered to an elevator', await doors.locator('tr.grid-view-row').count() === 2);
-  await selectableOnly(doors, t).uncheck();
-  const other = await findRecord(doors, t, old.title);
-  await other.locator('td').nth(2).click();
-  check('another door says why it is not', await other.locator('input.grid-view-checkbox').isDisabled() && await refusal(doors).innerText() === fill(d.elevatorOnlyForElevator, { door: old.title }));
-  for (const lift of [liftOne, liftTwo]) await (await findRecord(doors, t, lift.title)).locator('input.grid-view-checkbox').check();
-  check('several doors at once', await doors.getByText(fill(t.common.selectedCount, { count: 2 })).isVisible());
-  await confirmPicker(doors, t);
-  check('one elevator stands once, with a line to each of its doors', await node(elevator.title).count() === 1 && await wires('elevator').count() === 2);
+  check('an elevator does not stand on the canvas: its door names it', await canvas.locator('.guardian-node').count() === 4 && (await node(liftOne.title).innerText()).includes(elevator.title));
+  await add(d.doorKinds[2]);
+  await field(f.title).fill(second);
+  await choose(`${f.readerDevice} *`, cabin.title);
+  const elevators = await openPicker(field(`${f.elevator} *`), f.elevator);
+  check('an elevator that another door has can be chosen again', await (await findRecord(elevators, t, elevator.title)).locator('input.grid-view-checkbox').isEnabled() && await selectableOnly(elevators, t).count() === 0);
+  await doubleClick(elevators, elevator.title);
   await shot('board-designer-equipment-elevator');
   await saveDesign(page);
-  check('both doors are saved with it', sameIds([(await doorOf(liftOne.id)).elevatorId, (await doorOf(liftTwo.id)).elevatorId], [elevator.id, elevator.id]));
-
-  await settings.getByRole('button', { name: fill(t.picker.remove, { name: liftTwo.title }), exact: true }).click();
-  check('one door is taken off, the other stays', await wires('elevator').count() === 1);
-  await saveRefused(page, d.elevatorRequired);
-  check('the elevator door without an elevator is opened', await field(f.title).inputValue() === liftTwo.title);
-  await drawLine(socket('door', liftTwo.title, 'left'), node(elevator.title));
-  check('dragged from the door, the elevator gets it beside its other door', await wires('elevator').count() === 2);
+  const saved = (await world.boardDoors()).find(({ title }) => title === second);
+  check('both doors have the same elevator', sameIds([(await doorOf(liftOne.id)).elevatorId, (await doorOf(saved.id)).elevatorId], [elevator.id, elevator.id]));
 
   await node(old.title).click();
   await settings.getByRole('button', { name: t.common.delete, exact: true }).click();
-  check('the reader of a removed door leaves the canvas too', await node(old.readerDeviceTitle).count() === 0);
+  check('the reader of a removed door leaves the canvas too', await node(old.readerDeviceTitle).count() === 0 && await lines('reader').count() === 2);
   await node(liftOne.title).click();
-  const readers = await openPicker(field(`${f.readerDevice} *`), f.readerDevice);
-  check('the picker says that it is not free before the page is saved', await readers.getByText(d.removedDoorReaders).isVisible());
-  await selectableOnly(readers, t).uncheck();
-  const row = await findRecord(readers, t, old.readerDeviceTitle);
-  await row.locator('td').nth(2).click();
-  check('and so does a click on it', (await row.innerText()).includes(old.title) && await row.locator('input.grid-view-checkbox').isDisabled() && await refusal(readers).innerText() === d.removedDoorReaders);
-  await readers.getByRole('button', { name: t.common.cancel, exact: true }).click();
-  await saveButton.click();
-  await page.getByRole('dialog').last().getByRole('button', { name: t.buildingDoors.save }).click();
-  await status.getByText(d.saved).waitFor();
   await choose(`${f.readerDevice} *`, old.readerDeviceTitle);
-  await saveDesign(page);
-  check('after the save another door takes it', !(await world.boardDoors()).some(({ id }) => id === old.id) && sameIds([await readerOf(liftOne)], [old.readerDeviceId])
+  await confirmSave(page);
+  check('another door takes it in the same save', !(await world.boardDoors()).some(({ id }) => id === old.id) && sameIds([await readerOf(liftOne)], [old.readerDeviceId])
     && (await deviceOf(liftOne.readerDeviceId)).doorId === null);
+}
+
+/** A door that is removed after its reader and one of its ports went to another door, while a new door takes its number. */
+async function removedDoorPart({ page, shot, add, field, inSettings, settings, node, item, terminal, point, lines, lineEnd, notes }) {
+  await openDesigner(page, cleared.id, staying.title);
+  const readerLine = `reader:${leaving.readerDeviceId}`;
+  await dragTo(page, lineEnd('relay:1', 'door'), node(staying.title));
+  await dragTo(page, lineEnd(readerLine, 'door'), node(staying.title));
+  await node(leaving.title).click();
+  await settings.getByRole('button', { name: t.common.delete, exact: true }).click();
+  check('the door goes with the port that it still has', await node(leaving.title).count() === 0 && await lines('relay').count() === 1 && await lines('wiegand').count() === 0
+    && await terminal('wiegand', 1).getAttribute('data-used') !== 'true');
+
+  const fresh = `${world.prefix} درب تازه`;
+  await add(d.doorKinds[1]);
+  await field(f.title).fill(fresh);
+  check('a new door takes its number', await selectedValue(settings, inSettings(f.doorNumber)) === '2');
+  await dragTo(page, lineEnd(readerLine, 'door'), node(fresh));
+  check('its reader can still be moved from door to door', await pickerText(field(d.kinds.door)) === doorText({ title: fresh }), await pickerText(field(d.kinds.door)));
+  await page.keyboard.press('Control+z');
+  await dragTo(page, point(item(staying.readerDeviceTitle), 'right'), node(fresh));
+  await shot('board-designer-equipment-removed-door');
+
+  const requests = [];
+  page.on('request', (request) => {
+    const change = /\/(BuildingDoor|GuardianController\w+)\/(Save|Delete)\//.exec(request.url());
+    if (change) requests.push(`${change[2]} ${change[1].replace('GuardianController', '')}`);
+  });
+  await confirmSave(page);
+  const [doors, relays] = [(await world.boardDoors()).filter(({ deviceId }) => sameIds([deviceId], [cleared.id])), await portsOf('Relay')];
+  const [first, second] = doors.sort((one, other) => one.doorNumber - other.doorNumber);
+  check('one save: the door is gone, its reader is at the other door and its number at the new one', doors.length === 2 && first.id === staying.id && second.title === fresh && second.doorNumber === 2
+    && sameIds([first.readerDeviceId, second.readerDeviceId], [leaving.readerDeviceId, staying.readerDeviceId]) && first.readerDeviceId === leaving.readerDeviceId, JSON.stringify(doors));
+  check('the port that moved belongs to the other door, the one that stayed is deleted', relays.length === 1 && relays[0].doorId === staying.id && relays[0].relayNumber === 1
+    && (await portsOf('Wiegand')).length === 0, JSON.stringify(relays));
+  check('what is removed goes first', requests.join() === 'Delete Wiegand,Delete Relay,Delete BuildingDoor,Save BuildingDoor,Save BuildingDoor,Save Relay', requests.join());
+  check('the page is as saved', await notes.innerText() === '' && await lines('reader').count() === 2 && await lines('relay').count() === 1);
+  await page.reload({ waitUntil: 'commit' });
+  await node(fresh).waitFor();
+  check('and so it is after a reload', await lines('reader').count() === 2 && await lines('relay').count() === 1 && await node(leaving.title).count() === 0);
 }
 
 async function listPart({ page, shot, field, settings, node }) {
   await page.route('**/api/core/Elevator/GetAll', (route) => route.abort());
   await openDesigner(page, plain.id, front.title);
-  check('without the lists a saved door still names its reader and elevator', await node(front.readerDeviceTitle).isVisible() && await node(elevator.title).isVisible());
+  check('without the lists a saved door still names its reader and elevator', await node(front.readerDeviceTitle).isVisible() && (await node(front.title).innerText()).includes(elevator.title));
   await node(front.title).click();
   await settings.getByText(t.buildingDoors.listsError).waitFor();
   await field(`${f.elevator} *`).click();
@@ -337,13 +364,10 @@ const languagePart = (language, locale, colorScheme, width) => designerPart(resu
 }, { language, locale, colorScheme, width });
 
 try {
+  await Promise.all([designerPart(results, 'readers', readerPart, { width: 1700 }), designerPart(results, 'moves', movePart, { width: 1700 }), designerPart(results, 'lists', listPart)]);
   await Promise.all([
-    designerPart(results, 'readers', readerPart), designerPart(results, 'moves', movePart), designerPart(results, 'cameras', cameraPart),
-    designerPart(results, 'elevators', elevatorPart),
-  ]);
-  await Promise.all([
-    designerPart(results, 'lists', listPart),
-    languagePart('en', 'en-US', 'dark', 1440), languagePart('ar', 'ar-SA', 'light', 390), languagePart('fa', 'fa-IR', 'dark', 1440),
+    designerPart(results, 'cameras', cameraPart), designerPart(results, 'elevators', elevatorPart), designerPart(results, 'removed door', removedDoorPart),
+    languagePart('en', 'en-US', 'dark', 1440), languagePart('ar', 'ar-SA', 'light', 390),
   ]);
 } finally {
   await world.cleanup();

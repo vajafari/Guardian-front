@@ -103,7 +103,7 @@ export interface BuildingDoorGridRow {
   /** The building and floor of its reader, or of its camera when it has no reader: a door has no place of its own. */
   BuildingTitle: string;
   BuildingFloorTitle: string;
-  OpenDoorDelay: number;
+  DoorUnlockDuration: number;
   IsActive: boolean;
 }
 

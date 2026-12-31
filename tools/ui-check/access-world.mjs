@@ -203,7 +203,7 @@ export async function createWorld(tag) {
   const addDoor = async (doorNumber, title, { readerPlace, ...extra } = {}) => {
     const readerDeviceId = extra.readerDeviceId === undefined ? (await addReader(`ریدر ${title}`, readerPlace)).id : extra.readerDeviceId;
     await api('/api/core/BuildingDoor/Save/0', {
-      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, ioType: 1, doorUsage: 1, openDoorDelay: 5, ...extra, readerDeviceId,
+      deviceId: boardId, doorNumber, title: `${prefix} ${title}`, isActive: true, ioType: 1, doorUsage: 1, doorUnlockDuration: 5, ...extra, readerDeviceId,
     });
     return (await boardDoors()).find((door) => door.title === `${prefix} ${title}`);
   };

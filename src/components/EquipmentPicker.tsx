@@ -61,8 +61,6 @@ interface EquipmentPickerDialogProps<K extends PickerKind> {
   selected: readonly PickerItem[];
   /** Usually the field's label. */
   title: string;
-  /** One more sentence about the rows, shown after the hint of the dialog. */
-  note?: string;
   onClose: () => void;
   onConfirm: (items: PickerItem[]) => void;
 }
@@ -73,7 +71,7 @@ interface EquipmentPickerDialogProps<K extends PickerKind> {
  * also show the others: they are faded, and a click on one of them says why it cannot be chosen.
  */
 export function EquipmentPickerDialog<K extends PickerKind>({
-  kind, mode = 'single', choices, selected, title, note, onClose, onConfirm,
+  kind, mode = 'single', choices, selected, title, onClose, onConfirm,
 }: EquipmentPickerDialogProps<K>) {
   const { t } = useTranslation();
   const [choice, setChoice] = useState<readonly PickerItem[]>(selected);
@@ -99,7 +97,7 @@ export function EquipmentPickerDialog<K extends PickerKind>({
 
   return (
     <PickerDialog title={title}
-      hint={[t(`equipmentPicker.${kind}.hint`), t(`equipmentPicker.${mode}Hint`), note].filter(Boolean).join(' ')}
+      hint={`${t(`equipmentPicker.${kind}.hint`)} ${t(`equipmentPicker.${mode}Hint`)}`}
       summary={mode === 'multiple' ? t('common.selectedCount', { count: choice.length }) : choice[0] ? t('picker.chosen', { name: choice[0].label }) : null}
       loading={status === 'loading'} loadError={status === 'failed' ? t(`equipmentPicker.${kind}.loadError`) : null} onRetry={onRetry} warning={refused}
       confirmDisabled={mode === 'single' && choice.length === 0} onClose={onClose} onConfirm={() => onConfirm([...choice])}>
@@ -151,7 +149,6 @@ interface EquipmentPickerFieldProps<K extends PickerKind> {
   onChange: (ids: string[]) => void;
   /** Dialog title; usually the field's label. */
   title: string;
-  note?: string;
   /** Text while the field cannot be opened yet. */
   blockedText?: string;
   required?: boolean;
@@ -162,7 +159,7 @@ interface EquipmentPickerFieldProps<K extends PickerKind> {
 
 /** A field that chooses readers, plate cameras, elevators or doors on a grid, in the look of every grid picker (`PickerField`). */
 export function EquipmentPickerField<K extends PickerKind>({
-  id = '', kind, mode = 'single', choices, value, saved = [], onChange, title, note, blockedText, required, requiredMessage, stacked,
+  id = '', kind, mode = 'single', choices, value, saved = [], onChange, title, blockedText, required, requiredMessage, stacked,
 }: EquipmentPickerFieldProps<K>) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -178,7 +175,7 @@ export function EquipmentPickerField<K extends PickerKind>({
         required={required} requiredMessage={requiredMessage ?? t(`equipmentPicker.${kind}.required`)} stacked={stacked}
         onOpen={() => setIsOpen(true)} onRemove={(removed) => onChange(value.filter((itemId) => itemId !== removed))} />
       {isOpen && (
-        <EquipmentPickerDialog kind={kind} mode={mode} choices={choices} selected={items} title={title} note={note} onClose={() => setIsOpen(false)}
+        <EquipmentPickerDialog kind={kind} mode={mode} choices={choices} selected={items} title={title} onClose={() => setIsOpen(false)}
           onConfirm={(chosen) => {
             onChange(chosen.map((item) => item.id));
             setIsOpen(false);

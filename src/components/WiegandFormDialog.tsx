@@ -62,19 +62,24 @@ export function WiegandFormDialog({ isOpen, wiegand, onClose, onSaved }: Wiegand
   }, [isOpen, wiegand]);
 
   useEffect(() => {
-    if (!deviceId) {
+    if (!isOpen || !deviceId) {
       setDoors([]);
       return;
     }
-    searchBuildingDoorsByBoards([deviceId]).then(setDoors);
+    // The answer for a board is not used any more when another board has been chosen in the meantime.
+    let isCurrent = true;
+    searchBuildingDoorsByBoards([deviceId]).then((rows) => {
+      if (isCurrent) setDoors(rows);
+    });
     if (!wiegand) {
       getWiegandsByDevice(deviceId).then((existing) => {
         const firstFree = firstUnusedPortNumber(existing.map((w) => w.wiegandNumber), GUARDIAN_C3_CAPACITY.wiegandCount);
-        if (firstFree) setWiegandNumber(String(firstFree));
+        if (isCurrent && firstFree) setWiegandNumber(String(firstFree));
       });
     }
+    return () => { isCurrent = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deviceId]);
+  }, [isOpen, deviceId]);
 
   const handleDeviceChange = (newDeviceId: string) => {
     setDeviceId(newDeviceId);

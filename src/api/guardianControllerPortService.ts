@@ -33,6 +33,7 @@ const GUARDIAN_CONTROLLER_STATUS_IO_PORT_STATUS_IO_PORT_NUMBER_IS_NOT_VALID = 36
 const GUARDIAN_CONTROLLER_STATUS_IO_PORT_NUMBER_IS_OUT_OF_BOARD_MODEL = 36241;
 const GUARDIAN_CONTROLLER_STATUS_IO_PORT_STATUS_IO_PORT_NUMBER_MUST_BE_UNIQUE = 36010;
 const GUARDIAN_CONTROLLER_STATUS_IO_PORT_STATUS_GPIO_TYPE_MUST_BE_UNIQUE_PER_DOOR = 36038;
+const GUARDIAN_CONTROLLER_IO_PORT_STATUS_GPIO_TYPE_CAN_NOT_HAVE_DOOR = 36275;
 const IO_PORT_STATUS_IO_PORT_NOT_FOUND = 32026;
 
 function mapIoPortError(err: unknown): IoPortError {
@@ -42,6 +43,7 @@ function mapIoPortError(err: unknown): IoPortError {
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_DOOR_PORT_MUST_BELONG_TO_DOOR_DEVICE)) return new IoPortError('door-wrong-board');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_PORT_DOOR_IS_REQUIRED)) return new IoPortError('door-required');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_IO_PORT_STATUS_GPIO_TYPE_MUST_BE_UNIQUE_PER_DOOR)) return new IoPortError('gpio-type-must-be-unique-per-door');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_IO_PORT_STATUS_GPIO_TYPE_CAN_NOT_HAVE_DOOR)) return new IoPortError('gpio-type-can-not-have-door');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_IO_PORT_STATUS_IO_PORT_NUMBER_MUST_BE_UNIQUE)) return new IoPortError('number-duplicate');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_IO_PORT_NUMBER_IS_OUT_OF_BOARD_MODEL)) return new IoPortError('number-out-of-board-model');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_IO_PORT_STATUS_IO_PORT_NUMBER_IS_NOT_VALID)) return new IoPortError('number-invalid');
@@ -88,6 +90,7 @@ const GUARDIAN_CONTROLLER_STATUS_RELAY_STATUS_CONTACT_TYPE_IS_NOT_VALID = 36028;
 const GUARDIAN_CONTROLLER_STATUS_RELAY_NUMBER_IS_OUT_OF_BOARD_MODEL = 36240;
 const GUARDIAN_CONTROLLER_STATUS_RELAY_STATUS_RELAY_NUMBER_MUST_BE_UNIQUE = 36011;
 const GUARDIAN_CONTROLLER_STATUS_RELAY_STATUS_RELAY_TYPE_MUST_BE_UNIQUE_PER_DOOR = 36027;
+const GUARDIAN_CONTROLLER_RELAY_STATUS_ACTIVATION_DURATION_IS_NOT_VALID = 36274;
 const GUARDIAN_CONTROLLER_RELAY_STATUS_RELAY_NOT_FOUND = 32029;
 
 function mapRelayError(err: unknown): RelayError {
@@ -101,6 +104,7 @@ function mapRelayError(err: unknown): RelayError {
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_RELAY_NUMBER_IS_OUT_OF_BOARD_MODEL)) return new RelayError('number-out-of-board-model');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_RELAY_STATUS_RELAY_NUMBER_IS_NOT_VALID)) return new RelayError('number-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_RELAY_STATUS_CONTACT_TYPE_IS_NOT_VALID)) return new RelayError('contact-type-invalid');
+  if (errorCodes.includes(GUARDIAN_CONTROLLER_RELAY_STATUS_ACTIVATION_DURATION_IS_NOT_VALID)) return new RelayError('activation-duration-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_RELAY_STATUS_RELAY_TYPE_IS_NOT_VALID)) return new RelayError('relay-type-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_RELAY_STATUS_TITLE_IS_NOT_VALID)) return new RelayError('title-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_RELAY_STATUS_RELAY_NOT_FOUND)) return new RelayError('not-found');

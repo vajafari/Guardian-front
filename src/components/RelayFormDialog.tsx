@@ -5,7 +5,9 @@ import { searchBuildingDoorsByBoards } from '../api/buildingDoorService';
 import { listAllDevices } from '../api/deviceService';
 import { listDeviceTypes } from '../api/deviceTypeService';
 import { PRODUCER_GUARDIAN, type DeviceFullInfo } from '../types/device';
-import { RelayError, type ContactType, type Relay, type RelayErrorCode, type RelayType } from '../types/guardianControllerPort';
+import {
+  CONTACT_TYPE_OPTIONS, RELAY_TYPE_OPTIONS, RelayError, type ContactType, type Relay, type RelayErrorCode, type RelayType,
+} from '../types/guardianControllerPort';
 import type { BuildingDoorFullInfo } from '../types/buildingDoor';
 import { GUARDIAN_C3_CAPACITY, firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
@@ -19,9 +21,6 @@ interface RelayFormDialogProps {
   onSaved: () => void;
 }
 
-const RELAY_TYPE_OPTIONS: RelayType[] = [1, 2, 3];
-const CONTACT_TYPE_OPTIONS: ContactType[] = [1, 2];
-
 export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDialogProps) {
   const { t } = useTranslation();
   const [boards, setBoards] = useState<DeviceFullInfo[]>([]);
@@ -32,6 +31,7 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
   const [title, setTitle] = useState('');
   const [relayType, setRelayType] = useState<RelayType>(1);
   const [contactType, setContactType] = useState<ContactType>(1);
+  const [activationDuration, setActivationDuration] = useState('');
   const [description, setDescription] = useState('');
   const [isActive, setIsActive] = useState(true);
 
@@ -39,6 +39,7 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
   const [error, setError] = useState<RelayErrorCode | null>(null);
 
   const isEdit = relay !== null;
+  const doorUnlockDuration = doors.find((door) => door.id === doorId)?.doorUnlockDuration;
 
   const reset = () => {
     setDeviceId(relay?.deviceId ?? '');
@@ -47,6 +48,7 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
     setTitle(relay?.title ?? '');
     setRelayType(relay?.relayType ?? 1);
     setContactType(relay?.contactType ?? 1);
+    setActivationDuration(relay?.activationDuration ? String(relay.activationDuration) : '');
     setDescription(relay?.description ?? '');
     setIsActive(relay?.isActive ?? true);
     setDoors([]);
@@ -65,19 +67,24 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
   }, [isOpen, relay]);
 
   useEffect(() => {
-    if (!deviceId) {
+    if (!isOpen || !deviceId) {
       setDoors([]);
       return;
     }
-    searchBuildingDoorsByBoards([deviceId]).then(setDoors);
+    // The answer for a board is not used any more when another board has been chosen in the meantime.
+    let isCurrent = true;
+    searchBuildingDoorsByBoards([deviceId]).then((rows) => {
+      if (isCurrent) setDoors(rows);
+    });
     if (!relay) {
       getRelaysByDevice(deviceId).then((existing) => {
         const firstFree = firstUnusedPortNumber(existing.map((r) => r.relayNumber), GUARDIAN_C3_CAPACITY.relayCount);
-        if (firstFree) setRelayNumber(String(firstFree));
+        if (isCurrent && firstFree) setRelayNumber(String(firstFree));
       });
     }
+    return () => { isCurrent = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deviceId]);
+  }, [isOpen, deviceId]);
 
   const handleDeviceChange = (newDeviceId: string) => {
     setDeviceId(newDeviceId);
@@ -99,6 +106,7 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
           title,
           relayType,
           contactType,
+          activationDuration: activationDuration ? Number(activationDuration) : null,
           description: description || null,
           isActive,
         },
@@ -181,6 +189,10 @@ export function RelayFormDialog({ isOpen, relay, onClose, onSaved }: RelayFormDi
                   </option>
                 ))}
               </SearchableSelect>
+            </FormItem>
+            <FormItem label={t('relays.fields.activationDuration')} htmlFor="relayActivationDuration">
+              <Input id="relayActivationDuration" type="number" min={1} value={activationDuration} onChange={(event) => setActivationDuration(event.target.value)}
+                placeholder={doorUnlockDuration === undefined ? t('relays.sameAsDoor') : t('relays.sameAsDoorTime', { seconds: doorUnlockDuration })} />
             </FormItem>
           </div>
 

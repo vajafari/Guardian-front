@@ -52,12 +52,8 @@
   border-radius: .85rem;
 }
 
-/* With many groups open the box scrolls by itself, so it is never longer than the canvas beside it. */
 .guardian-designer-palette {
   gap: .4rem;
-  max-height: calc(min(70dvh, 610px) + 2.5rem);
-  overflow: hidden auto;
-  scrollbar-width: thin;
 }
 
 .guardian-designer-inspector fieldset {
@@ -90,6 +86,10 @@
   padding: .4rem .8rem;
   color: var(--diagram-muted);
   font-size: .8rem;
+}
+
+.guardian-canvas-toolbar > span {
+  flex: 1 1 16rem;
 }
 
 .guardian-canvas-zoom {
@@ -144,14 +144,12 @@
 .guardian-designer [data-kind='door'] { --diagram-accent: #9b85ea; }
 .guardian-designer [data-kind='reader'] { --diagram-accent: #d0568c; }
 .guardian-designer [data-kind='camera'] { --diagram-accent: #6a9f2d; }
-.guardian-designer [data-kind='elevator'] { --diagram-accent: #1d9fc4; }
 .guardian-designer [data-kind='wiegand'] { --diagram-accent: #407ece; }
 .guardian-designer [data-kind='relay'] { --diagram-accent: #cb802d; }
 .guardian-designer [data-kind='gpio'] { --diagram-accent: #129481; }
 .guardian-designer [data-kind='preview'] { --diagram-accent: #9b85ea; }
 
 .guardian-palette-item,
-.guardian-palette-toggle,
 .guardian-node-title,
 .guardian-board-heading {
   display: flex;
@@ -160,8 +158,7 @@
   text-align: start;
 }
 
-.guardian-palette-item,
-.guardian-palette-toggle {
+.guardian-palette-item {
   min-height: 2.4rem;
   padding: .35rem .5rem;
   border: 1px solid var(--diagram-border);
@@ -169,44 +166,6 @@
   color: var(--diagram-text);
   font-size: .875rem;
   cursor: grab;
-}
-
-/* Only what can be dragged has a border; a group opens and closes, as in the side menu. */
-.guardian-palette-toggle {
-  border-color: transparent;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.guardian-palette-toggle svg {
-  flex: none;
-  color: var(--diagram-muted);
-  font-size: 1.1rem;
-}
-
-.guardian-palette-toggle svg:last-child {
-  margin-inline-start: auto;
-  transition: transform .15s;
-}
-
-.guardian-palette-toggle[aria-expanded='true'] svg:last-child {
-  transform: rotate(180deg);
-}
-
-.guardian-palette-toggle:hover {
-  background: color-mix(in srgb, var(--diagram-muted) 12%, var(--diagram-panel));
-}
-
-.guardian-palette-group,
-.guardian-palette-items {
-  display: grid;
-  gap: .4rem;
-}
-
-.guardian-palette-items {
-  margin-inline-start: 1rem;
-  padding-inline-start: .5rem;
-  border-inline-start: 1px solid var(--diagram-border);
 }
 
 .guardian-palette-item svg,
@@ -217,8 +176,7 @@
 }
 
 .guardian-palette-item:hover:enabled,
-.guardian-node-title:hover:enabled,
-.guardian-terminal:hover:enabled {
+.guardian-node-title:hover:enabled {
   background: color-mix(in srgb, var(--diagram-accent) 15%, var(--diagram-panel));
 }
 
@@ -230,14 +188,13 @@
 .guardian-board,
 .guardian-node {
   position: absolute;
-  width: max-content;
-  max-width: 20rem;
   border: 1px solid var(--diagram-border);
   border-radius: .65rem;
   box-shadow: 0 2px 6px #10162626;
 }
 
 .guardian-board {
+  padding-bottom: 12px;
   background: #193442;
   border-color: #3a6172;
   color: #eef7fa;
@@ -246,6 +203,7 @@
 .guardian-board-heading {
   width: 100%;
   min-height: 58px;
+  margin-bottom: 8px;
   padding: .55rem .65rem;
   border-bottom: 1px solid #416071;
 }
@@ -262,71 +220,114 @@
   overflow-wrap: anywhere;
 }
 
+/* A long title takes two lines at most. The whole title stands in the tooltip and in the settings. */
 .guardian-board-heading strong,
-.guardian-board-heading small {
+.guardian-node-title strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.guardian-node-title strong {
+  font-weight: 500;
+}
+
+.guardian-board-heading small,
+.guardian-node-title small {
   display: block;
+  font-size: .72rem;
 }
 
 .guardian-board-heading small {
   color: #b7ccd6;
-  font-size: .72rem;
 }
 
-.guardian-board-terminals {
-  display: grid;
-  gap: 6px;
-  justify-items: end;
-  padding: 7px 0 18px;
+.guardian-node-title small {
+  color: var(--diagram-muted);
 }
 
+/* A terminal goes from edge to edge of the board, because its wire can start on either side. */
 .guardian-terminal {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 106px;
+  gap: .4rem;
+  width: 100%;
   height: 28px;
-  border: 1px solid #4d6976;
-  border-radius: .32rem 0 0 .32rem;
+  margin-bottom: 6px;
+  padding-inline: .75rem;
   background: #102530;
   color: #f0f7fa;
   font-size: .74rem;
+  text-align: start;
   cursor: crosshair;
+  touch-action: none;
 }
 
-.guardian-terminal:hover:enabled {
-  background: #325766;
+.guardian-terminal[data-kind='wiegand'] + [data-kind='relay'],
+.guardian-terminal[data-kind='relay'] + [data-kind='gpio'] {
+  margin-top: 12px;
 }
 
-.guardian-terminal span,
-.guardian-node-socket {
+.guardian-terminal::before,
+.guardian-terminal::after {
+  content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--diagram-panel);
-  border-radius: 50%;
+  inset-block: 5px;
+  width: 4px;
   background: var(--diagram-accent);
 }
 
-.guardian-terminal span {
-  right: -7px;
-  border-color: #193442;
+.guardian-terminal::before { left: 0; border-radius: 0 3px 3px 0; }
+.guardian-terminal::after { right: 0; border-radius: 3px 0 0 3px; }
+
+.guardian-terminal svg {
+  flex: none;
+  color: color-mix(in srgb, var(--diagram-accent) 70%, #fff);
+  font-size: .95rem;
 }
 
-.guardian-terminal[data-used='false'] span {
-  background: #d4dfeb;
-  box-shadow: inset 0 0 0 3px var(--diagram-accent);
+.guardian-terminal span {
+  flex: none;
+}
+
+.guardian-terminal small {
+  min-width: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  color: #b7ccd6;
+  font-size: .68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A free terminal is dim, so the terminals in use stand out. */
+.guardian-terminal[data-used='false'] {
+  color: #8fa8b4;
+}
+
+.guardian-terminal[data-used='false']::before,
+.guardian-terminal[data-used='false']::after,
+.guardian-terminal[data-used='false'] svg {
+  opacity: .5;
+}
+
+.guardian-terminal[data-active='false'] {
+  font-style: italic;
+  opacity: .7;
+}
+
+.guardian-terminal:hover:enabled,
+.guardian-terminal[data-selected='true'] {
+  background: #325766;
+  color: #f0f7fa;
 }
 
 .guardian-node {
-  max-width: 15rem;
   background: var(--diagram-panel);
   color: var(--diagram-text);
-}
-
-.guardian-node[data-selected='true'] {
-  outline: 2px solid var(--diagram-accent);
-  z-index: 1;
 }
 
 .guardian-node[data-active='false'] {
@@ -334,10 +335,31 @@
   color: var(--diagram-muted);
 }
 
+.guardian-node[data-selected='true'],
+.guardian-terminal[data-selected='true'] {
+  outline: 2px solid var(--diagram-accent);
+  z-index: 1;
+}
+
+/* An item also takes a line that is dropped a little outside its edge, because the user may aim exactly at the edge. */
+.guardian-node::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  z-index: -1;
+}
+
+/* The item that takes the line when the user lets go. */
+.guardian-node[data-target='true'],
+.guardian-terminal[data-target='true'] {
+  outline: 3px dashed var(--diagram-accent);
+  z-index: 1;
+}
+
 .guardian-node-title {
   width: 100%;
   min-height: 44px;
-  padding: .5rem .65rem;
+  padding: .45rem .65rem;
   border-radius: inherit;
   font-size: .85rem;
 }
@@ -348,34 +370,58 @@
   cursor: grab;
 }
 
-.guardian-node-socket {
+/* The points where a new line can start. They only show while the pointer is on their item, so a finished design has no loose points. */
+.guardian-point,
+.guardian-wire-end {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--diagram-panel);
+  border-radius: 50%;
+  background: var(--diagram-accent);
   transform: translate(-50%, -50%);
+  touch-action: none;
+}
+
+.guardian-point {
+  opacity: 0;
   cursor: crosshair;
 }
 
-.guardian-node-socket[data-side='top'] { top: 0; left: 50%; }
-.guardian-node-socket[data-side='right'] { top: 50%; left: 100%; }
-.guardian-node-socket[data-side='bottom'] { top: 100%; left: 50%; }
-.guardian-node-socket[data-side='left'] { top: 50%; left: 0; }
+.guardian-point[data-side='top'] { top: 0; left: 50%; }
+.guardian-point[data-side='right'] { top: 50%; left: 100%; }
+.guardian-point[data-side='bottom'] { top: 100%; left: 50%; }
+.guardian-point[data-side='left'] { top: 50%; left: 0; }
 
-/* A point without a wire is a small ring, so the points that are in use stand out. */
-.guardian-node-socket[data-used='false']:not([aria-pressed='true'], :hover, :focus-visible) {
-  width: 10px;
-  height: 10px;
-  border-color: var(--diagram-accent);
-  background: var(--diagram-panel);
+:hover > .guardian-point {
+  opacity: 1;
 }
 
-.guardian-node-socket::after {
+/* A touch screen has no pointer that hovers over an item, so there the selected item shows its points. */
+@media (hover: none) {
+  [data-selected='true'] > .guardian-point {
+    opacity: 1;
+  }
+}
+
+/* A line that is connected always shows its two ends. They can be moved along the edge of their item. */
+.guardian-wire-end {
+  z-index: 2;
+  cursor: grab;
+}
+
+.guardian-point:hover,
+.guardian-wire-end:hover {
+  box-shadow: 0 0 0 2px var(--diagram-accent);
+}
+
+/* The points are easier to press than they look. */
+.guardian-point::after,
+.guardian-wire-end::after {
   content: '';
   position: absolute;
   inset: -5px;
   border-radius: inherit;
-}
-
-.guardian-node-socket[aria-pressed='true'],
-.guardian-terminal[aria-pressed='true'] span {
-  outline: 3px solid #9b85ea;
 }
 
 .guardian-wire {
@@ -406,6 +452,36 @@ button.guardian-wire {
   opacity: 1;
 }
 
+/* The arrow of an IO port that belongs to no door: into the board for a detector and out of it for the auxiliary output. */
+.guardian-arrow {
+  position: absolute;
+  height: 16px;
+  margin-top: -8px;
+  color: var(--diagram-accent);
+  touch-action: none;
+  cursor: grab;
+}
+
+.guardian-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guardian-arrow[data-points='left'] svg {
+  transform: scaleX(-1);
+}
+
+.guardian-arrow:hover:enabled svg,
+.guardian-arrow[data-selected='true'] svg {
+  stroke-width: 3.5;
+}
+
 @container (max-width: 1250px) {
   .guardian-designer {
     grid-template-columns: minmax(0, 1fr) 14rem;
@@ -416,27 +492,6 @@ button.guardian-wire {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    max-height: none;
-  }
-
-  /* In a row an open group is a frame around its elements, so it is clear where the next group begins. */
-  .guardian-palette-group,
-  .guardian-palette-items {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
-  .guardian-palette-group[data-open='true'] {
-    padding: .25rem;
-    border: 1px solid var(--diagram-border);
-    border-radius: .7rem;
-  }
-
-  .guardian-palette-items {
-    margin: 0;
-    padding: 0;
-    border: 0;
   }
 }
 

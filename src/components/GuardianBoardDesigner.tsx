@@ -7,33 +7,31 @@ import mapKeys from 'lodash/mapKeys';
 import pickBy from 'lodash/pickBy';
 import { Alert, Button, Card, Spinner } from './ui';
 import { ConfirmDialog } from './ConfirmDialog';
-import { EquipmentPickerDialog } from './EquipmentPicker';
-import { GuardianBoardEquipmentInspector, GuardianBoardInspector } from './GuardianBoardInspector';
-import { GuardianBoardCanvas, type CanvasEquipment } from './GuardianBoardCanvas';
+import { EquipmentPickerDialog, type EquipmentChoices } from './EquipmentPicker';
+import { GuardianBoardDoorInspector, GuardianBoardEquipmentInspector, GuardianBoardTerminalInspector } from './GuardianBoardInspector';
+import { GuardianBoardCanvas, type CanvasEquipment, type WireEnd } from './GuardianBoardCanvas';
 import { GuardianBoardPalette } from './GuardianBoardPalette';
 import { DeviceFormDialog } from './DeviceFormDialog';
 import {
-  boardCanvasSize, boardComponent, boardTerminals, clampBoardPoint, defaultBoardPoint, freeEquipmentPoint, freePortPoint,
-  type BoardPoint, type BoardPositions, type BoardSocket, type ItemSize, type PaletteItem, type WireSides,
+  DEFAULT_BOARD_POINT, boardCanvasSize, channelName, clampBoardPoint, defaultDoorPoint, freePoint, freeReaderPoint, portTypeKey,
+  type BoardPoint, type BoardPositions, type EdgePlace, type ItemSize, type PaletteItem, type WireEnds,
 } from '../utils/guardianBoardCanvasModel';
 import { useDoorChoices } from '../hooks/useDoorChoices';
 import { useUndoableState } from '../hooks/useUndoableState';
 import { BuildingDoorError } from '../types/buildingDoor';
 import { DeviceError, STANDALONE_CONNECTION, type DeviceFullInfo, type DevicePayload } from '../types/device';
 import type { GuardianControllerBoardModel } from '../types/guardianControllerBoard';
-import { IoPortError, RelayError, WiegandError } from '../types/guardianControllerPort';
-import {
-  EQUIPMENT_FIELDS, EQUIPMENT_KINDS, doorUsageRefusal, fitsDoorUsage, isEquipment, savedEquipment, type EquipmentKind,
-} from '../utils/doorEquipment';
+import { IoPortError, RelayError, WiegandError, type GpioType } from '../types/guardianControllerPort';
+import { EQUIPMENT_FIELDS, EQUIPMENT_KINDS, fitsDoorUsage, savedEquipment, type EquipmentKind } from '../utils/doorEquipment';
 import type { BoardDoorCells } from '../utils/doorGrid';
 import {
-  attachWire, connectEquipment, equipmentId, equipmentOf, removeEquipment, setDoorEquipment, setEquipmentDoors, setEquipmentRecord, settlePage,
-  type BoardEquipment, type BoardPage,
-} from '../utils/guardianBoardEquipment';
-import {
-  BOARD_NODE_CAPACITY_KEYS, BoardSaveError, NODE_LOCALES, channelNumber, connectDoor, connectTerminal, createBoardNode, doorSaveOrder,
-  loadBoardNodes, registerBoardDevice, saveBoardNodes, validateBoardNodes, type BoardNode, type DoorNode,
+  BoardSaveError, NODE_LOCALES, boardTerminals, canvasId, channelNumber, connectPort, createDoorNode, createPortNode, doorSaveOrder, isBoardChanged,
+  loadBoardNodes, registerBoardDevice, saveBoardNodes, validateBoardNodes, type BoardNode, type BoardTerminal, type DoorNode, type PortNode,
 } from '../utils/guardianBoardLayout';
+import {
+  connectEquipment, equipmentId, equipmentOf, removeDoor, removeEquipment, setDoorEquipment, setEquipmentRecord, settlePage, wireSelection,
+  type BoardEquipment, type BoardPage,
+} from '../utils/guardianBoardPage';
 import { firstUnusedPortNumber } from '../utils/guardianControllerBoardCapacity';
 import './guardianBoardDesigner.css';
 
@@ -50,11 +48,17 @@ type Props = {
   backLabel: string;
 };
 
-/** What undo and redo bring back: the page, and the item that was selected on it. */
+/**
+ * What undo and redo bring back: the page, and what was selected on it. The selection is `board`, or the id of a door, a terminal, a reader or a
+ * camera, or the line of a reader or a camera (`wireSelection`).
+ */
 type Design = { page: BoardPage; selection: string | null };
 
+/** The part of the page that only this browser keeps. The server knows nothing about places on the canvas. */
+type BoardLayout = Pick<BoardPage, 'positions' | 'wires'>;
+
 /** The settings of an item that the user types. Undo takes back the whole text that was typed in one of them, not one letter at a time. */
-const TYPED_FIELDS = ['title', 'description', 'openDoorDelay'];
+const TYPED_FIELDS = ['title', 'description', 'doorUnlockDuration', 'activationDuration'];
 
 /**
  * The pressed keys, written as in a menu, for example «Ctrl+Z». While the keyboard is on Persian or Arabic, `key` is a letter of that
@@ -72,7 +76,7 @@ function storageKey(boardId: string) {
 
 /** The page as it is when it opens: the saved items of the board, each at the place that this browser remembers for it. */
 function savedPage(boardId: string, nodes: BoardNode[], boardSize: ItemSize): BoardPage {
-  let stored: BoardPositions = {};
+  let stored: Partial<BoardLayout> = {};
   try {
     stored = JSON.parse(localStorage.getItem(storageKey(boardId)) ?? '{}') ?? {};
   } catch {
@@ -80,44 +84,45 @@ function savedPage(boardId: string, nodes: BoardNode[], boardSize: ItemSize): Bo
   }
   const positions: BoardPositions = {};
   const setPoint = (id: string, fallback?: BoardPoint) => {
-    const place = Number.isFinite(stored[id]?.x) && Number.isFinite(stored[id]?.y) ? stored[id] : fallback;
-    if (place) positions[id] = { ...place, ...clampBoardPoint(place, id === 'board' ? boardSize : undefined) };
+    const point = stored.positions?.[id] ?? fallback;
+    if (point) positions[id] = clampBoardPoint(point, id === 'board' ? boardSize : undefined);
   };
-  if (nodes.length || stored.board) setPoint('board', defaultBoardPoint('board'));
-  let portIndex = 0;
-  for (const node of nodes) {
-    const index = node.kind === 'door' ? channelNumber(node) - 1 : portIndex++;
-    setPoint(node.data.id, defaultBoardPoint(node.kind, index));
-  }
+  if (nodes.length || stored.positions?.board) setPoint('board', DEFAULT_BOARD_POINT);
+  for (const { kind, data } of nodes) if (kind === 'door') setPoint(data.id, defaultDoorPoint(data.doorNumber));
   for (const { id } of equipmentOf({ nodes, loose: [] })) setPoint(id);
-  return settlePage({ nodes, loose: [], positions }, boardSize);
+  return settlePage({ nodes, loose: [], positions, wires: stored.wires ?? {} }, boardSize);
+}
+
+/** The places to keep in this browser. A reader or a camera without a door is not saved, so its place is not kept either. */
+function layoutOf(page: BoardPage, boardSize: ItemSize): BoardLayout {
+  const { positions, wires } = settlePage({ ...page, loose: [] }, boardSize);
+  return { positions, wires };
 }
 
 export function GuardianBoardDesigner({ board, model, models, initialBoardDraft, devices, onBack, backLabel }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [boardDraft, setBoardDraft] = useState(initialBoardDraft);
   const [boardInfo, setBoardInfo] = useState<DesignerDevice>(board);
   const [boardModel, setBoardModel] = useState(model);
   const doorChoices = useDoorChoices(true);
   const [isBoardFormOpen, setIsBoardFormOpen] = useState(false);
   /**
-   * The element whose picker is open. It gets the record that the user chooses and is then connected to the door in its `doorIds`, with a wire
-   * at the points in `sides`.
+   * The reader or camera whose picker is open. It gets the record that the user chooses and is then connected to the door in its `doorId`, with a
+   * line that ends at the places in `ends`.
    */
-  const [picking, setPicking] = useState<{ item: BoardEquipment; sides?: WireSides } | null>(null);
+  const [picking, setPicking] = useState<{ item: BoardEquipment; ends?: WireEnds } | null>(null);
   /** The server gives every new item an id of its own. The key is the id of the item on this page, the value is its id in the server. */
   const [savedIds, setSavedIds] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [submittedDevices, setSubmittedDevices] = useState<ReadonlySet<string>>(() => new Set());
   const { state: { page, selection }, change: changeDesign, adjust: adjustDesign, undo, redo, forget } = useUndoableState<Design>(() => {
     const initial: BoardPositions = {};
-    if (initialBoardDraft) initial.board = defaultBoardPoint('board');
-    return { page: { nodes: [], loose: [], positions: initial }, selection: initialBoardDraft ? 'board' : null };
+    if (initialBoardDraft) initial.board = DEFAULT_BOARD_POINT;
+    return { page: { nodes: [], loose: [], positions: initial, wires: {} }, selection: initialBoardDraft ? 'board' : null };
   });
-  const { nodes, loose, positions } = page;
+  const { nodes, loose, positions, wires } = page;
   const setSelection = (id: string | null) => adjustDesign((design) => ({ ...design, selection: id }));
   const [baseline, setBaseline] = useState<BoardNode[]>([]);
-  const [savedPositions, setSavedPositions] = useState<BoardPositions>({});
-  const [pending, setPending] = useState<BoardSocket | null>(null);
+  const [savedLayout, setSavedLayout] = useState<BoardLayout>({ positions: {}, wires: {} });
   const [loading, setLoading] = useState(!initialBoardDraft);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -130,10 +135,11 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     let active = true;
     loadBoardNodes(board.id).then((result) => {
       if (!active) return;
-      const loaded = savedPage(board.id, result, boardCanvasSize(boardTerminals(model).length));
+      const boardSize = boardCanvasSize(boardTerminals(model).length);
+      const loaded = savedPage(board.id, result, boardSize);
       adjustDesign((design) => ({ ...design, page: loaded }));
       setBaseline(result);
-      setSavedPositions(loaded.positions);
+      setSavedLayout(layoutOf(loaded, boardSize));
     }).catch(() => {
       if (active) setLoadError(true);
     }).finally(() => {
@@ -145,24 +151,19 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
   const terminals = useMemo(() => boardTerminals(boardModel), [boardModel]);
   const boardSize = boardCanvasSize(terminals.length);
   const equipment = useMemo(() => equipmentOf({ nodes, loose }), [nodes, loose]);
-  const selectedNode = nodes.find((node) => node.data.id === selection);
-  const selectedEquipment = equipment.find(({ id }) => id === selection);
-  const savedNodes = new Map(baseline.map((node) => [node.data.id, node]));
-  const unassignedIds = new Set(nodes.filter((node) => !channelNumber(node) && !savedNodes.has(node.data.id)).map((node) => node.data.id));
-  const assignedNodes = nodes.filter((node) => !unassignedIds.has(node.data.id));
-  const draftIds = new Set([
-    ...unassignedIds, ...equipment.filter(({ doorIds }) => doorIds.every((id) => unassignedIds.has(id))).map(({ id }) => id),
-  ]);
-  const assignedPositions = Object.fromEntries(Object.entries(positions).filter(([id]) => !draftIds.has(id)));
-  const canSave = Boolean(boardDraft) || !isEqual(assignedPositions, savedPositions)
-    || baseline.length !== assignedNodes.length
-    || assignedNodes.some((node) => !isEqual(savedNodes.get(node.data.id)?.data, node.data));
-  const dirty = canSave || unassignedIds.size > 0 || loose.length > 0;
-  const removals = baseline.filter((node) => !nodes.some((entry) => entry.data.id === node.data.id));
-  const removedDoors = removals.filter((node) => node.kind === 'door');
-  const removedDoorNumbers = removedDoors.map(channelNumber);
-  const report = (key: string, options?: Record<string, string>) => setFeedback({ type: 'danger', text: t(`boardDesigner.${key}`, options) });
   const doorNodes = nodes.filter((node) => node.kind === 'door');
+  const ports = new Map(nodes.flatMap((node) => (node.kind === 'door' ? [] : [[canvasId(node), node] as const])));
+  const selectedDoor = doorNodes.find(({ data }) => data.id === selection);
+  const selectedTerminal = terminals.find(({ id }) => id === selection);
+  const selectedPort = selectedTerminal && ports.get(selectedTerminal.id);
+  const selectedEquipment = equipment.find(({ id }) => selection === id || selection === wireSelection(id));
+  const isLineSelected = selectedEquipment !== undefined && selection !== selectedEquipment.id;
+  const savedNodes = new Map(baseline.map((node) => [node.data.id, node]));
+  const layout = layoutOf(page, boardSize);
+  const canSave = Boolean(boardDraft) || !isEqual(layout, savedLayout) || isBoardChanged(nodes, baseline);
+  const dirty = canSave || loose.length > 0;
+  const removals = baseline.filter((node) => !nodes.some((entry) => entry.data.id === node.data.id));
+  const report = (key: string, options?: Record<string, string | number>) => setFeedback({ type: 'danger', text: t(`boardDesigner.${key}`, options) });
   const { usages, parkings } = doorChoices.of(null);
 
   /**
@@ -177,10 +178,10 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     ...doorChoices.elevators.map((elevator) => [equipmentId('elevator', elevator.id), elevator] as const),
   ]), [nodes, doorChoices.readers, doorChoices.plateCameras, doorChoices.elevators]);
   const recordTitle = (kind: EquipmentKind, id: string | null) => (id && records.get(equipmentId(kind, id))?.title) || '';
-  const shownEquipment = useMemo(() => equipment.map(({ id, kind, recordId, doorIds }): CanvasEquipment => {
+  const shownEquipment = useMemo(() => equipment.map(({ id, kind, recordId, doorId }): CanvasEquipment => {
     const record = records.get(id);
     return {
-      id, kind, doorIds, title: recordId ? record?.title ?? '—' : t(`equipmentPicker.${kind}.none`), isActive: recordId !== null && record?.isActive !== false,
+      id, kind, doorId, title: recordId ? record?.title ?? '—' : t(`equipmentPicker.${kind}.none`), isActive: recordId !== null && record?.isActive !== false,
     };
   }), [equipment, records, t]);
   const doorRows = doorNodes.map(({ data, saved }): BoardDoorCells => ({
@@ -195,26 +196,20 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     ReaderCameraTitle: recordTitle('camera', data.readerCameraId),
     IsActive: data.isActive,
   }));
-  /**
-   * Finds the door that was taken off the canvas and still has this reader or camera. Such a door is deleted only with the next save, and
-   * until then no other door can take what it has.
-   */
-  const removedDoorWith = (kind: EquipmentKind, recordId: string) => removedDoors.find(({ data }) => data[EQUIPMENT_FIELDS[kind]] === recordId);
+  const doorDetails = new Map(doorRows.map(({ Id, DoorNumber, ElevatorTitle, ParkingTitle }) =>
+    [Id, [channelName(t, i18n.language, 'door', DoorNumber), ElevatorTitle || ParkingTitle].filter(Boolean).join(' · ')]));
   const ownDoorIds = new Set(baseline.map(({ data }) => savedIds.get(data.id) ?? data.id));
   /**
    * What the pickers offer, and which door already has a reader or a camera. For the doors of this board the canvas says it, because its changes
-   * may not be saved yet. The reader of a door on the canvas can be chosen: it then moves, as when the user draws a wire from it to another
+   * may not be saved yet. The reader of a door on the canvas can be chosen: it then moves, as when the user draws a line from it to another
    * door. For the doors of other boards the lists of the server say it. Such a door keeps its reader, because this page does not save that door.
    */
   const pickers = doorChoices.pickers(({ id, title, doorId, doorTitle }, kind) => {
     const door = doorNodes.find(({ data }) => data[EQUIPMENT_FIELDS[kind]] === id);
     if (door) return { title: door.data.title };
-    const removedDoor = removedDoorWith(kind, id);
-    if (removedDoor) return { title: removedDoor.data.title, refusal: t('boardDesigner.removedDoorReaders') };
     if (!doorId || ownDoorIds.has(doorId)) return null;
     return { title: doorTitle ?? '—', refusal: t(`equipmentPicker.${kind}.taken`, { title, door: doorTitle ?? '—' }) };
   });
-  const pickerNote = removedDoors.length ? t('boardDesigner.removedDoorReaders') : undefined;
 
   useEffect(() => {
     if (!dirty && !saving) return;
@@ -230,38 +225,82 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
   const change = (transform: (current: BoardPage) => BoardPage, step?: string) => {
     changeDesign((design) => ({ ...design, page: settlePage(transform(design.page), boardSize) }), step);
     setFeedback(null);
-    setPending(null);
+  };
+
+  /** The title of a port that the user has not named: what the port does. */
+  const defaultTitle = (port: PortNode) => t(port.kind === 'wiegand' ? 'boardDesigner.kinds.wiegand' : portTypeKey(port));
+
+  /**
+   * Puts a door or a port with its new settings on the page. A new port gets its default title. While it still has that title, a change of its type
+   * also gives it the default title of the new type. `ends` are the places that the user has chosen for the ends of its line.
+   */
+  const update = (node: BoardNode, ends?: WireEnds) => {
+    const id = canvasId(node);
+    const before = nodes.find((entry) => canvasId(entry) === id);
+    const typedField = TYPED_FIELDS.find((field) => !isEqual(get(before?.data, field), get(node.data, field)));
+    const isUnnamed = node.kind !== 'door' && node.data.title === (before && before.kind !== 'door' ? defaultTitle(before) : '');
+    const changed = isUnnamed ? { ...node, data: { ...node.data, title: defaultTitle(node) } } as BoardNode : node;
+    change((current) => ({
+      ...current,
+      nodes: before ? current.nodes.map((entry) => (canvasId(entry) === id ? changed : entry)) : [...current.nodes, changed],
+      wires: ends ? { ...current.wires, [id]: ends } : current.wires,
+    }), before && typedField && `${id}:${typedField}`);
   };
 
   /**
-   * Changes an item. A new item is named after its kind, for example «parking door». While it still has that name, a change of its usage or
-   * type also gives it the name of the new kind. When the user has drawn a wire of this item, `wire` says what it goes to and at which points.
+   * The port at a terminal. A free terminal gets a new port with its first settings. When a saved port was there and the user has freed the terminal,
+   * the new port has the id of the saved one, so the save changes that one and does not have to delete it.
    */
-  const update = (node: BoardNode, wire?: { targetId: string; sides: WireSides }) => {
-    const shownNode = nodes.find(({ data }) => data.id === node.data.id);
-    const typedField = TYPED_FIELDS.find((field) => !isEqual(get(shownNode?.data, field), get(node.data, field)));
-    change((current) => {
-      const changed = {
-        ...current,
-        nodes: current.nodes.map((item) => {
-          if (item.data.id !== node.data.id) return item;
-          const [before, after] = [item, node].map((entry) => t(boardComponent(entry).labelKey));
-          return before !== after && node.data.title === before ? { ...node, data: { ...node.data, title: after } } as BoardNode : node;
-        }),
-      };
-      return wire ? attachWire(changed, node.data.id, wire.targetId, wire.sides) : changed;
-    }, typedField && `${node.data.id}:${typedField}`);
+  const portAt = (terminal: BoardTerminal): PortNode => ports.get(terminal.id)
+    ?? createPortNode(terminal, baseline.find((node) => canvasId(node) === terminal.id)?.data.id ?? crypto.randomUUID(), board.id);
+
+  const freeTerminal = ({ id }: BoardTerminal) => change((current) => ({ ...current, nodes: current.nodes.filter((node) => canvasId(node) !== id) }));
+
+  const connectTerminal = (terminal: BoardTerminal, { data: door }: DoorNode, ends: WireEnds = {}) => {
+    setSelection(terminal.id);
+    const port = connectPort(portAt(terminal), door.id, nodes);
+    if (!port) return report(`doorFull.${terminal.kind}`, { door: door.title });
+    update(port, ends);
+  };
+
+  const setGpioType = (terminal: BoardTerminal, gpioType: GpioType) => {
+    const port = portAt(terminal);
+    if (port.kind === 'gpio') update({ ...port, data: { ...port.data, gpioType } });
   };
 
   /** Gives an element its record. The first record of a new element is one step with adding it, so one undo takes back both. */
-  const chooseRecord = (item: BoardEquipment, recordId: string, sides?: WireSides) => {
-    const id = equipmentId(item.kind, recordId);
-    change((current) => {
-      const changed = setEquipmentRecord(current, item, recordId);
-      return sides ? attachWire(changed, id, item.doorIds[0], sides) : changed;
-    }, item.id);
-    setSelection(id);
+  const chooseRecord = (item: BoardEquipment, recordId: string, ends?: WireEnds) => {
+    change((current) => setEquipmentRecord(current, item, recordId, ends), item.id);
+    setSelection(equipmentId(item.kind, recordId));
   };
+
+  const connectReader = (item: BoardEquipment, { data: door }: DoorNode, ends: WireEnds = {}) => {
+    setSelection(item.id);
+    if (!fitsDoorUsage(item.kind, door.doorUsage)) return report('cameraOnlyForParking', { door: door.title });
+    if (!item.recordId) return setPicking({ item: { ...item, doorId: door.id }, ends });
+    change((current) => connectEquipment(current, item, door.id, ends));
+  };
+
+  /**
+   * Connects the two ends of a line that the user has drawn: a door at one end, and a terminal, a reader or a camera at the other. Drawing a line again
+   * between the same two items only moves it to other places.
+   */
+  const link = (...line: [WireEnd, WireEnd]) => {
+    setFeedback(null);
+    for (const [from, to] of [line, [...line].reverse()]) {
+      const door = doorNodes.find(({ data }) => data.id === to.id);
+      const terminal = terminals.find(({ id }) => id === from.id);
+      const item = equipment.find(({ id }) => id === from.id);
+      const ends: WireEnds = pickBy({ item: from.place, door: to.place });
+      if (door && terminal) return connectTerminal(terminal, door, ends);
+      if (door && item) return connectReader(item, door, ends);
+    }
+    report('incompatible');
+  };
+
+  /** The doors on the canvas as rows of the door picker. `refusal` says why a door cannot be chosen. */
+  const doorsFor = (refusal: (door: BoardDoorCells) => string | null): EquipmentChoices<'door'> => ({ rows: doorRows, refusal, status: 'ready' });
+  const doorWith = (id: string | null | undefined) => doorNodes.find(({ data }) => data.id === id);
 
   const prepareBoard = (device: DevicePayload) => {
     const nextModel = models.get(device.deviceTypeId);
@@ -280,107 +319,46 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
 
   const add = (item: PaletteItem, point?: BoardPoint) => {
     setFeedback(null);
-    setPending(null);
     if (item.kind === 'board') {
-      change((current) => ({ ...current, positions: { ...current.positions, board: point ?? defaultBoardPoint('board') } }));
-      setSelection('board');
-      return;
+      change((current) => ({ ...current, positions: { ...current.positions, board: point ?? DEFAULT_BOARD_POINT } }));
+      return setSelection('board');
     }
-    if (!positions.board) {
-      report('dropBoard');
-      return;
+    if (!positions.board) return report('dropBoard');
+    if (item.kind === 'door') {
+      const doorNumber = firstUnusedPortNumber(doorNodes.map(channelNumber), boardModel.doorCount);
+      if (!doorNumber) return report('noFreeDoorNumber', { total: boardModel.doorCount });
+      const node = createDoorNode(item.doorUsage, board.id, t(item.labelKey), doorNumber);
+      const place = point ?? freePoint(defaultDoorPoint(doorNumber), positions, boardSize);
+      change((current) => ({ ...current, nodes: [...current.nodes, node], positions: { ...current.positions, [node.data.id]: place } }));
+      return setSelection(node.data.id);
     }
-    if (isEquipment(item)) {
-      const { kind } = item;
-      const added: BoardEquipment = { id: crypto.randomUUID(), kind, recordId: null, doorIds: [] };
-      // An element that is added with a click has no chosen place. It is put under the first door that still needs a reader, camera or
-      // elevator of this kind.
-      const door = doorNodes.find(({ data }) => fitsDoorUsage(kind, data.doorUsage) && !data[EQUIPMENT_FIELDS[kind]]);
-      const place = point ?? freeEquipmentPoint((door && positions[door.data.id]) ?? defaultBoardPoint('door'), positions, boardSize);
-      change((current) => ({ ...current, loose: [...current.loose, added], positions: { ...current.positions, [added.id]: place } }), added.id);
-      setSelection(added.id);
-      setPicking({ item: added });
-      return;
-    }
-    const doorNumber = item.kind === 'door'
-      ? firstUnusedPortNumber(
-        [...removedDoorNumbers, ...nodes.filter((node) => node.kind === 'door').map(channelNumber)],
-        boardModel.doorCount,
-      ) ?? 0
-      : 0;
-    const node = createBoardNode(item, board.id, t(item.labelKey), doorNumber);
-    const defaultPoint = doorNumber ? defaultBoardPoint('door', doorNumber - 1) : freePortPoint(positions, boardSize);
-    change((current) => ({ ...current, nodes: [...current.nodes, node], positions: { ...current.positions, [node.data.id]: point ?? defaultPoint } }));
-    setSelection(node.data.id);
-  };
-
-  const setTerminal = (node: BoardNode, number: number, sides?: WireSides) => {
-    setSelection(node.data.id);
-    const wire = sides && { targetId: 'board', sides };
-    if (channelNumber(node) === number) return update(node, wire);
-    if (savedNodes.has(node.data.id)) return report('fixedTerminal');
-    if (number < 0 || !Number.isInteger(number) || number > boardModel[BOARD_NODE_CAPACITY_KEYS[node.kind]]) return report('terminalRequired');
-    if (number && nodes.some((entry) => entry.kind === node.kind && channelNumber(entry) === number)) return report('occupied');
-    if (node.kind === 'door') {
-      if (removedDoorNumbers.includes(number)) return report('saveRemovedDoors');
-      if (!number && nodes.some((entry) => entry.kind !== 'door' && entry.data.doorId === node.data.id)) return report('detachFirst');
-      return update({ ...node, data: { ...node.data, doorNumber: number } });
-    }
-    update(connectTerminal(node, number), wire);
-  };
-
-  const setDoor = (node: Exclude<BoardNode, { kind: 'door' }>, id: string, sides?: WireSides) => {
-    setSelection(node.data.id);
-    if (id && unassignedIds.has(id)) return report('assignDoorNumber');
-    if (id && !channelNumber(node) && !firstUnusedPortNumber(
-      nodes.filter((entry) => entry.kind === node.kind).map(channelNumber),
-      boardModel[BOARD_NODE_CAPACITY_KEYS[node.kind]],
-    )) return report('terminalRequired');
-    update(connectDoor(node, id), sides && { targetId: id, sides });
-  };
-
-  const connectToDoor = (item: BoardEquipment, { data }: DoorNode, sides: WireSides) => {
-    setSelection(item.id);
-    const refusal = doorUsageRefusal(item.kind, data.doorUsage);
-    if (refusal) return report(refusal, { door: data.title });
-    if (!item.recordId) return setPicking({ item: { ...item, doorIds: [data.id] }, sides });
-    if (item.kind !== 'elevator' && removedDoorWith(item.kind, item.recordId)) return report('removedDoorReaders');
-    change((current) => attachWire(connectEquipment(current, item, data.id), item.id, data.id, sides));
-  };
-
-  /** Connects the two ends of a wire that the user has drawn. Drawing a wire again between the same two items only moves it to other points. */
-  const link = (start: BoardSocket, end: BoardSocket) => {
-    setPending(null);
-    setFeedback(null);
-    if (isEqual(start, end)) return;
-    // After one point the user has chosen another point of the same item: the wire starts there instead.
-    if (start.type === 'node' && end.type === 'node' && start.id === end.id) return setPending(end);
-    for (const [from, to] of [[start, end], [end, start]]) {
-      if (from.type !== 'node') continue;
-      const sides: WireSides = pickBy({ item: from.side, door: to.type === 'node' ? to.side : undefined });
-      const node = nodes.find(({ data }) => data.id === from.id);
-      const item = equipment.find(({ id }) => id === from.id);
-      const door = to.type === 'node' ? doorNodes.find(({ data }) => data.id === to.id) : undefined;
-      if (item && door) return connectToDoor(item, door, sides);
-      if (!node || node.kind === 'door') continue;
-      if (door) return setDoor(node, door.data.id, sides);
-      if (to.type === 'terminal' && to.kind === node.kind) return setTerminal(node, to.number, sides);
-    }
-    report('incompatible');
+    const { kind } = item;
+    const added: BoardEquipment = { id: crypto.randomUUID(), kind, recordId: null, doorId: null };
+    // An element that is added with a click has no chosen place. It is put beside the first door that still needs a reader or a camera of this kind.
+    const door = doorNodes.find(({ data }) => fitsDoorUsage(kind, data.doorUsage) && !data[EQUIPMENT_FIELDS[kind]]);
+    const place = point ?? freeReaderPoint(kind, (door && positions[door.data.id]) ?? defaultDoorPoint(1), positions, boardSize);
+    change((current) => ({ ...current, loose: [...current.loose, added], positions: { ...current.positions, [added.id]: place } }), added.id);
+    setSelection(added.id);
+    setPicking({ item: added });
   };
 
   const move = (id: string, point: BoardPoint) => {
     setSelection(id);
-    change((current) => ({ ...current, positions: { ...current.positions, [id]: { ...current.positions[id], ...point } } }));
+    change((current) => ({ ...current, positions: { ...current.positions, [id]: point } }));
   };
 
+  const placeEnd = (wireId: string, end: keyof WireEnds, place: EdgePlace) =>
+    change((current) => ({ ...current, wires: { ...current.wires, [wireId]: { ...current.wires[wireId], [end]: place } } }));
+
+  /** Removes what is selected. A terminal itself stays on the board and becomes free. For the line of a reader or a camera only the line goes away. */
   const removeSelected = () => {
-    if (selectedEquipment) change((current) => removeEquipment(current, selectedEquipment));
-    if (selectedNode) {
-      const { id } = selectedNode.data;
-      if (nodes.some((node) => node.kind !== 'door' && node.data.doorId === id)) return report('detachFirst');
-      change((current) => ({ ...current, nodes: current.nodes.filter((node) => node.data.id !== id) }));
+    if (selectedPort) return freeTerminal(selectedTerminal);
+    if (selectedEquipment && isLineSelected) {
+      change((current) => connectEquipment(current, selectedEquipment, null));
+      return setSelection(selectedEquipment.id);
     }
+    if (selectedEquipment) change((current) => removeEquipment(current, selectedEquipment));
+    if (selectedDoor) change((current) => removeDoor(current, selectedDoor.data.id));
     setSelection(null);
   };
 
@@ -395,14 +373,13 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     const shortcut = shortcutOf(event);
     if (shortcut === 'Delete') {
       const isTextBox = target.matches('input:not([type=checkbox])');
-      if (!isTextBox && (selectedNode || selectedEquipment)) removeSelected();
+      if (!isTextBox && (selectedDoor || selectedPort || selectedEquipment)) removeSelected();
     } else if (shortcut === 'Ctrl+Z' || shortcut === 'Ctrl+Y') {
       // Without this the browser would also undo the last text that was typed on the page.
       event.preventDefault();
       if (shortcut === 'Ctrl+Z') undo();
       else redo();
       setFeedback(null);
-      setPending(null);
     }
   });
   useEffect(() => {
@@ -412,17 +389,19 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
 
   const save = async () => {
     setConfirmation(null);
-    const invalid = validateBoardNodes(assignedNodes, boardModel);
+    const invalid = validateBoardNodes(nodes);
     if (invalid) {
-      setSelection(invalid.node.data.id);
+      setSelection(canvasId(invalid.node));
       report(invalid.key);
       return;
     }
-    if (!doorSaveOrder(assignedNodes, baseline)) return report('readersSwapped');
+    if (!doorSaveOrder(nodes, baseline)) return report('readersSwapped');
     setSaving(true);
-    setPending(null);
     setFeedback(null);
-    let applied = 0;
+    let saved = baseline;
+    let isBoardAdded = false;
+    /** False when nothing is different on the server, also when it kept a removed door and got the ports of that door back. */
+    const isAnythingSaved = () => isBoardAdded || isBoardChanged(saved, baseline);
     let activeDeviceTitle: string | undefined;
     const submitted = new Set(submittedDevices);
     const ids = new Map(savedIds);
@@ -433,25 +412,19 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         ids.set(board.id, registered.id);
         setBoardInfo(registered);
         setBoardDraft(undefined);
-        applied += 1;
+        isBoardAdded = true;
       }
       activeDeviceTitle = undefined;
-      await saveBoardNodes(assignedNodes, baseline, ids, (node, removed) => {
-        applied += 1;
-        setBaseline((items) => {
-          if (removed) return items.filter((item) => item.data.id !== node.data.id);
-          if (items.some((item) => item.data.id === node.data.id)) {
-            return items.map((item) => item.data.id === node.data.id ? node : item);
-          }
-          return [...items, node];
-        });
+      await saveBoardNodes(nodes, baseline, ids, (node, removed) => {
+        const others = saved.filter(({ data }) => data.id !== node.data.id);
+        saved = removed ? others : [...others, node];
+        setBaseline(saved);
       });
-      setSavedPositions(assignedPositions);
+      setSavedLayout(layout);
       try {
-        const savedId = (id: string) => ids.get(id) ?? id;
-        const storedPositions = Object.fromEntries(Object.entries(assignedPositions).map(([id, place]) =>
-          [savedId(id), { ...place, wires: mapKeys(place.wires, (_, targetId) => savedId(targetId)) }]));
-        localStorage.setItem(storageKey(ids.get(board.id) ?? board.id), JSON.stringify(storedPositions));
+        const savedId = (_: unknown, id: string) => ids.get(id) ?? id;
+        const stored: BoardLayout = { positions: mapKeys(layout.positions, savedId), wires: mapKeys(layout.wires, savedId) };
+        localStorage.setItem(storageKey(ids.get(board.id) ?? board.id), JSON.stringify(stored));
         setFeedback({ type: 'success', text: t('boardDesigner.saved') });
       } catch {
         setFeedback({ type: 'warning', text: t('boardDesigner.layoutStorageError') });
@@ -461,16 +434,16 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
       const node = failure instanceof BoardSaveError ? failure.node : null;
       const known = reason instanceof BuildingDoorError || reason instanceof IoPortError
         || reason instanceof RelayError || reason instanceof WiegandError;
-      if (node) setSelection(node.data.id);
+      if (node) setSelection(canvasId(node));
       const detail = reason instanceof DeviceError ? t(`devices.errors.${reason.code}`)
         : node && known ? t(`${NODE_LOCALES[node.kind]}.errors.${reason.code}`) : t('boardDesigner.saveError');
-      setFeedback({ type: 'danger', text: t(applied ? 'boardDesigner.partialSave' : 'boardDesigner.failedItem',
+      setFeedback({ type: 'danger', text: t(isAnythingSaved() ? 'boardDesigner.partialSave' : 'boardDesigner.failedItem',
         { title: activeDeviceTitle ?? node?.data.title ?? boardInfo.title, detail }) });
     } finally {
       setSubmittedDevices(submitted);
       setSavedIds(ids);
       setSaving(false);
-      if (applied) {
+      if (isAnythingSaved()) {
         // The save may have given a reader or a camera to another door, so the lists are read again.
         doorChoices.retry();
         // Undo does not go back to before the save. A door that was deleted on the server, for example, could only come back as a new door,
@@ -486,6 +459,56 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
     else onBack();
   };
 
+  const renderSettings = () => {
+    if (selectedDoor) {
+      const takenNumbers = new Set(doorNodes.filter((node) => node !== selectedDoor).map(channelNumber));
+      return (
+        <GuardianBoardDoorInspector node={selectedDoor} isSaved={savedNodes.has(selectedDoor.data.id)} doorChoices={doorChoices}
+          freeNumbers={Array.from({ length: boardModel.doorCount }, (_, index) => index + 1).filter((number) => !takenNumbers.has(number))}
+          pickers={pickers} isBoardStandalone={boardInfo.connectionMode === STANDALONE_CONNECTION}
+          onUpdate={update} onRemove={removeSelected}
+          onEquipment={(kind, recordId) => (kind === 'elevator'
+            ? update({ ...selectedDoor, data: { ...selectedDoor.data, elevatorId: recordId } })
+            : change((current) => setDoorEquipment(current, selectedDoor.data.id, kind, recordId)))} />
+      );
+    }
+    if (selectedTerminal) {
+      return (
+        <GuardianBoardTerminalInspector terminal={selectedTerminal} port={selectedPort}
+          doors={doorsFor(({ Id, Title }) => (
+            connectPort(portAt(selectedTerminal), Id, nodes) ? null : t(`boardDesigner.doorFull.${selectedTerminal.kind}`, { door: Title })))}
+          doorUnlockDuration={doorWith(selectedPort?.data.doorId)?.data.doorUnlockDuration} onUpdate={update}
+          onDoor={(id) => connectTerminal(selectedTerminal, doorWith(id)!)} onGpioType={(type) => setGpioType(selectedTerminal, type)}
+          onFree={() => freeTerminal(selectedTerminal)} />
+      );
+    }
+    if (selectedEquipment) {
+      const { kind, recordId } = selectedEquipment;
+      return (
+        <GuardianBoardEquipmentInspector equipment={selectedEquipment} isLineSelected={isLineSelected} pickers={pickers}
+          saved={recordId ? [{ id: recordId, label: recordTitle(kind, recordId) }] : []}
+          doors={doorsFor(({ DoorUsage, Title }) => (fitsDoorUsage(kind, DoorUsage) ? null : t('boardDesigner.cameraOnlyForParking', { door: Title })))}
+          onRecord={(id) => chooseRecord(selectedEquipment, id)} onRemove={removeSelected}
+          onDoor={(id) => (id ? connectReader(selectedEquipment, doorWith(id)!) : change((current) => connectEquipment(current, selectedEquipment, null)))} />
+      );
+    }
+    return (
+      <>
+        <h5>{t('boardDesigner.settings')}</h5>
+        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+          {selection === 'board' ? boardModel.title : t('boardDesigner.selectItem')}
+        </p>
+        <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{t('boardDesigner.shortcuts')}</p>
+        {selection === 'board' && boardDraft && (
+          <Button type="button" className="mt-3" size="sm" disabled={saving || submittedDevices.has(boardDraft.id)}
+            onClick={() => setIsBoardFormOpen(true)}>
+            {t('boardDesigner.editBoard')}
+          </Button>
+        )}
+      </>
+    );
+  };
+
   return (
     <Card className="guardian-designer-page">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -495,7 +518,6 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         </div>
         {/* These notes say what the save leaves out or deletes. They stand beside its button, because over the canvas they would cover the items. */}
         <div className="guardian-designer-notes" aria-live="polite">
-          {unassignedIds.size > 0 && <p>{t('boardDesigner.unassignedEquipment', { count: unassignedIds.size })}</p>}
           {loose.length > 0 && <p>{t('boardDesigner.looseEquipment', { count: loose.length })}</p>}
           {removals.length > 0 && <p className="text-red-600 dark:text-red-400">{t('boardDesigner.removalCount', { count: removals.length })}</p>}
         </div>
@@ -524,42 +546,11 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
             <GuardianBoardPalette usages={usages} isBoardPlaced={Boolean(positions.board)} disabled={saving} onAdd={add} />
             <section className="guardian-designer-workspace">
               <GuardianBoardCanvas boardTitle={boardInfo.title} boardModel={boardModel.title} terminals={terminals} nodes={nodes}
-                equipment={shownEquipment} positions={positions} selection={selection} pending={pending} disabled={saving}
-                onSelect={(id) => { setSelection(id); setPending(null); }} onCancelConnect={() => setPending(null)}
-                onConnect={(socket) => pending ? link(pending, socket) : setPending(socket)}
-                onLink={link} onAdd={add} onMove={move} />
+                equipment={shownEquipment} doorDetails={doorDetails} positions={positions} wires={wires} selection={selection} disabled={saving}
+                onSelect={setSelection} onLink={link} onPlaceEnd={placeEnd} onMove={move} onAdd={add} />
             </section>
             <section className="guardian-designer-inspector" aria-label={t('boardDesigner.settings')}>
-              <fieldset disabled={saving}>
-                {selectedNode ? (
-                  <GuardianBoardInspector node={selectedNode} nodes={nodes} capacity={boardModel} doorChoices={doorChoices} removedDoorNumbers={removedDoorNumbers}
-                    pickers={pickers} pickerNote={pickerNote} doors={doorRows}
-                    isBoardStandalone={boardInfo.connectionMode === STANDALONE_CONNECTION}
-                    isSaved={savedNodes.has(selectedNode.data.id)} onUpdate={update} onRemove={removeSelected}
-                    onTerminal={(number) => setTerminal(selectedNode, number)}
-                    onDoor={(id) => selectedNode.kind !== 'door' && setDoor(selectedNode, id)}
-                    onEquipment={(kind, recordId) => change((current) => setDoorEquipment(current, selectedNode.data.id, kind, recordId))} />
-                ) : selectedEquipment ? (
-                  <GuardianBoardEquipmentInspector equipment={selectedEquipment} pickers={pickers} pickerNote={pickerNote}
-                    doors={doorRows} saved={selectedEquipment.recordId ? [{ id: selectedEquipment.recordId, label: recordTitle(selectedEquipment.kind, selectedEquipment.recordId) }] : []}
-                    onRecord={(recordId) => chooseRecord(selectedEquipment, recordId)} onRemove={removeSelected}
-                    onDoors={(doorIds) => change((current) => setEquipmentDoors(current, selectedEquipment, doorIds))} />
-                ) : (
-                  <>
-                    <h5>{t('boardDesigner.settings')}</h5>
-                    <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                      {selection === 'board' ? boardModel.title : t('boardDesigner.selectItem')}
-                    </p>
-                    <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{t('boardDesigner.shortcuts')}</p>
-                    {selection === 'board' && boardDraft && (
-                      <Button type="button" className="mt-3" size="sm" disabled={saving || submittedDevices.has(boardDraft.id)}
-                        onClick={() => setIsBoardFormOpen(true)}>
-                        {t('boardDesigner.editBoard')}
-                      </Button>
-                    )}
-                  </>
-                )}
-              </fieldset>
+              <fieldset disabled={saving}>{renderSettings()}</fieldset>
             </section>
           </div>
           <div className="guardian-designer-status" aria-live="polite">
@@ -578,9 +569,9 @@ export function GuardianBoardDesigner({ board, model, models, initialBoardDraft,
         }} />
       {picking && (
         <EquipmentPickerDialog kind={picking.item.kind} title={t(`boardDesigner.kinds.${picking.item.kind}`)} choices={pickers[picking.item.kind]}
-          selected={[]} note={pickerNote} onClose={() => setPicking(null)}
+          selected={[]} onClose={() => setPicking(null)}
           onConfirm={([{ id }]) => {
-            chooseRecord(picking.item, id, picking.sides);
+            chooseRecord(picking.item, id, picking.ends);
             setPicking(null);
           }} />
       )}

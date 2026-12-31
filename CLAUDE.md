@@ -181,7 +181,7 @@ hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateF
               useLevelElevators (the elevators whose door is in the chosen access levels: the floors of an access group),
               useSharedSpaceOptions (the active shared spaces that may be reserved, or that have memberships, each with its building),
               useUndoableState (a state whose changes can be undone and redone: `change` makes a step, `adjust` does not; the board designer),
-              useTreeExpansion (open/closed nodes, also the groups of the board designer's box; for a tree with a search box: the browsed tree and, apart, the found tree — a
+              useTreeExpansion (open/closed nodes; for a tree with a search box: the browsed tree and, apart, the found tree — a
               search starts afresh with each change of its text, so "collapse all" before a search never hides its matches),
               useBlobUrl (the object URL of a file that is read with the user's token, freed by itself),
               useProfileSettings (the settings of a page that are kept in the user's profile: read once, saved shortly after a change and when
@@ -195,8 +195,9 @@ types/        one file per entity: payload/DTO interfaces, status unions, and a 
 utils/        gridViewFilters, gridProfile (read/write column layout in the profile JSON), localGridView (client-side
               filter/sort/Excel for local rows), personGrid / personDeviceGrid (shared person grid rows + columns),
               deviceGrid / cameraGrid / elevatorGrid / doorGrid (the columns of those pages, shared with their pickers), doorEquipment (which
-              usage of a door takes a reader, a plate camera or an elevator), guardianBoardCanvasModel / guardianBoardEquipment /
-              guardianBoardLayout (the board designer: the elements of its box, what stands on the canvas, reading and saving),
+              usage of a door takes a reader, a plate camera or an elevator), guardianBoardCanvasModel / guardianBoardPage /
+              guardianBoardLayout (the board designer: the elements of its box, the icons and where a line ends; what stands on the page and how it
+              changes; the terminals of a board, reading and saving),
               installPlace (the place of an installed device), reportExport (openPrintView, downloadBlob),
               calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
               deviceSettings (reads and writes a device's settings JSON), doorAccessFeature (calendars or master groups of a door),
@@ -275,18 +276,29 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   (Standalone)» never asks, so the traffic of its parking door comes without the car and is in no parking report: `StandaloneBoardAlert` warns of it
   in the door form and in the board designer when such a door has a reader (a plate camera asks the server itself), and nothing is refused (user
   decision). The «سطوح دسترسی» tab lists the levels the door is in, read-only (doors are chosen in the level's form).
-  **Board designer** «طراحی تصویری برد» `/devices/board-designer`: a board, its doors and everything connected to them on a canvas. The box of
-  equipment (`GuardianBoardPalette`; its elements are `PALETTE` in `utils/guardianBoardCanvasModel`) has groups that open and close as in the side
-  menu (user decision): «درب» with an element per usage, «قفل» with one per type of relay, «IO» with one per type of IO port and the Wiegand port, the
-  single «آسانسور», and «دستگاه» with the reader and the camera; what the licence does not have is not in it. A reader, a camera or an elevator is
-  dropped on the canvas, linked to a defined record in its picker and then connected to a door whose usage fits; one that no door has is not saved.
-  Its picker also offers the readers and cameras of the doors on the canvas: such a one moves to the new element. Every item has four connection
-  points, one in the middle of each side, and the board has one per terminal. A line is drawn from any point to any point, with the mouse, two clicks
-  or the keyboard, and stays at the points the user has chosen; dropped on the item itself, or never drawn by hand, it goes to the side that faces the
-  other item (`facingSides`). Only the browser keeps the places of the items and the chosen points (localStorage). Delete removes the selected item,
-  like the button of its settings; Ctrl+Z undoes and Ctrl+Y redoes every change of the page, also a drag and a typed text (one step each), until a
-  save that wrote something on the server (`hooks/useUndoableState`: every change goes through `change`, a selection through `setSelection`). The keys
-  work with a Persian keyboard and wherever the focus is on the page, but not while a dialog is open. **Device settings**
+  **Board designer** «طراحی تصویری برد» `/devices/board-designer`: a board, its doors and everything connected to them on a canvas. The design is the
+  user's own (1405/10/10). The box of equipment (`GuardianBoardPalette`; its elements are `PALETTE` in `utils/guardianBoardCanvasModel`) is one flat
+  list of six: the board, «درب رفت و آمد», «درب آسانسور», «درب پارکینگ», the reader and the camera; what the licence does not have is not in it. The usage
+  of a door comes with its element and does not change on this page (it still does in the door form); an elevator door gets its elevator and a parking door
+  its parking in its settings.
+  *Readers and cameras* are dropped on the canvas, linked to a defined record in the picker and then connected to a door whose usage fits; one that
+  no door has is not saved. The picker also offers those of the doors on the canvas: such a one moves to the new element.
+  *Removed doors.* The save deletes them first, so their readers, cameras, numbers and ports are free for the other doors in the same save. When the server keeps
+  such a door (an access level or a traffic has it), its ports are added again and nothing has changed (`saveBoardNodes`).
+  *Terminals.* A Wiegand port, a relay and a GPIO are not elements of the box but terminals of the board (`boardTerminals`). Each terminal is as wide as the
+  board, so doors can stand on both sides of it. A line from a terminal to a door makes the port, a click on the terminal opens its settings, and
+  «آزاد کردن ترمینال» or Delete removes the port with the next save. A terminal in use has the icon of its type. A door has one Wiegand port, one relay of
+  each type and one GPIO of each type, so a new port gets the first type that its door does not have yet (`connectPort`). A relay may have a time of its own
+  (`activationDuration`); empty means the `doorUnlockDuration` of its door, and the form names those seconds. A GPIO with a door is its contact or
+  its exit button. One without a door belongs to the whole board: its type is chosen in the settings (fire, glass break, smoke, auxiliary output), and a
+  short arrow beside the board points in for an input and out for an output. The direction follows from the type (`ioDirectionOf`) and is not stored.
+  *Lines.* The points where a line can start are hidden until the pointer is on their item, and only the two ends of a line are always shown (user rule). An end can
+  be dragged along the edge of its item, for a terminal to the other side of the board, or to another door. An end that the user has not placed goes to the
+  side that faces the other item (`placeWires`). All connections can also be made in the settings beside the canvas, without the mouse. Only the browser keeps the
+  places of the items and of the moved ends (localStorage).
+  *Keys.* Delete removes the selected item, like the button of its settings; Ctrl+Z undoes and Ctrl+Y redoes every change of the page, also a drag and
+  a typed text (one step each), until a save that wrote something on the server (`hooks/useUndoableState`: every change goes through `change`, a
+  selection through `setSelection`). The keys work with a Persian keyboard and wherever the focus is on the page, but not while a dialog is open. **Device settings**
   («جمع‌آوری خودکار ترددها», «عدم ذخیره‌سازی ترددهای مجاز», …) are check tiles from `utils/deviceSettings`, only those the producer uses;
   the JSON is read, changed and sent back whole, so a key the form does not know stays as it is.
   While the building tree could not be read the access level form sends `null` for its units and
@@ -570,6 +582,9 @@ coefficients, days or a share.
   deleting a door touches neither. A door or a device with traffic, and a device that a door has, is refused (code 10 → `in-use`): deactivate
   it. The server gives every new door its own id, so the board designer reads the doors back after a save before it connects a relay, wiegand or IO
   port to a door added on the same page (`utils/guardianBoardLayout`).
+- Ports of a board: only the contact and the exit button of a door have a door, and they need one (`36237`); the other types of an IO port never have
+  one (`36275`). A relay's own time is empty or at least 1 (`36274`). The server refuses a second port with the same role on one door at every moment, so a
+  save that swaps the roles of two ports deletes one of them first and adds it again (`saveBoardNodes`).
 - Pending reservations/memberships can only be created through the resident `My*` endpoints.
 - Units nested in `BuildingFloor/GetById` / `Building/GetById` and the `BuildingSpace` GridView rows come **without** their
   elevator-floor maps, while `BuildingUnit/Update` / `BuildingSpace/Update` replace the map with the list they are
@@ -741,14 +756,17 @@ The user expects Claude to test new or changed code itself, against the real Bac
      of several buildings, place groups that choose one of them, every refusal and its text in the delete dialog, a view-only user and one with only the
      parking menus), `doors-page.mjs` (the `/doors` grid: columns,
      filters, exports, add / edit / delete — the reader stays —, a door with traffic, restricted users), `devices-page.mjs` (boards and readers
-     in one list, each added, edited and deleted in its own form, the door a reader reads for, refusals), `board-designer.mjs` (the groups of the equipment box and
-     what each element is, a licence without elevators and parkings, a lock and a Wiegand port connected to a door added on the same page, the usages of a
-     door, a parking door on a standalone and on a push board, a new board), `board-designer-equipment.mjs` (readers, cameras and elevators as elements of the
-     canvas: dropped, linked to a record, connected, moved between doors, one that no door has; what the picker offers and why the others cannot be
-     chosen), `board-designer-points.mjs` (the four connection points of every item: lines drawn from each and to each with the mouse, clicks and the
-     keyboard, the chosen points after a move, a save, a reload and an undo, the side that the page chooses), `board-designer-undo.mjs` (Delete, Ctrl+Z and Ctrl+Y on the
-     items, the settings and the dragged items, with a Persian keyboard, in dialogs and the side menu, and after a refused and a finished save; the four
-     use `board-designer-helpers.mjs`), `cameras-page.mjs`
+     in one list, each added, edited and deleted in its own form, the door a reader reads for, refusals), `board-designer.mjs` (the six elements of the box,
+     a licence without elevators and parkings, the fixed kind of a door, its elevator or parking, ports connected to a door added on the same page, a parking door
+     on a standalone and on a push board, a new board), `board-designer-terminals.mjs` (Wiegand ports, relays and GPIOs on the board: the line to a door, the
+     settings, icons and titles by type, a relay's own time, the arrows of a GPIO without a door, what a door cannot take, a terminal that is freed),
+     `board-designer-equipment.mjs` (readers and cameras on the canvas: dropped, linked to a record, connected, moved between doors, one that no door has;
+     what the picker offers and why the others cannot be chosen; the elevator of a door; a removed door whose reader, port and number go to other doors), `board-designer-points.mjs` (the hidden points and the ends of the
+     lines: drawn from each side to each side, moved along the edge and to the other side of the board, kept after a move, a save, a reload and an undo, the side
+     that the page chooses, a touch screen), `board-designer-undo.mjs` (Delete, Ctrl+Z and Ctrl+Y on the items, the settings and the dragged items, with a
+     Persian keyboard, in dialogs and the side menu, and after a refused and a finished save, also of a door with ports; the five use `board-designer-helpers.mjs`), `board-ports.mjs` (the
+     pages of the relays, the IO ports and the Wiegand ports with their forms: a relay's own time, the direction of an IO port, the types that have a
+     door, every refusal), `cameras-page.mjs`
      (the camera form without direction and module, the door it reads for, a camera in use), `network-video-recorders.mjs` (the recorders page, its form, a recorder in
      use, the button that sends the lists to the camera service — its answers are simulated —, a view-only user and one without the menu),
      `camera-actions.mjs` (the recorder and channel of a camera, the rules of a camera: the three kinds of events, the seconds of a movie,
