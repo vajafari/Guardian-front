@@ -1,6 +1,7 @@
 // Live check of the page «دستگاه‌ها» (/devices, pages/DevicesPage) and of the page of one device (pages/DeviceDetailPage): boards and
 // readers are added, edited and deleted here, each in its own form (components/DeviceFormDialog) with its place (building and floor) and
-// its settings; a reader names the door that has chosen it, and is not deleted while one has.
+// its settings; of a saved one the number, the type and the building never change, but its floor does. A reader names the door that has
+// chosen it, and is not deleted while one has.
 // The parts run at the same time. Test data: access-world.mjs (made and deleted through the API), once for the parts that only read («PW
 // Devices») and once for those that change something («PW Boards»).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
@@ -53,6 +54,8 @@ async function openAdd(page, kind) {
   const dialog = page.getByRole('dialog', { name: v[kind].addTitle });
   await waitForOptions(dialog, '#deviceType', 1);
   await waitForOptions(dialog, '#deviceBuilding', 2);
+  check(`${v[kind].addTitle}: says beforehand what is fixed later`, await dialog.getByText(v.fixedAfterSaveHint).isVisible()
+    && await dialog.getByText(v.errors['type-or-building-cannot-change']).count() === 0 && await dialog.locator('#deviceBuilding').isEnabled());
   return dialog;
 }
 async function openEdit(page, kind, title) {
@@ -62,6 +65,11 @@ async function openEdit(page, kind, title) {
   await waitForOptions(dialog, '#deviceBuilding', 2);
   return dialog;
 }
+/** The number, the type and the building of a saved device are shown, but nobody can change them. The form says what to do instead. */
+const hasFixedIdentity = async (dialog, type, building) => await dialog.locator('#deviceNumber').isDisabled()
+  && await dialog.locator('#deviceType').isDisabled() && await selectedLabel(dialog, '#deviceType') === type
+  && await dialog.locator('#deviceBuilding').isDisabled() && await selectedLabel(dialog, '#deviceBuilding') === building
+  && await dialog.getByText(v.errors['type-or-building-cannot-change']).isVisible() && await dialog.getByText(v.fixedAfterSaveHint, { exact: true }).count() === 0;
 /** Asks to delete a device; the answer is in the dialog. */
 async function askDelete(page, title) {
   await gridRow(page, title).getByRole('button', { name: t.common.delete }).click();
@@ -184,9 +192,10 @@ async function boardFormPart({ page, shot }) {
   await api('/api/core/Device/Save/1', { ...device, deviceSettingInJson: JSON.stringify({ ...settingsOf(device), DeviceNote: 'keep me' }) });
   await openPage(page, desk);
   dialog = await openEdit(page, 'board', title);
-  check('the number of a saved board cannot change; its place is shown', await dialog.locator('#deviceNumber').isDisabled() && await selectedLabel(dialog, '#deviceBuilding') === otherBuilding.title
-    && await selectedLabel(dialog, '#deviceFloor') === otherFloor.title);
-  await chooseOption(dialog, '#deviceBuilding', { value: desk.buildingId });
+  check('the number, the type and the building of a saved board cannot change', await hasFixedIdentity(dialog, device.deviceTypeTitle, otherBuilding.title));
+  check('its floor is shown and can change', await selectedLabel(dialog, '#deviceFloor') === otherFloor.title && await dialog.locator('#deviceFloor').isEnabled());
+  await shot('devices-page-board-edit');
+  await chooseOption(dialog, '#deviceFloor', { value: '' });
   await openTab(dialog, v.sections.configuration);
   check('the saved settings are shown', await tile(dialog, 'isAutomaticDataCollectActive').isChecked() && await tile(dialog, 'useHttps').isChecked() && !await tile(dialog, 'dontSaveEvents').isChecked());
   await tile(dialog, 'useHttps').uncheck();
@@ -202,7 +211,7 @@ async function boardFormPart({ page, shot }) {
   const saved = settingsOf(device);
   check('changed; a setting that the form does not know stays', device.deviceIp === '10.95.0.30' && saved.IsAutomaticDataCollectActive === true && saved.GuardianControllerDeviceSettings.UseHttps === false
     && saved.DontSaveEvents === true && saved.DeviceNote === 'keep me', JSON.stringify(saved));
-  check('moved to the other building, without a floor', sameIds([device.buildingId], [desk.buildingId]) && device.buildingFloorId === null, JSON.stringify(device));
+  check('without a floor, in the same building', sameIds([device.buildingId], [otherBuilding.id]) && device.buildingFloorId === null, JSON.stringify(device));
 
   let confirm = await askDelete(page, desk.boardTitle);
   await confirm.getByText(v.errors['in-use']).or(confirm.getByText(v.errors['has-doors-or-ports'])).waitFor();
@@ -243,20 +252,23 @@ async function readerFormPart({ page, shot }) {
   check('it has no door yet', device.doorId === null && sameIds([device.buildingId], [desk.buildingId]) && device.buildingFloorId === null, JSON.stringify(device));
 
   dialog = await openEdit(page, 'reader', title);
-  await chooseOption(dialog, '#deviceBuilding', { value: otherBuilding.id });
+  check('the number, the type and the building of a saved reader cannot change', await hasFixedIdentity(dialog, desk.readerType.title, desk.buildingTitle));
+  await shot('devices-page-reader-edit');
+  await chooseOption(dialog, '#deviceFloor', { value: desk.floorId });
   await dialog.locator('#deviceSerialNumber').fill(`${desk.prefix}-SN`);
   await save(page, dialog);
   device = await deviceOf(device.id);
-  check('a free reader is edited and moved', device.serialNumber === `${desk.prefix}-SN` && sameIds([device.buildingId], [otherBuilding.id]), JSON.stringify(device));
+  check('its floor and its other fields change', device.serialNumber === `${desk.prefix}-SN` && sameIds([device.buildingId, device.buildingFloorId], [desk.buildingId, desk.floorId]), JSON.stringify(device));
 
+  // The reader and the plate camera of a door stay on one floor: the camera goes first.
   dialog = await openEdit(page, 'reader', gate.readerDeviceTitle);
-  await chooseOption(dialog, '#deviceBuilding', { value: otherBuilding.id });
+  await chooseOption(dialog, '#deviceFloor', { value: '' });
   await save(page, dialog);
   await dialog.getByText(v.errors['not-in-place-of-camera']).waitFor();
-  check('a reader does not move away from the camera of its door', sameIds([(await deviceOf(gate.readerDeviceId)).buildingId], [desk.buildingId]) && await selectedTab(dialog) === v.sections.identity);
+  check('a reader does not leave the floor of the camera of its door', sameIds([(await deviceOf(gate.readerDeviceId)).buildingFloorId], [desk.floorId]) && await selectedTab(dialog) === v.sections.identity);
   await shot('devices-page-reader-camera');
-  await page.keyboard.press('Escape');
-  await dialog.waitFor({ state: 'detached' });
+  await api('/api/core/Camera/Save/1', { ...await api(`/api/core/Camera/GetById/${camera.id}`), buildingFloorId: null });
+  check('it follows a camera that has changed its floor', await save(page, dialog) === 200 && (await deviceOf(gate.readerDeviceId)).buildingFloorId === null);
 
   let confirm = await askDelete(page, gate.readerDeviceTitle);
   await confirm.getByText(fill(v.readerOfDoor, { door: gate.title })).waitFor();

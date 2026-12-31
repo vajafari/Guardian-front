@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { DeviceFieldsState } from '../hooks/useDeviceFields';
-import type { ConnectionMode, DeviceErrorCode } from '../types/device';
+import { hasNetworkAddress, type ConnectionMode, type DeviceErrorCode } from '../types/device';
 import { TIME_ZONE_VALUES } from '../data/timeZones';
 import { deviceSettingKeysOf, type DeviceSettingKey } from '../utils/deviceSettings';
 import { DEVICE_TEXT_LIMITS, MAX_DEVICE_INTEGER, MAX_DEVICE_TCP_PORT } from '../utils/deviceValidation';
@@ -41,9 +41,8 @@ export function DeviceFields({ state, section, idPrefix, error, onErrorFixed }: 
         </FormItem>
         <FormItem label={t('devices.fields.deviceType')} htmlFor={id('Type')} asterisk>
           <SearchableSelect id={id('Type')} value={values.deviceTypeId} onChange={(deviceTypeId) => change({ deviceTypeId })}
-            loading={state.isLoadingTypes} disabled={!state.deviceTypes.length} required>
+            loading={state.isLoadingTypes} disabled={state.isSaved || !state.deviceTypes.length} required>
             <option value="">—</option>
-            {state.savedDeviceType && <option value={state.savedDeviceType.id} disabled>{state.savedDeviceType.title}</option>}
             {state.deviceTypes.map((deviceType) => <option key={deviceType.id} value={deviceType.id}>{deviceType.title}</option>)}
           </SearchableSelect>
           {!state.isLoadingTypes && state.catalogFailed && (
@@ -61,8 +60,10 @@ export function DeviceFields({ state, section, idPrefix, error, onErrorFixed }: 
           {!state.isLoadingTypes && !state.catalogFailed && !state.licenceUnknown && !state.deviceTypes.length && (
             <p className="mt-1 text-xs">{t('devices.noLicensedDeviceTypes')}</p>
           )}
+          {!hasNetworkAddress(state.producer) && <p className="mt-1 text-xs">{t('devices.simpleReaderHint')}</p>}
         </FormItem>
-        <InstallPlaceFields idPrefix={idPrefix} value={values.place} onChange={(place) => change({ place })} />
+        <InstallPlaceFields idPrefix={idPrefix} value={values.place} onChange={(place) => change({ place })} isBuildingFixed={state.isSaved}
+          buildingNote={t(state.isSaved ? 'devices.errors.type-or-building-cannot-change' : 'devices.fixedAfterSaveHint')} />
         <FormItem label={t('devices.fields.serialNumber')} htmlFor={id('SerialNumber')}>
           <Input id={id('SerialNumber')} value={values.serialNumber} maxLength={DEVICE_TEXT_LIMITS.serialNumber}
             onChange={(event) => change({ serialNumber: event.target.value })} />
@@ -110,7 +111,7 @@ export function DeviceFields({ state, section, idPrefix, error, onErrorFixed }: 
     );
   }
 
-  const settingKeys = state.deviceType ? deviceSettingKeysOf(state.deviceType.producerNumber) : [];
+  const settingKeys = state.producer ? deviceSettingKeysOf(state.producer) : [];
   return (
     <>
       <FormItem label={t('devices.fields.timeZone')} htmlFor={id('TimeZone')} className="@sm:col-span-2">

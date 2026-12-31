@@ -12,6 +12,7 @@ const CAMERA_STATUS_TITLE_IS_NOT_VALID = 13601;
 const CAMERA_STATUS_IP_ADDRESS_IS_NOT_VALID = 13602;
 const CAMERA_STATUS_PORT_IS_NOT_VALID = 13603;
 const CAMERA_STATUS_CAMERA_TASK_IS_NOT_VALID = 13604;
+const CAMERA_STATUS_BUILDING_CAN_NOT_BE_CHANGED = 13605;
 const CAMERA_STATUS_CHANNEL_NUMBER_IS_NOT_VALID = 19505;
 const CAMERA_STATUS_NETWORK_VIDEO_RECORDER_IS_NOT_VALID = 19519;
 /** The camera reads for a parking door, so it stays a plate recognition camera. */
@@ -113,6 +114,9 @@ function mapCameraError(err: unknown): CameraError {
   }
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_FLOOR_DOES_NOT_BELONG_TO_BUILDING)) {
     return new CameraError('floor-not-in-building');
+  }
+  if (errorCodes.includes(CAMERA_STATUS_BUILDING_CAN_NOT_BE_CHANGED)) {
+    return new CameraError('building-cannot-change');
   }
   if (errorCodes.includes(CAMERA_STATUS_NOT_FOUND)) {
     return new CameraError('not-found');

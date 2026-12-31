@@ -1,7 +1,8 @@
 // Live check of the page «دوربین‌ها» (/cameras, pages/CamerasPage) and its form (CameraFormDialog): where a camera is installed
-// (building, required, and floor), a camera has no direction and no usage (the door has them), the grid names the door a plate camera
-// reads for, and such a camera neither changes its task nor is deleted while the door has it. The recorder and the rules of a camera
-// (its last tab) are in camera-actions.mjs, the button of the camera service in network-video-recorders.mjs.
+// (building, required, and floor; the building of a saved camera never changes), a camera has no direction and no usage (the door has
+// them), the grid names the door a plate camera reads for, and such a camera neither changes its task nor is deleted while the door has
+// it. The recorder and the rules of a camera (its last tab) are in camera-actions.mjs, the button of the camera service in
+// network-video-recorders.mjs.
 // The parts that only read run at the same time. Test data: access-world.mjs, made and deleted through the API.
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL; optional: GUARDIAN_UI_VIEW_USER /
 // GUARDIAN_UI_VIEW_PASSWORD (view-only). node tools/ui-check/cameras-page.mjs
@@ -79,6 +80,7 @@ async function changePart({ page, shot }) {
     const dialog = page.getByRole('dialog', { name: v.addTitle });
     check('three tabs, no configuration', JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(['identity', 'connection', 'authentication'].map((tab) => v.formSections[tab])));
     await waitForOptions(dialog, '#cameraBuilding', 2);
+    check('it says beforehand that the building is fixed later', await dialog.getByText(v.fixedAfterSaveHint).isVisible() && await dialog.getByText(v.errors['building-cannot-change']).count() === 0);
     check('the tasks: monitoring and plate recognition', JSON.stringify(await optionTexts(dialog, '#cameraTask')) === JSON.stringify([v.cameraTasks[1], v.cameraTasks[2]]));
     check('no field of a door', await dialog.getByText(/ورود و خروج|ماژول|کاربری درب/).count() === 0);
     await dialog.locator('#cameraTitle').fill(newCamera);
@@ -121,6 +123,9 @@ async function changePart({ page, shot }) {
     check('a saved camera has a fourth tab', JSON.stringify(await dialog.getByRole('tab').allInnerTexts()) === JSON.stringify(SAVED_TABS.map((tab) => v.formSections[tab])));
     check('the saved values are shown', await selectedValue(dialog, '#cameraTask') === '1' && await selectedValue(dialog, '#cameraProducer') === '1' && await dialog.locator('#cameraPort').inputValue() === '8080'
       && await selectedLabel(dialog, '#cameraBuilding') === world.buildingTitle && await selectedLabel(dialog, '#cameraFloor') === world.floorTitle);
+    check('its building cannot change, and the form says what to do instead', await dialog.locator('#cameraBuilding').isDisabled() && await dialog.locator('#cameraFloor').isEnabled()
+      && await dialog.getByText(v.errors['building-cannot-change']).isVisible() && await dialog.getByText(v.fixedAfterSaveHint, { exact: true }).count() === 0);
+    await shot('camera-form-edit');
     await chooseOption(dialog, '#cameraTask', { value: '2' });
     await dialog.getByRole('checkbox').uncheck();
     await submit(page, dialog);
@@ -132,11 +137,23 @@ async function changePart({ page, shot }) {
     check('the floor can be taken off', (await rowOf(newCamera)).BuildingFloorId === '' && (await cellsOf(page, newCamera)).includes('—'), JSON.stringify(await rowOf(newCamera)));
   });
 
-  await section('a floor that has gone meanwhile', async () => {
+  await section('another building that reaches the server all the same', async () => {
+    const before = await rowOf(newCamera);
+    await page.route('**/Camera/Save/1', (route) => route.continue({ postData: JSON.stringify({ ...route.request().postDataJSON(), buildingId: other.id }) }));
     const dialog = await openEdit(page, newCamera);
-    await chooseOption(dialog, '#cameraBuilding', { value: other.id });
-    await chooseOption(dialog, '#cameraFloor', { value: otherFloor.id });
-    await api(`/api/core/BuildingFloor/Delete/${otherFloor.id}`, {});
+    const refused = await submit(page, dialog);
+    await dialog.locator('.alert', { hasText: v.errors['building-cannot-change'] }).waitFor();
+    check('the server refuses it and changes nothing', refused.status === 500 && await selectedTab(dialog) === v.formSections.identity && JSON.stringify(await rowOf(newCamera)) === JSON.stringify(before));
+    await page.unroute('**/Camera/Save/1');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+  });
+
+  await section('a floor that has gone meanwhile', async () => {
+    const goneFloor = await world.addFloor(4, 'طبقه چهار');
+    const dialog = await openEdit(page, newCamera);
+    await chooseOption(dialog, '#cameraFloor', { value: goneFloor.id });
+    await api(`/api/core/BuildingFloor/Delete/${goneFloor.id}`, {});
     const refused = await submit(page, dialog);
     await dialog.getByText(v.errors['floor-not-in-building']).waitFor();
     check('the server refuses it and the form names the reason', refused.status === 500 && await selectedTab(dialog) === v.formSections.identity);

@@ -1,5 +1,5 @@
 import {
-  PRODUCER_GUARDIAN, PRODUCER_SUPREMA, PRODUCER_TIMY, PRODUCER_VIRDI, PRODUCER_ZK, type Producer,
+  hasNetworkAddress, PRODUCER_GUARDIAN, PRODUCER_SUPREMA, PRODUCER_TIMY, PRODUCER_VIRDI, PRODUCER_ZK, type Producer,
 } from '../types/device';
 
 /** The yes/no settings of a device; labels in devices.settings.<key>. */
@@ -22,7 +22,7 @@ interface DeviceSettingDefinition {
   key: DeviceSettingKey;
   /** Where the value is inside the settings JSON (backend DtoDeviceSettings). */
   path: readonly string[];
-  /** The producers whose devices use it; every device does when it is left out. */
+  /** The producers whose devices use it. When it is left out, every device that has settings uses it. */
   producers?: readonly Producer[];
 }
 
@@ -75,9 +75,14 @@ function writeValue(root: JsonObject, path: readonly string[], value: boolean): 
   return { ...root, [key]: rest.length === 0 ? value : writeValue(asObject(root[key]) ?? {}, rest, value) };
 }
 
+/** The settings of a producer. A simple reader has none, because nothing connects to it. */
+function settingsOf(producer: Producer): readonly DeviceSettingDefinition[] {
+  return hasNetworkAddress(producer) ? DEVICE_SETTINGS.filter(({ producers }) => !producers || producers.includes(producer)) : [];
+}
+
 /** The settings that a device of this producer uses, in the order the forms list them. */
 export function deviceSettingKeysOf(producer: Producer): DeviceSettingKey[] {
-  return DEVICE_SETTINGS.filter(({ producers }) => !producers || producers.includes(producer)).map(({ key }) => key);
+  return settingsOf(producer).map(({ key }) => key);
 }
 
 export function readDeviceSettings(json: string | null): DeviceSettings {
@@ -88,10 +93,8 @@ export function readDeviceSettings(json: string | null): DeviceSettings {
 /** The stored JSON with the changed settings of this producer written into it; everything else in it stays as it is. */
 export function writeDeviceSettings(json: string | null, settings: DeviceSettings, producer: Producer): string {
   let root = parse(json);
-  for (const { key, path, producers } of DEVICE_SETTINGS) {
-    if ((!producers || producers.includes(producer)) && readValue(root, path) !== settings[key]) {
-      root = writeValue(root, path, settings[key]);
-    }
+  for (const { key, path } of settingsOf(producer)) {
+    if (readValue(root, path) !== settings[key]) root = writeValue(root, path, settings[key]);
   }
   return JSON.stringify(root);
 }

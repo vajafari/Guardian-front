@@ -9,20 +9,30 @@ export const PUSH_CONNECTION: ConnectionMode = 2;
 /** TimeZonesEnumeration raw numeric values (e.g. 330 = Tehran, UTC+03:30). */
 export type TimeZone = number;
 
-/** ProducerEnumeration: 1 ZK, 2 Suprema, 4 Virdi, 8 Timy, 16 Guardian. */
-export const DEVICE_PRODUCERS = [1, 2, 4, 8, 16] as const;
+/** ProducerEnumeration: 1 ZK, 2 Suprema, 4 Virdi, 8 Timy, 16 Guardian, 32 other. */
+export const DEVICE_PRODUCERS = [1, 2, 4, 8, 16, 32] as const;
 export type Producer = typeof DEVICE_PRODUCERS[number];
 export const PRODUCER_ZK: Producer = 1;
 export const PRODUCER_SUPREMA: Producer = 2;
 export const PRODUCER_VIRDI: Producer = 4;
 export const PRODUCER_TIMY: Producer = 8;
 export const PRODUCER_GUARDIAN: Producer = 16;
+/** The simple readers: an antenna, a card reader, a QR reader, a keypad, or several of them in one device. */
+export const PRODUCER_OTHER: Producer = 32;
 
 /** Every device is one of two kinds. A Guardian `board` has the doors. Every other device is a `reader`, which is chosen for a door. */
 export type DeviceKind = 'board' | 'reader';
 
 export function deviceKindOf(producer: number): DeviceKind {
   return producer === PRODUCER_GUARDIAN ? 'board' : 'reader';
+}
+
+/**
+ * A simple reader is wired to a board and the server never connects to it. It has no IP address, port or password, and nothing to
+ * configure. Every other device has them.
+ */
+export function hasNetworkAddress(producer: number | undefined): boolean {
+  return producer !== PRODUCER_OTHER;
 }
 
 /** Read-only catalog row from GET /api/core/DeviceType/GetAllDeviceTypes. */
@@ -32,6 +42,8 @@ export interface DeviceType {
   producerNumber: Producer;
   /** SdkVersionEnumeration: 2 only for Suprema's second SDK. */
   sdkVersion: 1 | 2;
+  /** Whether people are stored on the device. When they are not, the sync leaves it out and a person has no settings for it. */
+  hasUserStorage: boolean;
 }
 
 /** The fields of the device itself, without the titles that come from other tables. */
@@ -57,6 +69,8 @@ export interface Device extends InstallPlace {
 export interface DeviceFullInfo extends Device, InstallPlaceTitles {
   deviceTypeTitle: string;
   producerNumber: Producer;
+  /** `DeviceType.hasUserStorage` of its type. */
+  hasUserStorage: boolean;
   /** The door whose reader this device is; empty for a board, and for a reader that no door has chosen. */
   doorId: string | null;
   doorTitle: string | null;
@@ -88,9 +102,8 @@ export type DeviceErrorCode =
   | 'serial-number-must-be-unique'
   | 'device-number-already-exists'
   | 'device-limit-reached'
-  | 'board-reader-change'
+  | 'type-or-building-cannot-change'
   | 'not-in-place-of-camera'
-  | 'board-model-does-not-fit'
   | 'has-doors-or-ports'
   | 'in-use'
   | 'network-error'

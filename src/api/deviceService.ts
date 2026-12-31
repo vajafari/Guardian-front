@@ -3,7 +3,6 @@ import { httpClient } from './httpClient';
 import { DEVICE_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
 import { DeviceError, type DeviceErrorCode, type DeviceFullInfo, type DevicePayload } from '../types/device';
-import { validateDevicePayload } from '../utils/deviceValidation';
 
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const DEVICE_LIMIT = 33;
@@ -18,10 +17,10 @@ const DEVICE_STATUS_DEVICE_NOT_FOUND = 13507;
 const DEVICE_STATUS_DEVICE_CONNECTION_MODE_IS_NOT_VALID = 13521;
 const DEVICE_STATUS_SERIAL_NUMBER_MUST_BE_UNIQUE = 13541;
 const DEVICE_STATUS_DEVICE_NUMBER_ALREADY_EXIST_IN_DATABASE = 13545;
-const DEVICE_STATUS_BOARD_AND_READER_CAN_NOT_REPLACE_EACH_OTHER = 13548;
+const DEVICE_STATUS_DEVICE_TYPE_CAN_NOT_BE_CHANGED = 13548;
+const DEVICE_STATUS_BUILDING_CAN_NOT_BE_CHANGED = 13549;
 const GUARDIAN_CONTROLLER_STATUS_DEVICE_HAS_PORTS = 36213;
-const GUARDIAN_CONTROLLER_STATUS_BOARD_CONTENT_DOES_NOT_FIT_DEVICE_TYPE = 36243;
-/** The reader and a camera read for the same parking door, so both must be in one building and floor. This save would separate them. */
+/** The reader and a camera read for the same parking door, so both must be on one floor of a building. This save would separate them. */
 const BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE = 36272;
 
 /** By priority: the first code of the answer that is listed here names the error. */
@@ -38,9 +37,9 @@ const CODE_TO_ERROR: Array<[number, DeviceErrorCode]> = [
   [DEVICE_LIMIT, 'device-limit-reached'],
   [BUILDING_STATUS_BUILDING_NOT_FOUND, 'building-not-found'],
   [BUILDING_STATUS_BUILDING_FLOOR_DOES_NOT_BELONG_TO_BUILDING, 'floor-not-in-building'],
-  [DEVICE_STATUS_BOARD_AND_READER_CAN_NOT_REPLACE_EACH_OTHER, 'board-reader-change'],
+  [DEVICE_STATUS_DEVICE_TYPE_CAN_NOT_BE_CHANGED, 'type-or-building-cannot-change'],
+  [DEVICE_STATUS_BUILDING_CAN_NOT_BE_CHANGED, 'type-or-building-cannot-change'],
   [BUILDING_DOOR_STATUS_READER_DEVICE_AND_CAMERA_ARE_NOT_IN_SAME_PLACE, 'not-in-place-of-camera'],
-  [GUARDIAN_CONTROLLER_STATUS_BOARD_CONTENT_DOES_NOT_FIT_DEVICE_TYPE, 'board-model-does-not-fit'],
   [GUARDIAN_CONTROLLER_STATUS_DEVICE_HAS_PORTS, 'has-doors-or-ports'],
   [GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT, 'in-use'],
 ];
@@ -69,6 +68,7 @@ export interface DeviceGridRow {
   DeviceDescription: string;
   DeviceTypeTitle: string;
   ProducerNumber: number;
+  HasUserStorage: boolean;
   BuildingTitle: string;
   BuildingFloorTitle: string;
   DoorId: string;
@@ -99,6 +99,7 @@ export function mapDeviceGridRow(row: DeviceGridRow): DeviceFullInfo {
     deviceDescription: emptyToNull(row.DeviceDescription),
     deviceTypeTitle: row.DeviceTypeTitle,
     producerNumber: row.ProducerNumber as DeviceFullInfo['producerNumber'],
+    hasUserStorage: row.HasUserStorage,
     buildingTitle: row.BuildingTitle,
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     doorId: emptyToNull(row.DoorId),
@@ -139,13 +140,11 @@ export async function getDeviceFullInfo(id: string): Promise<DeviceFullInfo | nu
 }
 
 /**
- * Saves a board or a reader. If the save makes an inactive device active again and the automatic sync is on, the server sends the
- * people of its doors to it. The answer is then the result of each person (`httpClient` shows them); otherwise it is empty.
+ * Saves a board or a reader that `useDeviceFields` has built and checked. If the save makes an inactive device active again and the
+ * automatic sync is on, the server sends the people of its doors to it. The answer is then the result of each person (`httpClient` shows
+ * them); otherwise it is empty.
  */
 export async function saveDevice(payload: DevicePayload, isEdit: boolean): Promise<void> {
-  const issue = validateDevicePayload(payload);
-  if (issue) throw new DeviceError(issue);
-
   try {
     await httpClient.post(DEVICE_ENDPOINTS.save(isEdit ? 1 : 0), payload);
   } catch (err) {

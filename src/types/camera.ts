@@ -70,6 +70,7 @@ export type CameraErrorCode =
   | 'in-use'
   | 'building-not-found'
   | 'floor-not-in-building'
+  | 'building-cannot-change'
   | 'not-found'
   | 'network-error'
   | 'unknown';

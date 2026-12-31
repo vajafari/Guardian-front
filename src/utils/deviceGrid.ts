@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { DeviceGridRow } from '../api/deviceService';
-import { DEVICE_PRODUCERS, type DeviceFullInfo, type Producer } from '../types/device';
+import { DEVICE_PRODUCERS, hasNetworkAddress, type DeviceFullInfo, type Producer } from '../types/device';
 import type { GridViewColumn } from '../types/gridView';
 
 /** The cells of a device: a row of `Device/GridViewData`, or a reader in its picker. */
@@ -61,7 +61,7 @@ export function deviceGridColumns(t: TFunction, producers: readonly Producer[] =
     {
       propertyName: 'ConnectionMode',
       header: t('devices.fields.connectionMode'),
-      render: (row) => t(`devices.connectionModes.${row.ConnectionMode}`),
+      render: (row) => (hasNetworkAddress(row.ProducerNumber) ? t(`devices.connectionModes.${row.ConnectionMode}`) : '—'),
     },
     {
       propertyName: 'IsActive',

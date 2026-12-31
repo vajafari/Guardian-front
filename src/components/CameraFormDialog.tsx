@@ -29,7 +29,9 @@ const CAMERA_PRODUCER_OPTIONS: CameraProducer[] = [1, 2, 3];
 const CAMERA_TASK_OPTIONS: CameraTask[] = [1, 2];
 const FIELD_TABS = ['identity', 'connection', 'authentication'] as const;
 const SAVED_CAMERA_TABS = [...FIELD_TABS, 'actions'] as const;
-const IDENTITY_ERRORS: ReadonlySet<CameraErrorCode> = new Set(['title-invalid', 'camera-task-invalid', 'reads-for-a-door', 'building-not-found', 'floor-not-in-building']);
+const IDENTITY_ERRORS: ReadonlySet<CameraErrorCode> = new Set([
+  'title-invalid', 'camera-task-invalid', 'reads-for-a-door', 'building-not-found', 'floor-not-in-building', 'building-cannot-change',
+]);
 const CONNECTION_ERRORS: ReadonlySet<CameraErrorCode> = new Set(['ip-invalid', 'port-invalid', 'channel-invalid', 'recorder-not-found']);
 const NO_PLACE: InstallPlace = { buildingId: '', buildingFloorId: null };
 const FIELD_GRID_CLASS = 'grid min-w-0 gap-x-5 gap-y-3 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0';
@@ -143,7 +145,8 @@ export function CameraFormDialog({ isOpen, camera, onClose, onSaved }: CameraFor
                 <FormItem label={t('cameras.fields.title')} htmlFor="cameraTitle" asterisk>
                   <Input id="cameraTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
                 </FormItem>
-                <InstallPlaceFields idPrefix="camera" value={place} onChange={setPlace} />
+                <InstallPlaceFields idPrefix="camera" value={place} onChange={setPlace} isBuildingFixed={isEdit}
+                  buildingNote={t(isEdit ? 'cameras.errors.building-cannot-change' : 'cameras.fixedAfterSaveHint')} />
                 <FormItem label={t('cameras.fields.cameraProducer')} htmlFor="cameraProducer">
                   <SearchableSelect
                     id="cameraProducer"

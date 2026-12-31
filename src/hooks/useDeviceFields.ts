@@ -6,8 +6,8 @@ import { DEFAULT_TIME_ZONE } from '../data/timeZones';
 import { matchesDeviceLicence } from '../types/applicationInfo';
 import type { InstallPlace } from '../types/building';
 import {
-  deviceKindOf, PRODUCER_VIRDI, PUSH_CONNECTION,
-  type ConnectionMode, type Device, type DeviceErrorCode, type DeviceKind, type DevicePayload, type DeviceType, type TimeZone,
+  deviceKindOf, hasNetworkAddress, PRODUCER_VIRDI, PUSH_CONNECTION, STANDALONE_CONNECTION,
+  type ConnectionMode, type Device, type DeviceErrorCode, type DeviceFullInfo, type DeviceKind, type DevicePayload, type DeviceType, type Producer, type TimeZone,
 } from '../types/device';
 import { normalizeDigits } from '../utils/dateTime';
 import { readDeviceSettings, writeDeviceSettings, type DeviceSettings } from '../utils/deviceSettings';
@@ -44,12 +44,10 @@ interface DeviceFieldsOptions {
   /** The form is open: its lists are read and the fields start again from `device` or `draft`. */
   isOpen: boolean;
   kind: DeviceKind;
-  /** The saved device to edit; its number and connect timeout never change. */
-  device: Device | null;
+  /** The saved device to edit; its number, type, building and connect timeout never change. */
+  device: DeviceFullInfo | null;
   /** A device that was filled in but is not saved yet (board designer). */
   draft?: DevicePayload;
-  /** The name of the saved type, for a type that the licence does not allow any more. */
-  savedTypeTitle?: string | null;
   /** Only these device types may be chosen (the board models of the designer). */
   allowedDeviceTypeIds?: readonly string[];
   reservedDevices?: readonly ReservedDevice[];
@@ -59,12 +57,10 @@ export interface DeviceFieldsState {
   values: DeviceFieldValues;
   change: (patch: Partial<DeviceFieldValues>) => void;
   isSaved: boolean;
-  /** The chosen type, or undefined while nothing is chosen (or the types are being read). */
-  deviceType: DeviceType | undefined;
-  /** The types of this kind that the licence allows. */
-  deviceTypes: DeviceType[];
-  /** The saved type when it is not one of `deviceTypes` any more: shown, not choosable. */
-  savedDeviceType: { id: string; title: string } | null;
+  /** The producer of the chosen type, or undefined while nothing is chosen. */
+  producer: Producer | undefined;
+  /** The types to choose from: those of this kind that the licence allows. A saved device has only its own type. */
+  deviceTypes: Pick<DeviceType, 'id' | 'title'>[];
   isVirdi: boolean;
   isLoadingTypes: boolean;
   catalogFailed: boolean;
@@ -95,11 +91,11 @@ function initialValues(current: Device | undefined): DeviceFieldValues {
 }
 
 /**
- * The state of the fields of a board or a reader (`DeviceFields`). It reads the device types, suggests a free number for a new device
- * and builds the device to save.
+ * The state of the fields of a board or a reader (`DeviceFields`). For a new device it reads the device types and suggests a free number.
+ * It builds the device to save.
  */
 export function useDeviceFields({
-  isOpen, kind, device, draft, savedTypeTitle, allowedDeviceTypeIds, reservedDevices = [],
+  isOpen, kind, device, draft, allowedDeviceTypeIds, reservedDevices = [],
 }: DeviceFieldsOptions): DeviceFieldsState {
   const { info, status: licenceStatus, reload: retryLicence } = useApplicationInfo();
   const [values, setValues] = useState(() => initialValues(device ?? draft));
@@ -128,7 +124,7 @@ export function useDeviceFields({
   }, [isOpen, device, draft]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isSaved) return;
     let active = true;
     setCatalogStatus('loading');
     listDeviceTypes().then((deviceTypesResult) => {
@@ -140,18 +136,17 @@ export function useDeviceFields({
       if (active) setCatalogStatus('failed');
     });
     return () => { active = false; };
-  }, [isOpen, catalogAttempt]);
+  }, [isOpen, isSaved, catalogAttempt]);
 
   const activeProducers = info?.activeProducers;
-  const deviceTypes = typeof activeProducers === 'number' && catalogStatus === 'ready'
+  const licensedDeviceTypes = typeof activeProducers === 'number' && catalogStatus === 'ready'
     ? allDeviceTypes.filter((type) => deviceKindOf(type.producerNumber) === kind
       && (!allowedDeviceTypeIds || allowedDeviceTypeIds.includes(type.id))
       && matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions ?? []))
     : [];
-  const deviceType = allDeviceTypes.find((type) => type.id === values.deviceTypeId);
-  const isVirdi = deviceType?.producerNumber === PRODUCER_VIRDI;
-
-  const savedTitle = device && (allDeviceTypes.find((type) => type.id === device.deviceTypeId)?.title ?? savedTypeTitle);
+  const deviceTypes = device ? [{ id: device.deviceTypeId, title: device.deviceTypeTitle }] : licensedDeviceTypes;
+  const producer = device?.producerNumber ?? allDeviceTypes.find((type) => type.id === values.deviceTypeId)?.producerNumber;
+  const isVirdi = producer === PRODUCER_VIRDI;
 
   const build = () => {
     const current = device ?? draft;
@@ -167,38 +162,38 @@ export function useDeviceFields({
       connectionMode: isVirdi ? PUSH_CONNECTION : values.connectionMode,
       connectionType: 1,
       deviceIp: normalizeDigits(values.deviceIp).trim() || null,
-      deviceSettingInJson: deviceType
-        ? writeDeviceSettings(current?.deviceSettingInJson ?? null, values.settings, deviceType.producerNumber)
+      deviceSettingInJson: producer
+        ? writeDeviceSettings(current?.deviceSettingInJson ?? null, values.settings, producer)
         : current?.deviceSettingInJson || '{}',
       tcpPort: Number(values.tcpPort),
       connectTimeout: Number(values.connectTimeout),
       timeZone: values.timeZone,
       deviceDescription: values.deviceDescription || null,
+      // What was typed for another type before must not stay on a simple reader.
+      ...(hasNetworkAddress(producer) ? {} : { devicePassword: null, connectionMode: STANDALONE_CONNECTION, deviceIp: null, tcpPort: 0 }),
     };
     const serial = payload.isActive && payload.serialNumber?.toLowerCase();
     let issue: DeviceErrorCode | null = null;
-    if (payload.deviceTypeId !== device?.deviceTypeId && !deviceTypes.some((type) => type.id === payload.deviceTypeId)) {
+    if (!deviceTypes.some((type) => type.id === payload.deviceTypeId)) {
       issue = 'device-type-not-licensed';
     } else if (reservedDevices.some((entry) => entry.deviceNumber === payload.deviceNumber)) {
       issue = 'device-number-already-exists';
     } else if (serial && reservedDevices.some((entry) => entry.isActive && entry.serialNumber?.trim().toLowerCase() === serial)) {
       issue = 'serial-number-must-be-unique';
     }
-    return { payload, issue: validateDevicePayload(payload) ?? issue };
+    return { payload, issue: validateDevicePayload(payload, producer) ?? issue };
   };
 
   return {
     values,
     change: (patch) => setValues((current) => ({ ...current, ...patch })),
     isSaved,
-    deviceType,
+    producer,
     deviceTypes,
-    savedDeviceType: device && savedTitle && !deviceTypes.some((type) => type.id === device.deviceTypeId)
-      ? { id: device.deviceTypeId, title: savedTitle } : null,
     isVirdi,
-    isLoadingTypes: licenceStatus === 'loading' || catalogStatus === 'loading',
-    catalogFailed: catalogStatus === 'failed',
-    licenceUnknown: catalogStatus === 'ready' && licenceStatus !== 'loading' && typeof activeProducers !== 'number',
+    isLoadingTypes: !isSaved && (licenceStatus === 'loading' || catalogStatus === 'loading'),
+    catalogFailed: !isSaved && catalogStatus === 'failed',
+    licenceUnknown: !isSaved && catalogStatus === 'ready' && licenceStatus !== 'loading' && typeof activeProducers !== 'number',
     retryCatalog: () => setCatalogAttempt((attempt) => attempt + 1),
     retryLicence,
     build,

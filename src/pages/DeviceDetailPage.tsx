@@ -6,7 +6,7 @@ import { deleteBuildingDoor, searchBuildingDoorsByBoards } from '../api/building
 import { getDeviceFullInfo } from '../api/deviceService';
 import { getGuardianControllerBoardModels } from '../api/guardianControllerBoardService';
 import { BuildingDoorError, type BuildingDoorFullInfo } from '../types/buildingDoor';
-import { deviceKindOf, type DeviceFullInfo } from '../types/device';
+import { deviceKindOf, hasNetworkAddress, type DeviceFullInfo } from '../types/device';
 import { Alert, Button, Card, Spinner } from '../components/ui';
 import { BuildingDoorFormDialog } from '../components/BuildingDoorFormDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -87,11 +87,13 @@ export function DeviceDetailPage() {
 
   const yesNo = (value: boolean) => t(value ? 'common.yes' : 'common.no');
 
-  const infoSections = (shown: DeviceFullInfo): Array<{ key: string; fields: { label: string; value: string; wide?: boolean }[] }> => {
+  const infoSections = (shown: DeviceFullInfo): Array<{ key: string; hint?: string; fields: { label: string; value: string; wide?: boolean }[] }> => {
+    const isSimpleReader = !hasNetworkAddress(shown.producerNumber);
     const settings = readDeviceSettings(shown.deviceSettingInJson);
     return [
       {
         key: 'identity',
+        hint: isSimpleReader ? t('devices.simpleReaderHint') : undefined,
         fields: [
           { label: t('devices.fields.deviceNumber'), value: String(shown.deviceNumber) },
           { label: t('devices.fields.deviceType'), value: shown.deviceTypeTitle },
@@ -103,7 +105,7 @@ export function DeviceDetailPage() {
           { label: t('devices.fields.deviceDescription'), value: shown.deviceDescription ?? '', wide: true },
         ],
       },
-      {
+      ...(isSimpleReader ? [] : [{
         key: 'connection',
         fields: [
           { label: t('devices.fields.connectionMode'), value: t(`devices.connectionModes.${shown.connectionMode}`) },
@@ -118,7 +120,7 @@ export function DeviceDetailPage() {
           { label: t('devices.fields.timeZone'), value: t(`devices.timeZones.${shown.timeZone}`, { defaultValue: String(shown.timeZone) }), wide: true },
           ...deviceSettingKeysOf(shown.producerNumber).map((key) => ({ label: t(`devices.settings.${key}`), value: yesNo(settings[key]) })),
         ],
-      },
+      }]),
     ];
   };
 
@@ -157,10 +159,11 @@ export function DeviceDetailPage() {
           {!isBoard && !device.doorId && <Alert type="info" className="mb-3">{t('devices.detail.withoutDoor')}</Alert>}
 
           <div className="mb-6 grid gap-4 xl:grid-cols-3">
-            {infoSections(device).map(({ key, fields }) => (
+            {infoSections(device).map(({ key, hint, fields }) => (
               <section key={key} aria-labelledby={`device-section-${key}`}
                 className="min-w-0 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
                 <h2 id={`device-section-${key}`} className="mb-3 text-base font-semibold">{t(`devices.sections.${key}`)}</h2>
+                {hint && <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">{hint}</p>}
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                   {fields.map(({ label, value, wide }) => (
                     <div key={label} className={wide ? 'col-span-2 min-w-0' : 'min-w-0'}>

@@ -139,8 +139,8 @@ export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendin
     return t(`persons.device.privileges.${scheme}.${row.privilege}`, { defaultValue: String(row.privilege) });
   }, [t]);
 
-  // The makers (and Suprema SDKs) the system works with: those of the known device types, limited by the licence when its
-  // active producers are known (the backend refuses others with 78); plus any general row the person already has.
+  // The makers (and Suprema SDKs) the system works with: those of the known device types that store people, limited by the licence
+  // when its active producers are known (the backend refuses others with 78); plus any general row the person already has.
   const generalProfiles = useMemo<GeneralProfile[]>(() => {
     const generalRows = (rows ?? []).filter((row) => row.deviceId === null);
     const profiles = new Map<string, GeneralProfile>();
@@ -153,7 +153,7 @@ export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendin
     };
     const activeProducers = info?.activeProducers ?? licensedProducers;
     for (const type of deviceTypes) {
-      if (!matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions)) continue;
+      if (!type.hasUserStorage || !matchesDeviceLicence(type, activeProducers, info?.supremaProducerVersions)) continue;
       add(type.producerNumber, type.sdkVersion);
     }
     generalRows.forEach((row) => add(row.producerNumber, row.sdkVersion));
@@ -185,7 +185,7 @@ export function PersonDeviceTab({ personId, readOnly, pendingRows = [], onPendin
   }), [rows, devices, t, producerLabel, styleText, privilegeText, inherited]);
 
   const freeDevices = useMemo(
-    () => devices.filter((device) => !(rows ?? []).some((row) => row.deviceId === device.id)),
+    () => devices.filter((device) => device.hasUserStorage && !(rows ?? []).some((row) => row.deviceId === device.id)),
     [devices, rows],
   );
 

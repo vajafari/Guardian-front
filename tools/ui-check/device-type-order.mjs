@@ -19,7 +19,7 @@ try {
     await page.getByRole('button', { name: fa.devices[kind].addTitle, exact: true }).click();
     const types = await (await typesResponse).json();
     const expected = types.filter(({ producerNumber, sdkVersion }) => (producerNumber === PRODUCER_GUARDIAN) === isBoard
-      && [1, 2, 4, 8, 16].includes(producerNumber)
+      && [1, 2, 4, 8, 16, 32].includes(producerNumber)
       && (licence.activeProducers & producerNumber) === producerNumber
       && (producerNumber !== 2 || licence.supremaProducerVersions?.includes(sdkVersion)));
     if (expected.length) await waitForOptions(page, selector, expected.length);

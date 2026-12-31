@@ -182,7 +182,10 @@ export async function createWorld(tag) {
 
   // ---------- board, doors with their readers, calendar ----------
   const [model] = await api('/api/core/GuardianControllerBoard/GetModels');
-  const readerType = (await api('/api/core/DeviceType/GetAllDeviceTypes')).find((type) => type.producerNumber !== PRODUCER_GUARDIAN);
+  const deviceTypes = await api('/api/core/DeviceType/GetAllDeviceTypes');
+  const readerType = deviceTypes.find((type) => type.producerNumber !== PRODUCER_GUARDIAN && type.hasUserStorage);
+  /** A type of the simple readers: they are wired to a board, have no network address and store no users. */
+  const simpleReaderType = deviceTypes.find((type) => type.title === 'RF Card Reader');
   const deviceBody = (deviceNumber, title, deviceTypeId) => ({
     id: crypto.randomUUID(), deviceNumber, deviceTypeId, ...installPlace, title, isActive: true, serialNumber: null, devicePassword: null,
     connectionMode: 1, connectionType: 1, deviceIp: `10.99.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`, deviceSettingInJson: '{}',
@@ -196,6 +199,7 @@ export async function createWorld(tag) {
   const boardId = await addBoardDevice(boardTitle);
   /** A reader that no door has chosen; `extra` changes any field of its save (its place, …). */
   const addReader = async (title, extra) => ({ id: await addDevice(`${prefix} ${title}`, readerType.id, extra), title: `${prefix} ${title}` });
+  const addSimpleReader = (title, extra) => addReader(title, { deviceTypeId: simpleReaderType.id, deviceIp: null, tcpPort: 0, ...extra });
   /**
    * A door with a new reader of its own, named after the door; `readerPlace` moves the reader and `extra` changes any field of the door's
    * save (`readerDeviceId`: another reader, or null for none).
@@ -292,7 +296,7 @@ export async function createWorld(tag) {
 
   return {
     api, cleanup, prefix, tag, isoDay,
-    boardId, boardTitle, readerType, installPlace, lobby, yard, addDoor, addReader, addBoard, addCamera, addRecorder, boardDoors, tempAccesses,
+    boardId, boardTitle, readerType, simpleReaderType, installPlace, lobby, yard, addDoor, addReader, addSimpleReader, addBoard, addCamera, addRecorder, boardDoors, tempAccesses,
     calendar, residents, wholeSite, addLevel, levelByTitle, addGroup,
     buildingId, buildingTitle, floorId, floorTitle: `${prefix} طبقه یک`, addBuilding, addFloor, addElevator, addParking, addUnit, unitOf, addSpace, spaceOf, addSpaceCalendar,
     people,

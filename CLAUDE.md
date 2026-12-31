@@ -131,9 +131,11 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   only what can be chosen, «فقط قابل انتخاب‌ها (۴ از ۱۵)»; without that tick the others are there too, faded, and a click
                   on one says why it cannot be chosen (`refusal`), in the footer of the dialog so that the rows stay where they are),
                   DeviceFormDialog (the form of a board or of a reader, by its `kind`; the fields are `DeviceFields` with their state in
-                  `hooks/useDeviceFields`),
+                  `hooks/useDeviceFields`; a simple reader has only the first of its three tabs; the type of a saved device is shown but
+                  fixed),
                   InstallPlaceFields (where a board, a reader or a camera is installed: the building, required, and its floor; it reads
-                  the buildings with their floors itself; `utils/installPlace` writes the place on one line),
+                  the buildings with their floors itself; the building of a saved one is shown but fixed — `isBuildingFixed` —, and
+                  `buildingNote` under it says so; `utils/installPlace` writes the place on one line),
                   PartyPickerField, PersonPickerField / PersonPickerDialog (choosing people on the full person grid, single or multiple:
                   **every place that chooses people uses it, never a drop-down**; it opens with the current choice ticked, in add and edit
                   mode alike),
@@ -156,7 +158,8 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   «دیدن همه» → `/my-notifications`; it uses the raw kit button, since marking one's own messages read must not hang on
                   the current page's menu grants)
   Person*Tab.tsx      the tabs of EditPersonPage: PersonPhotoField, PersonDeviceTab (+ PersonDeviceEnrollDialog: general
-                      settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows), PersonCarsTab,
+                      settings per producer/SDK, each card with that producer's visible-light images (delete only), and per-device rows; only
+                      the device types that store users are offered), PersonCarsTab,
                       PersonTagsTab, PersonContractsTab
   Contractor*.tsx     the contractor form's parts: ContractorContractsTab, ContractorPersonsTab (+ ContractorPersonAssignDialog: people chosen
                       on the person grid + a contract, saved one by one with `setPersonContractorContract`), ContractorContractFormDialog
@@ -200,7 +203,7 @@ utils/        gridViewFilters, gridProfile (read/write column layout in the prof
               changes; the terminals of a board, reading and saving),
               installPlace (the place of an installed device), reportExport (openPrintView, downloadBlob),
               calendarTime, reservationConflicts, board capacity, dateTime (calendars, time zones, API date values),
-              deviceSettings (reads and writes a device's settings JSON), doorAccessFeature (calendars or master groups of a door),
+              deviceSettings (which yes/no settings a producer has, and reading and writing them in a device's settings JSON), doorAccessFeature (calendars or master groups of a door),
               money (`formatMoney` for every shown amount; the parsing `MoneyInput` is built on),
               searchText (Persian/Arabic-tolerant matching for client-side search boxes — letter variants and Persian/Arabic digits),
               elevatorFloorGroups, eventDetails (a row of a report → the fields of the details window),
@@ -248,7 +251,7 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   the place of everything that is installed is a building and, when known, a floor of it, and the building decides who sees it.
   The common area of several blocks («ساختمان مشاع») is an ordinary building.
 - **Hardware & access**: Door «درب‌ها» `/doors` (menus 1000 and 2065), Device «دستگاه‌ها» `/devices` (the Guardian boards and the readers), Camera
-  (a board, a reader and a camera each have a building and an optional floor, `InstallPlaceFields`),
+  (a board, a reader and a camera each have a building and an optional floor, `InstallPlaceFields`; the floor may change later, the building not),
   Elevator, Calendar, CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces
   it belongs to), AccessGroup (level + calendar rows, elevator floors, members are people only), IoPort, Relay, Wiegand, board designer, Temp Access
   «دسترسی موقت» (people only: the backend also has one for cars, which has no page by the user's decision), hardware-config/full-sync,
@@ -269,13 +272,21 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   and elevators are defined on their own pages and only chosen for a door** (user decision), on a grid (`EquipmentPicker`): a door for people has a
   reader, an elevator door a reader and an elevator, a parking door a reader, a plate camera or both (`utils/doorEquipment`). A reader and a camera
   read for one door, so one that another door has cannot be chosen, and the picker names that door (`36273` for a reader). A deleted door leaves its
-  reader and camera defined and free; a device that a door has is not deleted, and a board never becomes a reader or the other way round (`13548`).
+  reader and camera defined and free; a device that a door has is not deleted.
   **A door has no place of its own**: it stands where its reader is (or its plate camera, when it has no reader), and whoever sees that building sees
-  the door; the reader and the camera of one door must be in one building and floor (`36272`), so to move both change the camera first and then the
-  reader. Asking the server is not a setting: a parking door does it by itself, and the form only says so. A board with the connection «مستقل
-  (Standalone)» never asks, so the traffic of its parking door comes without the car and is in no parking report: `StandaloneBoardAlert` warns of it
-  in the door form and in the board designer when such a door has a reader (a plate camera asks the server itself), and nothing is refused (user
-  decision). The «سطوح دسترسی» tab lists the levels the door is in, read-only (doors are chosen in the level's form).
+  the door; the reader and the camera of one door must be in one building and floor (`36272`), so to move both to another floor change the camera first
+  and then the reader. The reader may be in another building than the board of its door. Asking the server is not a setting: a parking door does
+  it by itself, and the form only says so. A board with the connection «مستقل (Standalone)» never asks, so the traffic of its parking door comes
+  without the car and is in no parking report: `StandaloneBoardAlert` warns of it in the door form and in the board designer when such a door has a
+  reader (a plate camera asks the server itself), and nothing is refused (user decision). The «سطوح دسترسی» tab lists the levels the door is in, read-only (doors are chosen in the level's form).
+  **A saved device keeps its type and its building** (user rule; `13548`, `13549`, and `13605` for the building of a camera). When another one is needed,
+  the user deactivates the device, defines a new one and chooses it for the door. The new one may have the same serial number, since only active
+  devices must not share one (`13541`). The old one stays with its own type and building, so the reports of its traffics stay right.
+  **Simple readers** (producer «سایر», 32): a long-range antenna, a card reader, a QR reader, a keypad, or several of them in one device. Such a reader is
+  wired to a board, so the board sees what it reads; a door chooses it like any other reader. Two things make it different, and the code keeps
+  them apart: it has *no network address* (`hasNetworkAddress(producer)` in `types/device`: no IP, port, password, connection or settings), and it
+  *stores no users* (`hasUserStorage`, a column of `core.DeviceType`: the sync leaves it out without an error or a result, and a person has no
+  settings for it). Its producer is active under every licence, and it counts as a device of the licence.
   **Board designer** «طراحی تصویری برد» `/devices/board-designer`: a board, its doors and everything connected to them on a canvas. The design is the
   user's own (1405/10/10). The box of equipment (`GuardianBoardPalette`; its elements are `PALETTE` in `utils/guardianBoardCanvasModel`) is one flat
   list of six: the board, «درب رفت و آمد», «درب آسانسور», «درب پارکینگ», the reader and the camera; what the licence does not have is not in it. The usage
@@ -299,7 +310,7 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   *Keys.* Delete removes the selected item, like the button of its settings; Ctrl+Z undoes and Ctrl+Y redoes every change of the page, also a drag and
   a typed text (one step each), until a save that wrote something on the server (`hooks/useUndoableState`: every change goes through `change`, a
   selection through `setSelection`). The keys work with a Persian keyboard and wherever the focus is on the page, but not while a dialog is open. **Device settings**
-  («جمع‌آوری خودکار ترددها», «عدم ذخیره‌سازی ترددهای مجاز», …) are check tiles from `utils/deviceSettings`, only those the producer uses;
+  («جمع‌آوری خودکار ترددها», «عدم ذخیره‌سازی ترددهای مجاز», …) are check tiles from `utils/deviceSettings`, only those the producer uses (a simple reader has none);
   the JSON is read, changed and sent back whole, so a key the form does not know stays as it is.
   While the building tree could not be read the access level form sends `null` for its units and
   spaces (the backend then leaves them), never an empty list.
@@ -577,7 +588,8 @@ coefficients, days or a share.
 - `Person/SearchSummaryByFullName` `q` must be base64-encoded (`encodeSearchQuery()` in `personService.ts`); empty `q` = no filter.
 - Report Print/Excel endpoints need the bearer token: fetch via `httpClient` (`responseType: 'text' | 'blob'`) and use
   `openPrintView` / `downloadBlob` from `utils/reportExport.ts`.
-- Guardian board = a `Device` (producer 16, type 400); every other device is a reader, and both are saved with `Device/Save`. A door is saved with
+- Guardian board = a `Device` (producer 16, type 400); every other device is a reader, and both are saved with `Device/Save`. A reader of the producer 32
+  is saved without an IP address and with port 0; whatever is sent for them is dropped by the server. A door is saved with
   `BuildingDoor/Save`, which gets only the id of its reader (`readerDeviceId`; null only for a parking door that has a plate camera), and
   deleting a door touches neither. A door or a device with traffic, and a device that a door has, is refused (code 10 → `in-use`): deactivate
   it. The server gives every new door its own id, so the board designer reads the doors back after a save before it connects a relay, wiegand or IO
@@ -702,7 +714,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      tree, en/ar/360 px, `pw_check_view_4` / `pw_check_edit_4`),
      `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
      `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
-     `device-type-order.mjs` (the models of the board form and of the reader form on the devices page, both in order), `menu-cctv-group.mjs`
+     `device-type-order.mjs` (the models of the board form and of the reader form on the devices page, both in order, the simple readers last), `menu-cctv-group.mjs`
      (side-menu group «دوربین مدار بسته»: its three pages in order, links, and only the allowed ones for each user), `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
      `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
      `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, the local grid of the door access report; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
@@ -756,7 +768,10 @@ The user expects Claude to test new or changed code itself, against the real Bac
      of several buildings, place groups that choose one of them, every refusal and its text in the delete dialog, a view-only user and one with only the
      parking menus), `doors-page.mjs` (the `/doors` grid: columns,
      filters, exports, add / edit / delete — the reader stays —, a door with traffic, restricted users), `devices-page.mjs` (boards and readers
-     in one list, each added, edited and deleted in its own form, the door a reader reads for, refusals), `board-designer.mjs` (the six elements of the box,
+     in one list, each added, edited and deleted in its own form, the fixed type and building of a saved one, the door a reader reads for, refusals),
+     `simple-readers.mjs` (the readers of the producer «سایر»: the form with one tab, the grid and its file, the page of a reader, chosen in the door form and in the
+     board designer, not offered for a person and not in the results of a sync; a reader that is replaced by a new one with the same serial number, of another type
+     and in another building; en dark / ar / 390 px; a view-only user), `board-designer.mjs` (the six elements of the box,
      a licence without elevators and parkings, the fixed kind of a door, its elevator or parking, ports connected to a door added on the same page, a parking door
      on a standalone and on a push board, a new board), `board-designer-terminals.mjs` (Wiegand ports, relays and GPIOs on the board: the line to a door, the
      settings, icons and titles by type, a relay's own time, the arrows of a GPIO without a door, what a door cannot take, a terminal that is freed),
@@ -767,7 +782,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      Persian keyboard, in dialogs and the side menu, and after a refused and a finished save, also of a door with ports; the five use `board-designer-helpers.mjs`), `board-ports.mjs` (the
      pages of the relays, the IO ports and the Wiegand ports with their forms: a relay's own time, the direction of an IO port, the types that have a
      door, every refusal), `cameras-page.mjs`
-     (the camera form without direction and module, the door it reads for, a camera in use), `network-video-recorders.mjs` (the recorders page, its form, a recorder in
+     (the camera form without direction and module, the fixed building of a saved one, the door it reads for, a camera in use), `network-video-recorders.mjs` (the recorders page, its form, a recorder in
      use, the button that sends the lists to the camera service — its answers are simulated —, a view-only user and one without the menu),
      `camera-actions.mjs` (the recorder and channel of a camera, the rules of a camera: the three kinds of events, the seconds of a movie,
      filters, edit, refusals, a camera or door with a rule), `event-details.mjs` (the details window of the five reports with photos, movies,
@@ -783,10 +798,11 @@ The user expects Claude to test new or changed code itself, against the real Bac
      that menu), `space-counting-doors.mjs` (the same fields of a space, the view dialog, a plan with a traffic count, the level form that
      would take a counting door away; both use `counting-door-helpers.mjs`). They and `space-default-access.mjs` make and delete
      their own data through the API with **`access-world.mjs`** (`createWorld(tag)`: a board with two doors and their readers, a calendar, two
-     levels, a building with units and spaces, elevators and parkings on request), so they run on any backend, at the same time as each other, and
-     need no SQL. The restricted users of `doors-page.mjs`, `devices-page.mjs` and `parking.mjs` come from environment variables (named at the top of
-     each script). Write new checks this way; the older ones read and clean the dev database with `sqlcmd`. The parts of a check that do not depend on
-     each other run at the same time, each in a browser of its own (`browserPart` of `session.mjs`).
+     levels, a building with units and spaces, elevators, parkings and simple readers on request), so they run on any backend, at the same time as each
+     other, and need no SQL. The restricted users of `doors-page.mjs`, `devices-page.mjs`, `simple-readers.mjs`, `cameras-page.mjs`,
+     `network-video-recorders.mjs` and `parking.mjs` come from environment variables (named at the top of each script). Write new checks this way; the
+     older ones read and clean the dev database with `sqlcmd`. The parts of a check that do not depend on each other run at the same time, each in a
+     browser of its own (`browserPart` of `session.mjs`).
      The pickers of readers, cameras, elevators and doors: `equipment-picker-helpers.mjs` (`openPicker`, `findRecord`, `chooseRecords`, …).
      A check that works a database drop-down uses the helpers of
      `searchable-select.mjs` (`chooseOption`, `optionTexts`, `selectedValue`, `waitForOptions`, `isValid`, ...) — Playwright's

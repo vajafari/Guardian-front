@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveDevice } from '../api/deviceService';
-import { DeviceError, type Device, type DeviceErrorCode, type DeviceKind, type DevicePayload } from '../types/device';
+import { DeviceError, hasNetworkAddress, type DeviceErrorCode, type DeviceFullInfo, type DeviceKind, type DevicePayload } from '../types/device';
 import { Alert, Button, Dialog, FormContainer } from './ui';
 import { DeviceFields } from './DeviceFields';
 import { FormTabList, FormTabPanel } from './FormTabs';
@@ -12,8 +12,8 @@ import { withObjectName } from '../utils/objectTitle';
 interface DeviceFormDialogProps {
   isOpen: boolean;
   kind: DeviceKind;
-  /** The saved device to edit, with the name of its type. */
-  device: (Device & { deviceTypeTitle?: string }) | null;
+  /** The saved device to edit. */
+  device: DeviceFullInfo | null;
   onClose: () => void;
   onSaved?: () => void;
   /** Used by the board designer: the form does not save the board but gives the filled-in board to this function. */
@@ -24,14 +24,16 @@ interface DeviceFormDialogProps {
   reservedDevices?: readonly ReservedDevice[];
 }
 
-const DEVICE_TABS = ['identity', 'connection', 'configuration'] as const;
+type DeviceTab = 'identity' | 'connection' | 'configuration';
+const DEVICE_TABS: readonly DeviceTab[] = ['identity', 'connection', 'configuration'];
+const SIMPLE_READER_TABS: readonly DeviceTab[] = ['identity'];
 const CONNECTION_ERRORS: ReadonlySet<DeviceErrorCode> = new Set([
   'ip-invalid', 'tcp-port-invalid', 'connection-mode-invalid', 'connect-timeout-invalid', 'device-password-too-long',
 ]);
 const IDENTITY_ERRORS: ReadonlySet<DeviceErrorCode> = new Set([
   'missing-fields', 'number-invalid', 'title-invalid', 'device-type-not-licensed', 'device-type-not-found', 'building-not-found', 'floor-not-in-building',
-  'device-number-already-exists', 'serial-number-must-be-unique', 'serial-number-too-long', 'description-too-long', 'board-model-does-not-fit',
-  'board-reader-change', 'not-in-place-of-camera',
+  'device-number-already-exists', 'serial-number-must-be-unique', 'serial-number-too-long', 'description-too-long',
+  'type-or-building-cannot-change', 'not-in-place-of-camera',
 ]);
 
 /** The form of a board or of a reader. */
@@ -40,8 +42,8 @@ export function DeviceFormDialog({
 }: DeviceFormDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
-  const tabs = useFormTabs(titleId, DEVICE_TABS);
-  const fields = useDeviceFields({ isOpen, kind, device, draft, allowedDeviceTypeIds, reservedDevices, savedTypeTitle: device?.deviceTypeTitle });
+  const fields = useDeviceFields({ isOpen, kind, device, draft, allowedDeviceTypeIds, reservedDevices });
+  const tabs = useFormTabs(titleId, hasNetworkAddress(fields.producer) ? DEVICE_TABS : SIMPLE_READER_TABS);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<DeviceErrorCode | null>(null);
 
@@ -93,7 +95,7 @@ export function DeviceFormDialog({
 
       <form onSubmit={handleSubmit} onInvalid={tabs.revealInvalidField} className="flex min-h-0 flex-1 flex-col">
         <FormTabList state={tabs} labelledBy={titleId} label={(tab) => t(`devices.sections.${tab}`)} />
-        {DEVICE_TABS.map((tab) => (
+        {tabs.tabs.map((tab) => (
           <FormTabPanel key={tab} state={tabs} tab={tab}>
             <FormContainer size="sm" className="@container">
               <div className="grid min-w-0 gap-x-5 gap-y-4 @sm:grid-cols-2 [&>.form-item]:mb-0 [&>.form-item]:min-w-0">
