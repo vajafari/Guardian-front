@@ -14,7 +14,7 @@ import { STANDALONE_CONNECTION } from '../types/device';
 import type { AccessGroupListItem } from '../types/guardianControllerAccessGroup';
 import { readDoorAccessFeature, toDoorAccessFeaturePayload } from '../utils/doorAccessFeature';
 import { needsReaderDevice, savedEquipment } from '../utils/doorEquipment';
-import { firstUnusedPortNumber, GUARDIAN_C3_CAPACITY } from '../utils/guardianControllerBoardCapacity';
+import { firstUnusedPortNumber, GUARDIAN_C3_DOOR_COUNT } from '../utils/guardianControllerBoardCapacity';
 import { withObjectName } from '../utils/objectTitle';
 import { DoorAccessFeatureFields } from './DoorAccessFeatureFields';
 import { EquipmentPickerField } from './EquipmentPicker';
@@ -136,7 +136,7 @@ export function BuildingDoorFormDialog({ isOpen, door, board, onClose, onSaved }
     let active = true;
     searchBuildingDoorsByBoards([boardId]).then((doors) => {
       if (!active) return;
-      const firstFree = firstUnusedPortNumber(doors.map((entry) => entry.doorNumber), GUARDIAN_C3_CAPACITY.doorCount);
+      const firstFree = firstUnusedPortNumber(doors.map((entry) => entry.doorNumber), GUARDIAN_C3_DOOR_COUNT);
       setDoorNumber((current) => current || (firstFree ? String(firstFree) : ''));
       setIsBoardFull(firstFree === null);
     }).catch(() => {

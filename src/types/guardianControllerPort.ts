@@ -27,8 +27,8 @@ export type WiegandDataType = 1 | 2; // 1 CardNumber, 2 UserId
 // IoPort
 // ---------------------------------------------------------------------------
 
-/** GET GuardianControllerIoPort/GetById response — camelCase, matches DtoGuardianControllerIoPort. */
-export interface IoPort {
+/** The answer of GuardianControllerIoPort/GetAll/{deviceId}, one item for each IO port of the board that is in use (DtoGuardianControllerIoPortFullInfo). */
+export interface IoPortFullInfo {
   id: string;
   deviceId: string;
   doorId: string | null;
@@ -39,31 +39,12 @@ export interface IoPort {
   contactType: ContactType;
   description: string | null;
   isActive: boolean;
-}
-
-/** GET GuardianControllerIoPort/GetAll/{deviceId} item and GridViewData row (camelCase for GetAll, PascalCase for GridView — same field set, two call sites use each). */
-export interface IoPortFullInfo extends IoPort {
   deviceNumber: number;
   deviceTitle: string;
   buildingId: string;
   buildingTitle: string;
   doorNumber: number | null;
   doorTitle: string | null;
-}
-
-/** GuardianControllerIoPort/GridViewData row — PascalCase, matches DtoGuardianControllerIoPortFullInfo. */
-export interface IoPortGridRow {
-  Id: string;
-  IoNumber: number;
-  Title: string;
-  GpioType: GpioType;
-  IoDirection: IoDirection;
-  ContactType: ContactType;
-  IsActive: boolean;
-  DeviceNumber: number;
-  DeviceTitle: string;
-  DoorNumber: number | null;
-  DoorTitle: string | null;
 }
 
 /** POST GuardianControllerIoPort/Save/{editMode} body — matches GuardianControllerIoPortSaveModel. */
@@ -107,8 +88,8 @@ export class IoPortError extends Error {
 // Relay
 // ---------------------------------------------------------------------------
 
-/** GET GuardianControllerRelay/GetById response — camelCase, matches DtoGuardianControllerRelay. */
-export interface Relay {
+/** The answer of GuardianControllerRelay/GetAll/{deviceId}, one item for each relay of the board that is in use (DtoGuardianControllerRelayFullInfo). */
+export interface RelayFullInfo {
   id: string;
   deviceId: string;
   doorId: string;
@@ -120,30 +101,12 @@ export interface Relay {
   activationDuration: number | null;
   description: string | null;
   isActive: boolean;
-}
-
-export interface RelayFullInfo extends Relay {
   deviceNumber: number;
   deviceTitle: string;
   buildingId: string;
   buildingTitle: string;
   doorNumber: number | null;
   doorTitle: string | null;
-}
-
-/** GuardianControllerRelay/GridViewData row — PascalCase, matches DtoGuardianControllerRelayFullInfo. */
-export interface RelayGridRow {
-  Id: string;
-  RelayNumber: number;
-  Title: string;
-  RelayType: RelayType;
-  ContactType: ContactType;
-  ActivationDuration: number | null;
-  IsActive: boolean;
-  DeviceNumber: number;
-  DeviceTitle: string;
-  DoorNumber: number | null;
-  DoorTitle: string | null;
 }
 
 /** POST GuardianControllerRelay/Save/{editMode} body — matches GuardianControllerRelaySaveModel. */
@@ -189,8 +152,8 @@ export class RelayError extends Error {
 // Wiegand
 // ---------------------------------------------------------------------------
 
-/** GET GuardianControllerWiegand/GetById response — camelCase, matches DtoGuardianControllerWiegand. */
-export interface Wiegand {
+/** The answer of GuardianControllerWiegand/GetAll/{deviceId}, one item for each Wiegand port of the board that is in use (DtoGuardianControllerWiegandFullInfo). */
+export interface WiegandFullInfo {
   id: string;
   deviceId: string;
   doorId: string;
@@ -199,28 +162,12 @@ export interface Wiegand {
   wiegandDataType: WiegandDataType;
   description: string | null;
   isActive: boolean;
-}
-
-export interface WiegandFullInfo extends Wiegand {
   deviceNumber: number;
   deviceTitle: string;
   buildingId: string;
   buildingTitle: string;
   doorNumber: number | null;
   doorTitle: string | null;
-}
-
-/** GuardianControllerWiegand/GridViewData row — PascalCase, matches DtoGuardianControllerWiegandFullInfo. */
-export interface WiegandGridRow {
-  Id: string;
-  WiegandNumber: number;
-  Title: string;
-  WiegandDataType: WiegandDataType;
-  IsActive: boolean;
-  DeviceNumber: number;
-  DeviceTitle: string;
-  DoorNumber: number | null;
-  DoorTitle: string | null;
 }
 
 /** POST GuardianControllerWiegand/Save/{editMode} body — matches GuardianControllerWiegandSaveModel. */

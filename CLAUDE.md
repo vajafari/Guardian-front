@@ -253,7 +253,7 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 - **Hardware & access**: Door «درب‌ها» `/doors` (menus 1000 and 2065), Device «دستگاه‌ها» `/devices` (the Guardian boards and the readers), Camera
   (a board, a reader and a camera each have a building and an optional floor, `InstallPlaceFields`; the floor may change later, the building not),
   Elevator, Calendar, CalendarTemplate, Guardian controller board: AccessLevel (doors + the units and spaces
-  it belongs to), AccessGroup (level + calendar rows, elevator floors, members are people only), IoPort, Relay, Wiegand, board designer, Temp Access
+  it belongs to), AccessGroup (level + calendar rows, elevator floors, members are people only), board designer, Temp Access
   «دسترسی موقت» (people only: the backend also has one for cars, which has no page by the user's decision), hardware-config/full-sync,
   permanent door commands. **Who passes a door**: only someone with an access level that has the door, through an access group, an active
   contract of a unit or space, or a temp access. Nothing gives a person a door directly.
@@ -300,7 +300,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   such a door (an access level or a traffic has it), its ports are added again and nothing has changed (`saveBoardNodes`).
   *Terminals.* A Wiegand port, a relay and a GPIO are not elements of the box but terminals of the board (`boardTerminals`). Each terminal is as wide as the
   board, so doors can stand on both sides of it. A line from a terminal to a door makes the port, a click on the terminal opens its settings, and
-  «آزاد کردن ترمینال» or Delete removes the port with the next save. A terminal in use has the icon of its type. A door has one Wiegand port, one relay of
+  «آزاد کردن ترمینال» or Delete removes the port with the next save. This is the only place for the ports of a board: they have no page and no list of
+  their own (user decision). A terminal in use has the icon of its type. A door has one Wiegand port, one relay of
   each type and one GPIO of each type, so a new port gets the first type that its door does not have yet (`connectPort`). A relay may have a time of its own
   (`activationDuration`); empty means the `doorUnlockDuration` of its door, and the form names those seconds. A GPIO with a door is its contact or
   its exit button. One without a door belongs to the whole board: its type is chosen in the settings (fire, glass break, smoke, auxiliary output), and a
@@ -717,7 +718,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `building-order.mjs` / `building-order-space-form.mjs` (alphabetical buildings, floors by number, units by number),
      `edit-title-names.mjs` / `edit-title-names-buildings.mjs` (edit headings carry the object's name),
      `device-type-order.mjs` (the models of the board form and of the reader form on the devices page, both in order, the simple readers last), `menu-cctv-group.mjs`
-     (side-menu group «دوربین مدار بسته»: its three pages in order, links, and only the allowed ones for each user), `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
+     (side-menu group «دوربین مدار بسته»: its three pages in order, links, and only the allowed ones for each user; the pages of the hardware group, without
+     lists of the ports of the boards), `menu-property-group.mjs` (side-menu groups «ساختمان و ملک» and «اطلاعات پایه»: order of the items, renamed group, links),
      `menu-reservation-group.mjs` (side-menu group «رزرو و عضویت فضاها»: reservation settings, reservations, membership settings, memberships, then the resident pages; links, reload, search order),
      `grid-multiselect-filter.mjs` (the multi-select list filters: persons — type / gender —, building spaces — 13 types with the search box —, units, contractors incl. the CSV, the local grid of the door access report; one request with a comma list, n1 + n2, clear, Escape / outside click, list width, the yes/no select, en dark / ar / 390 px),
      `calendar-template-form.mjs` (the calendar template form and the calendar form: only the rows scroll at 1366×650 — title, fields, «افزودن بازه» and «ذخیره» stay in view —, a row added is in view, deleting rows down to none, a space template, the pool's 12 rows, en dark / ar / 390 px; and the drop-down height = text box height in those forms, the reservations toolbar and the car form; nothing is saved),
@@ -776,14 +778,13 @@ The user expects Claude to test new or changed code itself, against the real Bac
      and in another building; en dark / ar / 390 px; a view-only user), `board-designer.mjs` (the six elements of the box,
      a licence without elevators and parkings, the fixed kind of a door, its elevator or parking, ports connected to a door added on the same page, a parking door
      on a standalone and on a push board, a new board), `board-designer-terminals.mjs` (Wiegand ports, relays and GPIOs on the board: the line to a door, the
-     settings, icons and titles by type, a relay's own time, the arrows of a GPIO without a door, what a door cannot take, a terminal that is freed),
+     settings, icons and titles by type, a relay's own time, the arrows of a GPIO without a door, what a door cannot take, a terminal that is freed,
+     the ports that the server refuses),
      `board-designer-equipment.mjs` (readers and cameras on the canvas: dropped, linked to a record, connected, moved between doors, one that no door has;
      what the picker offers and why the others cannot be chosen; the elevator of a door; a removed door whose reader, port and number go to other doors), `board-designer-points.mjs` (the hidden points and the ends of the
      lines: drawn from each side to each side, moved along the edge and to the other side of the board, kept after a move, a save, a reload and an undo, the side
      that the page chooses, a touch screen), `board-designer-undo.mjs` (Delete, Ctrl+Z and Ctrl+Y on the items, the settings and the dragged items, with a
-     Persian keyboard, in dialogs and the side menu, and after a refused and a finished save, also of a door with ports; the five use `board-designer-helpers.mjs`), `board-ports.mjs` (the
-     pages of the relays, the IO ports and the Wiegand ports with their forms: a relay's own time, the direction of an IO port, the types that have a
-     door, every refusal), `cameras-page.mjs`
+     Persian keyboard, in dialogs and the side menu, and after a refused and a finished save, also of a door with ports; the five use `board-designer-helpers.mjs`), `cameras-page.mjs`
      (the camera form without direction and module, the fixed building of a saved one, the door it reads for, a camera in use), `network-video-recorders.mjs` (the recorders page, its form, a recorder in
      use, the button that sends the lists to the camera service — its answers are simulated —, a view-only user and one without the menu),
      `camera-actions.mjs` (the recorder and channel of a camera, the rules of a camera: the three kinds of events, the seconds of a movie,

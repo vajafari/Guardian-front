@@ -11,7 +11,7 @@ const PAGES = [
   ['/elevators', 'elevators.editTitle'], ['/devices', 'devices.board.editTitle', 'buildingDoors.editTitle'], ['/doors', 'buildingDoors.editTitle'],
   ['/cameras', 'cameras.editTitle'],
   ['/calendars', 'calendars.editTitle'], ['/calendar-templates', 'calendarTemplates.editTitle'], ['/access-levels', 'accessLevels.editTitle'],
-  ['/io-ports', 'ioPorts.editTitle'], ['/relays', 'relays.editTitle'], ['/wiegands', 'wiegands.editTitle'], ['/access-groups', 'accessGroups.editTitle'],
+  ['/access-groups', 'accessGroups.editTitle'],
   ['/parkings', 'parkings.editTitle'], ['/park-place-groups', 'parkPlaceGroups.editTitle'], ['/positions', 'positions.editTitle'],
   ['/field-of-studies', 'fieldOfStudies.editTitle'], ['/contractors', 'contractors.editTitle'], ['/users', 'users.editTitle'], ['/user-groups', 'userGroups.editTitle'],
   ['/cars', 'cars.editTitle'], ['/building-spaces', 'buildingSpaces.editTitle'], ['/temp-access-persons', 'tempAccessPersons.editTitle'],

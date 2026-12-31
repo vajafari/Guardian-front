@@ -1,14 +1,7 @@
-import type { GuardianControllerBoardCapacity } from '../types/guardianControllerBoard';
+/** How many doors a board of the model C3 has. The door form counts with it; the board designer reads the number from the board model. */
+export const GUARDIAN_C3_DOOR_COUNT = 4;
 
-/** Default numbering in the standalone C3 forms. The designer uses the board model catalogue. */
-export const GUARDIAN_C3_CAPACITY: GuardianControllerBoardCapacity = {
-  doorCount: 4,
-  relayCount: 4,
-  ioPortCount: 4,
-  wiegandCount: 4,
-};
-
-/** No "first unused number" endpoint exists server-side for these port types — compute it from what's already on the board. */
+/** The first number that no door of the board has, or null when all of them are in use. The server has no endpoint for it. */
 export function firstUnusedPortNumber(existingNumbers: number[], capacity: number): number | null {
   for (let n = 1; n <= capacity; n++) {
     if (!existingNumbers.includes(n)) return n;

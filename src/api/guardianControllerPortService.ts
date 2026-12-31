@@ -10,13 +10,10 @@ import {
   IoPortError,
   RelayError,
   WiegandError,
-  type IoPort,
   type IoPortFullInfo,
   type IoPortSavePayload,
-  type Relay,
   type RelayFullInfo,
   type RelaySavePayload,
-  type Wiegand,
   type WiegandFullInfo,
   type WiegandSavePayload,
 } from '../types/guardianControllerPort';
@@ -52,11 +49,6 @@ function mapIoPortError(err: unknown): IoPortError {
   if (errorCodes.includes(IO_PORT_STATUS_TITLE_IS_NOT_VALID)) return new IoPortError('title-invalid');
   if (errorCodes.includes(IO_PORT_STATUS_IO_PORT_NOT_FOUND)) return new IoPortError('not-found');
   return new IoPortError('unknown');
-}
-
-export async function getIoPortById(id: string): Promise<IoPort | null> {
-  const { data } = await httpClient.get<IoPort | null>(GUARDIAN_CONTROLLER_IO_PORT_ENDPOINTS.getById(id));
-  return data ?? null;
 }
 
 export async function getIoPortsByDevice(deviceId: string): Promise<IoPortFullInfo[]> {
@@ -111,11 +103,6 @@ function mapRelayError(err: unknown): RelayError {
   return new RelayError('unknown');
 }
 
-export async function getRelayById(id: string): Promise<Relay | null> {
-  const { data } = await httpClient.get<Relay | null>(GUARDIAN_CONTROLLER_RELAY_ENDPOINTS.getById(id));
-  return data ?? null;
-}
-
 export async function getRelaysByDevice(deviceId: string): Promise<RelayFullInfo[]> {
   const { data } = await httpClient.get<RelayFullInfo[]>(GUARDIAN_CONTROLLER_RELAY_ENDPOINTS.getAllByDevice(deviceId));
   return data;
@@ -162,11 +149,6 @@ function mapWiegandError(err: unknown): WiegandError {
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_WIEGAND_STATUS_TITLE_IS_NOT_VALID)) return new WiegandError('title-invalid');
   if (errorCodes.includes(GUARDIAN_CONTROLLER_STATUS_WIEGAND_STATUS_WIEGAND_NOT_FOUND)) return new WiegandError('not-found');
   return new WiegandError('unknown');
-}
-
-export async function getWiegandById(id: string): Promise<Wiegand | null> {
-  const { data } = await httpClient.get<Wiegand | null>(GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS.getById(id));
-  return data ?? null;
 }
 
 export async function getWiegandsByDevice(deviceId: string): Promise<WiegandFullInfo[]> {

@@ -239,18 +239,15 @@ export const GUARDIAN_CONTROLLER_ACCESS_LEVEL_ENDPOINTS = {
   sendToDevice: (deviceId: string, id: string) => `/api/core/GuardianControllerAccessLevel/SendToDevice/${deviceId}/${id}`,
 } as const;
 
+/** The ports of a board are read and saved only by the board designer. */
 export const GUARDIAN_CONTROLLER_IO_PORT_ENDPOINTS = {
-  getById: (id: string) => `/api/core/GuardianControllerIoPort/GetById/${id}`,
   getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerIoPort/GetAll/${deviceId}`,
-  gridView: '/api/core/GuardianControllerIoPort/GridViewData',
   save: (editMode: 0 | 1) => `/api/core/GuardianControllerIoPort/Save/${editMode}`,
   delete: (id: string) => `/api/core/GuardianControllerIoPort/Delete/${id}`,
 } as const;
 
 export const GUARDIAN_CONTROLLER_RELAY_ENDPOINTS = {
-  getById: (id: string) => `/api/core/GuardianControllerRelay/GetById/${id}`,
   getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerRelay/GetAll/${deviceId}`,
-  gridView: '/api/core/GuardianControllerRelay/GridViewData',
   save: (editMode: 0 | 1) => `/api/core/GuardianControllerRelay/Save/${editMode}`,
   delete: (id: string) => `/api/core/GuardianControllerRelay/Delete/${id}`,
 } as const;
@@ -296,9 +293,7 @@ export const GUARDIAN_CONTROLLER_TEMP_ACCESS_PERSON_ENDPOINTS = {
 } as const;
 
 export const GUARDIAN_CONTROLLER_WIEGAND_ENDPOINTS = {
-  getById: (id: string) => `/api/core/GuardianControllerWiegand/GetById/${id}`,
   getAllByDevice: (deviceId: string) => `/api/core/GuardianControllerWiegand/GetAll/${deviceId}`,
-  gridView: '/api/core/GuardianControllerWiegand/GridViewData',
   save: (editMode: 0 | 1) => `/api/core/GuardianControllerWiegand/Save/${editMode}`,
   delete: (id: string) => `/api/core/GuardianControllerWiegand/Delete/${id}`,
 } as const;

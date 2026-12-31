@@ -2,7 +2,8 @@
 // of the box. A line is drawn from their terminal on the board to a door, and a click on the terminal opens its settings. The icon and the title
 // follow the type; a relay may have a time of its own; an IO port with a door is its contact or its exit button, and one without a door is a
 // detector (an arrow into the board) or the auxiliary output (an arrow out of it). What a door cannot take says why. A terminal that is freed is
-// deleted with the save, and a door takes its ports with it. Everything that is saved is read back through the API.
+// deleted with the save, and a door takes its ports with it. Everything that is saved is read back through the API, and the server itself refuses the
+// ports that the page never sends.
 // Where the lines end: board-designer-points.mjs. Test data: access-world.mjs (made and deleted through the API).
 // Needs GUARDIAN_UI_USER / GUARDIAN_UI_PASSWORD (admin), GUARDIAN_API_URL and GUARDIAN_UI_URL.
 // node tools/ui-check/board-designer-terminals.mjs
@@ -303,6 +304,18 @@ async function movePart({ page, shot, settings, node, item, terminal, point, lin
   });
 }
 
+async function serverPart() {
+  const refusalOf = (kind, port) => api(`/api/core/GuardianController${kind}/Save/0`, {
+    id: crypto.randomUUID(), deviceId: texts.id, title: `${prefix} رد شده`, contactType: 1, description: null, isActive: true, ...port,
+  }).then(() => 'saved', (error) => /"errorCodes":\[(\d+)/.exec(error.message)?.[1] ?? error.message);
+  const refusals = {
+    'a relay with a time of zero': [await refusalOf('Relay', { doorId: texts.right.id, relayNumber: 1, relayType: 1, activationDuration: 0 }), '36274'],
+    'a detector with a door': [await refusalOf('IoPort', { doorId: texts.right.id, ioNumber: 1, gpioType: 5 }), '36275'],
+    'an exit button without one': [await refusalOf('IoPort', { doorId: null, ioNumber: 1, gpioType: 4 }), '36237'],
+  };
+  for (const [name, [answer, code]] of Object.entries(refusals)) check(`the server refuses ${name}`, answer === code, answer);
+}
+
 const languagePart = (language, locale, colorScheme, width) => designerPart(results, `${language} ${colorScheme} ${width}`, async ({ page, shot, settings, terminal, node, arrows }) => {
   const own = locales[language];
   await openDesigner(page, texts.id, texts.right.title);
@@ -320,6 +333,7 @@ const languagePart = (language, locale, colorScheme, width) => designerPart(resu
 }, { language, locale, colorScheme, width });
 
 try {
+  await section('what the server refuses', serverPart);
   await Promise.all([designerPart(results, 'locks', lockPart), designerPart(results, 'inputs', inputPart), designerPart(results, 'moves', movePart)]);
   await Promise.all([languagePart('en', 'en-US', 'dark', 1440), languagePart('ar', 'ar-SA', 'light', 390), languagePart('fa', 'fa-IR', 'dark', 1920)]);
 } finally {

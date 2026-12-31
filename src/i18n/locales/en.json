@@ -210,9 +210,6 @@
     "calendarTemplates": "Calendar templates",
     "calendars": "Calendars",
     "accessLevels": "Board access levels",
-    "ioPorts": "Board IO ports",
-    "relays": "Board relays",
-    "wiegands": "Board Wiegands",
     "accessGroups": "Board access groups",
     "tempAccessPersons": "Temporary access (persons)",
     "parkingGroup": "Parking",
@@ -3752,23 +3749,11 @@
     "ioTypeHint": "A pass has the direction of its door. An “In & out” door and a door with the direction “None” are counted only when “In & out” is chosen here."
   },
   "ioPorts": {
-    "title": "Controller board IO ports",
-    "addButton": "New IO port",
-    "addTitle": "Add IO port",
-    "editTitle": "Edit IO port",
-    "save": "Save",
-    "saving": "Saving...",
-    "empty": "No rows found",
-    "loadError": "Couldn't load IO ports. Try again.",
-    "deleteConfirm": "Delete IO port \"{{title}}\"?",
     "fields": {
-      "board": "Board",
-      "ioNumber": "Number",
       "title": "Title",
       "gpioType": "Type",
       "ioDirection": "Direction",
       "contactType": "Contact type",
-      "door": "Door",
       "description": "Description",
       "isActive": "Active"
     },
@@ -3805,19 +3790,7 @@
     }
   },
   "relays": {
-    "title": "Controller board relays",
-    "addButton": "New relay",
-    "addTitle": "Add relay",
-    "editTitle": "Edit relay",
-    "save": "Save",
-    "saving": "Saving...",
-    "empty": "No rows found",
-    "loadError": "Couldn't load relays. Try again.",
-    "deleteConfirm": "Delete relay \"{{title}}\"?",
     "fields": {
-      "board": "Board",
-      "door": "Door",
-      "relayNumber": "Number",
       "title": "Title",
       "relayType": "Type",
       "contactType": "Contact type",
@@ -3853,19 +3826,7 @@
     }
   },
   "wiegands": {
-    "title": "Controller board Wiegands",
-    "addButton": "New Wiegand",
-    "addTitle": "Add Wiegand",
-    "editTitle": "Edit Wiegand",
-    "save": "Save",
-    "saving": "Saving...",
-    "empty": "No rows found",
-    "loadError": "Couldn't load Wiegands. Try again.",
-    "deleteConfirm": "Delete Wiegand \"{{title}}\"?",
     "fields": {
-      "board": "Board",
-      "door": "Door",
-      "wiegandNumber": "Number",
       "title": "Title",
       "wiegandDataType": "Data type",
       "description": "Description",

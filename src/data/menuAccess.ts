@@ -28,9 +28,6 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   ['/calendars', [2061]],
   ['/access-levels', [2063]],
   ['/access-groups', [2064]],
-  ['/io-ports', [2065]],
-  ['/relays', [2065]],
-  ['/wiegands', [2065]],
   ['/temp-access-persons', [2066]],
   // parking
   ['/parkings', [4001]],

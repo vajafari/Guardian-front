@@ -210,9 +210,6 @@
     "calendarTemplates": "قالب‌های تقویم",
     "calendars": "تقویم‌ها",
     "accessLevels": "سطوح دسترسی برد",
-    "ioPorts": "ورودی/خروجی‌های برد",
-    "relays": "رله‌های برد",
-    "wiegands": "ویگندهای برد",
     "accessGroups": "گروه‌های دسترسی برد",
     "tempAccessPersons": "دسترسی موقت افراد",
     "parkingGroup": "پارکینگ",
@@ -3751,23 +3748,11 @@
     "ioTypeHint": "جهت هر عبور همان جهت درب آن است. درب «ورود و خروج» و درب «هیچ‌کدام» فقط وقتی شمرده می‌شوند که این‌جا «ورود و خروج» انتخاب شود."
   },
   "ioPorts": {
-    "title": "ورودی/خروجی‌های برد کنترلر",
-    "addButton": "ورودی/خروجی جدید",
-    "addTitle": "افزودن ورودی/خروجی",
-    "editTitle": "ویرایش ورودی/خروجی",
-    "save": "ذخیره",
-    "saving": "در حال ذخیره...",
-    "empty": "موردی یافت نشد",
-    "loadError": "بارگذاری ورودی/خروجی‌ها ناموفق بود. دوباره تلاش کنید.",
-    "deleteConfirm": "ورودی/خروجی «{{title}}» حذف شود؟",
     "fields": {
-      "board": "برد",
-      "ioNumber": "شماره",
       "title": "عنوان",
       "gpioType": "نوع",
       "ioDirection": "جهت",
       "contactType": "نوع کنتاکت",
-      "door": "درب",
       "description": "توضیحات",
       "isActive": "فعال"
     },
@@ -3804,19 +3789,7 @@
     }
   },
   "relays": {
-    "title": "رله‌های برد کنترلر",
-    "addButton": "رله جدید",
-    "addTitle": "افزودن رله",
-    "editTitle": "ویرایش رله",
-    "save": "ذخیره",
-    "saving": "در حال ذخیره...",
-    "empty": "موردی یافت نشد",
-    "loadError": "بارگذاری رله‌ها ناموفق بود. دوباره تلاش کنید.",
-    "deleteConfirm": "رله «{{title}}» حذف شود؟",
     "fields": {
-      "board": "برد",
-      "door": "درب",
-      "relayNumber": "شماره",
       "title": "عنوان",
       "relayType": "نوع",
       "contactType": "نوع کنتاکت",
@@ -3852,19 +3825,7 @@
     }
   },
   "wiegands": {
-    "title": "ویگندهای برد کنترلر",
-    "addButton": "ویگند جدید",
-    "addTitle": "افزودن ویگند",
-    "editTitle": "ویرایش ویگند",
-    "save": "ذخیره",
-    "saving": "در حال ذخیره...",
-    "empty": "موردی یافت نشد",
-    "loadError": "بارگذاری ویگندها ناموفق بود. دوباره تلاش کنید.",
-    "deleteConfirm": "ویگند «{{title}}» حذف شود؟",
     "fields": {
-      "board": "برد",
-      "door": "درب",
-      "wiegandNumber": "شماره",
       "title": "عنوان",
       "wiegandDataType": "نوع داده",
       "description": "توضیحات",
