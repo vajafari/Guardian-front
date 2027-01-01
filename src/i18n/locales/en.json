@@ -138,7 +138,9 @@
     "temporarily-locked": "Too many failed sign-ins: signing in from this browser is temporarily locked. Try again in a few minutes",
     "password-equals-username": "The new password cannot be the same as the username",
     "password-same-as-previous": "The new password cannot be the same as the previous one",
-    "password-policy": "The new password does not meet the system password policy (length, number, upper/lower case, symbol)"
+    "password-policy": "The new password does not meet the system password policy (length, number, upper/lower case, symbol)",
+    "license-expired": "The licence of this software has ended; contact your system administrator",
+    "license-missing": "This software has no valid licence; contact your system administrator"
   },
   "header": {
     "logout": "Log out"
@@ -4765,7 +4767,6 @@
     "optOutUnavailable": "This event cannot be configured for all selected people.",
     "optOutEmpty": "No notification opt-outs have been recorded.",
     "optOutDate": "Turned off at",
-    "adminTitle": "Notifications",
     "addRule": "Add rule",
     "editRule": "Edit rule",
     "deleteRule": "Delete rule",
@@ -4788,8 +4789,6 @@
     "timingSummary": "Offset {{offset}} days · repeat every {{every}} days · {{total}} occurrences",
     "digestSummary": "Daily digest at {{hour}}:00",
     "tabs": {
-      "rules": "Notification rules",
-      "optOut": "People with notifications turned off",
       "general": "Details and scope",
       "recipients": "Recipients",
       "message": "Message template",
@@ -5435,6 +5434,195 @@
       "not-licensed": "The visitor module is not active in this installation",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "An unknown error occurred"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "tabs": {
+      "system": "System settings",
+      "license": "Licence",
+      "rules": "Notification rules",
+      "optOut": "People without notifications"
+    }
+  },
+  "systemSettings": {
+    "intro": "These settings are for all buildings and all users, and work as soon as they are saved.",
+    "introReadOnly": "These settings are for all buildings and all users. You can only view them.",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "The settings were saved.",
+    "unsaved": "There are unsaved changes.",
+    "discard": "Discard changes",
+    "retry": "Try again",
+    "passwordContent": "A password must contain",
+    "numberExample": "Example:",
+    "numberExampleNone": "The format is not valid.",
+    "sections": {
+      "password": {
+        "title": "Password",
+        "description": "Rules for new passwords. Present passwords do not change."
+      },
+      "login": {
+        "title": "Sign-in",
+        "description": "What happens after wrong passwords, and to users who have not signed in for a long time."
+      },
+      "persons": {
+        "title": "People",
+        "description": "Rules for registering people."
+      },
+      "devices": {
+        "title": "Devices",
+        "description": "Sending changes to the devices and showing events live."
+      },
+      "traffic": {
+        "title": "Traffic",
+        "description": "Saving the traffic that the devices report."
+      },
+      "parking": {
+        "title": "Parking",
+        "description": "Cars coming in and going out."
+      },
+      "finNumbers": {
+        "title": "Numbers of financial forms",
+        "description": "The next forms get their number from this format. {yy} and {yyyy} are the fiscal year; zeros in braces, such as {0000}, are the counter."
+      }
+    },
+    "fields": {
+      "passwordMinLength": "Minimum length",
+      "passwordValidDuplicateCharacterCount": "Most repeats of one character",
+      "passwordUppercase": "An uppercase letter",
+      "passwordLowercase": "A lowercase letter",
+      "passwordNumbers": "A number",
+      "passwordSymbols": "A symbol, such as # or @",
+      "passwordChangeDateIntervalInDays": "Change the password every (days)",
+      "loginRetryMode": "After several wrong passwords in a row",
+      "loginMaxRetryCount": "Wrong passwords allowed",
+      "loginInactiveTimeInMinutes": "Lock time (minutes)",
+      "disableInactiveUserIntervalInDays": "Disable an unused account after (days)",
+      "personUniqueIdentificationCodeIsMandatory": "A national code or another identification code is required",
+      "validatePersonNationalCodeOnSave": "Check that the national code is valid",
+      "isAutoSyncActive": "Send to the devices automatically",
+      "hardwareEventSendIntervalInMinute": "Time limit for showing live (minutes)",
+      "attendanceRegisterIntervalInSeconds": "Time between two passes of a person (seconds)",
+      "saveInvalidAttendance": "Save refused traffic",
+      "attendanceRegisterIntervalForParkingInSeconds": "Time between two passes of a car (seconds)",
+      "openDoorEventProcessIntervalInSecond": "Time limit for opening by plate (seconds)",
+      "isParkingAntiPassbackActive": "Prevent entering or leaving twice",
+      "addInvalidAttendanceOnInvalidCarVerificationStyle": "Record a car that came with a method it may not use"
+    },
+    "hints": {
+      "passwordMinLength": "From 3 to 100",
+      "passwordValidDuplicateCharacterCount": "0 means no limit.",
+      "passwordChangeDateIntervalInDays": "0 means never.",
+      "loginMaxRetryCount": "Counted for each browser on its own; a correct sign-in starts the count again.",
+      "loginInactiveTimeInMinutes": "During this time nobody can sign in from the same browser, even with the right password.",
+      "disableInactiveUserIntervalInDays": "A user who does not sign in for this many days can no longer sign in, and neither can a system admin. 0 means never.",
+      "personUniqueIdentificationCodeIsMandatory": "Without one of them the person is not saved.",
+      "validatePersonNationalCodeOnSave": "A person whose national code is not valid is not saved.",
+      "isAutoSyncActive": "People and their access go to the devices after every save. What changed while this was off was not sent: synchronise it by hand.",
+      "hardwareEventSendIntervalInMinute": "Traffic or an event that arrives later than this is saved but not shown live. From 1 to 1440",
+      "attendanceRegisterIntervalInSeconds": "Another pass of the same person within this time is a duplicate and is not saved. 0 means all are saved.",
+      "saveInvalidAttendance": "When this is off, refused traffic is not in the reports.",
+      "attendanceRegisterIntervalForParkingInSeconds": "Another pass of the same car within this time is a duplicate and is not saved. 0 means all are saved.",
+      "openDoorEventProcessIntervalInSecond": "When a plate reaches the system later than this, the door does not open. From 1 to 3600",
+      "isParkingAntiPassbackActive": "A car that is inside cannot enter again, and a car that is outside cannot leave again.",
+      "addInvalidAttendanceOnInvalidCarVerificationStyle": "For example, a car that may only use its tag but whose plate was read is recorded in the refused traffic."
+    },
+    "loginRetryModes": {
+      "1": "Do nothing",
+      "2": "Lock signing in from the same browser for a while",
+      "3": "Ask for a security code"
+    },
+    "formTypes": {
+      "1": "Expense invoice",
+      "2": "Party payment",
+      "3": "Cash transfer",
+      "4": "Cheque fate",
+      "5": "Fund transfer",
+      "6": "Payroll",
+      "7": "Charge issue",
+      "8": "Late fee run",
+      "9": "Receipt",
+      "10": "Unidentified deposit",
+      "11": "Forgiveness",
+      "12": "Building deposit movement",
+      "13": "Opening balance",
+      "15": "Service billing"
+    },
+    "errors": {
+      "load-failed": "The settings could not be loaded",
+      "password-min-length-invalid": "The minimum length of a password must be from 3 to 100",
+      "password-duplicate-invalid": "The repeats of one character must be from 0 to 100",
+      "password-change-days-invalid": "The days between password changes must be from 0 to 3650",
+      "login-retry-mode-invalid": "Choose what happens after wrong passwords",
+      "login-max-retry-invalid": "At least 1 wrong password must be allowed",
+      "login-inactive-time-invalid": "The lock time must be at least 1 minute",
+      "disable-inactive-days-invalid": "The days until an unused account is disabled must be from 0 to 3650",
+      "attendance-interval-invalid": "The time between two passes of a person cannot be negative",
+      "parking-interval-invalid": "The time between two passes of a car cannot be negative",
+      "open-door-interval-invalid": "The time limit for opening by plate must be from 1 to 3600 seconds",
+      "event-send-interval-invalid": "The time limit for showing live must be from 1 to 1440 minutes",
+      "number-format-invalid": "A number format needs one counter such as {0000}. Besides it only {yy}, {yyyy} and at most 30 fixed characters are allowed",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "An unknown error occurred"
+    }
+  },
+  "license": {
+    "summary": "Licence summary",
+    "issuedTo": "This software is licensed to",
+    "updated": "The new licence is in place, and the page was opened again with its features.",
+    "retry": "Try again",
+    "status": {
+      "valid": "Valid, {{days}} days left",
+      "ending": "Only {{days}} days left",
+      "expired": "Ended",
+      "noEnd": "Valid, no end date"
+    },
+    "fields": {
+      "customerNumber": "Customer number",
+      "issueDate": "Licence issued at"
+    },
+    "sections": {
+      "usage": "Usage",
+      "update": "Update the licence"
+    },
+    "usage": {
+      "persons": "Active people",
+      "devices": "Active devices",
+      "totalDevices": "All devices (active and inactive)",
+      "of": "of {{limit}}",
+      "left": "Room for {{left}} more",
+      "nearlyFull": "Almost full: room for {{left}} more",
+      "full": "The limit is reached"
+    },
+    "updateIntro": "If you bought new features or renewed the licence, put the new one in place in one of these two ways. The page then opens again and the menus follow the new licence.",
+    "server": {
+      "title": "Get it from the company server",
+      "text": "The system asks the company server for your latest licence with your customer number. The server of this software needs access to the internet.",
+      "noAddress": "The address of the company server is not set in the installation settings. Upload the licence file instead.",
+      "button": "Get and update",
+      "running": "Getting..."
+    },
+    "file": {
+      "title": "Upload the licence file",
+      "text": "Choose the License.bin file that the company sent you. It is checked and put in place at once.",
+      "button": "Choose and upload a file",
+      "running": "Uploading..."
+    },
+    "errors": {
+      "load-failed": "The licence could not be loaded",
+      "file-invalid": "This file is not a valid licence or was changed. The present licence was kept",
+      "public-key-invalid": "The public key in the installation settings is not valid. Contact support",
+      "customer-mismatch": "This licence was issued to another customer. The present licence was kept",
+      "expired": "This licence has already ended. The present licence was kept",
+      "older-than-current": "This licence is older than the present one. The present licence was kept",
+      "server-address-missing": "The address of the company server is not set in the installation settings",
+      "server-failed": "The licence could not be read from the company server. Check the internet access of the server, or upload the licence file",
+      "file-not-written": "The server may not write the licence file. Check the write access to the folder of the software",
+      "too-many-persons": "There are more active people than the new licence allows. Deactivate some of them and try again",
+      "too-many-devices": "There are more devices than the new licence allows. Reduce the devices and try again",
+      "network-error": "Couldn't reach the server. Check your connection and try again",
+      "unknown": "An unknown error occurred. The licence was not changed"
     }
   }
 }

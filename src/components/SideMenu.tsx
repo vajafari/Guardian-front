@@ -68,15 +68,15 @@ import { Input, Menu, MenuItem } from './ui';
 import { menuCodesForPath } from '../data/menuAccess';
 import { useApplicationInfo } from '../context/useApplicationInfo';
 import { useMenuAccess } from '../context/useMenuAccess';
-import { hasFlag, MODULE_VISITOR } from '../types/applicationInfo';
+import { hasFlag, MODULE_ACCOUNTING, MODULE_ELEVATOR, MODULE_PARKING, MODULE_VISITOR } from '../types/applicationInfo';
 import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import useWindowSize from './ui/hooks/useWindowSize';
 
-type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null; matchSubpaths?: boolean };
+/** A page or a group with a `module` is shown only when the licence has it. */
+type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | null; matchSubpaths?: boolean; module?: number };
 
 const STANDALONE_ITEMS: MenuLeaf[] = [{ key: 'dashboard', icon: HiOutlineViewGrid, path: '/dashboard' }];
 
-/** A group with a `module` is shown only when the licence has it. */
 const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?: number; items: MenuLeaf[] }> = [
   {
     // Base information: persons, contractors and the lists they use; more base lists can join it later.
@@ -96,7 +96,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
       { key: 'buildings', icon: HiOutlineOfficeBuilding, path: '/buildings' },
       { key: 'buildingUnits', icon: HiOutlineHome, path: '/building-units' },
       { key: 'buildingSpaces', icon: HiOutlineCube, path: '/building-spaces' },
-      { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators' },
+      { key: 'elevators', icon: HiOutlineSwitchVertical, path: '/elevators', module: MODULE_ELEVATOR },
       { key: 'contracts', icon: HiOutlineClipboardList, path: '/contracts' },
     ],
   },
@@ -155,6 +155,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
   {
     key: 'parkingGroup',
     icon: HiOutlineMap,
+    module: MODULE_PARKING,
     items: [
       { key: 'parkings', icon: HiOutlineMap, path: '/parkings' },
       { key: 'parkPlaceGroups', icon: HiOutlineViewBoards, path: '/park-place-groups' },
@@ -167,8 +168,8 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
     items: [
       { key: 'attendance', icon: HiOutlineCalendar, path: '/attendance' },
       { key: 'invalidAttendance', icon: HiOutlineExclamationCircle, path: '/attendance/invalid' },
-      { key: 'parkingAttendance', icon: HiOutlineMap, path: '/attendance/parking' },
-      { key: 'carsInParking', icon: HiOutlineTruck, path: '/attendance/cars-in-parking' },
+      { key: 'parkingAttendance', icon: HiOutlineMap, path: '/attendance/parking', module: MODULE_PARKING },
+      { key: 'carsInParking', icon: HiOutlineTruck, path: '/attendance/cars-in-parking', module: MODULE_PARKING },
       { key: 'doorAccessReport', icon: HiOutlineClipboardCheck, path: '/door-access-report' },
       { key: 'deviceLogReport', icon: HiOutlineStatusOnline, path: '/device-log-report' },
     ],
@@ -176,6 +177,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
   {
     key: 'finGroup',
     icon: HiOutlineCurrencyDollar,
+    module: MODULE_ACCOUNTING,
     items: [
       { key: 'finSetup', icon: HiOutlineCurrencyDollar, path: '/fin-setup' },
       { key: 'chargePlans', icon: HiOutlineAdjustments, path: '/fin/charge-plans' },
@@ -201,6 +203,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
   {
     key: 'reportsGroup',
     icon: HiOutlineDocumentReport,
+    module: MODULE_ACCOUNTING,
     items: [
       { key: 'debtorsReport', icon: HiOutlineDocumentReport, path: '/fin/reports/debtors' },
       { key: 'statementReport', icon: HiOutlineDocumentReport, path: '/fin/reports/statement' },
@@ -227,7 +230,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
 ];
 
 const TRAILING_ITEMS: MenuLeaf[] = [
-  { key: 'settings', icon: HiOutlineCog, path: '/settings/notifications' },
+  { key: 'settings', icon: HiOutlineCog, path: '/settings' },
 ];
 
 const ALL_LEAVES: MenuLeaf[] = [...STANDALONE_ITEMS, ...MENU_GROUPS.flatMap((group) => group.items), ...TRAILING_ITEMS];
@@ -330,8 +333,8 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  const isVisible = (item: MenuLeaf) => item.path === null || canAccess(menuCodesForPath(item.path));
   const isLicensed = (module?: number) => module === undefined || info === null || hasFlag(info.modules, module);
+  const isVisible = (item: MenuLeaf) => isLicensed(item.module) && (item.path === null || canAccess(menuCodesForPath(item.path)));
   const visibleGroups = MENU_GROUPS.filter((group) => isLicensed(group.module)).map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
 
   const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname

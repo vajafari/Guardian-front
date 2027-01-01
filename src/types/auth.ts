@@ -29,6 +29,8 @@ export type AuthErrorCode =
   | 'password-expired'
   | 'account-expired'
   | 'temporarily-locked'
+  | 'license-expired'
+  | 'license-missing'
   | 'network-error'
   | 'unknown';
 

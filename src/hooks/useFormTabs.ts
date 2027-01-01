@@ -10,11 +10,18 @@ export interface FormTabsState<T extends string> {
   revealInvalidField: (event: FormEvent<HTMLFormElement>) => void;
 }
 
-/** State and element ids of the tabs of a form dialog; render them with FormTabList and FormTabPanel. */
-export function useFormTabs<T extends string>(baseId: string, tabs: readonly T[]): FormTabsState<T> {
-  const [chosenTab, setActiveTab] = useState<T>(tabs[0]);
+/**
+ * State and element ids of the tabs of a form dialog; render them with FormTabList and FormTabPanel.
+ * A page that keeps its tab itself (in the address, so that a link can open one) passes it as `kept`.
+ */
+export function useFormTabs<T extends string>(
+  baseId: string, tabs: readonly T[], kept?: { tab: string | null; setTab: (tab: T) => void },
+): FormTabsState<T> {
+  const [ownTab, setOwnTab] = useState<T>(tabs[0]);
+  const chosenTab = kept ? kept.tab : ownTab;
+  const setActiveTab = kept ? kept.setTab : setOwnTab;
   // A tab that the form no longer has gives way to the first one, so a panel is always open.
-  const activeTab = tabs.includes(chosenTab) ? chosenTab : tabs[0];
+  const activeTab = tabs.find((tab) => tab === chosenTab) ?? tabs[0];
   const tabId = (tab: T) => `${baseId}-tab-${tab}`;
   const panelId = (tab: T) => `${baseId}-panel-${tab}`;
 

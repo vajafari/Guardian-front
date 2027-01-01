@@ -10,10 +10,13 @@ import { AuthError, type AuthTokenResponse, type LoginCredentials, type LoginRes
  * configured interval; the forced-change flow fixes it. 1009 AccountingStatusUserVerificationUserIsExpired — the account's own
  * ExpireDate has passed; changing the password does NOT help. 1034 / 1033 — too many wrong passwords from this browser (the try that
  * passed the limit, and every try after it): no password is accepted until the lock ends. (1039 is a plain invalid-credentials failure.)
+ * 22 / 68 — the licence of this installation has ended, or the server has no valid licence file: nobody can sign in.
  */
 const PASSWORD_MUST_BE_CHANGED_ERROR_CODE = 1051;
 const ACCOUNT_EXPIRED_ERROR_CODE = 1009;
 const TEMPORARILY_LOCKED_ERROR_CODES = [1033, 1034];
+const LICENSE_EXPIRED_ERROR_CODE = 22;
+const LICENSE_MISSING_ERROR_CODE = 68;
 
 function mapAuthError(err: unknown): AuthError {
   if (!(err instanceof AxiosError)) {
@@ -31,6 +34,12 @@ function mapAuthError(err: unknown): AuthError {
   }
   if (errorCodes.some((code) => TEMPORARILY_LOCKED_ERROR_CODES.includes(code))) {
     return new AuthError('temporarily-locked');
+  }
+  if (errorCodes.includes(LICENSE_EXPIRED_ERROR_CODE)) {
+    return new AuthError('license-expired');
+  }
+  if (errorCodes.includes(LICENSE_MISSING_ERROR_CODE)) {
+    return new AuthError('license-missing');
   }
   if (errorCodes.length > 0 || err.response.status === 401 || err.response.status === 400) {
     return new AuthError('invalid-credentials');

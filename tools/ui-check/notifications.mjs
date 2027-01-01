@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, openSession } from './session.mjs';
 
-const { notifications: labels, common, noAccess } = JSON.parse(
+const { notifications: labels, settings, common, noAccess } = JSON.parse(
   readFileSync(new URL('../../src/i18n/locales/en.json', import.meta.url), 'utf8'),
 );
 const api = new URL(process.env.GUARDIAN_UI_API_URL ?? 'https://localhost:44318');
@@ -95,7 +95,7 @@ try {
   await page.getByText(labels.errors['24018'], { exact: true }).waitFor();
   await page.getByText(labels.mineEmpty, { exact: true }).waitFor();
 
-  await page.goto(`${BASE_URL}/settings/notifications`, { waitUntil: 'commit' });
+  await page.goto(`${BASE_URL}/settings?tab=rules`, { waitUntil: 'commit' });
   const addRule = page.getByRole('button', { name: labels.addForEvent.replace('{{event}}', event.title) });
   await addRule.click();
   const form = page.getByRole('dialog', { name: labels.addRule, exact: true });
@@ -114,7 +114,7 @@ try {
   await page.getByText('Charge {{Amount}}', { exact: true }).waitFor();
   assert.equal(rules[0].sendToEventRecipients, true);
 
-  await page.getByRole('tab', { name: labels.tabs.optOut }).click();
+  await page.getByRole('tab', { name: settings.tabs.optOut }).click();
   await page.getByRole('row').filter({ hasText: 'Resident' }).getByRole('checkbox').check();
   await page.getByRole('button', { name: labels.optOutRemove, exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: labels.optOutRemove, exact: true }).click();
@@ -122,11 +122,11 @@ try {
   assert.deepEqual(optOutDeletes, [['opt-out-1']]);
 
   grant = 1;
-  await page.reload({ waitUntil: 'commit' });
+  await page.goto(`${BASE_URL}/settings?tab=rules`, { waitUntil: 'commit' });
   await page.getByText('Charge {{Amount}}', { exact: true }).waitFor();
   assert.equal(await addRule.count(), 0);
   assert.equal(await page.getByRole('button', { name: labels.editRule, exact: true }).count(), 0);
-  await page.getByRole('tab', { name: labels.tabs.optOut }).click();
+  await page.getByRole('tab', { name: settings.tabs.optOut }).click();
   assert.equal(await page.getByRole('button', { name: labels.optOutAdd, exact: true }).count(), 0);
   grant = 0;
   await page.reload({ waitUntil: 'commit' });

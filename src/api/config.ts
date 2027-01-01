@@ -170,6 +170,19 @@ export const RSV_MEMBERSHIP_ENDPOINTS = {
   myCancel: '/api/rsv/Membership/MyCancel',
 } as const;
 
+export const LICENSE_ENDPOINTS = {
+  get: '/api/core/License/Get',
+  updateFromServer: '/api/core/License/UpdateFromServer',
+  updateFromFile: '/api/core/License/UpdateFromFile',
+} as const;
+/** The server itself waits for the company server (LicenseSettings:TimeoutInSecond, 30 by default), so the browser waits longer. */
+export const LICENSE_SERVER_TIMEOUT_MS = 90_000;
+
+export const SYSTEM_CONFIG_ENDPOINTS = {
+  get: '/api/core/Config/GetSystemConfig',
+  save: '/api/core/Config/SaveSystemConfig',
+} as const;
+
 export const VISITOR_SETTING_ENDPOINTS = {
   get: '/api/core/VisitorSetting/Get',
   save: '/api/core/VisitorSetting/Save',
@@ -487,6 +500,8 @@ export const FIN_SETUP_ENDPOINTS = {
   quickSetup: '/api/fin/FinSetup/QuickSetup',
   residentUsers: '/api/fin/FinSetup/ResidentUsers',
   menuBundleApply: '/api/fin/FinSetup/MenuBundleApply',
+  numberFormats: '/api/fin/FinSetup/NumberFormats',
+  numberFormatSave: '/api/fin/FinSetup/NumberFormatSave',
 } as const;
 
 export const FIN_REFERENCE_DATA_ENDPOINTS = {

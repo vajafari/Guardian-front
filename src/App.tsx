@@ -76,7 +76,7 @@ import { SpaceRsvSettingsPage } from './pages/SpaceRsvSettingsPage';
 import { MyReservationsPage } from './pages/MyReservationsPage';
 import { MyNotificationSettingsPage } from './pages/MyNotificationSettingsPage';
 import { MyNotificationsPage } from './pages/MyNotificationsPage';
-import { NotificationAdminPage } from './pages/NotificationAdminPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { MyMembershipsPage } from './pages/MyMembershipsPage';
 import { SurveysPage } from './pages/SurveysPage';
 import { EditSurveyPage } from './pages/EditSurveyPage';
@@ -207,7 +207,9 @@ function App() {
                 <Route path="/my-reservations" element={<MyReservationsPage />} />
                 <Route path="/my-notifications" element={<MyNotificationsPage />} />
                 <Route path="/my-notification-settings" element={<MyNotificationSettingsPage />} />
-                <Route path="/settings/notifications" element={<NotificationAdminPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                {/* The address of the notification rules before the settings page had other tabs. */}
+                <Route path="/settings/notifications" element={<Navigate to="/settings?tab=rules" replace />} />
                 <Route path="/my-memberships" element={<MyMembershipsPage />} />
                 <Route path="/visitor-settings" element={<VisitorSettingsPage />} />
                 <Route path="/surveys" element={<SurveysPage />} />

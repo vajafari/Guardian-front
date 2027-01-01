@@ -181,7 +181,8 @@ data/         menuAccess.ts (route → menu codes), userGroupMenus.ts (catalog o
               text), deviceEvents.ts (the kinds of events of a door and of its reader; names `deviceEvents.<number>`), refusalReasons.ts
               (why a passage was refused; texts `refusalReasons.<code>`), timeZones.ts
 hooks/        useSyncDocumentDirection (keeps <html dir/lang> in sync), useDateFormat (formatDate/DateTime/Time for display),
-              useFormTabs, useProducerLabel (device producer + Suprema SDK → label), useBuildingDoorForm (opens the door form for a new
+              useFormTabs (the tab of a dialog, or of a page that keeps it in the address), useNotificationAdmin (what the two notification tabs of
+              the settings share), useProducerLabel (device producer + Suprema SDK → label), useBuildingDoorForm (opens the door form for a new
               or a saved door), useDoorChoices (what a door may point to: boards, readers, plate cameras, elevators, parkings with their
               building, and the rows of their pickers), useAccessLevelDoors,
               useLevelElevators (the elevators whose door is in the chosen access levels: the floors of an access group),
@@ -415,9 +416,19 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   exactly the buildings chosen in its form (nothing is derived from contracts): «برخی ساختمان‌ها و افراد» has buildings and persons, «فقط خودش»
   buildings only, admin and «تمامی ساختمان‌ها» see all.
 - **Notifications & surveys**: header bell + «اعلان‌های من» `/my-notifications` (the user's unread system messages; open to every
-  signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs under
-  `/settings/notifications`; visitors: only their settings so far, `/visitor-settings` (menu 3100, side-menu group «مراجعین», shown only
+  signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs are two
+  tabs of `/settings`; visitors: only their settings so far, `/visitor-settings` (menu 3100, side-menu group «مراجعین», shown only
   when the licence has the module), with the guests tab of the unit and space forms and the approval tick of the building form; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
+- **Settings** `/settings` (`SettingsPage`, menu 99): four tabs, the open one in the address (`?tab=system|license|rules|optOut`), each read when it is opened
+  first. `/settings/notifications` leads to the rules.
+  - «تنظیمات سیستم» (`SystemSettingsPanel`, texts `systemSettings`): the rows of `core.SystemConfig` an admin may change, one `SettingCard` per subject and one
+    save, which sends only the changed one of its two endpoints (`Config/SaveSystemConfig` takes the whole object, `FinSetup/NumberFormatSave` the changed
+    formats). The captcha is offered only when it is already the saved choice, because the sign-in page has none. A new field needs its limits in
+    `SYSTEM_SETTING_LIMITS`, a label, a hint and its error code.
+  - «مجوز استفاده» (`LicensePanel`, texts `license` and `applicationInfo`): what the customer bought (`useApplicationInfo`), how much is in use
+    (`License/Get`), and the update from the company server or with a file. After an update the whole page is loaded again, so the menus follow the licence.
+  - A page or group of the side menu with a `module` is shown only when the licence has it. Accounting hides its two groups («مالی» with the quick setup, and
+    the reports) and the number formats of «تنظیمات سیستم»; its pages still open by their address. Payment and report maker hide nothing yet.
 - Not built (deliberate): MapSchematic, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
   Full list of gaps and scope cuts: `TODO.md` §2. fin design notes: `FIN_MODULE_PLAN.md`. UAT scenarios: `UAT_TEST_SCENARIOS.md`.
 
@@ -716,6 +727,8 @@ The user expects Claude to test new or changed code itself, against the real Bac
    - Existing checks (run in full for a big test, when the user asks; for a single change run at most the one that covers exactly
      the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
+     `settings-page.mjs` (`/settings`: tabs and address, the system settings saved and put back, number formats, the licence with made answers — both
+     updates, every refusal, the menu after it —, the sign-in messages of a missing licence, en dark / ar / 390 px, a view-only user in `GUARDIAN_UI_VIEWER`),
      `visitor-settings.mjs` (the guests: the tab of the unit and space forms, grids and view dialogs, the approval tick of a building, the page
      `/visitor-settings`, an installation without the module, en dark / ar / 390 px, `pw_view_3100` / `pw_edit_3100` / `pw_none`; it makes its own data
      through the API and puts the settings back),
