@@ -5,6 +5,7 @@ import { extractErrorCodes } from './errorCodes';
 import type { PersonAndDeviceOperationResult } from '../types/guardianControllerBoard';
 import {
   MembershipError,
+  type MembershipContractEndWarning,
   type MembershipErrorCode,
   type MembershipFullInfo,
   type MembershipSavePayload,
@@ -53,6 +54,20 @@ export async function addMembership(payload: MembershipSavePayload): Promise<Per
   try {
     const { data } = await httpClient.post<PersonAndDeviceOperationResult[]>(RSV_MEMBERSHIP_ENDPOINTS.add, payload);
     return data ?? [];
+  } catch (err) {
+    throw mapMembershipError(err);
+  }
+}
+
+/**
+ * Asked before the save, with its body: a membership that outlives the contract of the member is saved, but it is closed when the contract ends.
+ * A membership that cannot be saved is refused here with the error of the save. `isResident`: the resident asks for it, not the manager.
+ */
+export async function getMembershipContractEndWarning(payload: MembershipSavePayload, isResident: boolean): Promise<MembershipContractEndWarning> {
+  try {
+    const { data } = await httpClient.post<MembershipContractEndWarning>(
+      isResident ? RSV_MEMBERSHIP_ENDPOINTS.myContractEndWarning : RSV_MEMBERSHIP_ENDPOINTS.contractEndWarning, payload);
+    return data;
   } catch (err) {
     throw mapMembershipError(err);
   }

@@ -410,6 +410,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   chooses it on the grid of all units, the resident from the units of his own contracts, every space is offered with its building
   under it, and another space keeps the unit and the people. A resident sees the spaces of the buildings of his user group, so a group of residents needs its
   buildings, the common one included. `39023`: something has to be paid and the two buildings are not in one accounting entity.
+  A membership that outlives the contract of the member: both forms ask the server before the save (`useMembershipContractEndWarning`); the first
+  click only shows `MembershipContractEndAlert` and the button becomes «ثبت با وجود هشدار», the second one saves.
 - **fin**: setup wizard, charge plans/components/coefficients/discounts, charge issue, service billing (+types), late-fee run,
   cash accounts, cash/fund transfer, receipt, building deposit (+movements), unidentified deposit, forgiveness, cheque + cheque fate,
   party payment, expense invoice, payroll, journal entry viewer, all FinReport screens.
@@ -881,7 +883,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      traffic, the device event report), `door-access-report.mjs` (the
      report: contract / group / temporary rows, another moment, filters, a user with only that menu), `person-car-forms.mjs` (no
      access on the person page, the car's «روش شناسایی خودرو»), `user-group-buildings.mjs` (the buildings and persons of each access type of a
-     user group, what is sent and stored), `rsv-buildings.mjs` (reservations and memberships between buildings, the manager's and the resident's
+     user group, what is sent and stored), `membership-contract-end.mjs` (the warning of a membership that outlives the contract, in both forms), `rsv-buildings.mjs` (reservations and memberships between buildings, the manager's and the resident's
      forms; the saves are answered by the check itself unless `GUARDIAN_UI_REAL_RSV=1`), `temp-access-form.mjs` (the temp access form and grid:
      the counting fields, one door taken by itself, another level, doors that come late, fail or leave the level, filters, a user with only
      that menu), `space-counting-doors.mjs` (the same fields of a space, the view dialog, a plan with a traffic count, the level form that

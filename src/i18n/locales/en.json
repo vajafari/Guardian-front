@@ -4960,6 +4960,13 @@
     "addButton": "New membership",
     "addTitle": "Add membership (manager)",
     "save": "Add membership",
+    "saveWithWarning": "Save despite the warning",
+    "contractEndWarning": {
+      "longer": "The contract of this member ends on {{contractEnd}}, but the membership runs until {{membershipEnd}}.",
+      "withoutEnd": "The contract of this member ends on {{contractEnd}}, but this membership has no end day.",
+      "closed": "If the contract is not renewed, the membership is closed after the contract ends.",
+      "closedWithoutRefund": "If the contract is not renewed, the membership is closed after the contract ends and nothing is refunded."
+    },
     "empty": "No memberships found",
     "loadError": "Could not load memberships",
     "allSpaces": "All spaces",

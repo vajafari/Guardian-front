@@ -2,10 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addMyMembership, getMyMembershipSpaces } from '../api/membershipService';
 import { getMyContracts } from '../api/contractService';
+import { useMembershipContractEndWarning } from '../hooks/useMembershipContractEndWarning';
 import { MembershipError, type MembershipErrorCode, type MembershipStatus, type MyMembershipSpace } from '../types/membership';
 import type { MyContract } from '../types/contract';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { DateInput } from './DateInput';
+import { MembershipContractEndAlert } from './MembershipContractEndAlert';
 import { todayIsoDate } from '../utils/dateTime';
 import { SearchableSelect } from './SearchableSelect';
 
@@ -42,6 +44,15 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
   const contractsWithUnit = contracts.filter((contract) => contract.buildingUnitId);
   const selectedContract = contracts.find((contract) => contract.id === contractId);
   const today = todayIsoDate();
+  const payload = {
+    buildingSpaceId,
+    membershipPlanId,
+    personId,
+    buildingUnitId: selectedContract?.buildingUnitId ?? '',
+    startDate,
+    description: description.trim() || null,
+  };
+  const { warning, confirmSave } = useMembershipContractEndWarning(payload, true);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -49,14 +60,8 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
     if (!selectedContract?.buildingUnitId) return;
     setIsSubmitting(true);
     try {
-      const status = await addMyMembership({
-        buildingSpaceId,
-        membershipPlanId,
-        personId,
-        buildingUnitId: selectedContract.buildingUnitId,
-        startDate,
-        description: description.trim() || null,
-      });
+      if (!(await confirmSave())) return;
+      const status = await addMyMembership(payload);
       onSaved(status);
       onClose();
     } catch (err) {
@@ -74,6 +79,7 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
             {t(`memberships.errors.${error}`)}
           </Alert>
         )}
+        {warning && <MembershipContractEndAlert warning={warning} isPaid={(selectedSpace?.membershipPlans ?? []).some((plan) => plan.id === membershipPlanId && plan.price > 0)} />}
         <div className="grid grid-cols-2 gap-3">
           <FormItem label={t('memberships.fields.space')} htmlFor="myMembershipSpace">
             <SearchableSelect
@@ -138,7 +144,7 @@ function MyMembershipFormBody({ onClose, onSaved }: Omit<MyMembershipFormDialogP
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('myMemberships.hint')}</p>
         <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
-          {t('myMemberships.submit')}
+          {t(warning ? 'memberships.saveWithWarning' : 'myMemberships.submit')}
         </Button>
       </FormContainer>
     </form>

@@ -46,6 +46,16 @@ export interface MembershipSavePayload {
   description: string | null;
 }
 
+/**
+ * Membership/ContractEndWarning and /MyContractEndWarning: does the membership go on after the contract of the member ends. Days are "YYYY-MM-DD";
+ * membershipEndDate is null for a traffic-only plan, contractEndDate for a contract without an end.
+ */
+export interface MembershipContractEndWarning {
+  hasWarning: boolean;
+  membershipEndDate: string | null;
+  contractEndDate: string | null;
+}
+
 /** Membership/MySpaces item — the space's setting with its active plans, joined with titles (DtoMembershipSettingFullInfo). */
 export interface MyMembershipSpace extends MembershipSetting {
   buildingSpaceTitle: string;

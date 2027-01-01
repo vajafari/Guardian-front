@@ -161,11 +161,13 @@ export const RSV_RESERVATION_ENDPOINTS = {
 export const RSV_MEMBERSHIP_ENDPOINTS = {
   search: '/api/rsv/Membership/Search',
   add: '/api/rsv/Membership/Add',
+  contractEndWarning: '/api/rsv/Membership/ContractEndWarning',
   cancel: '/api/rsv/Membership/Cancel',
   approve: (id: string) => `/api/rsv/Membership/Approve/${id}`,
   reject: '/api/rsv/Membership/Reject',
   mySpaces: '/api/rsv/Membership/MySpaces',
   myAdd: '/api/rsv/Membership/MyAdd',
+  myContractEndWarning: '/api/rsv/Membership/MyContractEndWarning',
   mySearch: '/api/rsv/Membership/MySearch',
   myCancel: '/api/rsv/Membership/MyCancel',
 } as const;

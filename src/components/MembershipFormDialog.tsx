@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addMembership } from '../api/membershipService';
 import { getMembershipSetting } from '../api/rsvSettingService';
+import { useMembershipContractEndWarning } from '../hooks/useMembershipContractEndWarning';
 import { useSharedSpaceOptions } from '../hooks/useSharedSpaceOptions';
 import { MembershipError, type MembershipErrorCode } from '../types/membership';
 import type { MembershipPlan } from '../types/rsvSetting';
@@ -9,6 +10,7 @@ import type { PersonAndDeviceOperationResult } from '../types/guardianController
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { BuildingPlacePickerField, type BuildingPlace } from './BuildingPlacePickerField';
 import { DateInput } from './DateInput';
+import { MembershipContractEndAlert } from './MembershipContractEndAlert';
 import { PersonPickerField } from './PersonPickerField';
 import { SearchableSelect } from './SearchableSelect';
 
@@ -33,6 +35,16 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<MembershipErrorCode | null>(null);
 
+  const payload = {
+    buildingSpaceId,
+    membershipPlanId,
+    personId,
+    buildingUnitId: unit?.id ?? '',
+    startDate,
+    description: description.trim() || null,
+  };
+  const { warning, confirmSave } = useMembershipContractEndWarning(payload, false);
+
   const handleSpaceChange = (spaceId: string) => {
     setBuildingSpaceId(spaceId);
     setMembershipPlanId('');
@@ -47,14 +59,8 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
     if (!unit) return;
     setIsSubmitting(true);
     try {
-      const results = await addMembership({
-        buildingSpaceId,
-        membershipPlanId,
-        personId,
-        buildingUnitId: unit.id,
-        startDate,
-        description: description.trim() || null,
-      });
+      if (!(await confirmSave())) return;
+      const results = await addMembership(payload);
       onSaved(results);
       onClose();
     } catch (err) {
@@ -72,6 +78,7 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
             {t(`memberships.errors.${error}`)}
           </Alert>
         )}
+        {warning && <MembershipContractEndAlert warning={warning} isPaid={plans.some((plan) => plan.id === membershipPlanId && plan.price > 0)} />}
         <div className="grid grid-cols-2 gap-3">
           <FormItem label={t('memberships.fields.space')} htmlFor="membershipSpace">
             <SearchableSelect id="membershipSpace" options={spaces} value={buildingSpaceId} onChange={handleSpaceChange} required />
@@ -108,7 +115,7 @@ function MembershipFormBody({ onClose, onSaved }: Omit<MembershipFormDialogProps
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('memberships.managerHint')}</p>
         <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-5">
-          {t('memberships.save')}
+          {t(warning ? 'memberships.saveWithWarning' : 'memberships.save')}
         </Button>
       </FormContainer>
     </form>

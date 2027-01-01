@@ -197,7 +197,8 @@ try {
     await dialog.locator('#membershipStartDate').fill(dates.formatIsoDate(DAY, 'fa'));
 
     await choosePeople(page, t, dialog.locator('#membershipPerson'), m.fields.person, [named(stranger)]);
-    let sent = await submit(page, dialog, path);
+    // The form asks for the warning of the contract end before the save, and the server refuses there with the error of the save.
+    let sent = await submit(page, dialog, '/api/rsv/Membership/ContractEndWarning');
     await dialog.getByText(m.errors['person-not-resident'], { exact: true }).waitFor();
     check('membership: somebody who does not live in the unit is refused by name (39203)', sent.status !== 200 && await dialog.isVisible());
 
