@@ -28,9 +28,9 @@ const number = (value, language = 'fa') => new Intl.NumberFormat(language).forma
 
 const LICENCE = {
   modules: 1 | 2 | 8 | 16 | 256, serialNumber: 77, customerName: 'مجتمع آزمایشی', expireDate: isoDay(200), personCount: 100, deviceCount: 10, totalDeviceCount: 20,
-  supremaProducerVersions: [2], accountingMode: 2, activeProducers: 2 | 16 | 32,
+  supremaProducerVersions: [2], accountingMode: 2, activeProducers: 2 | 16 | 32, customerNumber: 'C-77', licenseIssueDate: '2026-12-01T08:00:00Z',
+  isLicenseServerAddressSet: true, usedPersonCount: 40, usedDeviceCount: 9, usedTotalDeviceCount: 20,
 };
-const USAGE = { customerNumber: 'C-77', issueDate: '2026-12-01T08:00:00Z', isServerAddressSet: true, usedPersonCount: 40, usedDeviceCount: 9, usedTotalDeviceCount: 20 };
 /** Answers about the licence; `state` may be changed while the page is open. An update that is accepted puts `state.next` in place. */
 async function mockLicence(page, state) {
   const headers = { 'access-control-allow-origin': new URL(BASE_URL).origin, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*, authorization, content-type, x-time-contract' };
@@ -40,7 +40,6 @@ async function mockLicence(page, state) {
   await page.route('**/api/core/License/**', (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    if (request.url().endsWith('/Get')) return answer(route, state.usage);
     state.uploads.push({ url: request.url(), body: request.postData() ?? '' });
     if (state.refusal) return answer(route, { errorCodes: [state.refusal] }, 500);
     state.info = state.next;
@@ -135,12 +134,12 @@ part('system settings', async ({ page, shot, apiLog }) => {
 part('licence', async ({ page, shot }) => {
   const t = locales.fa;
   const l = t.license;
-  const state = await mockLicence(page, { info: LICENCE, usage: USAGE, next: { ...LICENCE, modules: 1, accountingMode: 1, activeProducers: 16 | 32 } });
+  const state = await mockLicence(page, { info: LICENCE, next: { ...LICENCE, modules: 1, accountingMode: 1, activeProducers: 16 | 32 } });
   await open(page, '/settings?tab=license');
   const panel = page.getByRole('tabpanel');
   await panel.getByRole('meter').first().waitFor();
   const text = await panel.innerText();
-  check('the band shows the customer, the numbers and the days left', [LICENCE.customerName, USAGE.customerNumber, '77', fill(l.status.valid, { days: number(200) }),
+  check('the band shows the customer, the numbers and the days left', [LICENCE.customerName, LICENCE.customerNumber, '77', fill(l.status.valid, { days: number(200) }),
     t.applicationInfo.accountingModes['2']].every((value) => text.includes(value)), text.slice(0, 300));
   check('the meters: room left, almost full, full', text.includes(fill(l.usage.left, { left: number(60) })) && text.includes(fill(l.usage.nearlyFull, { left: number(1) })) && text.includes(l.usage.full));
   const states = async (names) => Object.fromEntries(await Promise.all(Object.entries(names).map(async ([flag, name]) => [flag,
@@ -187,7 +186,12 @@ part('licence', async ({ page, shot }) => {
   check('a page of a returned module is not found in the menu search either', !(await menu()).split('\n').includes(t.menu.elevators));
   await page.getByPlaceholder(t.menu.search ?? '').or(page.locator('aside input, nav input')).first().fill(t.menu.receipts);
   check('nor a page of accounting', !(await menu()).split('\n').includes(t.menu.receipts));
+  await open(page, '/settings');
+  await page.locator('#passwordMinLength').waitFor();
+  state.info = { ...state.info, usedPersonCount: 41 };
   await tab(page, t, 'license').click();
+  await panel.locator('[role=meter][aria-valuenow="41"]').waitFor();
+  check('opening the tab counts the persons again', true);
   await page.reload({ waitUntil: 'commit' });
   await panel.getByRole('meter').first().waitFor();
   check('«the new licence is in place» is said once', await page.getByText(l.updated).count() === 0);
@@ -200,9 +204,9 @@ part('licence', async ({ page, shot }) => {
 part('licence states', async ({ page, shot }) => {
   const t = locales.fa;
   const l = t.license;
-  const state = await mockLicence(page, { info: { ...LICENCE, expireDate: isoDay(5) }, usage: { ...USAGE, isServerAddressSet: false, issueDate: null } });
+  const state = await mockLicence(page, {});
   const band = async (expireDate) => {
-    state.info = { ...LICENCE, expireDate };
+    state.info = { ...LICENCE, expireDate, isLicenseServerAddressSet: false, licenseIssueDate: null };
     await open(page, '/settings?tab=license');
     await page.getByRole('meter').first().waitFor();
     return page.getByRole('region', { name: l.summary }).innerText();
@@ -231,7 +235,7 @@ part('sign-in messages', async ({ page }) => {
 
 for (const [name, language, options] of [['en dark', 'en', { colorScheme: 'dark' }], ['ar', 'ar', {}], ['390 px', 'fa', { width: 390 }]]) {
   part(name, async ({ page, shot }) => {
-    await mockLicence(page, { info: LICENCE, usage: USAGE });
+    await mockLicence(page, { info: LICENCE });
     if (options.width) await page.evaluate(() => localStorage.setItem('guardian.sidebar', 'closed'));
     for (const [id, ready] of [['system', '#passwordMinLength'], ['license', '[role=meter]']]) {
       await open(page, `/settings?tab=${id}`);

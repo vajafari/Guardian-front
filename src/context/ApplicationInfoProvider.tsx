@@ -5,7 +5,7 @@ import { ApplicationInfoContext, type ApplicationInfoValue } from './application
 
 type State = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; info: ApplicationInfo };
 
-/** Loads the licence settings of this installation once, when the app starts (anonymous, so also on the login page). */
+/** Loads the licence of this installation when the app starts (anonymous, so also on the login page). */
 export function ApplicationInfoProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -14,14 +14,14 @@ export function ApplicationInfoProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     getApplicationInfo()
       .then((info) => !cancelled && setState({ status: 'ready', info }))
-      .catch(() => !cancelled && setState({ status: 'failed' }));
+      .catch(() => !cancelled && setState((current) => (current.status === 'ready' ? current : { status: 'failed' })));
     return () => {
       cancelled = true;
     };
   }, [attempt]);
 
   const reload = useCallback(() => {
-    setState({ status: 'loading' });
+    setState((current) => (current.status === 'ready' ? current : { status: 'loading' }));
     setAttempt((value) => value + 1);
   }, []);
 

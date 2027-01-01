@@ -169,7 +169,8 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
 context/      AuthContext, ThemeContext, MenuAccessProvider (+ menuAccessContext, useMenuAccess),
               GridProfileProvider (+ gridProfileContext) — the user's saved grid layouts, mounted in ProtectedRoute,
               ApplicationInfoProvider (+ applicationInfoContext, useApplicationInfo) — licence info from the anonymous
-              GeneralInfo/GetApplicationInfo (modules, Suprema SDKs, counts), shown on `/about` (footer link),
+              GeneralInfo/GetApplicationInfo (everything about the licence: customer, dates, modules, producers, limits and how much of
+              them is in use), shown on `/about` (footer link) and in the licence tab of the settings; `reload` keeps what is shown,
               UnreadNotificationsProvider (+ unreadNotificationsContext, useUnreadNotifications) — the unread system message
               count, mounted in DashboardLayout; the backend has no push channel for notifications, so it asks every minute while
               the tab is in front and again on coming back to it (`hooks/useUnreadNotificationList` loads the list for the bell and the page)
@@ -427,8 +428,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
     save, which sends only the changed one of its two endpoints (`Config/SaveSystemConfig` takes the whole object, `FinSetup/NumberFormatSave` the changed
     formats). The captcha is offered only when it is already the saved choice, because the sign-in page has none. A new field needs its limits in
     `SYSTEM_SETTING_LIMITS`, a label, a hint and its error code.
-  - «مجوز استفاده» (`LicensePanel`, texts `license` and `applicationInfo`): what the customer bought (`useApplicationInfo`), how much is in use
-    (`License/Get`), and the update from the company server or with a file. After an update the whole page is loaded again, so the menus follow the licence.
+  - «مجوز استفاده» (`LicensePanel`, texts `license` and `applicationInfo`): what the customer bought and how much is in use (`useApplicationInfo`, read
+    again when the tab opens), and the update from the company server or with a file. After an update the whole page is loaded again, so the menus follow the licence.
   - A page or group of the side menu with a `module` is shown only when the licence has it. Accounting hides its two groups («مالی» with the quick setup, and
     the reports) and the number formats of «تنظیمات سیستم»; its pages still open by their address. Payment and report maker hide nothing yet.
 - **Guests** (texts that the pages share under `visitorForms`, the rest under `visitorFormApprovals` and `myVisitorForms`): the three pages use one grid,

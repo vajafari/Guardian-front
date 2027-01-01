@@ -171,7 +171,6 @@ export const RSV_MEMBERSHIP_ENDPOINTS = {
 } as const;
 
 export const LICENSE_ENDPOINTS = {
-  get: '/api/core/License/Get',
   updateFromServer: '/api/core/License/UpdateFromServer',
   updateFromFile: '/api/core/License/UpdateFromFile',
 } as const;

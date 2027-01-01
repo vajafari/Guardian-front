@@ -4,12 +4,12 @@ import {
   HiCheckCircle, HiExclamation, HiOutlineBadgeCheck, HiOutlineCalculator, HiOutlineCreditCard, HiOutlineCube, HiOutlineDocumentReport,
   HiOutlineMinusCircle, HiOutlineRefresh, HiOutlineServer, HiOutlineSwitchVertical, HiOutlineTruck, HiOutlineUpload, HiOutlineUserAdd, HiXCircle,
 } from 'react-icons/hi';
-import { getLicenseInfo, updateLicenseFromFile, updateLicenseFromServer } from '../api/licenseService';
+import { updateLicenseFromFile, updateLicenseFromServer } from '../api/licenseService';
 import { useApplicationInfo } from '../context/useApplicationInfo';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { APPLICATION_MODULES, APPLICATION_PRODUCERS, hasFlag } from '../types/applicationInfo';
 import { PRODUCER_SUPREMA } from '../types/device';
-import { LICENSE_WARNING_DAYS, LicenseError, type LicenseErrorCode, type LicenseInfo } from '../types/license';
+import { LICENSE_WARNING_DAYS, LicenseError, type LicenseErrorCode } from '../types/license';
 import { apiValueToIsoDate, isoToDayNumber, todayIsoDate } from '../utils/dateTime';
 import { Alert, Button, Spinner } from './ui';
 
@@ -41,30 +41,17 @@ export function LicensePanel({ canWrite }: { canWrite: boolean }) {
   const { formatDate, formatDateTime } = useDateFormat();
   const number = new Intl.NumberFormat(i18n.resolvedLanguage);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [license, setLicense] = useState<LicenseInfo>();
-  const [loadVersion, setLoadVersion] = useState(0);
-  const [loadError, setLoadError] = useState<LicenseErrorCode | null>(null);
   const [running, setRunning] = useState<'server' | 'file' | null>(null);
   const [error, setError] = useState<LicenseErrorCode | null>(null);
   const [isUpdated] = useState(() => sessionStorage.getItem(UPDATED_KEY) !== null);
+  const [wasLoaded] = useState(info !== null);
 
   useEffect(() => sessionStorage.removeItem(UPDATED_KEY), []);
 
+  // Read when the app started, maybe long ago: the persons and devices in use are counted again.
   useEffect(() => {
-    let isCurrent = true;
-    getLicenseInfo()
-      .then((value) => isCurrent && setLicense(value))
-      .catch((err) => isCurrent && setLoadError(err instanceof LicenseError ? err.code : 'load-failed'));
-    return () => {
-      isCurrent = false;
-    };
-  }, [loadVersion]);
-
-  const retry = () => {
-    setLoadError(null);
-    setLoadVersion((version) => version + 1);
-    if (status === 'failed') reload();
-  };
+    if (wasLoaded) reload();
+  }, [wasLoaded, reload]);
 
   const update = async (source: 'server' | 'file', send: () => Promise<void>) => {
     setError(null);
@@ -81,17 +68,17 @@ export function LicensePanel({ canWrite }: { canWrite: boolean }) {
     window.location.reload();
   };
 
-  if (loadError || status === 'failed') {
+  if (status === 'failed') {
     return (
       <Alert type="danger">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>{t(`license.errors.${loadError ?? 'load-failed'}`)}</span>
-          <Button type="button" size="sm" onClick={retry}>{t('license.retry')}</Button>
+          <span>{t('license.errors.load-failed')}</span>
+          <Button type="button" size="sm" onClick={reload}>{t('license.retry')}</Button>
         </div>
       </Alert>
     );
   }
-  if (!license || !info) return <div className="flex justify-center py-8"><Spinner size={24} /></div>;
+  if (!info) return <div className="flex justify-center py-8"><Spinner size={24} /></div>;
 
   const daysLeft = daysLeftUntil(info.expireDate);
   const validity = daysLeft === null ? { icon: <HiCheckCircle className="text-emerald-300" />, text: t('license.status.noEnd') }
@@ -116,9 +103,9 @@ export function LicensePanel({ canWrite }: { canWrite: boolean }) {
           </span>
         </div>
         <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 border-t border-white/20 pt-4 @2xs:grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-5">
-          <BandField label={t('license.fields.customerNumber')}><bdi>{license.customerNumber || '—'}</bdi></BandField>
+          <BandField label={t('license.fields.customerNumber')}><bdi>{info.customerNumber || '—'}</bdi></BandField>
           <BandField label={t('applicationInfo.fields.serialNumber')}><bdi>{info.serialNumber}</bdi></BandField>
-          <BandField label={t('license.fields.issueDate')}>{formatDateTime(license.issueDate)}</BandField>
+          <BandField label={t('license.fields.issueDate')}>{formatDateTime(info.licenseIssueDate)}</BandField>
           <BandField label={t('applicationInfo.fields.expireDate')}>{info.expireDate ? formatDate(info.expireDate) : t('applicationInfo.noExpireDate')}</BandField>
           <BandField label={t('applicationInfo.fields.accountingMode')}>
             {t(`applicationInfo.accountingModes.${info.accountingMode}`, { defaultValue: String(info.accountingMode) })}
@@ -128,9 +115,9 @@ export function LicensePanel({ canWrite }: { canWrite: boolean }) {
 
       <LicenseSection title={t('license.sections.usage')}>
         <div className="grid gap-3 @2xl:grid-cols-3">
-          <UsageMeter label={t('license.usage.persons')} used={license.usedPersonCount} limit={info.personCount} />
-          <UsageMeter label={t('license.usage.devices')} used={license.usedDeviceCount} limit={info.deviceCount} />
-          <UsageMeter label={t('license.usage.totalDevices')} used={license.usedTotalDeviceCount} limit={info.totalDeviceCount} />
+          <UsageMeter label={t('license.usage.persons')} used={info.usedPersonCount} limit={info.personCount} />
+          <UsageMeter label={t('license.usage.devices')} used={info.usedDeviceCount} limit={info.deviceCount} />
+          <UsageMeter label={t('license.usage.totalDevices')} used={info.usedTotalDeviceCount} limit={info.totalDeviceCount} />
         </div>
       </LicenseSection>
 
@@ -162,9 +149,9 @@ export function LicensePanel({ canWrite }: { canWrite: boolean }) {
           {error && <Alert type="danger" showIcon className="mb-3">{t(`license.errors.${error}`)}</Alert>}
           <div className="grid gap-3 @2xl:grid-cols-2">
             <ActionCard icon={<HiOutlineRefresh />} title={t('license.server.title')}
-              text={t(license.isServerAddressSet ? 'license.server.text' : 'license.server.noAddress')}>
+              text={t(info.isLicenseServerAddressSet ? 'license.server.text' : 'license.server.noAddress')}>
               <Button type="button" variant="solid" icon={<HiOutlineRefresh />} loading={running === 'server'}
-                disabled={!license.isServerAddressSet || running !== null} onClick={() => update('server', updateLicenseFromServer)}>
+                disabled={!info.isLicenseServerAddressSet || running !== null} onClick={() => update('server', updateLicenseFromServer)}>
                 {t(running === 'server' ? 'license.server.running' : 'license.server.button')}
               </Button>
             </ActionCard>

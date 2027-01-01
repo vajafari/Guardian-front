@@ -2,7 +2,7 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { LICENSE_ENDPOINTS, LICENSE_SERVER_TIMEOUT_MS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { LicenseError, type LicenseErrorCode, type LicenseInfo } from '../types/license';
+import { LicenseError, type LicenseErrorCode } from '../types/license';
 
 const ERROR_CODES: ReadonlyArray<[code: number, name: LicenseErrorCode]> = [
   [5600, 'file-invalid'], // LicenseStatusFileIsNotValid
@@ -17,20 +17,11 @@ const ERROR_CODES: ReadonlyArray<[code: number, name: LicenseErrorCode]> = [
   [5609, 'too-many-devices'], // LicenseStatusDeviceCountIsLessThanUsed
 ];
 
-function mapLicenseError(err: unknown, fallback: LicenseErrorCode): LicenseError {
+function mapLicenseError(err: unknown): LicenseError {
   if (!(err instanceof AxiosError)) return new LicenseError('unknown');
   if (!err.response) return new LicenseError('network-error');
   const errorCodes = extractErrorCodes(err.response.data);
-  return new LicenseError(ERROR_CODES.find(([code]) => errorCodes.includes(code))?.[1] ?? fallback);
-}
-
-export async function getLicenseInfo(): Promise<LicenseInfo> {
-  try {
-    const { data } = await httpClient.get<LicenseInfo>(LICENSE_ENDPOINTS.get);
-    return data;
-  } catch (err) {
-    throw mapLicenseError(err, 'load-failed');
-  }
+  return new LicenseError(ERROR_CODES.find(([code]) => errorCodes.includes(code))?.[1] ?? 'unknown');
 }
 
 /** The server asks the company server for the licence of this customer and puts it in place of the present one. */
@@ -38,7 +29,7 @@ export async function updateLicenseFromServer(): Promise<void> {
   try {
     await httpClient.post(LICENSE_ENDPOINTS.updateFromServer, null, { timeout: LICENSE_SERVER_TIMEOUT_MS });
   } catch (err) {
-    throw mapLicenseError(err, 'unknown');
+    throw mapLicenseError(err);
   }
 }
 
@@ -49,6 +40,6 @@ export async function updateLicenseFromFile(file: File): Promise<void> {
   try {
     await httpClient.post(LICENSE_ENDPOINTS.updateFromFile, form);
   } catch (err) {
-    throw mapLicenseError(err, 'unknown');
+    throw mapLicenseError(err);
   }
 }
