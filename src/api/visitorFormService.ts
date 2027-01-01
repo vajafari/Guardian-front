@@ -34,6 +34,9 @@ const ERROR_CODES: ReadonlyArray<[code: number, name: VisitorFormErrorCode]> = [
   [18572, 'no-card-to-return'], // VisitorFormStatusHasNoCardToReturn
   [18545, 'card-number-required'], // VisitorFormIdentificationTypeValueCanNotBeEmpty
   [18541, 'card-number-used'], // VisitorFormCardNumberAlreadyAssigned
+  [18573, 'face-required'], // VisitorFormStatusFaceImageIsRequired
+  [12, 'face-not-uploaded'], // UploadedExtensionFileIsNotValid
+  [17, 'face-not-uploaded'], // GeneralUploadedFileCanNotFound
   [18504, 'not-found'], // VisitorFormNotFoundInDatabaseOrYouAreNotAuthorizeToAccess
   [4506, 'place-not-found'], // BuildingStatusBuildingUnitNotFoundInDatabase
   [4510, 'place-not-found'], // BuildingStatusBuildingSpaceNotFoundInDatabaseOrYouAreNotAuthorizeToAccessIt
@@ -168,4 +171,10 @@ export async function cancelMyVisitorForm(id: string, cancelReason: string | nul
 export async function getVisitorFormQrCode(id: string, isResident: boolean): Promise<Blob> {
   const { data } = await httpClient.get<Blob>(isResident ? VISITOR_FORM_ENDPOINTS.myQrCode(id) : VISITOR_FORM_ENDPOINTS.qrCode(id), { responseType: 'blob' });
   return data;
+}
+
+/** The photo of a guest who is known by the face, for the staff only; null without one. */
+export async function getVisitorFormFaceImage(id: string): Promise<Blob | null> {
+  const { data } = await httpClient.get<Blob>(VISITOR_FORM_ENDPOINTS.faceImage(id), { responseType: 'blob' });
+  return data.size > 0 ? data : null;
 }

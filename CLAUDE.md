@@ -444,10 +444,14 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
     guest (`hasVisitorFormQrCode`), saves its picture and sends it with the share sheet of the phone (`navigator.share`; without it there is only the
     save button); after an invitation that needs no approval it opens by itself. The number of the code is in no answer, only in the picture. A resident
     sees that a guest has a card and whether it is back, without its number.
-  - **Card and QR code** (staff only): `VisitorFormFormDialog` asks the method among the active ones of the settings (not the face, which is not built) and, for
-    a card, its number; with one active method it is not asked. A saved card or QR code is only shown, and a request that waits gets its method after the
+  - **Card, QR code and face** (staff only): `VisitorFormFormDialog` asks the method among the active ones of the settings and, for a card, its number, for the
+    face a photo; with one active method it is not asked. A saved method is only shown (the photo of a face can be taken again), and a request that waits gets its method after the
     approval. `VisitorFormCardReturnDialog` is «عودت کارت», on a row whose `IsCardReturned` is false, also when the form was cancelled or is over.
     `VisitorFormQrDialog` opens by itself after a save that gave the guest a QR code, but not when a device did not take the guest: `DeviceResultsDialog` is open then. Enter in the card field saves nothing: a card reader on the desk types it.
+  - **Photo of the face:** `WebcamPhotoField` turns the webcam on, lets the user choose one when there are several, and gives an upright JPEG (3:4). It is not
+    mirrored, because the operator aims it at somebody else. The camera is off again after the photo, with another method and when the form closes. A browser
+    gives the camera only to a page opened with https or on localhost; each refusal has its own text (`webcam.errors`). The server takes the uploaded file with
+    the save, so each save uploads the photo again (`uploadImage`, then `faceImagePath`). `getVisitorFormFaceImage` reads the saved photo, for the staff only.
   - The device results of a save are inside its answer (`deviceResults`), so `saveVisitorForm` publishes them itself; the other calls answer the plain list.
   - A save answers 200 also when nothing was saved: `isSaved` with `messages` (1 error, 2 warning) from the query of the system admin. With only
     warnings the save button becomes «ذخیره با وجود هشدارها», and the next save sends `isWarningAccepted`; any change in the form takes that back.
@@ -746,7 +750,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
    installing. Everything lives in `tools/ui-check/`:
    - `session.mjs` — `openSession({ login, user, password, locale, colorScheme })` launches Edge, signs in and returns
      `{ page, apiLog, shot(name), close() }`; it logs page errors, console errors and every backend call. Reuse it, don't
-     re-write browser setup/login in each script.
+     re-write browser setup/login in each script. `cameras: 2` gives the page two fake webcams.
    - `smoke.mjs` — example check (login → persons grid). Run: `node tools/ui-check/smoke.mjs`.
    - `sign-in.mjs` — the sign-in page: the id of the browser in every try, wrong passwords, the message of each refusal, the form of a
      password that must be changed (with the cookie of its captcha).
@@ -759,7 +763,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `/visitor-settings`, an installation without the module, en dark / ar / 390 px, `pw_view_3100` / `pw_edit_3100` / `pw_none`; it makes its own data
      through the API and puts the settings back),
      `visitor-forms.mjs` (`/visitor-forms`: a guest of a unit and of a space, with and without a name, the end the system sets, every refusal of the form, a recurring
-     guest also over midnight, edit, view with history, cancel, a card (taken, given back, free again) and a QR code, the filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» with errors, warnings and
+     guest also over midnight, edit, view with history, cancel, a card (taken, given back, free again), a QR code and the face (with the fake cameras of Edge), the filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» with errors, warnings and
      a broken query, an installation without the module, en dark / ar / 390 px, `pw_view_3004` / `pw_edit_3004` / `pw_none`; the name of one part as an argument runs only that part;
      it deletes its guest forms with `sqlcmd`, on the server of `GUARDIAN_UI_SQL_SERVER` when that is set),
      `my-visitor-forms.mjs` (`/my-visitor-forms` and `/visitor-form-approvals`: a resident invites with and without an approval, the QR code on the screen, saved

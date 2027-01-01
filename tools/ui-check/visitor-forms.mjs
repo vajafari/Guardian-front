@@ -1,6 +1,7 @@
 // Live check of «برگه‌های مراجعین» (/visitor-forms, stage 2 of the visitor module): adding a guest to a unit and to a space, with and without a name,
 // the end that the system sets, the fields and refusals of the form, a recurring guest (also over midnight), editing, the view with its history,
-// cancelling, the card and the QR code of a guest (stage 4: choosing one, a number that is taken, giving the card back), the grid with its filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» (its section in the settings
+// cancelling, the card and the QR code of a guest (stage 4: choosing one, a number that is taken, giving the card back), the face of a guest (stage 5: a photo
+// taken with a fake camera, taking it again, the errors of the camera and that it is always turned off again), the grid with its filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» (its section in the settings
 // page, a broken query, errors and warnings of a save), an installation without the visitor module, en dark / ar / 390 px and the permissions.
 // Test data: access-world.mjs (made and deleted through the API). A guest form is never deleted in the application, only cancelled, so the forms of the
 // test building are deleted with `sqlcmd`, before the building. The settings and the query are put back as they were.
@@ -551,7 +552,7 @@ latePart('card and QR code', async ({ page, shot }) => {
 
   // Choosing a card.
   let dialog = await start('کارتی یک');
-  check('form: the methods of the settings are asked, without the face, and none is chosen', await dialog.getByRole('radio').count() === 3
+  check('form: the methods of the settings are asked and none is chosen', await dialog.getByRole('radio').count() === 4
     && (await Promise.all([NONE, CARD, QR].map((type) => radio(dialog, type).isChecked()))).every((isChecked) => !isChecked) && await cardField(dialog).count() === 0);
   await saveButton(dialog).click();
   check('form: nothing is saved without a method', requests === 0 && await radio(dialog, NONE).evaluate((input) => input.validity.valueMissing));
@@ -679,7 +680,7 @@ latePart('card and QR code', async ({ page, shot }) => {
   await dismiss(page, dialog);
   await page.unroute(`**${FORM}/GetById/*`);
   dialog = await openEdit(page, 'بعدا');
-  check('edit: a form without a method asks again, with its present one chosen', await radio(dialog, NONE).isChecked() && await dialog.getByRole('radio').count() === 3);
+  check('edit: a form without a method asks again, with its present one chosen', await radio(dialog, NONE).isChecked() && await dialog.getByRole('radio').count() === 4);
   await radio(dialog, QR).check();
   await cardField(dialog).fill('VIP-77');
   // The guest was sent to a reader that reads no QR code: the results are inside the answer of the save.
@@ -729,10 +730,187 @@ latePart('card and QR code', async ({ page, shot }) => {
   await dismiss(page, dialog);
 });
 
+latePart('face', async ({ page, shot }) => {
+  const types = fa.visitorSettings.identificationTypes;
+  const FACE = 4;
+  const cam = fa.webcam;
+  await saveSettings({ identificationTypes: [1, 2, FACE] });
+  // Every camera that the page opens is kept, to see that it is turned off again.
+  await page.addInitScript(() => {
+    window.openedCameras = [];
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      if (window.cameraError) throw new DOMException('', window.cameraError);
+      const stream = await original(constraints);
+      window.openedCameras.push(stream);
+      return stream;
+    };
+  });
+  await openPage(page);
+  const cameras = () => page.evaluate(() => window.openedCameras.map((stream) => stream.getTracks().some((track) => track.readyState === 'live')));
+  const allOff = async () => { await page.waitForTimeout(150); return (await cameras()).every((isOn) => !isOn); };
+  const radio = (dialog, type) => dialog.getByRole('radio', { name: types[type], exact: true });
+  const button = (dialog, name) => dialog.getByRole('button', { name, exact: true });
+  const photo = (root, name) => root.getByRole('img', { name: fill(vf.faceImage, { name }), exact: true });
+  const start = async (name) => {
+    const dialog = await openAdd(page);
+    await chooseOption(dialog, '#visitorFormPlace', { value: unitOption });
+    await dialog.locator('#visitorFormLastName').fill(name);
+    return dialog;
+  };
+  const turnOn = async (dialog, name = cam.turnOn) => { await button(dialog, name).click(); await dialog.locator('video').waitFor(); };
+  // The reader of the test world knows no face from a photo, so each save that sends the guest says so.
+  const deviceResults = page.locator('[role=dialog]', { has: page.locator('h4', { hasText: fa.deviceResults.title }) });
+  const closedWithResults = async (dialog) => {
+    await closed(dialog);
+    await deviceResults.waitFor();
+    const text = await deviceResults.innerText();
+    await dismiss(page, deviceResults);
+    return text;
+  };
+  const take = async (dialog) => { await dialog.locator('button:not([disabled])', { hasText: cam.capture }).click(); await dialog.locator('video').waitFor({ state: 'detached' }); };
+  const pictureOf = async (id) => (await page.context().request.get(`${process.env.GUARDIAN_API_URL}${FORM}/FaceImage/${id}`, { headers: { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem('guardian.token'))}` } })).body();
+  let requests = 0;
+  let uploads = 0;
+  page.on('request', (request) => {
+    if (request.url().includes(`${FORM}/Save/`)) requests += 1;
+    if (request.url().includes('/Upload/Image') && request.method() === 'POST') uploads += 1;
+  });
+
+  let dialog = await start('چهره یک');
+  await radio(dialog, FACE).check();
+  check('form: the face has no number field, the camera is off and there is no photo', await dialog.locator('#visitorFormCardValue').count() === 0 && (await cameras()).length === 0 && await dialog.getByRole('img', { name: cam.noPhoto }).isVisible());
+  await saveButton(dialog).click();
+  await dialog.getByText(vf.errors['face-required'], { exact: true }).waitFor();
+  check('form: nothing is saved without a photo', requests === 0 && uploads === 0);
+
+  // What the browser answers when there is no camera to give.
+  for (const [name, code] of [['NotAllowedError', 'not-allowed'], ['NotFoundError', 'not-found'], ['NotReadableError', 'busy'], ['TypeError', 'failed']]) {
+    await page.evaluate((value) => { window.cameraError = value; }, name);
+    await button(dialog, cam.turnOn).click();
+    await dialog.getByText(cam.errors[code], { exact: true }).waitFor();
+    check(`camera: ${name} is explained`, await button(dialog, cam.turnOn).isEnabled());
+  }
+  await shot('visitor-form-face-error');
+  await page.evaluate(() => { window.cameraError = null; window.keptDevices = navigator.mediaDevices; Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true }); });
+  await button(dialog, cam.turnOn).click();
+  await dialog.getByText(cam.errors['not-supported'], { exact: true }).waitFor();
+  check('camera: a page without https says so', true);
+  await page.evaluate(() => Object.defineProperty(navigator, 'mediaDevices', { value: window.keptDevices, configurable: true }));
+
+  // Two cameras; the chosen one is used.
+  await turnOn(dialog);
+  check('camera: the whole picture is in sight', await dialog.locator('video').evaluate((video) => { const box = video.getBoundingClientRect(); return [box.top + 2, box.bottom - 2].every((y) => video.parentElement.contains(document.elementFromPoint(box.left + box.width / 2, y))); }));
+  check('camera: on, with the hint and without the earlier error', (await cameras()).filter(Boolean).length === 1 && await dialog.getByText(cam.hint, { exact: true }).isVisible() && await dialog.getByText(cam.errors['not-supported'], { exact: true }).count() === 0);
+  const choice = dialog.locator('#webcamCamera');
+  const other = await choice.evaluate((select) => [...select.options].find((option) => !option.selected)?.value);
+  await choice.selectOption(other);
+  await page.waitForFunction(() => window.openedCameras.length === 2);
+  await dialog.locator('button:not([disabled])', { hasText: cam.capture }).waitFor();
+  check('camera: another one is chosen, and the first one is off', JSON.stringify(await cameras()) === JSON.stringify([false, true]) && await choice.inputValue() === other, JSON.stringify(await cameras()));
+  await shot('visitor-form-face-camera');
+  await take(dialog);
+  await dialog.locator('img').waitFor();
+  check('photo: shown, and the camera is off', await dialog.locator('img').isVisible() && await allOff() && await button(dialog, cam.retake).isVisible() && await dialog.getByText(vf.errors['face-required'], { exact: true }).count() === 0);
+  const size = await dialog.locator('img').evaluate((image) => image.decode().then(() => [image.naturalWidth, image.naturalHeight]));
+  check('photo: upright, 480 by 640', JSON.stringify(size) === '[480,640]', JSON.stringify(size));
+  await shot('visitor-form-face-photo');
+
+  // Another method drops the photo and turns the camera off.
+  await turnOn(dialog, cam.retake);
+  await radio(dialog, 2).check();
+  check('another method turns the camera off', await allOff() && await dialog.locator('#visitorFormCardValue').isVisible());
+  await radio(dialog, FACE).check();
+  check('and forgets the photo', await dialog.getByRole('img', { name: cam.noPhoto }).isVisible());
+
+  // The photo does not reach the server; then the query warns; then it is saved. Each save sends the photo again.
+  await turnOn(dialog);
+  await take(dialog);
+  await page.route('**/Upload/Image', (route) => route.fulfill({ status: 500, json: [1] }));
+  await saveButton(dialog).click();
+  await dialog.getByText(vf.errors['face-not-uploaded'], { exact: true }).waitFor();
+  check('save: a photo that does not arrive saves nothing', requests === 0);
+  await page.unroute('**/Upload/Image');
+  await saveQuery("SELECT 2 AS AlarmType, N'چهره' AS Message WHERE @IdentificationType = 4");
+  uploads = 0;
+  let sent = await save(page, dialog);
+  await dialog.getByText(vf.saveWithWarnings, { exact: true }).waitFor();
+  check('save: a warning keeps the photo in the form', sent.answer.isSaved === false && await dialog.locator('img').isVisible());
+  sent = await save(page, dialog);
+  check('save: accepted, with the photo sent again', sent.answer.isSaved && uploads === 2 && sent.body.isWarningAccepted === true && Boolean(sent.body.faceImagePath) && sent.body.identificationType === FACE && sent.body.identificationCardValue === null, JSON.stringify(sent));
+  await saveQuery('');
+  check('save: a reader that knows no face from a photo says so', (await closedWithResults(dialog)).includes('چهره را از روی عکس نمی شناسد'));
+  const id = sent.answer.id;
+  const row = gridRow(page, 'چهره یک');
+  await row.waitFor();
+  check('grid: the method, and neither a QR code nor a card to return', plain(await row.innerText()).includes(types[FACE]) && await row.getByRole('button', { name: vf.qrTitle, exact: true }).count() === 0 && await row.getByRole('button', { name: vf.returnCardTitle, exact: true }).count() === 0
+    && await page.getByRole('dialog', { name: vf.qrTitle }).count() === 0);
+
+  // The saved photo, and a new one.
+  const before = await pictureOf(id);
+  check('the server has a JPEG', before[0] === 0xff && before[1] === 0xd8, String(before.length));
+  dialog = await openEdit(page, 'چهره یک');
+  await photo(dialog, 'چهره یک').waitFor();
+  check('edit: the saved photo is shown and the method is fixed', await dialog.getByRole('radio').count() === 0 && await dialog.getByText(vf.faceFixed, { exact: true }).isVisible());
+  uploads = 0;
+  sent = await save(page, dialog);
+  await closedWithResults(dialog);
+  check('edit: without a new photo nothing is uploaded and it stays', sent.answer.isSaved && uploads === 0 && sent.body.faceImagePath === undefined && before.equals(await pictureOf(id)));
+  dialog = await openEdit(page, 'چهره یک');
+  await photo(dialog, 'چهره یک').waitFor();
+  await turnOn(dialog, cam.retake);
+  await page.waitForTimeout(300); // the fake camera moves
+  await take(dialog);
+  await shot('visitor-form-face-edit');
+  sent = await save(page, dialog);
+  await closedWithResults(dialog);
+  check('edit: the new photo replaces it', sent.answer.isSaved && uploads === 1 && !before.equals(await pictureOf(id)));
+  await row.getByRole('button', { name: vf.viewTitle, exact: true }).click();
+  const view = page.getByRole('dialog', { name: vf.viewTitle });
+  await photo(view, 'چهره یک').waitFor();
+  await view.locator('section li').first().waitFor();
+  const history = (await view.locator('section li').allInnerTexts()).map(plain);
+  check('view: the photo, the method and the new photo in the history', plain(await fieldOf(view, vf.fields.identificationType).innerText()) === types[FACE] && history.length === 2 && history[0].includes(vf.history.faceImageChanged), history.join(' | '));
+  await shot('visitor-form-face-view');
+  await dismiss(page, view);
+
+  // The camera never stays on behind a closed form, also when it answers late.
+  dialog = await start('بسته');
+  await radio(dialog, FACE).check();
+  await turnOn(dialog);
+  await page.evaluate(() => window.openedCameras.at(-1).getTracks()[0].dispatchEvent(new Event('ended')));
+  await dialog.getByText(cam.errors.stopped, { exact: true }).waitFor();
+  check('camera: one that is unplugged is said', await dialog.locator('video').count() === 0);
+  await turnOn(dialog);
+  await dismiss(page, dialog);
+  check('closing the form turns the camera off', await allOff());
+  dialog = await start('دیر');
+  await radio(dialog, FACE).check();
+  const count = (await cameras()).length;
+  await page.evaluate(() => { const list = navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices); navigator.mediaDevices.enumerateDevices = async () => { await new Promise((resolve) => setTimeout(resolve, 600)); return list(); }; });
+  await button(dialog, cam.turnOn).click();
+  await dismiss(page, dialog);
+  await page.waitForTimeout(900);
+  check('also when the camera answers after the form was closed', (await cameras()).length === count + 1 && await allOff(), JSON.stringify(await cameras()));
+
+  // The filter, and the only method in use.
+  const label = fill(fa.gridView.filterColumn, { column: vf.fields.identificationType });
+  const answered = page.waitForResponse((response) => response.url().includes('VisitorForm/GridViewData'));
+  await setFilterValues(page, label, [FACE]);
+  await answered;
+  await page.waitForTimeout(150);
+  check('grid: the guests with a face', await page.locator('tr.grid-view-row').count() === 1 && await row.isVisible());
+  await saveSettings({ identificationTypes: [FACE] });
+  dialog = await openAdd(page);
+  check('only the face in use: the photo is asked, not the method', await dialog.getByRole('radio').count() === 0 && await button(dialog, cam.turnOn).isVisible());
+  await dismiss(page, dialog);
+  await saveSettings();
+}, { cameras: 2 });
+
 // The card section and the QR code in the other languages, dark and on a phone, after the parts that change the settings.
 const LANGUAGE_PARTS = [['card en dark', 'en', { colorScheme: 'dark' }], ['card ar', 'ar', {}], ['card 390 px', 'fa', { width: 390 }]].filter(([name]) => !only || only === name);
 if (LANGUAGE_PARTS.length > 0) lateParts.push(async () => {
-  await saveSettings({ identificationTypes: [1, 2, 3] });
+  await saveSettings({ identificationTypes: [1, 2, 3, 4] });
   await Promise.all(LANGUAGE_PARTS.map(([name, language, options]) => browserPart(results, name, async ({ page, shot }) => {
     const t = locales[language];
     await open(page);
@@ -743,6 +921,13 @@ if (LANGUAGE_PARTS.length > 0) lateParts.push(async () => {
     check(`${name}: the section is translated and fits`, !/visitor(Forms|Settings)\./.test(await dialog.innerText()) && await dialog.getByText(t.visitorForms.cardNumberHint, { exact: true }).isVisible()
       && await dialog.locator('form, .dialog-content').first().evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
     await shot(`visitor-form-${name.replaceAll(' ', '-')}`);
+    await dialog.getByRole('radio', { name: t.visitorSettings.identificationTypes[4], exact: true }).check();
+    await dialog.getByRole('button', { name: t.webcam.turnOn, exact: true }).click();
+    await dialog.locator('button:not([disabled])', { hasText: t.webcam.capture }).waitFor();
+    await dialog.locator('video').scrollIntoViewIfNeeded();
+    check(`${name}: the camera is translated and fits`, !/(visitorForms|webcam)\./.test(await dialog.innerText()) && await dialog.getByText(t.webcam.hint, { exact: true }).isVisible()
+      && await dialog.locator('form, .dialog-content').first().evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
+    await shot(`visitor-form-face-${name.replaceAll(' ', '-')}`);
     await dismiss(page, dialog);
     const row = page.locator('tr.grid-view-row', { has: page.getByRole('button', { name: t.visitorForms.qrTitle, exact: true }) }).first();
     await row.getByRole('button', { name: t.visitorForms.qrTitle, exact: true }).click();
@@ -750,7 +935,7 @@ if (LANGUAGE_PARTS.length > 0) lateParts.push(async () => {
     await qr.locator('img').waitFor();
     check(`${name}: the QR code is translated and fits`, !(await qr.innerText()).includes('visitorForms.') && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot(`visitor-form-qr-${name.replaceAll(' ', '-')}`);
-  }, { language, ...options })));
+  }, { language, cameras: 2, ...options })));
   await saveSettings();
 });
 

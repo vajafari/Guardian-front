@@ -16,10 +16,13 @@ export const BASE_URL = process.env.GUARDIAN_UI_URL ?? 'https://localhost:5173';
 export const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), 'out');
 
 export async function openSession({
-  login = true, user, password, locale = 'fa-IR', colorScheme = 'light', headless = true, timezoneId,
+  login = true, user, password, locale = 'fa-IR', colorScheme = 'light', headless = true, timezoneId, cameras = 0,
 } = {}) {
   mkdirSync(OUT_DIR, { recursive: true });
-  const browser = await chromium.launch({ channel: 'msedge', headless });
+  // `cameras`: so many fake cameras that the browser gives without asking, each with a moving picture of its own.
+  // Without `--disable-gpu` a fake camera that was shown once cannot be opened again in headless Edge.
+  const args = cameras > 0 ? [`--use-fake-device-for-media-stream=device-count=${cameras}`, '--use-fake-ui-for-media-stream', '--disable-gpu'] : [];
+  const browser = await chromium.launch({ channel: 'msedge', headless, args });
   const context = await browser.newContext({
     ignoreHTTPSErrors: true,
     locale,

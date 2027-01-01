@@ -15,6 +15,7 @@ export const sameIds = (first, second) => JSON.stringify([...first].map(lower).s
 const lower = (id) => String(id).toLowerCase();
 
 const PRODUCER_GUARDIAN = 16;
+const PRODUCER_ZK = 1;
 const NATURE_EXCLUSIVE = 1;
 const NATURE_COMMON = 2;
 const ELEVATOR_DOOR = 2;
@@ -185,7 +186,8 @@ export async function createWorld(tag) {
   // ---------- board, doors with their readers, calendar ----------
   const [model] = await api('/api/core/GuardianControllerBoard/GetModels');
   const deviceTypes = await api('/api/core/DeviceType/GetAllDeviceTypes');
-  const readerType = deviceTypes.find((type) => type.producerNumber !== PRODUCER_GUARDIAN && type.hasUserStorage);
+  /** Always the same kind of reader: a ZK that reads a card and a QR code, and knows no face from a photo. The list has no order, so its first row differs per database. */
+  const readerType = deviceTypes.find((type) => type.producerNumber === PRODUCER_ZK && type.hasUserStorage && type.hasRfReader && !type.hasVisiblelight);
   /** A type of the simple readers: they are wired to a board, have no network address and store no users. */
   const simpleReaderType = deviceTypes.find((type) => type.title === 'RF Card Reader');
   const deviceBody = (deviceNumber, title, deviceTypeId) => ({

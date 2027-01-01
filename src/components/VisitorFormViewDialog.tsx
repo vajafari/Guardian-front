@@ -1,7 +1,8 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getVisitorFormById, getVisitorFormLog } from '../api/visitorFormService';
-import { CARD, NO_IDENTIFICATION, VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormLogRow } from '../types/visitorForm';
+import { getVisitorFormById, getVisitorFormFaceImage, getVisitorFormLog } from '../api/visitorFormService';
+import { CARD, FACE, NO_IDENTIFICATION, VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormLogRow } from '../types/visitorForm';
+import { useBlobUrl } from '../hooks/useBlobUrl';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { isolateLtr } from '../utils/dateTime';
 import { visitorIdentificationText, visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
@@ -18,6 +19,7 @@ const LOG_APPROVE = 68;
 const LOG_REJECT = 69;
 const LOG_IDENTIFICATION = 70;
 const LOG_CARD_RETURNED = 71;
+const LOG_FACE_IMAGE = 72;
 
 interface VisitorFormViewDialogProps {
   /** Id of the form to show; null keeps the dialog closed. */
@@ -49,6 +51,9 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
 
   const current = loaded?.id === formId ? loaded : null;
   const form = residentForm ?? current?.form;
+  // A resident sees that the guest is known by the face, not the photo.
+  const faceFormId = !residentForm && form?.identificationType === FACE ? form.id : null;
+  const faceImage = useBlobUrl(useMemo(() => (faceFormId ? () => getVisitorFormFaceImage(faceFormId) : null), [faceFormId]));
   const person = (fullName: string | null, username: string | null) => fullName || username || '—';
   // A change without a user was made by a job of the system, such as the end of the resident's contract.
   const changedBy = (fullName: string | null, username: string | null) => fullName || username || t('visitorForms.history.system');
@@ -106,6 +111,7 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
         method: visitorIdentificationText(t, { identificationType: Number(row.newValue) as VisitorForm['identificationType'], identificationCardValue: row.description }),
       });
     }
+    if (row.fieldType === LOG_FACE_IMAGE) return t('visitorForms.history.faceImageChanged');
     if (row.fieldType === LOG_CARD_RETURNED) return t('visitorForms.history.cardReturned', { number: isolateLtr(row.description ?? '') });
     return t('visitorForms.history.changed', {
       field: t(`visitorForms.history.fields.${row.fieldType}`),
@@ -140,6 +146,10 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
         {current?.error ? <Alert type="danger">{t(`visitorForms.errors.${current.error}`)}</Alert>
           : !form ? <div className="flex justify-center py-8"><Spinner size={24} /></div> : (
             <>
+              {faceImage.url && (
+                <img src={faceImage.url} alt={t('visitorForms.faceImage', { name: form.fullName })} className="mb-4 aspect-[3/4] w-32 rounded-xl border border-gray-200 object-cover dark:border-gray-700" />
+              )}
+              {faceImage.status === 'failed' && <Alert type="warning" className="mb-4">{t('webcam.errors.load-failed')}</Alert>}
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
                 {fields.map((field) => (
                   <div key={field.label} className={field.isWide ? 'col-span-2 min-w-0' : 'min-w-0'}>

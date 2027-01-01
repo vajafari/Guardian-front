@@ -8,12 +8,11 @@ export const VISITOR_FORM_STATUSES: readonly VisitorFormStatus[] = [1, 2, 3, 4, 
 /** Only a form that is waiting or confirmed, and whose time has not passed, can be edited or cancelled. */
 export const isVisitorFormOpen = (status: VisitorFormStatus): boolean => status === 1 || status === 2;
 
-/** VisitorIdentificationTypeEnumeration: the guest gets nothing of the devices, a card that comes back, or a QR code for the reader of the door. */
+/** VisitorIdentificationTypeEnumeration: the guest gets nothing of the devices, a card that comes back, a QR code for the reader of the door, or is known by the face. */
 export const NO_IDENTIFICATION = 1;
 export const CARD = 2;
 export const QR_CODE = 3;
-/** The methods that a guest form can have: the face is not built yet. */
-export const isSelectableIdentificationType = (type: VisitorIdentificationType): boolean => type !== 4;
+export const FACE = 4;
 /** The QR code of a form is there once it is confirmed, and until its time has passed. */
 export const hasVisitorFormQrCode = ({ status, identificationType }: Pick<VisitorForm, 'status' | 'identificationType'>): boolean =>
   status === 2 && identificationType === QR_CODE;
@@ -123,6 +122,8 @@ export interface VisitorFormSavePayload {
   /** null = not asked: the only active method, or the one that the saved form has. Of a form of the staff only. */
   identificationType: VisitorIdentificationType | null;
   identificationCardValue: string | null;
+  /** Answer of `uploadImage`: a new photo of the face. The server takes the file with the save, so each save needs its own upload. */
+  faceImagePath?: string;
   isRecurring: boolean;
   /** Empty = now. */
   startDateTime: string | null;
@@ -155,7 +156,7 @@ export interface VisitorFormSaveResult {
 export interface VisitorFormLogRow {
   id: string;
   /** DetailedLogChangeDataFieldTypeEnumeration: 60 place, 61 name, 62 phone, 63 start, 64 end, 65 recurrence, 66 description, 67 cancelled, 68 approved, 69 rejected,
-   *  70 identification method (the card number is the description), 71 card returned (its number is the description). */
+   *  70 identification method (the card number is the description), 71 card returned (its number is the description), 72 a new photo of the face. */
   fieldType: number;
   prevValue: string | null;
   prevValueTitle: string | null;
@@ -193,6 +194,8 @@ export type VisitorFormErrorCode =
   | 'identification-needs-approval'
   | 'card-number-required'
   | 'card-number-used'
+  | 'face-required'
+  | 'face-not-uploaded'
   | 'no-card-to-return'
   | 'not-licensed'
   | 'network-error'

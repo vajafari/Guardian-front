@@ -202,6 +202,7 @@ export const VISITOR_FORM_ENDPOINTS = {
   reject: '/api/core/VisitorForm/Reject',
   returnCard: (id: string) => `/api/core/VisitorForm/ReturnCard/${id}`,
   qrCode: (id: string) => `/api/core/VisitorForm/QrCode/${id}`,
+  faceImage: (id: string) => `/api/core/VisitorForm/FaceImage/${id}`,
   myGridView: '/api/core/VisitorForm/MyGridViewData',
   myPlaces: '/api/core/VisitorForm/MyPlaces',
   myAdd: '/api/core/VisitorForm/MyAdd',

@@ -14,7 +14,7 @@ export const OPERATION_RESULT_MESSAGES: Record<number, { name: string; fa: strin
   13545: { name: "DeviceStatusDeviceNumberAlreadyExistInDatabase", fa: "دستگاه دیگری همین شماره را دارد" },
   13548: { name: "DeviceStatusDeviceTypeCanNotBeChanged", fa: "نوع دستگاه ثبت شده را نمی توان تغییر داد. به جای این کار، دستگاه را غیرفعال کنید و یک دستگاه تازه ثبت کنید." },
   13549: { name: "DeviceStatusBuildingCanNotBeChanged", fa: "ساختمان دستگاه ثبت شده را نمی توان تغییر داد. به جای این کار، دستگاه را غیرفعال کنید و یک دستگاه تازه با همان شماره سریال ثبت کنید." },
-  18500: { name: "VisitorIdentificationTypeIsNotSupportedOnDevice", fa: "این دستگاه نحوه احراز هویت میهمان را پشتیبانی نمی کند: کارتخوان ندارد یا کد QR نمی خواند" },
+  18500: { name: "VisitorIdentificationTypeIsNotSupportedOnDevice", fa: "این دستگاه نحوه احراز هویت میهمان را پشتیبانی نمی کند: کارتخوان ندارد، کد QR نمی خواند یا چهره را از روی عکس نمی شناسد" },
   23000: { name: "CommunicationStatusAccessControlNoHolidayFound", fa: "در بازه مورد نظر تعطیلی یافت نشده است" },
   23008: { name: "CommunicationStatusDeviceIsNotActive", fa: "دستگاه فعال نیست" },
   10000000: { name: "CommunicationStatusSuccessful", fa: "عملیات موفقیت امیز انجام شد" },

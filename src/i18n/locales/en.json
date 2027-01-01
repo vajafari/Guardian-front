@@ -5416,7 +5416,7 @@
       "end": "End of an entry",
       "maximum": "Maximum length of an entry"
     },
-    "identificationHint": "Turn on the methods that your buildings use. When only one is on, the entry form does not ask for it.",
+    "identificationHint": "Turn on the methods that your buildings use. When only one is on, the entry form does not ask for it. The photo of a face is taken with the camera of the computer that registers the guest, and only a reader that knows a face from a photo can use it.",
     "identificationTypes": {
       "1": "No identification",
       "2": "Card",
@@ -5476,9 +5476,28 @@
         "Description": "Description or NULL",
         "ResidentPersonId": "Id of the resident who invited the guest. NULL for a form of the building staff.",
         "UserId": "Id of the user who saves the form",
-        "IdentificationType": "Identification: 1 none, 2 card, 3 QR code",
+        "IdentificationType": "Identification: 1 none, 2 card, 3 QR code, 4 face",
         "IdentificationCardValue": "Card number or text of the QR code. NULL when it was not entered."
       }
+    }
+  },
+  "webcam": {
+    "turnOn": "Turn on the camera",
+    "capture": "Take the photo",
+    "retake": "Take it again",
+    "preview": "Live picture of the camera",
+    "noPhoto": "No photo taken yet",
+    "camera": "Camera",
+    "cameraNumber": "Camera {{number}}",
+    "hint": "Keep the face inside the oval, from the front and in good light.",
+    "errors": {
+      "not-supported": "The browser gives no camera here. Open the page with https.",
+      "not-allowed": "The camera is not allowed. Allow it for this page in the settings of the browser and try again.",
+      "not-found": "No camera was found. Connect one and try again.",
+      "busy": "The camera did not turn on. Another program may be using it.",
+      "stopped": "The camera was disconnected. Turn it on again.",
+      "failed": "The photo could not be taken. Try again.",
+      "load-failed": "The saved photo could not be loaded."
     }
   },
   "visitorForms": {
@@ -5563,6 +5582,8 @@
     "qrShareFailed": "The code could not be sent. Save the image and send it yourself.",
     "identificationWithNumber": "{{method}}, number {{number}}",
     "identificationFixed": "The identification and the card number do not change once they are saved. For another card, cancel the form and register the guest again.",
+    "faceFixed": "The identification does not change once it is saved. If the photo is not good, take it again; the new one replaces the old one when you save.",
+    "faceImage": "Photo of {{name}}",
     "identificationAfterApproval": "The identification is chosen after the request is approved.",
     "cardNumberHint": "The number that the reader of the door reads from this card.",
     "qrCodeTextHint": "Optional. If left empty, the system makes a number.",
@@ -5586,6 +5607,7 @@
       "rejected": "The request was rejected: {{reason}}",
       "identification": "The identification was chosen: {{method}}",
       "cardReturned": "Card “{{number}}” was returned",
+      "faceImageChanged": "The photo of the face was taken again",
       "system": "System",
       "notRecurring": "No recurrence",
       "fields": {
@@ -5623,6 +5645,8 @@
       "identification-needs-approval": "The identification is chosen after the request is approved",
       "card-number-required": "Enter the card number",
       "card-number-used": "Somebody else has this number: the card of a guest that is not back yet, the card of a person, or the tag of a car",
+      "face-required": "Take a photo of the guest's face with the camera",
+      "face-not-uploaded": "The photo did not reach the server. Save again.",
       "no-card-to-return": "This form has no card that is not back yet",
       "not-licensed": "The visitor module is not active in this version",
       "network-error": "Could not reach the server. Check your connection and try again",

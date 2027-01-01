@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { addMyVisitorForm, getMyVisitorFormPlaces, getVisitorFormPlaces, saveVisitorForm } from '../api/visitorFormService';
+import { uploadImage } from '../api/uploadService';
+import { addMyVisitorForm, getMyVisitorFormPlaces, getVisitorFormFaceImage, getVisitorFormPlaces, saveVisitorForm } from '../api/visitorFormService';
 import { getVisitorSetting } from '../api/visitorSettingService';
+import { useBlobUrl } from '../hooks/useBlobUrl';
+import { UploadError } from '../types/upload';
 import {
-  CARD, NO_IDENTIFICATION, VisitorFormError, isSelectableIdentificationType, type VisitorForm, type VisitorFormErrorCode, type VisitorFormMessage, type VisitorFormPlace, type VisitorFormSavePayload, type VisitorFormSaveResult,
+  CARD, FACE, NO_IDENTIFICATION, VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormMessage, type VisitorFormPlace, type VisitorFormSavePayload, type VisitorFormSaveResult,
 } from '../types/visitorForm';
 import { VisitorSettingError, type VisitorIdentificationType, type VisitorSetting } from '../types/visitorSetting';
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
@@ -15,6 +18,7 @@ import { DateInput, DateTimeInput } from './DateInput';
 import { FormDialogFrame } from './FormDialogFrame';
 import { CheckTile, FormSection } from './FormSection';
 import { SearchableSelect, type SearchableSelectOption } from './SearchableSelect';
+import { WebcamPhotoField } from './WebcamPhotoField';
 
 interface VisitorFormFormDialogProps {
   /** The resident invites a guest to their own places; otherwise the staff registers one. */
@@ -69,10 +73,9 @@ const fieldsOf = (form: VisitorForm | null): Fields => ({
 
 const textOrNull = (text: string) => text.trim() || null;
 
-/** The methods to choose from: the active ones that the form has, or only «no identification» when nothing is left. A saved form without one may stay so. */
-function identificationTypesOf(setting: VisitorSetting, form: VisitorForm | null): VisitorIdentificationType[] {
-  const active = setting.identificationTypes.filter(isSelectableIdentificationType);
-  return active.length === 0 ? [NO_IDENTIFICATION] : form && !active.includes(NO_IDENTIFICATION) ? [NO_IDENTIFICATION, ...active] : active;
+/** The methods to choose from: the active ones of the settings. A saved form without one may stay so. */
+function identificationTypesOf({ identificationTypes }: VisitorSetting, form: VisitorForm | null): VisitorIdentificationType[] {
+  return form && !identificationTypes.includes(NO_IDENTIFICATION) ? [NO_IDENTIFICATION, ...identificationTypes] : identificationTypes;
 }
 
 function payloadOf(fields: Fields, id: string | undefined, identificationType: VisitorIdentificationType | null): VisitorFormSavePayload {
@@ -87,7 +90,8 @@ function payloadOf(fields: Fields, id: string | undefined, identificationType: V
     mobileNumber: textOrNull(fields.mobileNumber),
     description: textOrNull(fields.description),
     identificationType,
-    identificationCardValue: identificationType === null || identificationType === NO_IDENTIFICATION ? null : textOrNull(fields.identificationCardValue),
+    // Typed only for a card or a QR code: another choice clears it.
+    identificationCardValue: textOrNull(fields.identificationCardValue),
     isRecurring,
     startDateTime: isRecurring ? null : localDateTimeToApi(fields.startDateTime) || null,
     endDateTime: isRecurring ? null : localDateTimeToApi(fields.endDateTime) || null,
@@ -110,6 +114,8 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
   const [fields, setFields] = useState<Fields>(() => fieldsOf(null));
   const [places, setPlaces] = useState<VisitorFormPlace[] | null>(null);
   const [setting, setSetting] = useState<VisitorSetting | null>(null);
+  /** The photo that was just taken; it is uploaded with the save. */
+  const [faceImage, setFaceImage] = useState<Blob | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<VisitorFormErrorCode | null>(null);
   /** What the query said of the last save, and the form it was said of. */
@@ -121,6 +127,7 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
     setFields(fieldsOf(form));
     setPlaces(null);
     setSetting(null);
+    setFaceImage(null);
     setError(null);
     setAnswer(null);
     Promise.all([isResident ? getMyVisitorFormPlaces() : getVisitorFormPlaces(), getVisitorSetting()])
@@ -171,6 +178,16 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
     && (isIdentificationFixed || (isWaitingRequest && setting !== null && identificationTypesOf(setting, form).length > 1)
       || identificationTypes.length > 1 || (identificationType !== null && identificationType !== NO_IDENTIFICATION));
 
+  const savedFaceFormId = isOpen && form?.identificationType === FACE ? form.id : null;
+  const isFace = savedFaceFormId !== null || identificationType === FACE;
+  const facePhoto = useBlobUrl(useMemo(
+    () => (faceImage ? async () => faceImage : savedFaceFormId ? () => getVisitorFormFaceImage(savedFaceFormId) : null), [faceImage, savedFaceFormId]));
+  const handleCapture = (photo: Blob) => {
+    setFaceImage(photo);
+    setError((current) => (current === 'face-required' ? null : current));
+  };
+  const faceField = <WebcamPhotoField photo={facePhoto} alt={t('visitorForms.faceImage', { name: form?.fullName ?? '' })} onCapture={handleCapture} />;
+
   const placeDescription = placeOptions.find((option) => option.value === fields.place)?.description;
 
   const payload = payloadOf(fields, form?.id, identificationType);
@@ -188,10 +205,15 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isFace && !faceImage && !savedFaceFormId) {
+      setError('face-required');
+      return;
+    }
     setError(null);
     setIsSubmitting(true);
     try {
-      const result = await (isResident ? addMyVisitorForm : saveVisitorForm)(payload, canAcceptWarnings);
+      const faceImagePath = isFace && faceImage ? await uploadImage(new File([faceImage], 'face.jpg', { type: faceImage.type })) : undefined;
+      const result = await (isResident ? addMyVisitorForm : saveVisitorForm)({ ...payload, faceImagePath }, canAcceptWarnings);
       if (!result.isSaved) {
         setAnswer({ messages: result.messages, payload: payloadText });
         return;
@@ -200,7 +222,7 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
       onSaved(result);
     } catch (err) {
       setAnswer(null);
-      setError(err instanceof VisitorFormError ? err.code : 'unknown');
+      setError(err instanceof VisitorFormError ? err.code : err instanceof UploadError ? (err.code === 'network-error' ? err.code : 'face-not-uploaded') : 'unknown');
     } finally {
       setIsSubmitting(false);
     }
@@ -251,10 +273,13 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
       {hasIdentificationSection && (
         <FormSection title={t('visitorForms.fields.identificationType')} disabled={!isReady || hasNoPlace}>
           {form && isIdentificationFixed ? (
-            <div className="@sm:col-span-2">
-              <p className="text-sm">{visitorIdentificationText(t, form)}</p>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('visitorForms.identificationFixed')}</p>
-            </div>
+            <>
+              <div className="@sm:col-span-2">
+                <p className="text-sm">{visitorIdentificationText(t, form)}</p>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t(isFace ? 'visitorForms.faceFixed' : 'visitorForms.identificationFixed')}</p>
+              </div>
+              {isFace && faceField}
+            </>
           ) : isWaitingRequest ? <p className="text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2">{t('visitorForms.identificationAfterApproval')}</p>
             : (
               <>
@@ -263,14 +288,17 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
                     {identificationTypes.map((type) => (
                       <label key={type} className="flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
                         <input type="radio" name="visitorFormIdentificationType" required className="accent-primary" checked={fields.identificationType === type}
-                          // A number belongs to the method it was typed for.
-                          onChange={() => setFields((current) => ({ ...current, identificationType: type, identificationCardValue: '' }))} />
+                          // A number or a photo belongs to the method it was given for.
+                          onChange={() => {
+                            setFields((current) => ({ ...current, identificationType: type, identificationCardValue: '' }));
+                            setFaceImage(null);
+                          }} />
                         {t(`visitorSettings.identificationTypes.${type}`)}
                       </label>
                     ))}
                   </div>
                 )}
-                {identificationType !== null && identificationType !== NO_IDENTIFICATION && (
+                {isFace ? faceField : identificationType !== null && identificationType !== NO_IDENTIFICATION && (
                   <FormItem label={t(`visitorForms.fields.${identificationType === CARD ? 'cardNumber' : 'qrCodeText'}`)} htmlFor="visitorFormCardValue"
                     asterisk={identificationType === CARD}>
                     <Input id="visitorFormCardValue" dir="ltr" className="rtl:text-right" autoComplete="off" maxLength={100} required={identificationType === CARD}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '../hooks/useDateFormat';
 import type { GridViewFilterGroup } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewColumnFilter } from '../types/gridView';
-import { VISITOR_FORM_STATUSES, isSelectableIdentificationType, type VisitorFormGridRow } from '../types/visitorForm';
+import { VISITOR_FORM_STATUSES, type VisitorFormGridRow } from '../types/visitorForm';
 import { VISITOR_IDENTIFICATION_TYPES } from '../types/visitorSetting';
 import { visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
 import { GridView, type GridViewHandle } from './GridView';
@@ -54,7 +54,7 @@ export function VisitorFormsGrid({ columns, buildingFilter, placeFilter, ...grid
       header: t('visitorForms.fields.identificationType'), sortable: true,
       filter: {
         type: 'multiSelect',
-        options: VISITOR_IDENTIFICATION_TYPES.filter(isSelectableIdentificationType).map((type) => ({ value: String(type), label: t(`visitorSettings.identificationTypes.${type}`) })),
+        options: VISITOR_IDENTIFICATION_TYPES.map((type) => ({ value: String(type), label: t(`visitorSettings.identificationTypes.${type}`) })),
       },
       render: (row) => t(`visitorSettings.identificationTypes.${row.IdentificationType}`),
     },
