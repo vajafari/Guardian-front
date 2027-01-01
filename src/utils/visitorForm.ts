@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { VisitorForm } from '../types/visitorForm';
 import { timeNumberToHHMM } from './calendarTime';
-import { weekdayNames, weekStartOf } from './dateTime';
+import { isolateLtr, weekdayNames, weekStartOf } from './dateTime';
 
 /** The days of the week in the order of the language, each with its flag in `recurringWeekDays` (Saturday 1, Sunday 2, … Friday 64). */
 export function visitorWeekDays(language: string | undefined): { flag: number; name: string }[] {
@@ -20,6 +20,12 @@ export function visitorRecurrenceText(t: TFunction, language: string | undefined
 /** The title of a unit is its number, so it is shown as «واحد 508»; a space and a unit with a name of its own keep their title. */
 export function visitorPlaceTitle(t: TFunction, isUnit: boolean, title: string): string {
   return isUnit && /^\d/.test(title) ? t('visitorForms.unitTitle', { title }) : title;
+}
+
+/** What opens the doors for the guest: «کارت، شماره 1234», or the method alone when the form shows no number. */
+export function visitorIdentificationText(t: TFunction, { identificationType, identificationCardValue }: Pick<VisitorForm, 'identificationType' | 'identificationCardValue'>): string {
+  const method = t(`visitorSettings.identificationTypes.${identificationType}`);
+  return identificationCardValue ? t('visitorForms.identificationWithNumber', { method, number: isolateLtr(identificationCardValue) }) : method;
 }
 
 /** A row of a guest grid as a form: the same fields, whose names start with a capital letter in a grid. */

@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import {
   HiOutlineBan,
   HiOutlineCheck,
+  HiOutlineCreditCard,
   HiOutlineDocumentDuplicate,
   HiOutlinePencil,
   HiOutlinePlus,
@@ -17,11 +18,11 @@ import { MenuAccessContext } from '../context/menuAccessContext';
 
 /**
  * Icons that mark a button as changing data: add, copy (DocumentDuplicate), edit, delete, cancel/void, approve/reject, send-to-device (Upload; the
- * attendance-device icon for sending a person to the devices).
+ * attendance-device icon for sending a person to the devices), taking back the card of a guest (CreditCard).
  * By convention every such button in this app carries one of these icons, so the permission check lives here once instead of in each page.
  */
 const WRITE_ICONS: unknown[] = [HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineBan, HiOutlineX, HiOutlineCheck, HiOutlineUpload,
-  HiOutlineDocumentDuplicate, MdOutlinePunchClock];
+  HiOutlineDocumentDuplicate, HiOutlineCreditCard, MdOutlinePunchClock];
 
 function isWriteButton(icon: ButtonProps['icon']): boolean {
   return isValidElement(icon) && WRITE_ICONS.includes(icon.type);

@@ -5468,7 +5468,9 @@
         "RecurringEndTime": "“To” as a number",
         "Description": "Description or NULL",
         "ResidentPersonId": "Id of the resident who invited the guest. NULL for a form of the building staff.",
-        "UserId": "Id of the user who saves the form"
+        "UserId": "Id of the user who saves the form",
+        "IdentificationType": "Identification: 1 none, 2 card, 3 QR code",
+        "IdentificationCardValue": "Card number or text of the QR code. NULL when it was not entered."
       }
     }
   },
@@ -5522,6 +5524,9 @@
       "insertedBy": "Registered by",
       "resident": "Requesting resident",
       "identificationType": "Identification",
+      "cardNumber": "Card number",
+      "qrCodeText": "Text of the QR code",
+      "cardState": "Card status",
       "reviewedBy": "Reviewed by",
       "reviewedAt": "Reviewed at",
       "rejectReason": "Reason for rejecting",
@@ -5549,6 +5554,21 @@
     "qrSave": "Save image",
     "qrShare": "Send",
     "qrShareFailed": "The code could not be sent. Save the image and send it yourself.",
+    "identificationWithNumber": "{{method}}, number {{number}}",
+    "identificationFixed": "The identification and the card number do not change once they are saved. For another card, cancel the form and register the guest again.",
+    "identificationAfterApproval": "The identification is chosen after the request is approved.",
+    "cardNumberHint": "The number that the reader of the door reads from this card.",
+    "qrCodeTextHint": "Optional. If left empty, the system makes a number.",
+    "cardStates": {
+      "returned": "Returned",
+      "notReturned": "Not returned"
+    },
+    "cardReturnedAt": "Returned, {{at}} · {{by}}",
+    "returnCardTitle": "Return card",
+    "returnCardConfirm": "Did “{{name}}” give card “{{number}}” back? The access of the guest ends now, the form is finished, and the card may go to another guest.",
+    "returnCardConfirmClosed": "Did “{{name}}” give card “{{number}}” back? After that the card may go to another guest.",
+    "cardReturned": "Card “{{number}}” was returned.",
+    "cancelCardOut": "The guest still has the card. Once the form is cancelled the card opens no door. Use “Return card” when you get it back.",
     "history": {
       "title": "History",
       "registered": "The form was registered",
@@ -5557,6 +5577,8 @@
       "cancelledWithReason": "The form was cancelled: {{reason}}",
       "approved": "The request was approved",
       "rejected": "The request was rejected: {{reason}}",
+      "identification": "The identification was chosen: {{method}}",
+      "cardReturned": "Card “{{number}}” was returned",
       "system": "System",
       "notRecurring": "No recurrence",
       "fields": {
@@ -5589,6 +5611,12 @@
       "place-of-resident": "The unit or space of a guest that the resident invited does not change",
       "not-principal": "You do not hold the contract of this unit or space",
       "no-qr-code": "The QR code of this guest is not available",
+      "identification-required": "Choose the identification",
+      "identification-not-active": "This identification is not turned on in the visitor settings",
+      "identification-needs-approval": "The identification is chosen after the request is approved",
+      "card-number-required": "Enter the card number",
+      "card-number-used": "Somebody else has this number: the card of a guest that is not back yet, the card of a person, or the tag of a car",
+      "no-card-to-return": "This form has no card that is not back yet",
       "not-licensed": "The visitor module is not active in this version",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "An unknown error occurred"

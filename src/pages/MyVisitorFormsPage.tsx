@@ -76,7 +76,7 @@ export function MyVisitorFormsPage() {
 
       <VisitorFormFormDialog isResident isOpen={isFormOpen} form={null} onClose={() => setIsFormOpen(false)} onSaved={handleSaved} />
       <VisitorFormViewDialog formId={viewing?.id ?? null} residentForm={viewing} onClose={() => setViewing(null)} />
-      <VisitorFormQrDialog form={qrForm} onClose={() => setQrForm(null)} />
+      <VisitorFormQrDialog isResident form={qrForm} onClose={() => setQrForm(null)} />
       <VisitorFormReasonDialog action="myCancel" form={cancelling} onClose={() => setCancelling(null)} onDone={() => {
         setFeedback({ type: 'success', text: t('visitorForms.cancelled') });
         gridRef.current?.reload();

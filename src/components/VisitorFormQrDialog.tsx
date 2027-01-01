@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiOutlineDownload, HiOutlineShare } from 'react-icons/hi';
-import { getMyVisitorFormQrCode } from '../api/visitorFormService';
+import { getVisitorFormQrCode } from '../api/visitorFormService';
 import type { VisitorForm } from '../types/visitorForm';
 import { useBlobUrl } from '../hooks/useBlobUrl';
 import { useDateFormat } from '../hooks/useDateFormat';
@@ -10,20 +10,22 @@ import { visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
 import { Alert, Button, Dialog, Spinner } from './ui';
 
 interface VisitorFormQrDialogProps {
-  /** The confirmed guest of the resident; null keeps the dialog closed. */
+  /** The resident reads the code of a guest of their own place; otherwise the staff reads it. */
+  isResident?: boolean;
+  /** The confirmed guest; null keeps the dialog closed. */
   form: VisitorForm | null;
   onClose: () => void;
 }
 
-/** The QR code of a guest, which the resident saves or sends to them. On a phone «ارسال» opens its own list of messengers. */
-export function VisitorFormQrDialog({ form, onClose }: VisitorFormQrDialogProps) {
+/** The QR code of a guest, which the resident or the lobby man saves or sends to them. On a phone «ارسال» opens its own list of messengers. */
+export function VisitorFormQrDialog({ isResident = false, form, onClose }: VisitorFormQrDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const { language, formatDate, formatDateTime } = useDateFormat();
   const formId = form?.id;
   /** The guest whose code could not be sent, so the message is gone with the next one. */
   const [shareFailedFor, setShareFailedFor] = useState<string | null>(null);
-  const load = useMemo(() => (formId ? () => getMyVisitorFormQrCode(formId) : null), [formId]);
+  const load = useMemo(() => (formId ? () => getVisitorFormQrCode(formId, isResident) : null), [formId, isResident]);
   const { status, url } = useBlobUrl(load);
 
   const place = form ? [form.buildingTitle, visitorPlaceTitle(t, form.buildingUnitId !== null, form.placeTitle)].filter(Boolean).join(' · ') : '';

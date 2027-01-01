@@ -33,11 +33,13 @@ const FORM = '/api/core/VisitorForm';
 const SETTINGS = '/api/core/VisitorSetting';
 const before = await api(`${SETTINGS}/Get`);
 const NO_IDENTIFICATION = 1;
+const CARD = 2;
 const QR = 3;
+const CARD_NUMBER = '880001';
 const saveSettings = (identificationTypes) => api(`${SETTINGS}/Save`, {
   identificationTypes, isEndDateTimeRequired: false, defaultDurationInHours: 24, maxDurationInDays: 7, recurringMaxDurationInDays: 90,
 });
-await saveSettings([NO_IDENTIFICATION, QR]);
+await saveSettings([NO_IDENTIFICATION, CARD, QR]);
 
 // The resident holds the contract of unit 101, whose building wants an approval, and of unit 201 in a building that does not. Unit 102 is somebody else's.
 const level = await world.addLevel('میهمان', [world.lobby]);
@@ -102,8 +104,8 @@ const asked = {
 };
 await api(`${FORM}/Approve/${asked.accepted}`, {});
 await api(`${FORM}/Reject`, { id: asked.refused, rejectReason: 'ساختمان تعطیل است' });
-await api(`${FORM}/Save/0`, { buildingUnitId: unit101.id, lastName: 'از لابی', startDateTime: at(0), endDateTime: at(3) });
-await api(`${FORM}/Save/0`, { buildingUnitId: unit102.id, lastName: 'مال همسایه', startDateTime: at(0), endDateTime: at(3) });
+await api(`${FORM}/Save/0`, { buildingUnitId: unit101.id, lastName: 'از لابی', identificationType: CARD, identificationCardValue: CARD_NUMBER, startDateTime: at(0), endDateTime: at(3) });
+await api(`${FORM}/Save/0`, { buildingUnitId: unit102.id, lastName: 'مال همسایه', identificationType: NO_IDENTIFICATION, startDateTime: at(0), endDateTime: at(3) });
 
 const fa = locales.fa;
 const vf = fa.visitorForms;
@@ -223,6 +225,13 @@ part('resident', async ({ page, shot, apiLog }) => {
   check('details of a rejected request: the reason', plain(await fieldOf(view, vf.fields.rejectReason).innerText()) === 'ساختمان تعطیل است' && await view.getByText(vf.history.title, { exact: true }).count() === 0
     && plain(await fieldOf(view, vf.fields.startDateTime).innerText()) !== '—', plain(await view.innerText()));
   await shot('my-visitor-form-view');
+  await page.keyboard.press('Escape');
+  await gone(view);
+  // The guest that the lobby gave a card: the resident sees the card and that it is out, never its number.
+  await button(gridRow(page, 'از لابی'), vf.viewTitle).click();
+  await fieldOf(view, vf.fields.cardState).waitFor();
+  check('details of a guest with a card: no number for the resident', plain(await fieldOf(view, vf.fields.identificationType).innerText()) === fa.visitorSettings.identificationTypes[CARD]
+    && plain(await fieldOf(view, vf.fields.cardState).innerText()) === vf.cardStates.notReturned && !(await page.content()).includes(CARD_NUMBER), plain(await view.innerText()));
   await page.keyboard.press('Escape');
   await gone(view);
   check('an approved request has its code, a rejected one has neither code nor cancel', await buttonCount(gridRow(page, 'پذیرفته'), vf.qrTitle) === 1 && await buttonCount(gridRow(page, 'نپذیرفته'), vf.qrTitle) === 0 && await buttonCount(gridRow(page, 'نپذیرفته'), vf.cancelTitle) === 0);

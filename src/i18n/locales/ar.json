@@ -5463,7 +5463,9 @@
         "RecurringEndTime": "«إلى الساعة» كرقم",
         "Description": "الوصف أو NULL",
         "ResidentPersonId": "معرّف الساكن الذي دعا الزائر. يكون NULL في استمارة موظفي المبنى.",
-        "UserId": "معرّف المستخدم الذي يحفظ الاستمارة"
+        "UserId": "معرّف المستخدم الذي يحفظ الاستمارة",
+        "IdentificationType": "طريقة التحقق من الهوية: 1 بدون تحقق، 2 بطاقة، 3 رمز QR",
+        "IdentificationCardValue": "رقم البطاقة أو نص رمز QR. يكون NULL إذا لم يُكتب."
       }
     }
   },
@@ -5517,6 +5519,9 @@
       "insertedBy": "المسجِّل",
       "resident": "الساكن صاحب الطلب",
       "identificationType": "طريقة التحقق من الهوية",
+      "cardNumber": "رقم البطاقة",
+      "qrCodeText": "نص رمز QR",
+      "cardState": "حالة البطاقة",
       "reviewedBy": "المُراجِع",
       "reviewedAt": "وقت المراجعة",
       "rejectReason": "سبب الرفض",
@@ -5544,6 +5549,21 @@
     "qrSave": "حفظ الصورة",
     "qrShare": "إرسال",
     "qrShareFailed": "تعذّر الإرسال. احفظ الصورة وأرسلها بنفسك.",
+    "identificationWithNumber": "{{method}}، رقم {{number}}",
+    "identificationFixed": "لا تتغير طريقة التحقق من الهوية ولا رقم البطاقة بعد الحفظ. لبطاقة أخرى ألغِ الاستمارة وسجّل الزائر من جديد.",
+    "identificationAfterApproval": "تُختار طريقة التحقق من الهوية بعد الموافقة على الطلب.",
+    "cardNumberHint": "الرقم نفسه الذي يقرؤه قارئ الباب من هذه البطاقة.",
+    "qrCodeTextHint": "اختياري. إذا تُرك فارغًا، يضع النظام رقمًا.",
+    "cardStates": {
+      "returned": "أُعيدت",
+      "notReturned": "لم تُعد بعد"
+    },
+    "cardReturnedAt": "أُعيدت، {{at}} · {{by}}",
+    "returnCardTitle": "إعادة البطاقة",
+    "returnCardConfirm": "هل استلمت البطاقة «{{number}}» من «{{name}}»؟ ينتهي دخول الزائر الآن، وتنتهي استمارته، ويمكن إعطاء البطاقة لزائر آخر.",
+    "returnCardConfirmClosed": "هل استلمت البطاقة «{{number}}» من «{{name}}»؟ بعد ذلك يمكن إعطاء البطاقة لزائر آخر.",
+    "cardReturned": "أُعيدت البطاقة «{{number}}».",
+    "cancelCardOut": "ما زالت البطاقة مع الزائر. بعد إلغاء الاستمارة لا تفتح البطاقة أي باب. اضغط «إعادة البطاقة» عندما تستلمها.",
     "history": {
       "title": "السجل",
       "registered": "سُجِّلت الاستمارة",
@@ -5552,6 +5572,8 @@
       "cancelledWithReason": "أُلغيت الاستمارة: {{reason}}",
       "approved": "تمت الموافقة على الطلب",
       "rejected": "رُفض الطلب: {{reason}}",
+      "identification": "اختيرت طريقة التحقق من الهوية: {{method}}",
+      "cardReturned": "أُعيدت البطاقة «{{number}}»",
       "system": "النظام",
       "notRecurring": "بدون تكرار",
       "fields": {
@@ -5584,6 +5606,12 @@
       "place-of-resident": "لا تتغير وحدة أو مساحة الزائر الذي دعاه الساكن",
       "not-principal": "لست الطرف الرئيسي في عقد هذه الوحدة أو المساحة",
       "no-qr-code": "رمز QR لهذا الزائر غير متاح",
+      "identification-required": "اختر طريقة التحقق من الهوية",
+      "identification-not-active": "هذه الطريقة غير مفعّلة في إعدادات الزوار",
+      "identification-needs-approval": "تُختار طريقة التحقق من الهوية بعد الموافقة على الطلب",
+      "card-number-required": "أدخل رقم البطاقة",
+      "card-number-used": "هذا الرقم لدى شخص آخر: بطاقة زائر لم تُعد بعد، أو بطاقة شخص، أو ملصق مركبة",
+      "no-card-to-return": "ليس لهذه الاستمارة بطاقة لم تُعد بعد",
       "not-licensed": "وحدة الزوار غير مفعّلة في هذا الإصدار",
       "network-error": "تعذّر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى",
       "unknown": "حدث خطأ غير معروف"

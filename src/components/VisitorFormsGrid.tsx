@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { useDateFormat } from '../hooks/useDateFormat';
 import type { GridViewFilterGroup } from '../api/gridViewProtocol';
 import type { GridViewColumn, GridViewColumnFilter } from '../types/gridView';
-import { VISITOR_FORM_STATUSES, type VisitorFormGridRow } from '../types/visitorForm';
+import { VISITOR_FORM_STATUSES, isSelectableIdentificationType, type VisitorFormGridRow } from '../types/visitorForm';
+import { VISITOR_IDENTIFICATION_TYPES } from '../types/visitorSetting';
 import { visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
 import { GridView, type GridViewHandle } from './GridView';
 import { VisitorFormStatusBadge } from './VisitorFormStatusBadge';
 
 type ColumnName = 'FullName' | 'BuildingTitle' | 'PlaceTitle' | 'StartDateTime' | 'EndDateTime' | 'IsRecurring' | 'Status' | 'MobileNumber'
-  | 'ResidentPersonFullName' | 'InsertedByPersonFullName' | 'ReviewedAt' | 'ReviewedByPersonFullName' | 'RejectReason' | 'Description';
+  | 'IdentificationType' | 'IdentificationCardValue' | 'IsCardReturned' | 'ResidentPersonFullName' | 'InsertedByPersonFullName' | 'ReviewedAt' | 'ReviewedByPersonFullName' | 'RejectReason' | 'Description';
 
 interface VisitorFormsGridProps {
   dataUrl: string;
@@ -48,6 +49,25 @@ export function VisitorFormsGrid({ columns, buildingFilter, placeFilter, ...grid
       header: t('visitorForms.fields.status'), sortable: true,
       filter: { type: 'multiSelect', options: VISITOR_FORM_STATUSES.map((status) => ({ value: String(status), label: t(`visitorForms.statuses.${status}`) })) },
       render: (row) => <VisitorFormStatusBadge status={row.Status} />,
+    },
+    IdentificationType: {
+      header: t('visitorForms.fields.identificationType'), sortable: true,
+      filter: {
+        type: 'multiSelect',
+        options: VISITOR_IDENTIFICATION_TYPES.filter(isSelectableIdentificationType).map((type) => ({ value: String(type), label: t(`visitorSettings.identificationTypes.${type}`) })),
+      },
+      render: (row) => t(`visitorSettings.identificationTypes.${row.IdentificationType}`),
+    },
+    IdentificationCardValue: {
+      header: t('visitorForms.fields.cardNumber'), filterOperator: 'like', render: (row) => (row.IdentificationCardValue ? <bdi dir="ltr">{row.IdentificationCardValue}</bdi> : '—'),
+    },
+    IsCardReturned: {
+      header: t('visitorForms.fields.cardState'), sortable: true,
+      filter: { type: 'select', options: [{ value: 'false', label: t('visitorForms.cardStates.notReturned') }, { value: 'true', label: t('visitorForms.cardStates.returned') }] },
+      // An empty value of a grid comes as an empty text.
+      render: (row) => (row.IsCardReturned === true ? t('visitorForms.cardStates.returned') : row.IsCardReturned === false
+        ? <span className="inline-flex items-center whitespace-nowrap rounded-md bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning">{t('visitorForms.cardStates.notReturned')}</span>
+        : '—'),
     },
     MobileNumber: { header: t('visitorForms.fields.mobileNumber'), filterOperator: 'like', render: (row) => row.MobileNumber || '—' },
     ResidentPersonFullName: {

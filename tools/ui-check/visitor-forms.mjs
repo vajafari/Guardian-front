@@ -1,6 +1,6 @@
 // Live check of «برگه‌های مراجعین» (/visitor-forms, stage 2 of the visitor module): adding a guest to a unit and to a space, with and without a name,
 // the end that the system sets, the fields and refusals of the form, a recurring guest (also over midnight), editing, the view with its history,
-// cancelling, the grid with its filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» (its section in the settings
+// cancelling, the card and the QR code of a guest (stage 4: choosing one, a number that is taken, giving the card back), the grid with its filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» (its section in the settings
 // page, a broken query, errors and warnings of a save), an installation without the visitor module, en dark / ar / 390 px and the permissions.
 // Test data: access-world.mjs (made and deleted through the API). A guest form is never deleted in the application, only cancelled, so the forms of the
 // test building are deleted with `sqlcmd`, before the building. The settings and the query are put back as they were.
@@ -411,7 +411,7 @@ if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
   part('view only', async ({ page }) => {
     await openPage(page);
     await page.locator('tr.grid-view-row').first().waitFor();
-    const buttons = [vf.addButton, vf.editTitle, vf.cancelTitle].map((name) => page.getByRole('button', { name, exact: true }));
+    const buttons = [vf.addButton, vf.editTitle, vf.cancelTitle, vf.returnCardTitle].map((name) => page.getByRole('button', { name, exact: true }));
     check('view only: there is no button that writes', (await Promise.all(buttons.map((button) => button.count()))).every((number) => number === 0));
     await page.getByRole('button', { name: vf.viewTitle, exact: true }).first().click();
     await page.getByRole('dialog', { name: vf.viewTitle }).getByText(vf.history.registered).waitFor();
@@ -528,6 +528,230 @@ UNION ALL SELECT 2, N'این میهمان دو بار آمده است' WHERE @La
   await saveIt('');
   await page.getByText(q.turnedOff, { exact: true }).waitFor();
   check('query: an empty one turns the check off', true);
+});
+
+latePart('card and QR code', async ({ page, shot }) => {
+  const types = fa.visitorSettings.identificationTypes;
+  const NONE = 1;
+  const CARD = 2;
+  const QR = 3;
+  await saveSettings({ identificationTypes: [NONE, CARD, QR, 4] });
+  await openPage(page);
+  const radio = (dialog, type) => dialog.getByRole('radio', { name: types[type], exact: true });
+  const cardField = (dialog) => dialog.locator('#visitorFormCardValue');
+  const message = (number) => page.locator('main').getByText(plain(fill(vf.cardReturned, { number })), { exact: true }).or(page.locator('main').getByText(fill(vf.cardReturned, { number: `\u2066${number}\u2069` }), { exact: true }));
+  const start = async (name) => {
+    const dialog = await openAdd(page);
+    await chooseOption(dialog, '#visitorFormPlace', { value: unitOption });
+    await dialog.locator('#visitorFormLastName').fill(name);
+    return dialog;
+  };
+  let requests = 0;
+  page.on('request', (request) => { if (request.url().includes(`${FORM}/Save/`)) requests += 1; });
+
+  // Choosing a card.
+  let dialog = await start('کارتی یک');
+  check('form: the methods of the settings are asked, without the face, and none is chosen', await dialog.getByRole('radio').count() === 3
+    && (await Promise.all([NONE, CARD, QR].map((type) => radio(dialog, type).isChecked()))).every((isChecked) => !isChecked) && await cardField(dialog).count() === 0);
+  await saveButton(dialog).click();
+  check('form: nothing is saved without a method', requests === 0 && await radio(dialog, NONE).evaluate((input) => input.validity.valueMissing));
+  await radio(dialog, CARD).check();
+  await saveButton(dialog).click();
+  check('form: a card needs its number', requests === 0 && await cardField(dialog).evaluate((input) => input.validity.valueMissing) && await dialog.getByText(vf.cardNumberHint, { exact: true }).isVisible());
+  await cardField(dialog).fill('771001');
+  await cardField(dialog).press('Enter');
+  await page.waitForTimeout(200);
+  check('form: the Enter of a card reader saves nothing', requests === 0 && await dialog.isVisible());
+  await radio(dialog, QR).check();
+  check('form: another method starts with an empty number, which a QR code may leave empty', await cardField(dialog).inputValue() === '' && !await cardField(dialog).evaluate((input) => input.required)
+    && await dialog.getByText(vf.fields.qrCodeText, { exact: true }).isVisible() && await dialog.getByText(vf.qrCodeTextHint, { exact: true }).isVisible());
+  await radio(dialog, CARD).check();
+  await cardField(dialog).fill('۷۷۱۰۰۱');
+  await shot('visitor-form-card');
+  let sent = await save(page, dialog);
+  check('save: the card and its number', sent.status === 200 && sent.answer.isSaved && sent.body.identificationType === CARD && sent.body.identificationCardValue === '۷۷۱۰۰۱', JSON.stringify(sent));
+  await closed(dialog);
+  const first = gridRow(page, 'کارتی یک');
+  await first.waitFor();
+  const cells = plain(await first.innerText());
+  check('grid: the method, the number and that the card is out', cells.includes(types[CARD]) && cells.includes('771001') && cells.includes(vf.cardStates.notReturned), cells);
+  check('a card has no QR code', await first.getByRole('button', { name: vf.qrTitle, exact: true }).count() === 0 && await page.getByRole('dialog', { name: vf.qrTitle }).count() === 0);
+
+  // The same card for somebody else.
+  dialog = await start('کارتی دو');
+  await radio(dialog, CARD).check();
+  await cardField(dialog).fill('771001');
+  sent = await save(page, dialog);
+  check('refused: a card that another guest still has', sent.status === 500 && await dialog.getByText(vf.errors['card-number-used'], { exact: true }).isVisible(), JSON.stringify(sent.answer));
+  await dismiss(page, dialog);
+
+  // The method of a saved form stays.
+  dialog = await openEdit(page, 'کارتی یک');
+  const fixed = plain(fill(vf.identificationWithNumber, { method: types[CARD], number: '771001' }));
+  check('edit: the card is shown and not asked again', await dialog.getByRole('radio').count() === 0 && await cardField(dialog).count() === 0 && plain(await dialog.innerText()).includes(fixed)
+    && await dialog.getByText(vf.identificationFixed, { exact: true }).isVisible(), plain(await dialog.innerText()));
+  await dialog.locator('#visitorFormDescription').fill('کنار آسانسور');
+  sent = await save(page, dialog);
+  check('edit: the rest is saved and the card stays', sent.answer.isSaved && sent.body.identificationType === null && (await api(`${FORM}/GetById/${sent.body.id}`)).identificationCardValue === '771001', JSON.stringify(sent));
+  await closed(dialog);
+
+  // Cancelling takes the access; the card is still out.
+  await first.getByRole('button', { name: vf.cancelTitle, exact: true }).click();
+  let ask = page.getByRole('dialog', { name: vf.cancelTitle });
+  check('cancel: it says that the card is still out', await ask.getByText(vf.cancelCardOut, { exact: true }).isVisible());
+  await shot('visitor-form-cancel-card');
+  await ask.getByRole('button', { name: vf.cancelAction, exact: true }).click();
+  await closed(ask);
+  await first.getByText(vf.statuses[4], { exact: true }).waitFor();
+  check('a cancelled form keeps the button of the card', await first.getByRole('button', { name: vf.returnCardTitle, exact: true }).count() === 1 && plain(await first.innerText()).includes(vf.cardStates.notReturned));
+  ask = page.locator('[role=dialog]', { has: page.locator('h4', { hasText: vf.returnCardTitle }) });
+  await first.getByRole('button', { name: vf.returnCardTitle, exact: true }).click();
+  check('return: of a closed form it only frees the card', plain(await ask.innerText()).includes(plain(fill(vf.returnCardConfirmClosed, { number: '771001', name: 'کارتی یک' }))), plain(await ask.innerText()));
+  await ask.getByRole('button', { name: vf.returnCardTitle, exact: true }).click();
+  await closed(ask);
+  await message('771001').waitFor();
+  await first.getByText(vf.cardStates.returned, { exact: true }).waitFor();
+  check('return: the button is gone', await first.getByRole('button', { name: vf.returnCardTitle, exact: true }).count() === 0);
+  await first.getByRole('button', { name: vf.viewTitle, exact: true }).click();
+  const view = page.getByRole('dialog', { name: vf.viewTitle });
+  await fieldOf(view, vf.fields.cardState).waitFor();
+  const state = plain(await fieldOf(view, vf.fields.cardState).innerText());
+  check('view: the card with its number, when it came back and to whom', plain(await fieldOf(view, vf.fields.identificationType).innerText()) === fixed && state.startsWith(plain(vf.cardReturnedAt.split('{{at}}')[0])) && state.includes(' · '), state);
+  await view.locator('section li').first().waitFor();
+  check('view: the history says that the card came back', (await view.locator('section li').allInnerTexts()).map(plain).some((text) => text.includes(plain(fill(vf.history.cardReturned, { number: '771001' })))));
+  await shot('visitor-form-view-card');
+  await dismiss(page, view);
+
+  // The free card goes to the next guest, and its return ends an open form.
+  dialog = await start('کارتی دو');
+  await radio(dialog, CARD).check();
+  await cardField(dialog).fill('771001');
+  await save(page, dialog);
+  await closed(dialog);
+  const secondRow = gridRow(page, 'کارتی دو');
+  await secondRow.getByRole('button', { name: vf.returnCardTitle, exact: true }).click();
+  check('return: of an open form it says that the access ends', plain(await ask.innerText()).includes(plain(fill(vf.returnCardConfirm, { number: '771001', name: 'کارتی دو' }))), plain(await ask.innerText()));
+  await shot('visitor-form-return-card');
+  await page.route(`**${FORM}/ReturnCard/*`, (route) => route.abort());
+  await ask.getByRole('button', { name: vf.returnCardTitle, exact: true }).click();
+  await ask.getByText(vf.errors['network-error'], { exact: true }).waitFor();
+  check('return: an error stays in the question', await secondRow.getByText(vf.cardStates.notReturned, { exact: true }).isVisible());
+  await page.unroute(`**${FORM}/ReturnCard/*`);
+  await ask.getByRole('button', { name: vf.returnCardTitle, exact: true }).click();
+  await closed(ask);
+  await secondRow.getByText(vf.statuses[6], { exact: true }).waitFor();
+  check('return: the form is finished, without edit and cancel', await secondRow.getByRole('button', { name: vf.editTitle, exact: true }).count() === 0 && await secondRow.getByRole('button', { name: vf.cancelTitle, exact: true }).count() === 0);
+
+  // A QR code is shown at once, with and without a text of its own.
+  const qr = page.getByRole('dialog', { name: vf.qrTitle });
+  const qrSize = async () => { await qr.locator('img').waitFor(); return qr.locator('img').evaluate((image) => image.decode().then(() => image.naturalWidth)); };
+  dialog = await start('کددار');
+  await radio(dialog, QR).check();
+  sent = await save(page, dialog);
+  check('save: a QR code without a text', sent.answer.isSaved && sent.body.identificationType === QR && sent.body.identificationCardValue === null, JSON.stringify(sent));
+  check('the QR code opens after the save', await qrSize() > 200 && plain(await qr.innerText()).includes('کددار'));
+  await shot('visitor-form-staff-qr');
+  await dismiss(page, qr);
+  const coded = gridRow(page, 'کددار');
+  await coded.getByRole('button', { name: vf.qrTitle, exact: true }).click();
+  check('the QR code opens from the row too, and there is no card to take back', await qrSize() > 200 && await coded.getByRole('button', { name: vf.returnCardTitle, exact: true }).count() === 0);
+  await dismiss(page, qr);
+  dialog = await openEdit(page, 'کددار');
+  await dialog.locator('#visitorFormMobileNumber').fill('0912');
+  await save(page, dialog);
+  await closed(dialog);
+  await page.waitForTimeout(500);
+  check('a later edit does not open the QR code again', await qr.count() === 0);
+
+  // A guest without a method gets one later.
+  dialog = await start('بعدا');
+  await radio(dialog, NONE).check();
+  check('form: without identification there is no number', await cardField(dialog).count() === 0);
+  sent = await save(page, dialog);
+  await closed(dialog);
+  const later = gridRow(page, 'بعدا');
+  await later.waitFor();
+  check('grid: a guest without a card has no card state', sent.body.identificationType === NONE && plain(await later.innerText()).includes(types[NONE]) && !plain(await later.innerText()).includes(vf.cardStates.notReturned));
+  await page.route(`**${FORM}/GetById/*`, async (route) => { const response = await route.fetch(); await route.fulfill({ response, json: { ...await response.json(), status: 1 } }); });
+  dialog = await openEdit(page, 'بعدا');
+  await dialog.getByText(vf.identificationAfterApproval, { exact: true }).waitFor({ timeout: 5000 }).catch(() => {});
+  check('edit: a request that waits gets its method after the approval', await dialog.getByText(vf.identificationAfterApproval, { exact: true }).isVisible() && await dialog.getByRole('radio').count() === 0);
+  await dismiss(page, dialog);
+  await page.unroute(`**${FORM}/GetById/*`);
+  dialog = await openEdit(page, 'بعدا');
+  check('edit: a form without a method asks again, with its present one chosen', await radio(dialog, NONE).isChecked() && await dialog.getByRole('radio').count() === 3);
+  await radio(dialog, QR).check();
+  await cardField(dialog).fill('VIP-77');
+  // The guest was sent to a reader that reads no QR code: the results are inside the answer of the save.
+  await page.route(`**${FORM}/Save/*`, async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    await route.fulfill({ response, json: { ...answer, deviceResults: [{ operationResult: 18500, personNumberOnDevice: 0, deviceTitle: 'ریدر لابی', firstName: '', lastName: 'بعدا' }] } });
+  });
+  sent = await save(page, dialog);
+  check('edit: the method is saved', sent.answer.isSaved && sent.body.identificationType === QR && sent.body.identificationCardValue === 'VIP-77', JSON.stringify(sent));
+  const failed = page.locator('[role=dialog]', { has: page.locator('h4', { hasText: fa.deviceResults.title }) });
+  await failed.waitFor();
+  check('a device that did not take the guest is named, with the guest and without a number', (await failed.innerText()).includes('ریدر لابی') && (await failed.innerText()).includes('بعدا') && (await failed.innerText()).includes('کد QR'), plain(await failed.innerText()));
+  await shot('visitor-form-device-results');
+  await page.unroute(`**${FORM}/Save/*`);
+  await page.waitForTimeout(500);
+  check('the QR code does not cover the results', await qr.count() === 0);
+  await dismiss(page, failed);
+  await later.getByRole('button', { name: vf.qrTitle, exact: true }).click();
+  check('and is in the row', await qrSize() > 200);
+  await dismiss(page, qr);
+
+  // Filters of the two new columns.
+  const label = (field) => fill(fa.gridView.filterColumn, { column: vf.fields[field] });
+  const names = async () => (await page.locator('tr.grid-view-row').allInnerTexts()).map((text) => ['کارتی یک', 'کارتی دو', 'کددار', 'بعدا'].find((name) => text.includes(name))).filter(Boolean).sort();
+  const filtered = async (action) => { const answered = page.waitForResponse((response) => response.url().includes('VisitorForm/GridViewData')); await action(); await answered; await page.waitForTimeout(150); };
+  await filtered(() => setFilterValues(page, label('identificationType'), [CARD]));
+  check('grid: the guests with a card', JSON.stringify(await names()) === JSON.stringify(['کارتی دو', 'کارتی یک']), JSON.stringify(await names()));
+  await filtered(() => clearFilter(page, label('identificationType')));
+  const cardState = page.locator(`[aria-label="${label('cardState')}"]`).first();
+  const chooseState = async (value) => ((await cardState.evaluate((element) => element.tagName)) === 'SELECT' ? cardState.selectOption(value) : chooseOption(page, cardState, { value }));
+  await filtered(() => chooseState('true'));
+  check('grid: the cards that came back', JSON.stringify(await names()) === JSON.stringify(['کارتی دو', 'کارتی یک']), JSON.stringify(await names()));
+  await filtered(() => chooseState('false'));
+  check('grid: no card is out', (await names()).length === 0, JSON.stringify(await names()));
+  await filtered(() => chooseState(''));
+  await shot('visitor-forms-cards');
+
+  // One method in use: nothing to choose.
+  await saveSettings({ identificationTypes: [CARD] });
+  dialog = await openAdd(page);
+  check('only cards in use: the number is asked, not the method', await dialog.getByRole('radio').count() === 0 && await cardField(dialog).isVisible() && await cardField(dialog).evaluate((input) => input.required));
+  await dismiss(page, dialog);
+  await saveSettings();
+  dialog = await openAdd(page);
+  check('only «no identification» in use: the form says nothing about it', await dialog.getByRole('radio').count() === 0 && await cardField(dialog).count() === 0 && !(await dialog.innerText()).includes(vf.fields.identificationType));
+  await dismiss(page, dialog);
+});
+
+// The card section and the QR code in the other languages, dark and on a phone, after the parts that change the settings.
+const LANGUAGE_PARTS = [['card en dark', 'en', { colorScheme: 'dark' }], ['card ar', 'ar', {}], ['card 390 px', 'fa', { width: 390 }]].filter(([name]) => !only || only === name);
+if (LANGUAGE_PARTS.length > 0) lateParts.push(async () => {
+  await saveSettings({ identificationTypes: [1, 2, 3] });
+  await Promise.all(LANGUAGE_PARTS.map(([name, language, options]) => browserPart(results, name, async ({ page, shot }) => {
+    const t = locales[language];
+    await open(page);
+    const dialog = await openAdd(page, t);
+    await dialog.getByRole('radio', { name: t.visitorSettings.identificationTypes[2], exact: true }).check();
+    await dialog.locator('#visitorFormCardValue').fill('12345678');
+    await dialog.locator('#visitorFormCardValue').scrollIntoViewIfNeeded();
+    check(`${name}: the section is translated and fits`, !/visitor(Forms|Settings)\./.test(await dialog.innerText()) && await dialog.getByText(t.visitorForms.cardNumberHint, { exact: true }).isVisible()
+      && await dialog.locator('form, .dialog-content').first().evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
+    await shot(`visitor-form-${name.replaceAll(' ', '-')}`);
+    await dismiss(page, dialog);
+    const row = page.locator('tr.grid-view-row', { has: page.getByRole('button', { name: t.visitorForms.qrTitle, exact: true }) }).first();
+    await row.getByRole('button', { name: t.visitorForms.qrTitle, exact: true }).click();
+    const qr = page.getByRole('dialog', { name: t.visitorForms.qrTitle });
+    await qr.locator('img').waitFor();
+    check(`${name}: the QR code is translated and fits`, !(await qr.innerText()).includes('visitorForms.') && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    await shot(`visitor-form-qr-${name.replaceAll(' ', '-')}`);
+  }, { language, ...options })));
+  await saveSettings();
 });
 
 // Rows for the parts that only read.

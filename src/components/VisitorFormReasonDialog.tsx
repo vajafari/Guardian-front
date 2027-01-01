@@ -12,8 +12,8 @@ const SEND = { cancel: cancelVisitorForm, myCancel: cancelMyVisitorForm, reject:
 
 interface VisitorFormReasonDialogProps {
   action: VisitorFormReasonAction;
-  /** The form to cancel or reject; null keeps the dialog closed. */
-  form: { id: string; fullName: string } | null;
+  /** The form to cancel or reject; null keeps the dialog closed. `isCardOut`: the guest still has the card of the building. */
+  form: { id: string; fullName: string; isCardOut?: boolean } | null;
   onClose: () => void;
   onDone: () => void;
 }
@@ -55,6 +55,7 @@ export function VisitorFormReasonDialog({ action, form, onClose, onDone }: Visit
       <h4 id={titleId} className="mb-3">{t(`visitorForms.${texts}Title`)}</h4>
       <form onSubmit={handleSubmit}>
         <p className="mb-4 text-sm">{t(`visitorForms.${texts}Confirm`, { name: form?.fullName })}</p>
+        {form?.isCardOut && <Alert type="warning" className="mb-3">{t('visitorForms.cancelCardOut')}</Alert>}
         {error && <Alert type="danger" className="mb-3">{t(`visitorForms.errors.${error}`)}</Alert>}
         <FormItem label={t(`visitorForms.fields.${texts}Reason`)} htmlFor="visitorFormReason" asterisk={isReject}>
           <Input id="visitorFormReason" required={isReject} maxLength={1000} value={reason} placeholder={isReject ? undefined : t('visitorForms.cancelReasonOptional')}

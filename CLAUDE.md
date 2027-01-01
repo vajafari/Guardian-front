@@ -440,7 +440,13 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   - `MyVisitorFormsPage` (a resident): invites (`isResident` of the form dialog: only the places of `MyPlaces`) and cancels, never edits. The details come
     from the row of the grid and have no history, because `GetById` is not open to a resident. `VisitorFormQrDialog` shows the QR code of a confirmed
     guest (`hasVisitorFormQrCode`), saves its picture and sends it with the share sheet of the phone (`navigator.share`; without it there is only the
-    save button); after an invitation that needs no approval it opens by itself. The number of the code is in no answer, only in the picture.
+    save button); after an invitation that needs no approval it opens by itself. The number of the code is in no answer, only in the picture. A resident
+    sees that a guest has a card and whether it is back, without its number.
+  - **Card and QR code** (staff only): `VisitorFormFormDialog` asks the method among the active ones of the settings (not the face, which is not built) and, for
+    a card, its number; with one active method it is not asked. A saved card or QR code is only shown, and a request that waits gets its method after the
+    approval. `VisitorFormCardReturnDialog` is «عودت کارت», on a row whose `IsCardReturned` is false, also when the form was cancelled or is over.
+    `VisitorFormQrDialog` opens by itself after a save that gave the guest a QR code, but not when a device did not take the guest: `DeviceResultsDialog` is open then. Enter in the card field saves nothing: a card reader on the desk types it.
+  - The device results of a save are inside its answer (`deviceResults`), so `saveVisitorForm` publishes them itself; the other calls answer the plain list.
   - A save answers 200 also when nothing was saved: `isSaved` with `messages` (1 error, 2 warning) from the query of the system admin. With only
     warnings the save button becomes «ذخیره با وجود هشدارها», and the next save sends `isWarningAccepted`; any change in the form takes that back.
   - The days of a recurring guest are one number (`utils/visitorForm` `visitorWeekDays`: Saturday 1 … Friday 64), the hours are numbers (830 = 8:30).
@@ -579,8 +585,8 @@ results (the persons grid's sync button) passes `{ ownDeviceResults: true }` in 
   group; a new menu code → a new row there; a new page on an existing code → name it in that code's row title) and check the list
   with `user-group-menus.mjs`.
 - `Button` exported from `components/ui` is actually `GuardedButton`: a button whose `icon` is `HiOutlinePlus / Pencil / Trash / Ban /
-  X / Check / Upload / DocumentDuplicate` (copy, e.g. a survey) or `MdOutlinePunchClock` (attendance device: send a person to the
-  devices) is hidden for view-only users.
+  X / Check / Upload / DocumentDuplicate` (copy, e.g. a survey), `HiOutlineCreditCard` (take the card of a guest back) or
+  `MdOutlinePunchClock` (attendance device: send a person to the devices) is hidden for view-only users.
   **Every write button must carry one of those icons**; don't use those icons on read-only buttons. The raw kit button is
   `components/ui/Button`.
 - The kit `Button` with `disabled` only fades (class), it does not set the native `disabled` attribute.
@@ -751,7 +757,7 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `/visitor-settings`, an installation without the module, en dark / ar / 390 px, `pw_view_3100` / `pw_edit_3100` / `pw_none`; it makes its own data
      through the API and puts the settings back),
      `visitor-forms.mjs` (`/visitor-forms`: a guest of a unit and of a space, with and without a name, the end the system sets, every refusal of the form, a recurring
-     guest also over midnight, edit, view with history, cancel, the filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» with errors, warnings and
+     guest also over midnight, edit, view with history, cancel, a card (taken, given back, free again) and a QR code, the filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» with errors, warnings and
      a broken query, an installation without the module, en dark / ar / 390 px, `pw_view_3004` / `pw_edit_3004` / `pw_none`; the name of one part as an argument runs only that part;
      it deletes its guest forms with `sqlcmd`, on the server of `GUARDIAN_UI_SQL_SERVER` when that is set),
      `my-visitor-forms.mjs` (`/my-visitor-forms` and `/visitor-form-approvals`: a resident invites with and without an approval, the QR code on the screen, saved

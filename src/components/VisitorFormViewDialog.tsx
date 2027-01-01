@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getVisitorFormById, getVisitorFormLog } from '../api/visitorFormService';
-import { VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormLogRow } from '../types/visitorForm';
+import { CARD, NO_IDENTIFICATION, VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormLogRow } from '../types/visitorForm';
 import { useDateFormat } from '../hooks/useDateFormat';
-import { visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
+import { isolateLtr } from '../utils/dateTime';
+import { visitorIdentificationText, visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
 import { Alert, Dialog, Spinner } from './ui';
 import { VisitorFormStatusBadge } from './VisitorFormStatusBadge';
 
@@ -15,6 +16,8 @@ const LOG_RECURRENCE = 65;
 const LOG_CANCEL = 67;
 const LOG_APPROVE = 68;
 const LOG_REJECT = 69;
+const LOG_IDENTIFICATION = 70;
+const LOG_CARD_RETURNED = 71;
 
 interface VisitorFormViewDialogProps {
   /** Id of the form to show; null keeps the dialog closed. */
@@ -50,6 +53,12 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
   // A change without a user was made by a job of the system, such as the end of the resident's contract.
   const changedBy = (fullName: string | null, username: string | null) => fullName || username || t('visitorForms.history.system');
 
+  // A resident sees that the card is back, not when and by whom.
+  const cardState = ({ isCardReturned, cardReturnedAt, cardReturnedByPersonFullName, cardReturnedByUsername }: VisitorForm) => (
+    isCardReturned && cardReturnedAt && !residentForm
+      ? t('visitorForms.cardReturnedAt', { at: formatDateTime(cardReturnedAt), by: person(cardReturnedByPersonFullName, cardReturnedByUsername) })
+      : t(`visitorForms.cardStates.${isCardReturned ? 'returned' : 'notReturned'}`));
+
   const fields: Array<{ label: string; value: string; isWide?: boolean }> = form ? [
     { label: t('visitorForms.fields.fullName'), value: form.fullName },
     { label: t('visitorForms.fields.place'), value: [form.buildingTitle, form.buildingFloorTitle, visitorPlaceTitle(t, form.buildingUnitId !== null, form.placeTitle)].filter(Boolean).join(' · ') },
@@ -67,7 +76,8 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
     { label: t('visitorForms.fields.mobileNumber'), value: form.mobileNumber || '—' },
     { label: t('visitorForms.fields.insertedBy'), value: person(form.insertedByPersonFullName, form.insertedByUsername) },
     ...(form.residentPersonId && !residentForm ? [{ label: t('visitorForms.fields.resident'), value: form.residentPersonFullName || '—' }] : []),
-    ...(form.identificationType !== 1 ? [{ label: t('visitorForms.fields.identificationType'), value: t(`visitorSettings.identificationTypes.${form.identificationType}`) }] : []),
+    ...(form.identificationType !== NO_IDENTIFICATION ? [{ label: t('visitorForms.fields.identificationType'), value: visitorIdentificationText(t, form) }] : []),
+    ...(form.identificationType === CARD ? [{ label: t('visitorForms.fields.cardState'), value: cardState(form) }] : []),
     ...(form.reviewedAt ? [
       { label: t('visitorForms.fields.reviewedBy'), value: person(form.reviewedByPersonFullName, form.reviewedByUsername) },
       { label: t('visitorForms.fields.reviewedAt'), value: formatDateTime(form.reviewedAt) },
@@ -91,6 +101,12 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
     if (row.fieldType === LOG_CANCEL) return t(row.description ? 'visitorForms.history.cancelledWithReason' : 'visitorForms.history.cancelled', { reason: row.description });
     if (row.fieldType === LOG_APPROVE) return t('visitorForms.history.approved');
     if (row.fieldType === LOG_REJECT) return t('visitorForms.history.rejected', { reason: row.description });
+    if (row.fieldType === LOG_IDENTIFICATION) {
+      return t('visitorForms.history.identification', {
+        method: visitorIdentificationText(t, { identificationType: Number(row.newValue) as VisitorForm['identificationType'], identificationCardValue: row.description }),
+      });
+    }
+    if (row.fieldType === LOG_CARD_RETURNED) return t('visitorForms.history.cardReturned', { number: isolateLtr(row.description ?? '') });
     return t('visitorForms.history.changed', {
       field: t(`visitorForms.history.fields.${row.fieldType}`),
       from: logValue(row.fieldType, row.prevValue, row.prevValueTitle), to: logValue(row.fieldType, row.newValue, row.newValueTitle),

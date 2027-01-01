@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { addMyVisitorForm, getMyVisitorFormPlaces, getVisitorFormPlaces, saveVisitorForm } from '../api/visitorFormService';
 import { getVisitorSetting } from '../api/visitorSettingService';
 import {
-  VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormMessage, type VisitorFormPlace, type VisitorFormSavePayload, type VisitorFormSaveResult,
+  CARD, NO_IDENTIFICATION, VisitorFormError, isSelectableIdentificationType, type VisitorForm, type VisitorFormErrorCode, type VisitorFormMessage, type VisitorFormPlace, type VisitorFormSavePayload, type VisitorFormSaveResult,
 } from '../types/visitorForm';
-import { VisitorSettingError, type VisitorSetting } from '../types/visitorSetting';
+import { VisitorSettingError, type VisitorIdentificationType, type VisitorSetting } from '../types/visitorSetting';
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { apiValueToIsoDate, apiValueToLocalDateTime, formatLocalDateTime, isolateLtr, localDateTimeToApi, localDateTimeToDate, dateToLocalDateTime, todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
-import { visitorPlaceTitle, visitorWeekDays } from '../utils/visitorForm';
+import { visitorIdentificationText, visitorPlaceTitle, visitorWeekDays } from '../utils/visitorForm';
 import { Alert, FormItem, Input } from './ui';
 import { DateInput, DateTimeInput } from './DateInput';
 import { FormDialogFrame } from './FormDialogFrame';
@@ -33,6 +33,9 @@ interface Fields {
   lastName: string;
   mobileNumber: string;
   description: string;
+  /** null until the user chooses one. */
+  identificationType: VisitorIdentificationType | null;
+  identificationCardValue: string;
   isRecurring: boolean;
   startDateTime: string;
   endDateTime: string;
@@ -52,6 +55,8 @@ const fieldsOf = (form: VisitorForm | null): Fields => ({
   lastName: form?.lastName ?? '',
   mobileNumber: form?.mobileNumber ?? '',
   description: form?.description ?? '',
+  identificationType: form?.identificationType ?? null,
+  identificationCardValue: '',
   isRecurring: form?.isRecurring ?? false,
   startDateTime: form && !form.isRecurring ? apiValueToLocalDateTime(form.startDateTime) : '',
   endDateTime: form && !form.isRecurring ? apiValueToLocalDateTime(form.endDateTime) : '',
@@ -64,7 +69,13 @@ const fieldsOf = (form: VisitorForm | null): Fields => ({
 
 const textOrNull = (text: string) => text.trim() || null;
 
-function payloadOf(fields: Fields, id: string | undefined): VisitorFormSavePayload {
+/** The methods to choose from: the active ones that the form has, or only «no identification» when nothing is left. A saved form without one may stay so. */
+function identificationTypesOf(setting: VisitorSetting, form: VisitorForm | null): VisitorIdentificationType[] {
+  const active = setting.identificationTypes.filter(isSelectableIdentificationType);
+  return active.length === 0 ? [NO_IDENTIFICATION] : form && !active.includes(NO_IDENTIFICATION) ? [NO_IDENTIFICATION, ...active] : active;
+}
+
+function payloadOf(fields: Fields, id: string | undefined, identificationType: VisitorIdentificationType | null): VisitorFormSavePayload {
   const [kind, placeId] = fields.place.split(':');
   const { isRecurring } = fields;
   return {
@@ -75,6 +86,8 @@ function payloadOf(fields: Fields, id: string | undefined): VisitorFormSavePaylo
     lastName: textOrNull(fields.lastName),
     mobileNumber: textOrNull(fields.mobileNumber),
     description: textOrNull(fields.description),
+    identificationType,
+    identificationCardValue: identificationType === null || identificationType === NO_IDENTIFICATION ? null : textOrNull(fields.identificationCardValue),
     isRecurring,
     startDateTime: isRecurring ? null : localDateTimeToApi(fields.startDateTime) || null,
     endDateTime: isRecurring ? null : localDateTimeToApi(fields.endDateTime) || null,
@@ -87,7 +100,7 @@ function payloadOf(fields: Fields, id: string | undefined): VisitorFormSavePaylo
 }
 
 /**
- * Adds or changes a guest form: where the guest goes, who they are and when they come, once or on fixed days of the week.
+ * Adds or changes a guest form: where the guest goes, who they are, what opens the doors for them and when they come, once or on fixed days of the week.
  * The admin's query «خطاها و هشدارها» answers with the save: an error stops it, a warning waits until the user saves the same form again.
  */
 export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClose, onSaved }: VisitorFormFormDialogProps) {
@@ -149,9 +162,18 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
       description: [place.buildingTitle, place.buildingFloorTitle].filter(Boolean).join(' · '),
     }));
 
+  // The resident is not asked. A card or a QR code stays for good, and a request gets its method after it is approved.
+  const isIdentificationFixed = Boolean(form && form.identificationType !== NO_IDENTIFICATION);
+  const isWaitingRequest = form?.status === 1;
+  const identificationTypes = setting && !isResident && !isIdentificationFixed && !isWaitingRequest ? identificationTypesOf(setting, form) : [];
+  const identificationType = identificationTypes.length === 1 ? identificationTypes[0] : identificationTypes.length === 0 ? null : fields.identificationType;
+  const hasIdentificationSection = !isResident
+    && (isIdentificationFixed || (isWaitingRequest && setting !== null && identificationTypesOf(setting, form).length > 1)
+      || identificationTypes.length > 1 || (identificationType !== null && identificationType !== NO_IDENTIFICATION));
+
   const placeDescription = placeOptions.find((option) => option.value === fields.place)?.description;
 
-  const payload = payloadOf(fields, form?.id);
+  const payload = payloadOf(fields, form?.id, identificationType);
   const payloadText = JSON.stringify(payload);
   const canAcceptWarnings = answer !== null && answer.payload === payloadText && answer.messages.every(({ alarmType }) => alarmType === 2);
 
@@ -225,6 +247,43 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
             onChange={(event) => set('description', event.target.value)} />
         </FormItem>
       </FormSection>
+
+      {hasIdentificationSection && (
+        <FormSection title={t('visitorForms.fields.identificationType')} disabled={!isReady || hasNoPlace}>
+          {form && isIdentificationFixed ? (
+            <div className="@sm:col-span-2">
+              <p className="text-sm">{visitorIdentificationText(t, form)}</p>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('visitorForms.identificationFixed')}</p>
+            </div>
+          ) : isWaitingRequest ? <p className="text-xs text-gray-500 dark:text-gray-400 @sm:col-span-2">{t('visitorForms.identificationAfterApproval')}</p>
+            : (
+              <>
+                {identificationTypes.length > 1 && (
+                  <div role="radiogroup" aria-label={t('visitorForms.fields.identificationType')} className="flex flex-wrap gap-2 @sm:col-span-2">
+                    {identificationTypes.map((type) => (
+                      <label key={type} className="flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
+                        <input type="radio" name="visitorFormIdentificationType" required className="accent-primary" checked={fields.identificationType === type}
+                          // A number belongs to the method it was typed for.
+                          onChange={() => setFields((current) => ({ ...current, identificationType: type, identificationCardValue: '' }))} />
+                        {t(`visitorSettings.identificationTypes.${type}`)}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {identificationType !== null && identificationType !== NO_IDENTIFICATION && (
+                  <FormItem label={t(`visitorForms.fields.${identificationType === CARD ? 'cardNumber' : 'qrCodeText'}`)} htmlFor="visitorFormCardValue"
+                    asterisk={identificationType === CARD}>
+                    <Input id="visitorFormCardValue" dir="ltr" className="rtl:text-right" autoComplete="off" maxLength={100} required={identificationType === CARD}
+                      value={fields.identificationCardValue} onChange={(event) => set('identificationCardValue', event.target.value)}
+                      // A card reader on the desk types the number and then presses Enter, which must not save a form that is not finished.
+                      onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()} />
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t(`visitorForms.${identificationType === CARD ? 'cardNumberHint' : 'qrCodeTextHint'}`)}</p>
+                  </FormItem>
+                )}
+              </>
+            )}
+        </FormSection>
+      )}
 
       <FormSection title={t('visitorForms.formSections.time')} disabled={!isReady || hasNoPlace}>
         <CheckTile className="@sm:col-span-2" checked={isRecurring} onChange={(checked) => set('isRecurring', checked)}>

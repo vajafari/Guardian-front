@@ -1,3 +1,6 @@
+import type { PersonAndDeviceOperationResult } from './guardianControllerBoard';
+import type { VisitorIdentificationType } from './visitorSetting';
+
 /** VisitorFormStatusEnumeration: 1 waiting for approval, 2 confirmed, 3 rejected, 4 cancelled, 5 expired (never approved in time), 6 finished. */
 export type VisitorFormStatus = 1 | 2 | 3 | 4 | 5 | 6;
 export const VISITOR_FORM_STATUSES: readonly VisitorFormStatus[] = [1, 2, 3, 4, 5, 6];
@@ -5,9 +8,13 @@ export const VISITOR_FORM_STATUSES: readonly VisitorFormStatus[] = [1, 2, 3, 4, 
 /** Only a form that is waiting or confirmed, and whose time has not passed, can be edited or cancelled. */
 export const isVisitorFormOpen = (status: VisitorFormStatus): boolean => status === 1 || status === 2;
 
-/** VisitorIdentificationTypeEnumeration 3: the guest shows a QR code to the reader of the door. */
-const QR_CODE = 3;
-/** The QR code of a request is there once it is confirmed, and until its time has passed. */
+/** VisitorIdentificationTypeEnumeration: the guest gets nothing of the devices, a card that comes back, or a QR code for the reader of the door. */
+export const NO_IDENTIFICATION = 1;
+export const CARD = 2;
+export const QR_CODE = 3;
+/** The methods that a guest form can have: the face is not built yet. */
+export const isSelectableIdentificationType = (type: VisitorIdentificationType): boolean => type !== 4;
+/** The QR code of a form is there once it is confirmed, and until its time has passed. */
 export const hasVisitorFormQrCode = ({ status, identificationType }: Pick<VisitorForm, 'status' | 'identificationType'>): boolean =>
   status === 2 && identificationType === QR_CODE;
 
@@ -47,8 +54,14 @@ export interface VisitorForm {
   recurringStartTime: number | null;
   recurringEndTime: number | null;
   status: VisitorFormStatus;
-  /** VisitorIdentificationTypeEnumeration: 1 none, 2 card, 3 QR code, 4 face. */
-  identificationType: 1 | 2 | 3 | 4;
+  identificationType: VisitorIdentificationType;
+  /** Number of the card, or the text that the user gave the QR code (without one the number of the guest is the text). */
+  identificationCardValue: string | null;
+  /** Of a form with a card: whether it is back. null without a card. */
+  isCardReturned: boolean | null;
+  cardReturnedAt: string | null;
+  cardReturnedByUsername: string | null;
+  cardReturnedByPersonFullName: string | null;
   description: string | null;
   /** The resident who asked for the guest in «میهمان‌های من»; null for a form of the staff. */
   residentPersonId: string | null;
@@ -84,7 +97,10 @@ export interface VisitorFormGridRow {
   RecurringStartTime: number | null;
   RecurringEndTime: number | null;
   Status: VisitorFormStatus;
-  IdentificationType: 1 | 2 | 3 | 4;
+  IdentificationType: VisitorIdentificationType;
+  /** Left out of the grid of a resident. */
+  IdentificationCardValue?: string | null;
+  IsCardReturned: boolean | null;
   ResidentPersonFullName: string | null;
   ReviewedAt: string | null;
   ReviewedByUsername: string | null;
@@ -104,6 +120,9 @@ export interface VisitorFormSavePayload {
   lastName: string | null;
   mobileNumber: string | null;
   description: string | null;
+  /** null = not asked: the only active method, or the one that the saved form has. Of a form of the staff only. */
+  identificationType: VisitorIdentificationType | null;
+  identificationCardValue: string | null;
   isRecurring: boolean;
   /** Empty = now. */
   startDateTime: string | null;
@@ -128,18 +147,21 @@ export interface VisitorFormSaveResult {
   /** Of a saved form: 1 while the request of a resident waits for approval, otherwise 2. */
   status: VisitorFormStatus | null;
   messages: VisitorFormMessage[];
+  /** What each board and reader answered when the guest was sent to it; always empty for a resident. */
+  deviceResults: PersonAndDeviceOperationResult[];
 }
 
 /** One row of the history: one changed field of one edit, the cancellation, or the answer to the request of a resident. */
 export interface VisitorFormLogRow {
   id: string;
-  /** DetailedLogChangeDataFieldTypeEnumeration: 60 place, 61 name, 62 phone, 63 start, 64 end, 65 recurrence, 66 description, 67 cancelled, 68 approved, 69 rejected. */
+  /** DetailedLogChangeDataFieldTypeEnumeration: 60 place, 61 name, 62 phone, 63 start, 64 end, 65 recurrence, 66 description, 67 cancelled, 68 approved, 69 rejected,
+   *  70 identification method (the card number is the description), 71 card returned (its number is the description). */
   fieldType: number;
   prevValue: string | null;
   prevValueTitle: string | null;
   newValue: string | null;
   newValueTitle: string | null;
-  /** Of a cancellation and of a rejection: the reason. */
+  /** Of a cancellation and of a rejection the reason; of a method and of a returned card the number. */
   description: string | null;
   insertedAt: string;
   modifiedByUsername: string | null;
@@ -166,6 +188,12 @@ export type VisitorFormErrorCode =
   | 'place-of-resident'
   | 'not-principal'
   | 'no-qr-code'
+  | 'identification-required'
+  | 'identification-not-active'
+  | 'identification-needs-approval'
+  | 'card-number-required'
+  | 'card-number-used'
+  | 'no-card-to-return'
   | 'not-licensed'
   | 'network-error'
   | 'unknown';

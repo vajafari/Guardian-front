@@ -1,6 +1,7 @@
 import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { VISITOR_FORM_ENDPOINTS } from './config';
+import { publishDeviceResults } from './deviceResultsBus';
 import { extractErrorCodes } from './errorCodes';
 import {
   VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormLogRow, type VisitorFormPlace,
@@ -27,6 +28,12 @@ const ERROR_CODES: ReadonlyArray<[code: number, name: VisitorFormErrorCode]> = [
   [18566, 'place-of-resident'], // VisitorFormStatusPlaceOfResidentRequestCanNotBeChanged
   [18567, 'not-principal'], // VisitorFormStatusResidentIsNotPrincipalOfPlace
   [18568, 'no-qr-code'], // VisitorFormStatusQrCodeIsNotAvailable
+  [18569, 'identification-required'], // VisitorFormStatusIdentificationTypeIsRequired
+  [18570, 'identification-not-active'], // VisitorFormStatusIdentificationTypeIsNotActive
+  [18571, 'identification-needs-approval'], // VisitorFormStatusIdentificationTypeNeedsConfirmedForm
+  [18572, 'no-card-to-return'], // VisitorFormStatusHasNoCardToReturn
+  [18545, 'card-number-required'], // VisitorFormIdentificationTypeValueCanNotBeEmpty
+  [18541, 'card-number-used'], // VisitorFormCardNumberAlreadyAssigned
   [18504, 'not-found'], // VisitorFormNotFoundInDatabaseOrYouAreNotAuthorizeToAccess
   [4506, 'place-not-found'], // BuildingStatusBuildingUnitNotFoundInDatabase
   [4510, 'place-not-found'], // BuildingStatusBuildingSpaceNotFoundInDatabaseOrYouAreNotAuthorizeToAccessIt
@@ -74,6 +81,8 @@ export async function getVisitorFormLog(id: string): Promise<VisitorFormLogRow[]
 export async function saveVisitorForm(payload: VisitorFormSavePayload, isWarningAccepted: boolean): Promise<VisitorFormSaveResult> {
   try {
     const { data } = await httpClient.post<VisitorFormSaveResult>(VISITOR_FORM_ENDPOINTS.save(payload.id ? 1 : 0), { ...payload, isWarningAccepted });
+    // The answer is not the list itself, so `httpClient` does not find the results in it.
+    publishDeviceResults(data.deviceResults);
     return data;
   } catch (err) {
     throw mapVisitorFormError(err, 'unknown');
@@ -83,6 +92,15 @@ export async function saveVisitorForm(payload: VisitorFormSavePayload, isWarning
 export async function cancelVisitorForm(id: string, cancelReason: string | null): Promise<void> {
   try {
     await httpClient.post(VISITOR_FORM_ENDPOINTS.cancel, { id, cancelReason });
+  } catch (err) {
+    throw mapVisitorFormError(err, 'unknown');
+  }
+}
+
+/** The guest gave the card back: their access ends now, and the card may go to another guest. */
+export async function returnVisitorFormCard(id: string): Promise<void> {
+  try {
+    await httpClient.post(VISITOR_FORM_ENDPOINTS.returnCard(id));
   } catch (err) {
     throw mapVisitorFormError(err, 'unknown');
   }
@@ -146,8 +164,8 @@ export async function cancelMyVisitorForm(id: string, cancelReason: string | nul
   }
 }
 
-/** The QR code of a confirmed guest, a PNG. */
-export async function getMyVisitorFormQrCode(id: string): Promise<Blob> {
-  const { data } = await httpClient.get<Blob>(VISITOR_FORM_ENDPOINTS.myQrCode(id), { responseType: 'blob' });
+/** The QR code of a confirmed guest, a PNG: for the staff, or for the resident of the place. */
+export async function getVisitorFormQrCode(id: string, isResident: boolean): Promise<Blob> {
+  const { data } = await httpClient.get<Blob>(isResident ? VISITOR_FORM_ENDPOINTS.myQrCode(id) : VISITOR_FORM_ENDPOINTS.qrCode(id), { responseType: 'blob' });
   return data;
 }
