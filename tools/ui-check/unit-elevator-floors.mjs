@@ -142,16 +142,18 @@ async function checkedFloors(dialog) {
   await openTab(dialog, t, 'access');
   await chooseOption(dialog, '#unitAccessLevel', { value: accessLevelId });
 
-  // Arrow keys move between the three tabs (RTL: ArrowLeft = next).
+  // Arrow keys move between the four tabs (RTL: ArrowLeft = next).
   await dialog.getByRole('tab', { name: t.buildingUnits.formSections.details }).focus();
   await page.keyboard.press('ArrowLeft');
   const second = await dialog.getByRole('tab', { selected: true }).innerText();
   await page.keyboard.press('ArrowLeft');
   const third = await dialog.getByRole('tab', { selected: true }).innerText();
   await page.keyboard.press('ArrowLeft');
+  const fourth = await dialog.getByRole('tab', { selected: true }).innerText();
+  await page.keyboard.press('ArrowLeft');
   const wrapped = await dialog.getByRole('tab', { selected: true }).innerText();
-  check('tabs: arrow keys go through all three tabs and wrap', second === t.buildingUnits.formSections.access
-    && third === t.buildingUnits.formSections.elevatorFloors && wrapped === t.buildingUnits.formSections.details, `${second} / ${third} / ${wrapped}`);
+  check('tabs: arrow keys go through all four tabs and wrap', second === t.buildingUnits.formSections.access
+    && third === t.buildingUnits.formSections.elevatorFloors && fourth === t.buildingUnits.formSections.visitors && wrapped === t.buildingUnits.formSections.details, `${second} / ${third} / ${fourth} / ${wrapped}`);
 
   const addRequest = page.waitForRequest((r) => r.url().includes('/BuildingUnit/Add'));
   await dialog.getByRole('button', { name: t.buildingUnits.save }).click();
@@ -322,8 +324,8 @@ if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
 
     await page.route('**/Elevator/GetAll', (route) => route.abort());
     edit = await openUnit();
-    await edit.getByText(t.buildingUnits.elevatorsLoadError).waitFor({ timeout: 10000 }).catch(() => {});
-    check('pw_check_edit_4: notice that the elevators could not be loaded', await edit.getByText(t.buildingUnits.elevatorsLoadError).isVisible());
+    await edit.getByText(t.buildingUnits.elevatorsLoadError).first().waitFor({ timeout: 10000 }).catch(() => {});
+    check('pw_check_edit_4: notice that the elevators could not be loaded', await edit.getByText(t.buildingUnits.elevatorsLoadError).first().isVisible());
     check('pw_check_edit_4: the unit\'s own floors still listed and checked', same(await checkedFloors(edit), idsOf(2, 3)));
     await shot('unit-ef-no-elevator-menu');
     await edit.getByRole('button', { name: t.buildingUnits.save }).click();

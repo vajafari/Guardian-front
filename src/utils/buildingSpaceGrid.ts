@@ -9,7 +9,7 @@ import { buildingFilter, floorFilter, ownerUnitFilter } from './recordFilters';
  * The columns of `BuildingSpace/GridView` rows: the spaces page and the space picker. The filters offer the `buildings`, their floors and their
  * units (`searchBuildingsWithUnits`).
  */
-export function buildingSpaceGridColumns(t: TFunction, buildings: readonly BuildingFullInfo[]): GridViewColumn<BuildingSpaceGridRow>[] {
+export function buildingSpaceGridColumns(t: TFunction, buildings: readonly BuildingFullInfo[], withVisitors = false): GridViewColumn<BuildingSpaceGridRow>[] {
   return [
     {
       propertyName: 'Title',
@@ -66,6 +66,13 @@ export function buildingSpaceGridColumns(t: TFunction, buildings: readonly Build
       filterOperator: 'like',
       render: (row) => row.AccessLevelTitle || '—',
     },
+    ...(withVisitors ? [{
+      propertyName: 'VisitorAccessLevelTitle',
+      header: t('buildingSpaces.fields.visitorAccessLevel'),
+      sortable: true,
+      filterOperator: 'like' as const,
+      render: (row: BuildingSpaceGridRow) => row.VisitorAccessLevelTitle || '—',
+    }] : []),
     {
       propertyName: 'IsActive',
       header: t('buildingSpaces.fields.isActive'),

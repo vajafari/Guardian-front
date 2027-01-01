@@ -250,7 +250,9 @@
     "myMemberships": "My memberships",
     "surveyGroup": "Surveys",
     "surveys": "Surveys",
-    "mySurveys": "My surveys"
+    "mySurveys": "My surveys",
+    "visitorGroup": "Visitors",
+    "visitorSettings": "Visitor settings"
   },
   "dashboard": {
     "welcome": "Welcome",
@@ -742,7 +744,8 @@
     "deleteConfirm": "Delete building \"{{title}}\"?",
     "fields": {
       "buildingNumber": "Building #",
-      "title": "Title"
+      "title": "Title",
+      "isVisitorApprovalRequired": "Guest requests of residents need the manager’s approval"
     },
     "errors": {
       "missing-fields": "Building number and title are required",
@@ -756,7 +759,8 @@
       "back": "Back",
       "loadError": "Couldn't load this building. Try again.",
       "notFound": "Building not found"
-    }
+    },
+    "visitorApprovalHint": "An entry made by the lobby or the manager on the “Visitor entries” form does not wait for approval."
   },
   "buildingFloors": {
     "title": "Floors",
@@ -797,7 +801,8 @@
       "contact": "Contact information",
       "access": "Access",
       "elevatorFloors": "Elevator floors",
-      "spaces": "Unit spaces"
+      "spaces": "Unit spaces",
+      "visitors": "Guests"
     },
     "spaces": {
       "title": "Spaces owned by this unit",
@@ -834,7 +839,9 @@
       "buildingArea": "Area (m²)",
       "residancePersons": "Residents",
       "accessLevel": "Access level",
-      "elevatorFloors": "Allowed elevator floors"
+      "elevatorFloors": "Allowed elevator floors",
+      "visitorAccessLevel": "Guest access level",
+      "visitorElevatorFloors": "Elevator floors allowed for guests"
     },
     "unitTypes": {
       "1": "Residential",
@@ -852,7 +859,9 @@
       "in-use": "This unit is used by a contract, space, reservation, membership or financial document, so it can't be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
-    }
+    },
+    "visitorAccessLevelHint": "A guest of this unit passes only the doors of this level. When it is empty, nobody can be invited to this unit.",
+    "visitorElevatorFloorsHint": "A guest can go to these floors in the elevator, if the elevator door is in the guest access level. This list is separate from the floors of the residents."
   },
   "buildingSpaces": {
     "title": "Building spaces",
@@ -890,7 +899,8 @@
       "reservation": "Reservation and membership",
       "access": "Access",
       "counting": "Counting membership traffic",
-      "elevatorFloors": "Elevator floors"
+      "elevatorFloors": "Elevator floors",
+      "visitors": "Guests"
     },
     "fields": {
       "building": "Building",
@@ -908,7 +918,9 @@
       "isActive": "Active",
       "description": "Description",
       "isMembershipEnabled": "Membership enabled",
-      "accessLevel": "Access level"
+      "accessLevel": "Access level",
+      "visitorAccessLevel": "Guest access level",
+      "visitorElevatorFloors": "Elevator floors allowed for guests"
     },
     "spaceTypes": {
       "1": "Parking",
@@ -955,8 +967,11 @@
       "membership-only-for-shared": "Membership is only allowed for shared spaces",
       "calendar-uses-disabled-usage": "This space's calendar has reservation or membership ranges from today onward that would become meaningless; fix the calendar first",
       "has-calendar": "This space has a calendar; delete it before deleting the space or turning off both reservation and membership",
-      "has-dependents": "This space has reservation/membership settings or other dependents and cannot be deleted"
-    }
+      "has-dependents": "This space has reservation/membership settings or other dependents and cannot be deleted",
+      "no-visitors": "A parking or storage space has no guests"
+    },
+    "visitorAccessLevelHint": "A guest of this space passes only the doors of this level. When it is empty, nobody can be invited to this space.",
+    "visitorElevatorFloorsHint": "A guest can go to these floors in the elevator, if the elevator door is in the guest access level. This list is separate from the floors of the residents."
   },
   "contractors": {
     "title": "Contractors",
@@ -5379,5 +5394,47 @@
   "noAccess": {
     "title": "No access",
     "message": "Your user group doesn't have access to this section. Contact your system administrator if you need it."
+  },
+  "visitorSettings": {
+    "title": "Visitor settings",
+    "intro": "These settings are for all buildings and affect later entries.",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "The settings were saved.",
+    "retry": "Try again",
+    "sections": {
+      "identification": "Identification methods",
+      "end": "End of an entry",
+      "maximum": "Maximum length of an entry"
+    },
+    "identificationHint": "Turn on the methods that your buildings use. When only one is on, the entry form does not ask for it.",
+    "identificationTypes": {
+      "1": "No identification",
+      "2": "Card",
+      "3": "QR code",
+      "4": "Face"
+    },
+    "fields": {
+      "isEndDateTimeRequired": "The user must enter the end",
+      "defaultDurationInHours": "Default length (hours)",
+      "maxDurationInDays": "Normal entry (days)",
+      "recurringMaxDurationInDays": "Recurring entry (days)"
+    },
+    "hints": {
+      "defaultDurationInHours": "When the user enters no end, the system sets it this many hours after the start.",
+      "maxDurationInDays": "A longer entry is not saved.",
+      "recurringMaxDurationInDays": "For somebody who comes on fixed days of the week, like a cleaner or a nurse."
+    },
+    "errors": {
+      "load-failed": "The settings could not be loaded",
+      "identification-required": "Turn on at least one identification method",
+      "default-duration-invalid": "The default length must be from 1 to 8760 hours",
+      "max-duration-invalid": "The maximum length of a normal entry must be from 1 to 365 days",
+      "recurring-max-duration-invalid": "The maximum length of a recurring entry must be from 1 to 365 days",
+      "default-longer-than-max": "The default length is longer than the maximum length of a normal entry",
+      "not-licensed": "The visitor module is not active in this installation",
+      "network-error": "Could not reach the server. Check your connection and try again",
+      "unknown": "An unknown error occurred"
+    }
   }
 }

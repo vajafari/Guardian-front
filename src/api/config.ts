@@ -170,6 +170,11 @@ export const RSV_MEMBERSHIP_ENDPOINTS = {
   myCancel: '/api/rsv/Membership/MyCancel',
 } as const;
 
+export const VISITOR_SETTING_ENDPOINTS = {
+  get: '/api/core/VisitorSetting/Get',
+  save: '/api/core/VisitorSetting/Save',
+};
+
 export const SURVEY_ENDPOINTS = {
   gridView: '/api/core/Survey/GridViewData',
   getById: (id: string) => `/api/core/Survey/GetById/${id}`,

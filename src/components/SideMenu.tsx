@@ -35,6 +35,7 @@ import {
   HiOutlineTrendingUp,
   HiOutlineShieldCheck,
   HiOutlineQuestionMarkCircle,
+  HiOutlineUserAdd,
   HiOutlineUserCircle,
   HiOutlineGift,
   HiOutlineChartPie,
@@ -65,7 +66,9 @@ import { HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
 import { MdOutlineSensorDoor } from 'react-icons/md';
 import { Input, Menu, MenuItem } from './ui';
 import { menuCodesForPath } from '../data/menuAccess';
+import { useApplicationInfo } from '../context/useApplicationInfo';
 import { useMenuAccess } from '../context/useMenuAccess';
+import { hasFlag, MODULE_VISITOR } from '../types/applicationInfo';
 import { matchesSearchTokens, toSearchTokens } from '../utils/searchText';
 import useWindowSize from './ui/hooks/useWindowSize';
 
@@ -73,7 +76,8 @@ type MenuLeaf = { key: string; icon: (typeof HiOutlineViewGrid); path: string | 
 
 const STANDALONE_ITEMS: MenuLeaf[] = [{ key: 'dashboard', icon: HiOutlineViewGrid, path: '/dashboard' }];
 
-const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: MenuLeaf[] }> = [
+/** A group with a `module` is shown only when the licence has it. */
+const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?: number; items: MenuLeaf[] }> = [
   {
     // Base information: persons, contractors and the lists they use; more base lists can join it later.
     key: 'baseInfoGroup',
@@ -130,6 +134,14 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; items: M
       { key: 'memberships', icon: HiOutlineIdentification, path: '/memberships' },
       { key: 'myReservations', icon: HiOutlineTicket, path: '/my-reservations' },
       { key: 'myMemberships', icon: HiOutlineUserCircle, path: '/my-memberships' },
+    ],
+  },
+  {
+    key: 'visitorGroup',
+    icon: HiOutlineUserAdd,
+    module: MODULE_VISITOR,
+    items: [
+      { key: 'visitorSettings', icon: HiOutlineCog, path: '/visitor-settings' },
     ],
   },
   {
@@ -313,12 +325,14 @@ export function SideMenu({ isOpen }: { isOpen: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { canAccess } = useMenuAccess();
+  const { info } = useApplicationInfo();
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const isVisible = (item: MenuLeaf) => item.path === null || canAccess(menuCodesForPath(item.path));
-  const visibleGroups = MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
+  const isLicensed = (module?: number) => module === undefined || info === null || hasFlag(info.modules, module);
+  const visibleGroups = MENU_GROUPS.filter((group) => isLicensed(group.module)).map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
 
   const activeKey = ALL_LEAVES.find((item) => item.path === location.pathname
     || (item.matchSubpaths && item.path && location.pathname.startsWith(`${item.path}/`)))?.key ?? 'dashboard';

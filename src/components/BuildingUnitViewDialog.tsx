@@ -7,6 +7,7 @@ import {
 import { Alert, Dialog } from './ui';
 import { MappedElevatorFloorsField } from './MappedElevatorFloorsField';
 import { BuildingUnitSpaces } from './BuildingUnitSpaces';
+import { useVisitorModule } from '../hooks/useVisitorModule';
 
 interface BuildingUnitViewDialogProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ interface BuildingUnitViewDialogProps {
 export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitViewDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const hasVisitors = useVisitorModule();
   // The units of a floor list come without their elevator-floor map; GetById has it.
   // The result is kept with the unit it was loaded for, so another unit never shows it.
   const [loaded, setLoaded] = useState<{ source: BuildingUnit; details?: BuildingUnit; error?: BuildingUnitErrorCode } | null>(null);
@@ -56,6 +58,7 @@ export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitVi
     { label: t('buildingUnits.fields.isEmpty'), value: shown.isEmpty ? t('persons.detail.yes') : t('persons.detail.no') },
     // The title of the level comes with the lists, not with GetById.
     { label: t('buildingUnits.fields.accessLevel'), value: unit.accessLevelTitle || t('accessLevels.picker.none') },
+    ...(hasVisitors ? [{ label: t('buildingUnits.fields.visitorAccessLevel'), value: unit.visitorAccessLevelTitle || t('accessLevels.picker.none') }] : []),
     { label: t('buildingUnits.fields.description'), value: shown.description || '—' },
   ];
 
@@ -76,6 +79,10 @@ export function BuildingUnitViewDialog({ isOpen, unit, onClose }: BuildingUnitVi
 
           <MappedElevatorFloorsField label={t('buildingUnits.fields.elevatorFloors')}
             elevatorFloors={details?.buildingUnitElevatorFloorsFullInfo ?? null} failed={Boolean(loadError)} />
+          {hasVisitors && (
+            <MappedElevatorFloorsField label={t('buildingUnits.fields.visitorElevatorFloors')}
+              elevatorFloors={details?.buildingUnitVisitorElevatorFloorsFullInfo ?? null} failed={Boolean(loadError)} />
+          )}
         </dl>
 
         {spaces.length > 0 && (

@@ -49,7 +49,7 @@ export const USER_GROUP_MENU_CATALOG: MenuCatalogEntry[] = [
   { code: 2103, backendKeyName: 'AccessControlPersonCardManagement', section: '2000 کنترل دسترسی', title: 'مدیریت کارت‌های تردد' },
   { code: 2104, backendKeyName: 'AccessControlEmergencyPage', section: '2000 کنترل دسترسی', title: 'حالت اضطرار' },
   { code: 3004, backendKeyName: 'VisitorFormManagement', section: '3000 مراجعین', title: 'برگه‌های مراجعین' },
-  { code: 3100, backendKeyName: 'VisitorSetting', section: '3000 مراجعین', title: 'تنظیمات' },
+  { code: 3100, backendKeyName: 'VisitorSetting', section: '3000 مراجعین', title: 'تنظیمات مراجعین' },
   { code: 4000, backendKeyName: 'ParkingCarManagement', section: '4000 پارکینگ', title: 'مدیریت خودروها' },
   { code: 4001, backendKeyName: 'ParkingManagement', section: '4000 پارکینگ', title: 'پارکینگ‌ها' },
   { code: 4002, backendKeyName: 'ParkingParkPlaceGroupManagement', section: '4000 پارکینگ', title: 'انواع محل پارک' },

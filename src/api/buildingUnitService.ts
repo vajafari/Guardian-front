@@ -37,6 +37,8 @@ export interface BuildingUnitGridRow {
   ResidancePersons: number;
   AccessLevelId: string | null;
   AccessLevelTitle: string;
+  VisitorAccessLevelId: string | null;
+  VisitorAccessLevelTitle: string;
 }
 
 /** The elevator floors stay empty: a form or dialog that needs them loads the unit with GetById. */
@@ -54,8 +56,12 @@ export function mapBuildingUnitGridRow(row: BuildingUnitGridRow): BuildingUnitFu
     residancePersons: row.ResidancePersons,
     accessLevelId: row.AccessLevelId || null,
     accessLevelTitle: row.AccessLevelTitle || null,
+    visitorAccessLevelId: row.VisitorAccessLevelId || null,
+    visitorAccessLevelTitle: row.VisitorAccessLevelTitle || null,
     buildingUnitElevatorFloors: [],
     buildingUnitElevatorFloorsFullInfo: [],
+    buildingUnitVisitorElevatorFloors: [],
+    buildingUnitVisitorElevatorFloorsFullInfo: [],
     buildingId: row.BuildingId,
     buildingTitle: row.BuildingTitle,
     buildingNumber: row.BuildingNumber,

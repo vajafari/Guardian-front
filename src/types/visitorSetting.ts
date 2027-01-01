@@ -1,0 +1,40 @@
+/** VisitorIdentificationTypeEnumeration: 1 none, 2 card, 3 QR code, 4 face. */
+export type VisitorIdentificationType = 1 | 2 | 3 | 4;
+export const VISITOR_IDENTIFICATION_TYPES: readonly VisitorIdentificationType[] = [1, 2, 3, 4];
+
+/** GET /api/core/VisitorSetting/Get and the body of Save: the guest settings of the whole system. */
+export interface VisitorSetting {
+  /** The methods in use, at least one. With only one the entry form does not ask for it. */
+  identificationTypes: VisitorIdentificationType[];
+  isEndDateTimeRequired: boolean;
+  /** Hours from the start to the end that the system sets when the user enters none; never longer than `maxDurationInDays`. */
+  defaultDurationInHours: number;
+  maxDurationInDays: number;
+  /** For an entry on fixed days of the week. */
+  recurringMaxDurationInDays: number;
+}
+
+/** The limits of the server (ServiceConstants, region Visitor). */
+export const VISITOR_MAX_DEFAULT_DURATION_IN_HOURS = 8760;
+export const VISITOR_MAX_DURATION_IN_DAYS = 365;
+
+export type VisitorSettingErrorCode =
+  | 'load-failed'
+  | 'identification-required'
+  | 'default-duration-invalid'
+  | 'max-duration-invalid'
+  | 'recurring-max-duration-invalid'
+  | 'default-longer-than-max'
+  | 'not-licensed'
+  | 'network-error'
+  | 'unknown';
+
+export class VisitorSettingError extends Error {
+  code: VisitorSettingErrorCode;
+
+  constructor(code: VisitorSettingErrorCode) {
+    super(code);
+    this.code = code;
+    this.name = 'VisitorSettingError';
+  }
+}

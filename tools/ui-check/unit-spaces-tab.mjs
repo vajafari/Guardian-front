@@ -280,7 +280,7 @@ try {
     await dialog.waitFor();
     await page.waitForTimeout(800);
     const plainTabs = (await dialog.getByRole('tab').allInnerTexts()).map(squash);
-    check('edit: a unit without spaces has no «فضاهای واحد» tab', !plainTabs.includes(tabLabel) && plainTabs.length === 4, plainTabs.join(' | '));
+    check('edit: a unit without spaces has no «فضاهای واحد» tab', !plainTabs.includes(tabLabel) && plainTabs.length === 5, plainTabs.join(' | '));
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     await openNew(fa.buildingUnits.viewTitle);
@@ -362,9 +362,9 @@ try {
     await loaded;
     await page.locator('tbody tr.grid-view-row').first().waitFor();
     const f = fa.buildingSpaces.fields;
-    const headers = [f.title, f.spaceNumber, f.spaceType, f.spaceNature, f.building, f.buildingFloor, f.ownerBuildingUnit, f.accessLevel, f.isActive];
+    const headers = [f.title, f.spaceNumber, f.spaceType, f.spaceNature, f.building, f.buildingFloor, f.ownerBuildingUnit, f.accessLevel, f.visitorAccessLevel, f.isActive];
     const headings = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map(squash).filter(Boolean);
-    check('spaces grid: the nine columns', same(headings.map((text) => text.replace(/\s*[0-9۰-۹٠-٩]+$/u, '')), headers), headings.join(' | '));
+    check('spaces grid: the ten columns', same(headings.map((text) => text.replace(/\s*[0-9۰-۹٠-٩]+$/u, '')), headers), headings.join(' | '));
     const filterCells = await page.locator('thead tr.grid-view-filters td').evaluateAll((cells) => cells.map((cell) => cell.querySelectorAll('input, select, button.grid-view-filter-trigger').length));
     check('spaces grid: every column has a filter (the actions cell only the clear button)', filterCells.slice(0, headers.length).every((count) => count >= 1), filterCells.join(','));
     for (const header of headers) {
@@ -417,8 +417,8 @@ try {
       [f.spaceType, '1', fa.buildingSpaces.spaceTypes[1], 'SpaceType', 2, (row) => row.SpaceType === 1],
       [f.spaceNature, '2', fa.buildingSpaces.spaceNatures[2], 'SpaceNature', 3, (row) => row.SpaceNature === 2],
       [f.spaceNature, '1', fa.buildingSpaces.spaceNatures[1], 'SpaceNature', 3, (row) => row.SpaceNature === 1],
-      [f.isActive, '1', fa.common.yes, 'IsActive', 8, (row) => row.IsActive === true],
-      [f.isActive, '0', fa.common.no, 'IsActive', 8, (row) => row.IsActive === false],
+      [f.isActive, '1', fa.common.yes, 'IsActive', 9, (row) => row.IsActive === true],
+      [f.isActive, '0', fa.common.no, 'IsActive', 9, (row) => row.IsActive === false],
     ];
     for (const [header, value, label, , index, test] of listFilters) {
       const expected = all.filter(test).length;

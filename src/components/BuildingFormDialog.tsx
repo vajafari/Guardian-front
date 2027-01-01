@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { addBuilding, updateBuilding } from '../api/buildingService';
 import { BuildingError, type Building, type BuildingErrorCode } from '../types/building';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
+import { CheckTile } from './FormSection';
+import { useVisitorModule } from '../hooks/useVisitorModule';
 import { withObjectName } from '../utils/objectTitle';
 
 interface BuildingFormDialogProps {
@@ -16,6 +18,8 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [buildingNumber, setBuildingNumber] = useState('');
+  const [isVisitorApprovalRequired, setIsVisitorApprovalRequired] = useState(false);
+  const hasVisitors = useVisitorModule();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<BuildingErrorCode | null>(null);
 
@@ -24,6 +28,7 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
   const reset = () => {
     setTitle(building?.title ?? '');
     setBuildingNumber(building ? String(building.buildingNumber) : '');
+    setIsVisitorApprovalRequired(building?.isVisitorApprovalRequired ?? false);
     setError(null);
   };
 
@@ -43,6 +48,7 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
       id: building?.id ?? crypto.randomUUID(),
       buildingNumber: Number(buildingNumber),
       title,
+      isVisitorApprovalRequired,
     };
 
     try {
@@ -84,6 +90,14 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
           <FormItem label={t('buildings.fields.title')} htmlFor="buildingTitle">
             <Input id="buildingTitle" value={title} onChange={(event) => setTitle(event.target.value)} required />
           </FormItem>
+          {hasVisitors && (
+            <div className="mb-6">
+              <CheckTile checked={isVisitorApprovalRequired} onChange={setIsVisitorApprovalRequired}>
+                {t('buildings.fields.isVisitorApprovalRequired')}
+              </CheckTile>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('buildings.visitorApprovalHint')}</p>
+            </div>
+          )}
 
           <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-2">
             {isSubmitting ? t('buildings.saving') : t('buildings.save')}

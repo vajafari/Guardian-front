@@ -3,6 +3,8 @@ export interface Building {
   id: string;
   buildingNumber: number;
   title: string;
+  /** Guest requests of this building's residents wait for a manager. */
+  isVisitorApprovalRequired: boolean;
 }
 
 /** POST /api/core/Building/Add and /Update body. */
@@ -10,6 +12,8 @@ export interface BuildingPayload {
   id: string;
   buildingNumber: number;
   title: string;
+  /** Guest requests of this building's residents wait for a manager. */
+  isVisitorApprovalRequired: boolean;
 }
 
 /** Where a board, a reader device or a camera is installed. Its building decides which users see it; the floor may be unknown. */

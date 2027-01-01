@@ -10,6 +10,9 @@ export type SpaceNature = 1 | 2;
 export const SPACE_TYPE_OPTIONS: readonly SpaceType[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 99];
 export const SPACE_NATURE_OPTIONS: readonly SpaceNature[] = [1, 2];
 
+/** Nobody is invited to a parking (1) or a storage room (2): they have no guest level and no guest floors. */
+export const acceptsVisitors = (spaceType: SpaceType): boolean => spaceType !== 1 && spaceType !== 2;
+
 /** Row shape from POST /api/core/BuildingSpace/Search and the GridView rows (mapped). */
 export interface BuildingSpace {
   id: string;
@@ -28,6 +31,8 @@ export interface BuildingSpace {
   isMembershipEnabled: boolean;
   /** The space's one access level: the board doors its residents, reservations and memberships pass. */
   accessLevelId: string | null;
+  /** The access level of its guests. null = nobody can be invited to it. */
+  visitorAccessLevelId: string | null;
   isActive: boolean;
   description: string | null;
 }
@@ -40,6 +45,9 @@ export interface BuildingSpaceDetails extends BuildingSpace {
   /** Elevator floors this space's users may call the elevator to. */
   buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
   buildingSpaceElevatorFloorsFullInfo: BuildingSpaceElevatorFloorFullInfo[];
+  /** Elevator floors its guests may go to, a list of their own. Filled only by BuildingSpace/GetById. */
+  buildingSpaceVisitorElevatorFloors: { elevatorFloorId: string }[];
+  buildingSpaceVisitorElevatorFloorsFullInfo: BuildingSpaceElevatorFloorFullInfo[];
   /** The doors of the space's access level on which the traffic count of its memberships is taken. */
   buildingSpaceCountingDoorsFullInfo: CountingDoorFullInfo[];
   /** Which passes of the counting doors are counted. null without counting doors. */
@@ -62,6 +70,7 @@ export interface BuildingSpaceFullInfo extends BuildingSpace {
   buildingFloorTitle: string | null;
   ownerBuildingUnitTitle: string | null;
   accessLevelTitle: string | null;
+  visitorAccessLevelTitle: string | null;
 }
 
 /** POST /api/core/BuildingSpace/Add and /Update body. */
@@ -80,8 +89,12 @@ export interface BuildingSpacePayload {
   isReservable: boolean;
   isMembershipEnabled: boolean;
   accessLevelId: string | null;
+  /** The access level of its guests. null = nobody can be invited to it. */
+  visitorAccessLevelId: string | null;
   /** Complete list: Update replaces the space's elevator floors (set on the elevator page) with it. */
   buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
+  /** Complete list: Update replaces the guest floors with it. */
+  buildingSpaceVisitorElevatorFloors: { elevatorFloorId: string }[];
   /** Complete list, doors of the access level only. A saved counting door that the user may not see stays without being sent. */
   buildingSpaceCountingDoors: { doorId: string }[];
   /** The backend clears it when the space has no counting door. */
@@ -123,6 +136,7 @@ export type BuildingSpaceErrorCode =
   | 'counting-io-type-invalid'
   | 'counting-door-not-in-level'
   | 'elevator-floor-not-found'
+  | 'no-visitors'
   | 'load-failed'
   | 'network-error'
   | 'unknown';

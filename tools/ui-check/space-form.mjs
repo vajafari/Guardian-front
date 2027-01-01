@@ -422,13 +422,13 @@ if (process.env.GUARDIAN_UI_TEST_PASSWORD) {
     await waitForOptions(dialog, '#spaceBuilding', 1, 10000).catch(() => {});
     check('pw_check_edit_4: buildings listed although the access levels are not readable', await selectedValue(dialog, '#spaceBuilding') === buildingId);
     await openTab(dialog, t, 'access');
-    await dialog.getByText(t.accessLevels.picker.loadError).waitFor({ timeout: 10000 }).catch(() => {});
+    await dialog.getByText(t.accessLevels.picker.loadError).first().waitFor({ timeout: 10000 }).catch(() => {});
     const levelText = await selectedLabel(dialog, '#spaceAccessLevel');
     check('pw_check_edit_4: the saved access level shown by its title, with a notice', (await selectedValue(dialog, '#spaceAccessLevel')).toLowerCase() === accessLevelId
-      && levelText === ACCESS_LEVEL_TITLE && await dialog.getByText(t.accessLevels.picker.loadError).isVisible(), levelText);
+      && levelText === ACCESS_LEVEL_TITLE && await dialog.getByText(t.accessLevels.picker.loadError).first().isVisible(), levelText);
     await openTab(dialog, t, 'elevatorFloors');
-    await dialog.getByText(t.buildingSpaces.elevatorsLoadError).waitFor({ timeout: 10000 }).catch(() => {});
-    check('pw_check_edit_4: notice that the elevators could not be loaded', await dialog.getByText(t.buildingSpaces.elevatorsLoadError).isVisible());
+    await dialog.getByText(t.buildingSpaces.elevatorsLoadError).first().waitFor({ timeout: 10000 }).catch(() => {});
+    check('pw_check_edit_4: notice that the elevators could not be loaded', await dialog.getByText(t.buildingSpaces.elevatorsLoadError).first().isVisible());
     check('pw_check_edit_4: the space\'s own floors still listed and checked', same(await checkedFloors(dialog), floorIds(1, 2)));
     await shot('space-form-no-elevator-menu');
     await dialog.getByRole('button', { name: t.buildingSpaces.save }).click();
@@ -512,7 +512,7 @@ for (const [language, locale, colorScheme] of [['en', 'en-US', 'dark'], ['ar', '
   const unitDialog = page.getByRole('dialog');
   await unitDialog.locator('fieldset > legend').first().waitFor();
   const u = t.buildingUnits.formSections;
-  check('unit add: same three tabs, details and contact sections', same(await tabNames(unitDialog), [u.details, u.access, u.elevatorFloors])
+  check('unit add: same tabs and the guests, details and contact sections', same(await tabNames(unitDialog), [u.details, u.access, u.elevatorFloors, u.visitors])
     && same(await legends(unitDialog), [u.details, u.contact]), (await tabNames(unitDialog)).join(' | '));
   const unitSides = await unitDialog.evaluate(() => {
     const title = document.getElementById('unitTitle').getBoundingClientRect();

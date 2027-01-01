@@ -121,7 +121,10 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   hooks/useFormTabs: opens the tab of the first invalid field; a tab that goes gives way to the first one), MappedElevatorFloorsField (read-only elevator
                   floors of a unit or space in a details <dl>),
                   AccessLevelSelect (the one access level of a unit or space; it reads the levels itself, keeps the saved title while
-                  they load or cannot be read, and marks an inactive level), AccessLevelPlacesTree (CheckTree of the units and spaces
+                  they load or cannot be read, and marks an inactive level), VisitorAccessFields (the «میهمان» tab of the unit and space
+                  forms: the guest access level — without one nobody can be invited — and the guest elevator floors, apart from the
+                  residents' own; `hooks/useVisitorModule` says whether the licence has guests, a parking or storage space has no such
+                  tab — `acceptsVisitors`), AccessLevelPlacesTree (CheckTree of the units and spaces
                   of an access level: building → floor → unit with the spaces it owns, other spaces under their floor; beside each one
                   the level it has now and what the choice does: «از سطح … به این سطح می‌آید», «بدون سطح دسترسی می‌شود»),
                   BuildingDoorFormDialog (the one form of a door; tabs «مشخصات درب», «ویژگی ویژه درب» — `DoorAccessFeatureFields` — and the
@@ -413,7 +416,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   buildings only, admin and «تمامی ساختمان‌ها» see all.
 - **Notifications & surveys**: header bell + «اعلان‌های من» `/my-notifications` (the user's unread system messages; open to every
   signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs under
-  `/settings/notifications`; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
+  `/settings/notifications`; visitors: only their settings so far, `/visitor-settings` (menu 3100, side-menu group «مراجعین», shown only
+  when the licence has the module), with the guests tab of the unit and space forms and the approval tick of the building form; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
 - Not built (deliberate): MapSchematic, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
   Full list of gaps and scope cuts: `TODO.md` §2. fin design notes: `FIN_MODULE_PLAN.md`. UAT scenarios: `UAT_TEST_SCENARIOS.md`.
 
@@ -712,6 +716,9 @@ The user expects Claude to test new or changed code itself, against the real Bac
    - Existing checks (run in full for a big test, when the user asks; for a single change run at most the one that covers exactly
      the changed feature): `dates.mjs` (grid date cells/filters in fa/en/ar and another time zone via
      `openSession({ timezoneId })`), `date-forms.mjs` (date fields in forms, detail pages), `menu-search.mjs` (side-menu search),
+     `visitor-settings.mjs` (the guests: the tab of the unit and space forms, grids and view dialogs, the approval tick of a building, the page
+     `/visitor-settings`, an installation without the module, en dark / ar / 390 px, `pw_view_3100` / `pw_edit_3100` / `pw_none`; it makes its own data
+     through the API and puts the settings back),
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors), `building-tree.mjs` (buildings tree:
      expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form's four tabs
      — details, placement, access, elevator floors —, access level and elevator floors, view dialog, permissions; also the unit/person

@@ -27,6 +27,7 @@ export interface ApplicationInfo {
 
 /** ModuleEnumeration flags, in the order they are listed; labels in applicationInfo.modules.<flag>. */
 export const APPLICATION_MODULES = [1, 2, 4, 8, 16, 64, 256] as const;
+export const MODULE_VISITOR = 8;
 export const MODULE_ELEVATOR = 16;
 export const MODULE_PARKING = 256;
 

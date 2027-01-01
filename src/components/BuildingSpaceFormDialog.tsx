@@ -13,6 +13,7 @@ import {
   type BuildingSpaceFullInfo,
   type SpaceNature,
   type SpaceType,
+  acceptsVisitors,
   SPACE_NATURE_OPTIONS,
   SPACE_TYPE_OPTIONS,
 } from '../types/buildingSpace';
@@ -35,6 +36,8 @@ import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
 import { spaceDefaultAccess, withIds } from '../utils/spaceDefaultAccess';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
+import { VisitorAccessFields } from './VisitorAccessFields';
+import { useVisitorModule } from '../hooks/useVisitorModule';
 
 interface BuildingSpaceFormDialogProps {
   isOpen: boolean;
@@ -53,11 +56,14 @@ const SPACE_TABS = ['details', 'placement', 'access', 'elevatorFloors'] as const
 export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, presetBuildingFloorId, onClose, onSaved }: BuildingSpaceFormDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
-  const tabs = useFormTabs(titleId, SPACE_TABS);
+  const hasVisitorModule = useVisitorModule();
   const [buildingId, setBuildingId] = useState('');
   const [buildingFloorId, setBuildingFloorId] = useState('');
   const [ownerBuildingUnitId, setOwnerBuildingUnitId] = useState('');
   const [spaceType, setSpaceType] = useState<SpaceType>(1);
+  // A parking or a storage room has no guests, so no tab for them.
+  const hasVisitorsTab = hasVisitorModule && acceptsVisitors(spaceType);
+  const tabs = useFormTabs<(typeof SPACE_TABS)[number] | 'visitors'>(titleId, [...SPACE_TABS, ...(hasVisitorsTab ? ['visitors' as const] : [])]);
   const [spaceNature, setSpaceNature] = useState<SpaceNature>(EXCLUSIVE);
   const [spaceNumber, setSpaceNumber] = useState('');
   const [title, setTitle] = useState('');
@@ -74,6 +80,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
   // A new space whose elevator floors nobody changed holds the default floors of its type and building (see spaceDefaultAccess).
   const [elevatorFloorsTouched, setElevatorFloorsTouched] = useState(false);
   const [mappedElevatorFloors, setMappedElevatorFloors] = useState<BuildingSpaceElevatorFloorFullInfo[]>([]);
+  const [visitorAccessLevelId, setVisitorAccessLevelId] = useState('');
+  const [visitorElevatorFloorIds, setVisitorElevatorFloorIds] = useState<string[]>([]);
+  const [mappedVisitorElevatorFloors, setMappedVisitorElevatorFloors] = useState<BuildingSpaceElevatorFloorFullInfo[]>([]);
   const [elevators, setElevators] = useState<ElevatorFullInfo[]>([]);
   const [areElevatorsLoading, setAreElevatorsLoading] = useState(false);
   const [elevatorsFailed, setElevatorsFailed] = useState(false);
@@ -142,6 +151,9 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
     setElevatorFloorIds(elevatorFloors.map((row) => row.elevatorFloorId));
     setMappedElevatorFloors(elevatorFloors);
     setElevatorFloorsTouched(false);
+    setVisitorAccessLevelId(source?.visitorAccessLevelId ?? '');
+    setVisitorElevatorFloorIds(details?.buildingSpaceVisitorElevatorFloors.map((row) => row.elevatorFloorId) ?? []);
+    setMappedVisitorElevatorFloors(details?.buildingSpaceVisitorElevatorFloorsFullInfo ?? []);
     setIsActive(source?.isActive ?? true);
     setDescription(source?.description ?? '');
   };
@@ -256,6 +268,8 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
       isMembershipEnabled: spaceNature === SHARED ? isMembershipEnabled : false,
       accessLevelId: accessLevelId || null,
       buildingSpaceElevatorFloors: selectedElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
+      visitorAccessLevelId: acceptsVisitors(spaceType) ? visitorAccessLevelId || null : null,
+      buildingSpaceVisitorElevatorFloors: acceptsVisitors(spaceType) ? visitorElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })) : [],
       buildingSpaceCountingDoors: selectedCountingDoorIds.map((doorId) => ({ doorId })),
       countingIoType,
       isActive,
@@ -461,6 +475,16 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
             />
           </div>
         </FormTabPanel>
+
+        {hasVisitorsTab && (
+          <FormTabPanel state={tabs} tab="visitors" busy={isSpaceLoading || areElevatorsLoading}>
+            <VisitorAccessFields id="spaceVisitor" module="buildingSpaces" disabled={isSpaceLoading}
+              accessLevelId={visitorAccessLevelId} savedAccessLevelTitle={space?.visitorAccessLevelTitle} onAccessLevelChange={setVisitorAccessLevelId}
+              floorGroups={toElevatorFloorGroups(elevators, mappedVisitorElevatorFloors)}
+              elevatorFloorIds={visitorElevatorFloorIds} onElevatorFloorsChange={setVisitorElevatorFloorIds}
+              areFloorsLoading={isSpaceLoading || areElevatorsLoading} elevatorsFailed={elevatorsFailed} />
+          </FormTabPanel>
+        )}
 
         <div className="mt-4 shrink-0 border-t border-gray-200 pt-4 dark:border-gray-700">
           {(loadError || error) && (

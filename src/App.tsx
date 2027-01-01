@@ -103,6 +103,7 @@ import { ContractorsPage } from './pages/ContractorsPage';
 import { ContractorDetailPage } from './pages/ContractorDetailPage';
 import { UserGroupsPage } from './pages/UserGroupsPage';
 import { UsersPage } from './pages/UsersPage';
+import { VisitorSettingsPage } from './pages/VisitorSettingsPage';
 import { ApplicationInfoPage } from './pages/ApplicationInfoPage';
 import { ApplicationInfoProvider } from './context/ApplicationInfoProvider';
 import { DashboardLayout } from './components/DashboardLayout';
@@ -208,6 +209,7 @@ function App() {
                 <Route path="/my-notification-settings" element={<MyNotificationSettingsPage />} />
                 <Route path="/settings/notifications" element={<NotificationAdminPage />} />
                 <Route path="/my-memberships" element={<MyMembershipsPage />} />
+                <Route path="/visitor-settings" element={<VisitorSettingsPage />} />
                 <Route path="/surveys" element={<SurveysPage />} />
                 <Route path="/surveys/new" element={<EditSurveyPage />} />
                 <Route path="/surveys/:id/edit" element={<EditSurveyPage />} />

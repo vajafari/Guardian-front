@@ -17,11 +17,17 @@ export interface BuildingUnit {
   residancePersons: number;
   /** The unit's one access level: the board doors its residents pass. */
   accessLevelId: string | null;
+  /** The access level of its guests. null = nobody can be invited to it. */
+  visitorAccessLevelId: string | null;
   /** Comes with the lists (grid, tree, floor); BuildingUnit/GetById gives only the id. */
   accessLevelTitle?: string | null;
+  visitorAccessLevelTitle?: string | null;
   /** Elevator floors this unit's occupants may call the elevator to. Filled only by BuildingUnit/GetById. */
   buildingUnitElevatorFloors: { elevatorFloorId: string }[];
   buildingUnitElevatorFloorsFullInfo: BuildingUnitElevatorFloorFullInfo[];
+  /** Elevator floors its guests may go to, a list of their own. Filled only by BuildingUnit/GetById. */
+  buildingUnitVisitorElevatorFloors: { elevatorFloorId: string }[];
+  buildingUnitVisitorElevatorFloorsFullInfo: BuildingUnitElevatorFloorFullInfo[];
   /**
    * The spaces this unit owns (parking, storage, ...), without their elevator-floor maps (BuildingSpace/GetById has them).
    * Filled by BuildingUnit/GetById and the building tree; read-only here.
@@ -60,7 +66,11 @@ export interface BuildingUnitPayload {
   buildingArea: number;
   residancePersons: number;
   accessLevelId: string | null;
+  /** The access level of its guests. null = nobody can be invited to it. */
+  visitorAccessLevelId: string | null;
   buildingUnitElevatorFloors: { elevatorFloorId: string }[];
+  /** Complete list: Update replaces the guest floors with it. */
+  buildingUnitVisitorElevatorFloors: { elevatorFloorId: string }[];
 }
 
 export type BuildingUnitErrorCode =

@@ -11,11 +11,13 @@ import { BuildingUnitViewDialog } from '../components/BuildingUnitViewDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { useFilterRecords } from '../hooks/useFilterRecords';
+import { useVisitorModule } from '../hooks/useVisitorModule';
 import { buildingUnitGridColumns, buildingUnitGridSort } from '../utils/buildingUnitGrid';
 
 export function BuildingUnitsPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const hasVisitors = useVisitorModule();
   const buildings = useFilterRecords(searchBuildingsWithFloors);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<BuildingUnitFullInfo | null>(null);
@@ -70,7 +72,7 @@ export function BuildingUnitsPage() {
         emptyText={t('buildingUnits.empty')}
         profileKey="building-units"
         defaultSort={buildingUnitGridSort}
-        columns={buildingUnitGridColumns(t, buildings)}
+        columns={buildingUnitGridColumns(t, buildings, hasVisitors)}
         actions={(row) => (
           <>
             <Button variant="plain" size="xs" icon={<HiOutlineEye />} aria-label={t('buildingUnits.viewTitle')}

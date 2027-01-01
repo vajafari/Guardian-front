@@ -2,10 +2,11 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildingSpaceById } from '../api/buildingSpaceService';
 import {
-  BuildingSpaceError, type BuildingSpaceDetails, type BuildingSpaceErrorCode, type BuildingSpaceFullInfo, type SpaceNature,
+  acceptsVisitors, BuildingSpaceError, type BuildingSpaceDetails, type BuildingSpaceErrorCode, type BuildingSpaceFullInfo, type SpaceNature,
 } from '../types/buildingSpace';
 import { Alert, Dialog, Spinner } from './ui';
 import { MappedElevatorFloorsField } from './MappedElevatorFloorsField';
+import { useVisitorModule } from '../hooks/useVisitorModule';
 
 interface BuildingSpaceViewDialogProps {
   space: BuildingSpaceFullInfo | null;
@@ -17,6 +18,7 @@ const EXCLUSIVE: SpaceNature = 1;
 export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDialogProps) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
+  const hasVisitorModule = useVisitorModule();
   // The grid row has the titles but not the elevator-floor map and the counting doors; GetById has them.
   // The result is kept with the space it was loaded for, so another space never shows it.
   const [loaded, setLoaded] = useState<{ source: BuildingSpaceFullInfo; details?: BuildingSpaceDetails; error?: BuildingSpaceErrorCode } | null>(null);
@@ -39,6 +41,7 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
   const current = loaded?.source === space ? loaded : null;
   const details = current?.details ?? null;
   const loadError = current?.error ?? null;
+  const hasVisitors = hasVisitorModule && acceptsVisitors(space.spaceType);
   const yesNo = (value: boolean) => (value ? t('persons.detail.yes') : t('persons.detail.no'));
   const pending = loadError ? '—' : <Spinner size={16} />;
   const countingDoors = details?.buildingSpaceCountingDoorsFullInfo ?? [];
@@ -63,6 +66,7 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
     { label: t('buildingSpaces.fields.area'), value: space.area != null ? String(space.area) : '—' },
     { label: t('buildingSpaces.fields.capacity'), value: space.capacity != null ? String(space.capacity) : '—' },
     { label: t('buildingSpaces.fields.accessLevel'), value: space.accessLevelTitle || t('accessLevels.picker.none') },
+    ...(hasVisitors ? [{ label: t('buildingSpaces.fields.visitorAccessLevel'), value: space.visitorAccessLevelTitle || t('accessLevels.picker.none') }] : []),
     { label: t('buildingSpaces.fields.isActive'), value: yesNo(space.isActive) },
     // Only memberships have a traffic count; doors chosen before the membership was turned off are still there.
     ...(space.isMembershipEnabled || countingDoors.length > 0
@@ -88,6 +92,10 @@ export function BuildingSpaceViewDialog({ space, onClose }: BuildingSpaceViewDia
 
         <MappedElevatorFloorsField label={t('buildingSpaces.fields.elevatorFloors')}
           elevatorFloors={details?.buildingSpaceElevatorFloorsFullInfo ?? null} failed={Boolean(loadError)} />
+        {hasVisitors && (
+          <MappedElevatorFloorsField label={t('buildingSpaces.fields.visitorElevatorFloors')}
+            elevatorFloors={details?.buildingSpaceVisitorElevatorFloorsFullInfo ?? null} failed={Boolean(loadError)} />
+        )}
       </dl>
 
       {loadError && (

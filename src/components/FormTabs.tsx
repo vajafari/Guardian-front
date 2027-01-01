@@ -2,7 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FormTabsState } from '../hooks/useFormTabs';
 
-/** The tab strip of a form dialog, labelled by the dialog title (`labelledBy`); arrow keys follow the reading direction. */
+/** The tab strip of a form dialog, labelled by the dialog title (`labelledBy`); arrow keys follow the reading direction. Tabs that do not fit scroll sideways. */
 export function FormTabList<T extends string>({ state, labelledBy, label }: {
   state: FormTabsState<T>;
   labelledBy: string;
@@ -35,7 +35,7 @@ export function FormTabList<T extends string>({ state, labelledBy, label }: {
   };
 
   return (
-    <div role="tablist" aria-labelledby={labelledBy} className="mb-4 flex shrink-0 gap-1 border-b border-gray-200 dark:border-gray-700">
+    <div role="tablist" aria-labelledby={labelledBy} className="mb-4 flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-700">
       {tabs.map((tab) => (
         <button key={tab} type="button" role="tab" id={tabId(tab)} aria-controls={panelId(tab)}
           aria-selected={activeTab === tab} tabIndex={activeTab === tab ? 0 : -1}

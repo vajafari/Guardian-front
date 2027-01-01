@@ -180,8 +180,8 @@ async function adminFa() {
       && await page.getByRole('button', { name: u.addButton, exact: true }).isVisible());
     const rawHeaders = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map(squash).filter(Boolean);
     const headers = rawHeaders.map(withoutSortBadge);
-    check('grid: columns building, floor, unit number, type, area, residents, vacant, access level',
-      same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty, u.fields.accessLevel]), rawHeaders.join(' | '));
+    check('grid: columns building, floor, unit number, type, area, residents, vacant, access level, guest access level',
+      same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty, u.fields.accessLevel, u.fields.visitorAccessLevel]), rawHeaders.join(' | '));
     check('grid: the default sort shows its order on the three columns it uses (building 1, floor 2, unit number 3)', rawHeaders.slice(0, 3).map((text, index) => latinDigits(text).endsWith(String(index + 1))).every(Boolean), rawHeaders.slice(0, 3).join(' | '));
     check('grid: first page of 15 and the total of all units', first.rows.length === 15 && first.totalRows === totalUnits, `${first.rows.length} / ${first.totalRows} (db ${totalUnits})`);
     check('grid: every row carries its building and floor (backend full-info columns)', first.rows.every((row) => row.BuildingTitle && row.FloorTitle && row.BuildingId !== '00000000-0000-0000-0000-000000000000'),
@@ -298,7 +298,7 @@ async function adminFa() {
     await page.getByRole('button', { name: u.addButton, exact: true }).click();
     let dialog = dialogOf(page, u.addTitle);
     await waitForOptions(dialog, '#unitBuilding', sortedBuildings.length);
-    check('add: four tabs, placement second', same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors]), (await tabNames(dialog)).join(' | '));
+    check('add: five tabs, placement second', same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors, uf.visitors]), (await tabNames(dialog)).join(' | '));
     check('add: opens on the details tab, which has no building or floor', await selectedTab(dialog) === uf.details
       && await dialog.locator('[role=tabpanel]:not([hidden]) #unitBuilding, [role=tabpanel]:not([hidden]) #unitFloor').count() === 0);
     const box = await dialog.boundingBox();
@@ -435,7 +435,7 @@ async function adminFa() {
     dialog = dialogOf(page, `${u.editTitle} - ${UNIT_TITLE}`);
     await dialog.waitFor();
     check('edit: heading carries the unit number', await dialog.getByRole('heading').first().innerText() === `${u.editTitle} - ${UNIT_TITLE}`);
-    check('edit: four tabs too', same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors]));
+    check('edit: five tabs too', same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors, uf.visitors]));
     await page.waitForTimeout(600);
     check('edit: saved details filled in', await dialog.locator('#unitTitle').inputValue() === UNIT_TITLE && await dialog.locator('#unitType').getAttribute('data-value') === '2'
       && await dialog.locator('#unitBuildingArea').inputValue() === '55.5' && await dialog.locator('#unitResidancePersons').inputValue() === '3'
@@ -555,14 +555,14 @@ async function adminFa() {
     check('delete: no row left for it', await unitRowOf(page).count() === 0);
     await clearFilters(page, t);
 
-    // --- the unit dialog of the floor page is unchanged: three tabs, no placement
+    // --- the unit dialog of the floor page is unchanged: no placement tab
     const floorLoaded = page.waitForResponse((r) => r.url().toLowerCase().includes(`/buildingfloor/getbyid/${floor3Id}`));
     await page.goto(`${BASE_URL}/floors/${floor3Id}`, { waitUntil: 'commit' });
     await floorLoaded;
     await page.getByRole('button', { name: u.addButton, exact: true }).click();
     const floorDialog = dialogOf(page, u.addTitle);
     await floorDialog.locator('#unitTitle').waitFor();
-    check('floor page: the add-unit dialog keeps its three tabs (the floor is known)', same(await tabNames(floorDialog), [uf.details, uf.access, uf.elevatorFloors]) && await floorDialog.locator('#unitBuilding').count() === 0);
+    check('floor page: the add-unit dialog has no placement tab (the floor is known)', same(await tabNames(floorDialog), [uf.details, uf.access, uf.elevatorFloors, uf.visitors]) && await floorDialog.locator('#unitBuilding').count() === 0);
     await page.keyboard.press('Escape');
 
     const failedCalls = apiLog.filter((call) => call.status >= 400 && !call.url.includes('/BuildingUnit/Delete/'));
@@ -587,7 +587,7 @@ async function otherLanguage(language, colorScheme, locale) {
     const headers = (await page.locator('thead tr.grid-view-headings th').allInnerTexts()).map(withoutSortBadge).filter(Boolean);
     check(`${tag}: title, add button and column headers`, await page.locator('main h1').innerText() === u.title
       && await page.getByRole('button', { name: u.addButton, exact: true }).isVisible()
-      && same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty, u.fields.accessLevel]), headers.join(' | '));
+      && same(headers, [u.fields.building, u.fields.buildingFloor, u.fields.title, u.fields.unitType, u.fields.buildingArea, u.fields.residancePersons, u.fields.isEmpty, u.fields.accessLevel, u.fields.visitorAccessLevel]), headers.join(' | '));
     const cells = await cellsOf(bodyRows(page).first());
     check(`${tag}: unit type and vacancy are translated`, cells[3] === u.unitTypes[1] && (cells[6] === t.persons.detail.yes || cells[6] === t.persons.detail.no), cells.join(' | '));
     check(`${tag}: no horizontal overflow of the page`, await page.evaluate(() => {
@@ -599,7 +599,7 @@ async function otherLanguage(language, colorScheme, locale) {
     await page.getByRole('button', { name: u.addButton, exact: true }).click();
     let dialog = dialogOf(page, u.addTitle);
     await waitForOptions(dialog, '#unitBuilding', sortedBuildings.length);
-    check(`${tag}: add dialog tabs`, same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors]), (await tabNames(dialog)).join(' | '));
+    check(`${tag}: add dialog tabs`, same(await tabNames(dialog), [uf.details, uf.placement, uf.access, uf.elevatorFloors, uf.visitors]), (await tabNames(dialog)).join(' | '));
     await openTab(dialog, t, 'placement');
     check(`${tag}: placement section and field labels`, same(await legends(dialog), [uf.placement])
       && await dialog.getByText(u.fields.building, { exact: false }).first().isVisible() && await dialog.getByText(u.fields.buildingFloor, { exact: false }).first().isVisible());

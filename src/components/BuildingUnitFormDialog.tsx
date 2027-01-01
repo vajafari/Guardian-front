@@ -21,6 +21,8 @@ import { useFormTabs } from '../hooks/useFormTabs';
 import { toElevatorFloorGroups } from '../utils/elevatorFloorGroups';
 import { withObjectName } from '../utils/objectTitle';
 import { SearchableSelect } from './SearchableSelect';
+import { VisitorAccessFields } from './VisitorAccessFields';
+import { useVisitorModule } from '../hooks/useVisitorModule';
 
 interface BuildingUnitFormDialogProps {
   isOpen: boolean;
@@ -39,7 +41,7 @@ interface BuildingUnitFormDialogProps {
 const UNIT_TYPE_OPTIONS: UnitType[] = [1, 2, 3, 4, 5];
 const UNIT_TABS = ['details', 'access', 'elevatorFloors'] as const;
 const UNIT_TABS_WITH_PLACEMENT = ['details', 'placement', 'access', 'elevatorFloors'] as const;
-type UnitTab = (typeof UNIT_TABS_WITH_PLACEMENT)[number] | 'spaces';
+type UnitTab = (typeof UNIT_TABS_WITH_PLACEMENT)[number] | 'visitors' | 'spaces';
 
 export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose, onSaved }: BuildingUnitFormDialogProps) {
   const { t } = useTranslation();
@@ -48,7 +50,12 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   // The spaces the unit owns come with GetById; a unit without any has no such tab.
   const [spaces, setSpaces] = useState<BuildingSpaceFullInfo[]>([]);
   const hasSpacesTab = spaces.length > 0;
-  const tabs = useFormTabs<UnitTab>(titleId, [...(hasPlacementTab ? UNIT_TABS_WITH_PLACEMENT : UNIT_TABS), ...(hasSpacesTab ? ['spaces' as const] : [])]);
+  const hasVisitorsTab = useVisitorModule();
+  const tabs = useFormTabs<UnitTab>(titleId, [
+    ...(hasPlacementTab ? UNIT_TABS_WITH_PLACEMENT : UNIT_TABS),
+    ...(hasVisitorsTab ? ['visitors' as const] : []),
+    ...(hasSpacesTab ? ['spaces' as const] : []),
+  ]);
   const [buildingId, setBuildingId] = useState('');
   const [placementFloorId, setPlacementFloorId] = useState('');
   const [buildings, setBuildings] = useState<Building[]>([]);
@@ -64,6 +71,9 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   const [accessLevelId, setAccessLevelId] = useState('');
   const [elevatorFloorIds, setElevatorFloorIds] = useState<string[]>([]);
   const [mappedElevatorFloors, setMappedElevatorFloors] = useState<BuildingUnitElevatorFloorFullInfo[]>([]);
+  const [visitorAccessLevelId, setVisitorAccessLevelId] = useState('');
+  const [visitorElevatorFloorIds, setVisitorElevatorFloorIds] = useState<string[]>([]);
+  const [mappedVisitorElevatorFloors, setMappedVisitorElevatorFloors] = useState<BuildingUnitElevatorFloorFullInfo[]>([]);
   const [elevators, setElevators] = useState<ElevatorFullInfo[]>([]);
   const [areElevatorsLoading, setAreElevatorsLoading] = useState(false);
   const [elevatorsFailed, setElevatorsFailed] = useState(false);
@@ -104,6 +114,9 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setAccessLevelId(source?.accessLevelId ?? '');
     setElevatorFloorIds(source?.buildingUnitElevatorFloors.map((row) => row.elevatorFloorId) ?? []);
     setMappedElevatorFloors(source?.buildingUnitElevatorFloorsFullInfo ?? []);
+    setVisitorAccessLevelId(source?.visitorAccessLevelId ?? '');
+    setVisitorElevatorFloorIds(source?.buildingUnitVisitorElevatorFloors?.map((row) => row.elevatorFloorId) ?? []);
+    setMappedVisitorElevatorFloors(source?.buildingUnitVisitorElevatorFloorsFullInfo ?? []);
     setSpaces(source?.spacesFullInfo ?? []);
   };
 
@@ -167,6 +180,8 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
       residancePersons: Number(residancePersons),
       accessLevelId: accessLevelId || null,
       buildingUnitElevatorFloors: elevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
+      visitorAccessLevelId: visitorAccessLevelId || null,
+      buildingUnitVisitorElevatorFloors: visitorElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
     };
 
     try {
@@ -349,6 +364,16 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
             notice={elevatorsFailed ? t('buildingUnits.elevatorsLoadError') : null}
           />
         </FormTabPanel>
+
+        {hasVisitorsTab && (
+          <FormTabPanel state={tabs} tab="visitors" busy={isUnitLoading || areElevatorsLoading}>
+            <VisitorAccessFields id="unitVisitor" module="buildingUnits" disabled={isUnitLoading}
+              accessLevelId={visitorAccessLevelId} savedAccessLevelTitle={unit?.visitorAccessLevelTitle} onAccessLevelChange={setVisitorAccessLevelId}
+              floorGroups={toElevatorFloorGroups(elevators, mappedVisitorElevatorFloors)}
+              elevatorFloorIds={visitorElevatorFloorIds} onElevatorFloorsChange={setVisitorElevatorFloorIds}
+              areFloorsLoading={isUnitLoading || areElevatorsLoading} elevatorsFailed={elevatorsFailed} />
+          </FormTabPanel>
+        )}
 
         {hasSpacesTab && (
           <FormTabPanel state={tabs} tab="spaces">

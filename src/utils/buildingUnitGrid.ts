@@ -18,7 +18,7 @@ export const buildingUnitGridSort: readonly GridViewSortValue[] = [
  * The columns of `BuildingUnit/GridView` rows: the units page and the unit picker. The filters offer the `buildings` and their floors
  * (`searchBuildingsWithFloors`).
  */
-export function buildingUnitGridColumns(t: TFunction, buildings: readonly BuildingFullInfo[]): GridViewColumn<BuildingUnitGridRow>[] {
+export function buildingUnitGridColumns(t: TFunction, buildings: readonly BuildingFullInfo[], withVisitors = false): GridViewColumn<BuildingUnitGridRow>[] {
   return [
     {
       propertyName: 'BuildingTitle',
@@ -84,5 +84,12 @@ export function buildingUnitGridColumns(t: TFunction, buildings: readonly Buildi
       filterOperator: 'like',
       render: (row) => row.AccessLevelTitle || '—',
     },
+    ...(withVisitors ? [{
+      propertyName: 'VisitorAccessLevelTitle',
+      header: t('buildingUnits.fields.visitorAccessLevel'),
+      sortable: true,
+      filterOperator: 'like' as const,
+      render: (row: BuildingUnitGridRow) => row.VisitorAccessLevelTitle || '—',
+    }] : []),
   ];
 }

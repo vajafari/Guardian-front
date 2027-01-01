@@ -29,6 +29,7 @@ const BUILDING_STATUS_BUILDING_SPACE_CAPACITY_IS_NOT_VALID = 4521;
 const BUILDING_STATUS_BUILDING_SPACE_IS_MEMBERSHIP_ENABLED_IS_ONLY_ALLOWED_FOR_SHARED_SPACE = 4522;
 const BUILDING_STATUS_BUILDING_SPACE_CALENDAR_USES_THE_DISABLED_USAGE = 4523;
 const BUILDING_STATUS_BUILDING_SPACE_HAS_CALENDAR = 4524;
+const BUILDING_STATUS_BUILDING_SPACE_DOES_NOT_ACCEPT_VISITORS = 4525;
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const GUARDIAN_CONTROLLER_STATUS_ACCESS_LEVEL_NOT_FOUND_IN_DATABASE = 36000;
 const GUARDIAN_CONTROLLER_STATUS_COUNTING_IO_TYPE_IS_NOT_VALID = 36259;
@@ -56,6 +57,8 @@ export interface BuildingSpaceGridRow {
   IsMembershipEnabled: boolean;
   AccessLevelId: string | null;
   AccessLevelTitle: string | null;
+  VisitorAccessLevelId: string | null;
+  VisitorAccessLevelTitle: string | null;
   IsActive: boolean;
   Description: string;
   BuildingTitle: string;
@@ -95,6 +98,8 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     buildingFloorTitle: emptyToNull(row.BuildingFloorTitle),
     ownerBuildingUnitTitle: emptyToNull(row.OwnerBuildingUnitTitle),
     accessLevelTitle: row.AccessLevelTitle ? row.AccessLevelTitle : null,
+    visitorAccessLevelId: row.VisitorAccessLevelId || null,
+    visitorAccessLevelTitle: row.VisitorAccessLevelTitle || null,
   };
 }
 
@@ -106,6 +111,9 @@ function mapBuildingSpaceError(err: unknown, fallback: BuildingSpaceErrorCode = 
     return new BuildingSpaceError('network-error');
   }
   const errorCodes = extractErrorCodes(err.response.data);
+  if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_DOES_NOT_ACCEPT_VISITORS)) {
+    return new BuildingSpaceError('no-visitors');
+  }
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_SPACE_TITLE_IS_NOT_VALID)) {
     return new BuildingSpaceError('title-invalid');
   }

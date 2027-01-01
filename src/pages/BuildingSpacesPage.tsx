@@ -12,11 +12,13 @@ import { SpaceRsvSettingsDialog } from '../components/SpaceRsvSettingsDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { GridView, type GridViewHandle } from '../components/GridView';
 import { useFilterRecords } from '../hooks/useFilterRecords';
+import { useVisitorModule } from '../hooks/useVisitorModule';
 import { buildingSpaceGridColumns } from '../utils/buildingSpaceGrid';
 
 export function BuildingSpacesPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
+  const hasVisitors = useVisitorModule();
   const buildings = useFilterRecords(searchBuildingsWithUnits);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSpace, setEditingSpace] = useState<BuildingSpaceFullInfo | null>(null);
@@ -64,7 +66,7 @@ export function BuildingSpacesPage() {
         dataUrl={BUILDING_SPACE_ENDPOINTS.gridView}
         rowKey={(row) => row.Id}
         emptyText={t('buildingSpaces.empty')}
-        columns={buildingSpaceGridColumns(t, buildings)}
+        columns={buildingSpaceGridColumns(t, buildings, hasVisitors)}
         actions={(row) => (
           <>
             {(row.IsReservable || row.IsMembershipEnabled) && (
