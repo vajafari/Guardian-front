@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next';
-import type { VisitorForm } from '../types/visitorForm';
+import type { CarPlateType } from '../types/car';
+import type { VisitorForm, VisitorFormCar } from '../types/visitorForm';
+import { composePlate, plateDisplayText } from './carPlate';
 import { timeNumberToHHMM } from './calendarTime';
 import { isolateLtr, weekdayNames, weekStartOf } from './dateTime';
 
@@ -26,6 +28,27 @@ export function visitorPlaceTitle(t: TFunction, isUnit: boolean, title: string):
 export function visitorIdentificationText(t: TFunction, { identificationType, identificationCardValue }: Pick<VisitorForm, 'identificationType' | 'identificationCardValue'>): string {
   const method = t(`visitorSettings.identificationTypes.${identificationType}`);
   return identificationCardValue ? t('visitorForms.identificationWithNumber', { method, number: isolateLtr(identificationCardValue) }) : method;
+}
+
+/** A car in the guest form: a saved one is only shown, a new one is typed in the parts of its plate. */
+export interface VisitorCarField {
+  key: number;
+  savedPlate: string | null;
+  plateType: CarPlateType;
+  parts: string[];
+}
+
+export function visitorCarFieldsOf(form: VisitorForm | null): VisitorCarField[] {
+  return (form?.cars ?? []).map(({ plateString, plateType }, index) => ({ key: index + 1, savedPlate: plateString, plateType, parts: [] }));
+}
+
+export function visitorCarsOfFields(cars: readonly VisitorCarField[]): VisitorFormCar[] {
+  return cars.map(({ savedPlate, plateType, parts }) => ({ plateString: savedPlate ?? composePlate(plateType, parts), plateType }));
+}
+
+/** The plates of a guest, which the server joins with «، », each in its printed order; «—» without a car. */
+export function visitorCarPlatesText(t: TFunction, carPlates: string | null): string {
+  return carPlates ? carPlates.split('، ').map((plate) => isolateLtr(plateDisplayText(plate))).join(t('visitorForms.listSeparator')) : '—';
 }
 
 /** A row of a guest grid as a form: the same fields, whose names start with a capital letter in a grid. */

@@ -1,9 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addBuilding, updateBuilding } from '../api/buildingService';
-import { BuildingError, type Building, type BuildingErrorCode } from '../types/building';
+import { BuildingError, VISITOR_CAR_MODES, type Building, type BuildingErrorCode, type VisitorCarMode } from '../types/building';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { CheckTile } from './FormSection';
+import { ParkPlaceGroupField } from './ParkPlaceGroupField';
+import { SearchableSelect } from './SearchableSelect';
+import { useParkingModule } from '../hooks/useParkingModule';
 import { useVisitorModule } from '../hooks/useVisitorModule';
 import { withObjectName } from '../utils/objectTitle';
 
@@ -19,7 +22,11 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
   const [title, setTitle] = useState('');
   const [buildingNumber, setBuildingNumber] = useState('');
   const [isVisitorApprovalRequired, setIsVisitorApprovalRequired] = useState(false);
+  const [visitorCarMode, setVisitorCarMode] = useState<VisitorCarMode>(1);
+  const [isVisitorCarApprovalRequired, setIsVisitorCarApprovalRequired] = useState(false);
+  const [visitorParkPlaceGroupId, setVisitorParkPlaceGroupId] = useState('');
   const hasVisitors = useVisitorModule();
+  const hasVisitorCars = useParkingModule() && hasVisitors;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<BuildingErrorCode | null>(null);
 
@@ -29,6 +36,9 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
     setTitle(building?.title ?? '');
     setBuildingNumber(building ? String(building.buildingNumber) : '');
     setIsVisitorApprovalRequired(building?.isVisitorApprovalRequired ?? false);
+    setVisitorCarMode(building?.visitorCarMode ?? 1);
+    setIsVisitorCarApprovalRequired(building?.isVisitorCarApprovalRequired ?? false);
+    setVisitorParkPlaceGroupId(building?.visitorParkPlaceGroupId ?? '');
     setError(null);
   };
 
@@ -49,6 +59,9 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
       buildingNumber: Number(buildingNumber),
       title,
       isVisitorApprovalRequired,
+      visitorCarMode,
+      isVisitorCarApprovalRequired,
+      visitorParkPlaceGroupId: visitorParkPlaceGroupId || null,
     };
 
     try {
@@ -97,6 +110,25 @@ export function BuildingFormDialog({ isOpen, building, onClose, onSaved }: Build
               </CheckTile>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('buildings.visitorApprovalHint')}</p>
             </div>
+          )}
+          {hasVisitorCars && (
+            <FormItem label={t('buildings.fields.visitorCarMode')} htmlFor="buildingVisitorCarMode">
+              <SearchableSelect id="buildingVisitorCarMode" value={visitorCarMode} allowEmpty={false}
+                options={VISITOR_CAR_MODES.map((mode) => ({ value: String(mode), label: t(`buildings.visitorCarModes.${mode}`) }))}
+                onChange={(value) => setVisitorCarMode(Number(value) as VisitorCarMode)} />
+              {visitorCarMode === 3 && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('buildings.visitorCarMarkedHint')}</p>}
+            </FormItem>
+          )}
+          {/* With the approval of every request, one with a car waits anyway. */}
+          {hasVisitorCars && visitorCarMode !== 1 && !isVisitorApprovalRequired && (
+            <CheckTile className="mb-6" checked={isVisitorCarApprovalRequired} onChange={setIsVisitorCarApprovalRequired}>
+              {t('buildings.fields.isVisitorCarApprovalRequired')}
+            </CheckTile>
+          )}
+          {hasVisitorCars && visitorCarMode !== 1 && (
+            <ParkPlaceGroupField id="buildingVisitorParkPlaceGroup" label={t('buildings.fields.visitorParkPlaceGroup')}
+              value={visitorParkPlaceGroupId} onChange={setVisitorParkPlaceGroupId}
+              hint={t(visitorParkPlaceGroupId ? 'buildings.visitorParkPlaceGroupHint' : 'buildings.visitorParkPlaceGroupNoneHint')} />
           )}
 
           <Button variant="solid" block type="submit" loading={isSubmitting} className="mt-2">

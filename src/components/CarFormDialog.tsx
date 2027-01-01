@@ -5,7 +5,7 @@ import { addPersonCar, updatePersonCar } from '../api/carService';
 import { listParkPlaceGroups } from '../api/parkPlaceGroupService';
 import { CarError, type Car, type CarErrorCode, type CarPlateType, type CarType, type CarVerificationStyle } from '../types/car';
 import type { ParkPlaceGroup } from '../types/parkPlaceGroup';
-import { composePlate, convertPlateParts, emptyPlateParts, parsePlate } from '../utils/carPlate';
+import { PLATE_TYPE_OPTIONS, composePlate, convertPlateParts, emptyPlateParts, parsePlate } from '../utils/carPlate';
 import { Alert, Button, Dialog, FormContainer, FormItem, Input } from './ui';
 import { CarPlateInput } from './CarPlateInput';
 import { FormSection } from './FormSection';
@@ -33,9 +33,8 @@ interface CarFormDialogProps {
   onSaved: () => void;
 }
 
-/** Types a new car can get here: the backend saves personal cars only (visitor cars belong to visitor forms, not built). */
+/** Types a new car can get here: the backend saves personal cars only (the cars of a guest belong to the guest form). */
 const NEW_CAR_TYPES: CarType[] = [1];
-const PLATE_TYPE_OPTIONS: CarPlateType[] = [0, 2, 3, 4, 5, 6, 7, 1];
 /** Tag or plate, plate only, tag only. */
 const VERIFICATION_STYLE_OPTIONS: CarVerificationStyle[] = [3, 2, 1];
 const CAR_TABS = ['details', 'traffic'] as const;

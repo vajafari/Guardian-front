@@ -59,6 +59,7 @@ export interface BuildingSpaceGridRow {
   AccessLevelTitle: string | null;
   VisitorAccessLevelId: string | null;
   VisitorAccessLevelTitle: string | null;
+  IsVisitorCarAllowed: boolean;
   IsActive: boolean;
   Description: string;
   BuildingTitle: string;
@@ -100,6 +101,7 @@ export function mapBuildingSpaceGridRow(row: BuildingSpaceGridRow): BuildingSpac
     accessLevelTitle: row.AccessLevelTitle ? row.AccessLevelTitle : null,
     visitorAccessLevelId: row.VisitorAccessLevelId || null,
     visitorAccessLevelTitle: row.VisitorAccessLevelTitle || null,
+    isVisitorCarAllowed: row.IsVisitorCarAllowed,
   };
 }
 

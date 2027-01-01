@@ -39,6 +39,7 @@ export interface BuildingUnitGridRow {
   AccessLevelTitle: string;
   VisitorAccessLevelId: string | null;
   VisitorAccessLevelTitle: string;
+  IsVisitorCarAllowed: boolean;
 }
 
 /** The elevator floors stay empty: a form or dialog that needs them loads the unit with GetById. */
@@ -58,6 +59,7 @@ export function mapBuildingUnitGridRow(row: BuildingUnitGridRow): BuildingUnitFu
     accessLevelTitle: row.AccessLevelTitle || null,
     visitorAccessLevelId: row.VisitorAccessLevelId || null,
     visitorAccessLevelTitle: row.VisitorAccessLevelTitle || null,
+    isVisitorCarAllowed: row.IsVisitorCarAllowed,
     buildingUnitElevatorFloors: [],
     buildingUnitElevatorFloorsFullInfo: [],
     buildingUnitVisitorElevatorFloors: [],

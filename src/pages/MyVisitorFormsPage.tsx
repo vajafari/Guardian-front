@@ -52,7 +52,7 @@ export function MyVisitorFormsPage() {
         dataUrl={VISITOR_FORM_ENDPOINTS.myGridView}
         emptyText={t('myVisitorForms.empty')}
         profileKey="my-visitor-forms"
-        columns={['FullName', 'PlaceTitle', 'StartDateTime', 'EndDateTime', 'IsRecurring', 'Status', 'MobileNumber', 'InsertedByPersonFullName', 'BuildingTitle', 'Description']}
+        columns={['FullName', 'PlaceTitle', 'StartDateTime', 'EndDateTime', 'IsRecurring', 'Status', 'CarPlates', 'MobileNumber', 'InsertedByPersonFullName', 'BuildingTitle', 'Description']}
         buildingFilter={places.length > 1 ? buildingOfFilter(places) : undefined}
         placeFilter={places.length > 1 ? visitorPlaceOfFilter(places) : undefined}
         actions={(row) => {

@@ -208,6 +208,7 @@ export const VISITOR_FORM_ENDPOINTS = {
   myAdd: '/api/core/VisitorForm/MyAdd',
   myCancel: '/api/core/VisitorForm/MyCancel',
   myQrCode: (id: string) => `/api/core/VisitorForm/MyQrCode/${id}`,
+  myParkPlaceGroups: '/api/core/VisitorForm/MyParkPlaceGroups',
 };
 
 export const SURVEY_ENDPOINTS = {

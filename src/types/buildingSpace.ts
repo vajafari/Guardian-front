@@ -33,6 +33,8 @@ export interface BuildingSpace {
   accessLevelId: string | null;
   /** The access level of its guests. null = nobody can be invited to it. */
   visitorAccessLevelId: string | null;
+  /** Its guests may bring a car. Used only when the building limits guest cars to the marked units and spaces. */
+  isVisitorCarAllowed: boolean;
   isActive: boolean;
   description: string | null;
 }
@@ -91,6 +93,8 @@ export interface BuildingSpacePayload {
   accessLevelId: string | null;
   /** The access level of its guests. null = nobody can be invited to it. */
   visitorAccessLevelId: string | null;
+  /** Its guests may bring a car. Used only when the building limits guest cars to the marked units and spaces. */
+  isVisitorCarAllowed: boolean;
   /** Complete list: Update replaces the space's elevator floors (set on the elevator page) with it. */
   buildingSpaceElevatorFloors: { elevatorFloorId: string }[];
   /** Complete list: Update replaces the guest floors with it. */

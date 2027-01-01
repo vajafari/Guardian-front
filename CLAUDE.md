@@ -422,8 +422,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs are two
   tabs of `/settings`; visitors (side-menu group «مراجعین», shown only when the licence has the module): «برگه‌های
   مراجعین» `/visitor-forms` (menu 3004), «تأیید درخواست‌های میهمان» `/visitor-form-approvals` (menu 3005), «میهمان‌های من» `/my-visitor-forms` (menu
-  3006, of a resident) and `/visitor-settings` (menu 3100), with the guests tab of the unit and space forms and the approval tick
-  of the building form; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
+  3006, of a resident) and `/visitor-settings` (menu 3100), with the guests tab of the unit and space forms and the guest
+  settings of the building form (approval, cars); surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
 - **Settings** `/settings` (`SettingsPage`, menu 99): four tabs, the open one in the address (`?tab=system|license|rules|optOut`), each read when it is opened
   first. `/settings/notifications` leads to the rules.
   - «تنظیمات سیستم» (`SystemSettingsPanel`, texts `systemSettings`): the rows of `core.SystemConfig` an admin may change, one `SettingCard` per subject and one
@@ -452,6 +452,13 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
     mirrored, because the operator aims it at somebody else. The camera is off again after the photo, with another method and when the form closes. A browser
     gives the camera only to a page opened with https or on localhost; each refusal has its own text (`webcam.errors`). The server takes the uploaded file with
     the save, so each save uploads the photo again (`uploadImage`, then `faceImagePath`). `getVisitorFormFaceImage` reads the saved photo, for the staff only.
+  - **Cars of a guest:** the section «خودرو» of the form (`VisitorCarFields`) is there when the chosen place takes cars (`acceptsVisitorCars`) or the form has one.
+    A saved car is only shown or taken off, a new one is typed with `CarPlateInput`. The list is always sent whole. All cars have one place group: the form
+    sends null for the guest group of the building, and another place starts with the group of its own building. A resident chooses among the groups of their own
+    cars (`getMyParkPlaceGroups`). `ParkPlaceGroupField` is that field everywhere: here, in `VisitorFormApproveDialog` and in the building form, where the cars of the
+    guests are allowed (`visitorCarMode`); for «only chosen places» the tick is in the guests tab of the unit and the space (`VisitorAccessFields`).
+    A request with a car is approved in `VisitorFormApproveDialog` (the manager sees the plates and may change the group), one without a car at once.
+    Without the parking module (`useParkingModule`) none of this is shown and the cars are not sent, so the server keeps them.
   - The device results of a save are inside its answer (`deviceResults`), so `saveVisitorForm` publishes them itself; the other calls answer the plain list.
   - A save answers 200 also when nothing was saved: `isSaved` with `messages` (1 error, 2 warning) from the query of the system admin. With only
     warnings the save button becomes «ذخیره با وجود هشدارها», and the next save sends `isWarningAccepted`; any change in the form takes that back.
@@ -770,6 +777,9 @@ The user expects Claude to test new or changed code itself, against the real Bac
      and sent, cancels; the manager approves and rejects; what the staff page shows of it, the five notification rules, en dark / ar / 390 px,
      `pw_edit_3005` / `pw_view_3005` / `pw_none`; it makes its own building and its residents `pw_guest_home` and `pw_guest_home_view`. It changes the guest
      settings, like `visitor-forms.mjs` and `visitor-settings.mjs`: run these three one after the other),
+     `visitor-cars.mjs` (the cars of the guests: the settings in the building, unit and space forms, the form of the staff and of a resident, view with history,
+     filters, Excel and CSV, the approval with another place group, an installation without the parking module, en dark / ar / 390 px; `pw_edit_3005` and its own resident
+     `pw_guest_car`. It changes the guest settings too, so it runs after the three above),
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors), `building-tree.mjs` (buildings tree:
      expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form's four tabs
      — details, placement, access, elevator floors —, access level and elevator floors, view dialog, permissions; also the unit/person

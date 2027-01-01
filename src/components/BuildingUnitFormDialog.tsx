@@ -72,6 +72,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
   const [elevatorFloorIds, setElevatorFloorIds] = useState<string[]>([]);
   const [mappedElevatorFloors, setMappedElevatorFloors] = useState<BuildingUnitElevatorFloorFullInfo[]>([]);
   const [visitorAccessLevelId, setVisitorAccessLevelId] = useState('');
+  const [isVisitorCarAllowed, setIsVisitorCarAllowed] = useState(false);
   const [visitorElevatorFloorIds, setVisitorElevatorFloorIds] = useState<string[]>([]);
   const [mappedVisitorElevatorFloors, setMappedVisitorElevatorFloors] = useState<BuildingUnitElevatorFloorFullInfo[]>([]);
   const [elevators, setElevators] = useState<ElevatorFullInfo[]>([]);
@@ -115,6 +116,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
     setElevatorFloorIds(source?.buildingUnitElevatorFloors.map((row) => row.elevatorFloorId) ?? []);
     setMappedElevatorFloors(source?.buildingUnitElevatorFloorsFullInfo ?? []);
     setVisitorAccessLevelId(source?.visitorAccessLevelId ?? '');
+    setIsVisitorCarAllowed(source?.isVisitorCarAllowed ?? false);
     setVisitorElevatorFloorIds(source?.buildingUnitVisitorElevatorFloors?.map((row) => row.elevatorFloorId) ?? []);
     setMappedVisitorElevatorFloors(source?.buildingUnitVisitorElevatorFloorsFullInfo ?? []);
     setSpaces(source?.spacesFullInfo ?? []);
@@ -181,6 +183,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
       accessLevelId: accessLevelId || null,
       buildingUnitElevatorFloors: elevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
       visitorAccessLevelId: visitorAccessLevelId || null,
+      isVisitorCarAllowed,
       buildingUnitVisitorElevatorFloors: visitorElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
     };
 
@@ -369,6 +372,7 @@ export function BuildingUnitFormDialog({ isOpen, buildingFloorId, unit, onClose,
           <FormTabPanel state={tabs} tab="visitors" busy={isUnitLoading || areElevatorsLoading}>
             <VisitorAccessFields id="unitVisitor" module="buildingUnits" disabled={isUnitLoading}
               accessLevelId={visitorAccessLevelId} savedAccessLevelTitle={unit?.visitorAccessLevelTitle} onAccessLevelChange={setVisitorAccessLevelId}
+              isCarAllowed={isVisitorCarAllowed} onCarAllowedChange={setIsVisitorCarAllowed}
               floorGroups={toElevatorFloorGroups(elevators, mappedVisitorElevatorFloors)}
               elevatorFloorIds={visitorElevatorFloorIds} onElevatorFloorsChange={setVisitorElevatorFloorIds}
               areFloorsLoading={isUnitLoading || areElevatorsLoading} elevatorsFailed={elevatorsFailed} />

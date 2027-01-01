@@ -21,6 +21,9 @@ export type PlatePart = 'series' | 'letter' | 'serial' | 'province' | 'city' | '
 
 export const PLATE_STRING_MAX_LENGTH = 20;
 
+/** The plate types in the order a form offers them: the common ones first, free text last. */
+export const PLATE_TYPE_OPTIONS: readonly CarPlateType[] = [0, 2, 3, 4, 5, 6, 7, 1];
+
 /** Letters of national plates (personal, taxi, public, government, police, military, agricultural, disabled ...);
  * ژ stands for the wheelchair sign of a disabled or veteran driver's plate. گ is the temporary passage type and D / S the
  * diplomatic type, so they are not offered here. */

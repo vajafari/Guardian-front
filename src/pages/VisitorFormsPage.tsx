@@ -16,9 +16,10 @@ import { VisitorFormQrDialog } from '../components/VisitorFormQrDialog';
 import { VisitorFormReasonDialog } from '../components/VisitorFormReasonDialog';
 import { VisitorFormsGrid } from '../components/VisitorFormsGrid';
 import { VisitorFormViewDialog } from '../components/VisitorFormViewDialog';
+import { listParkPlaceGroups } from '../api/parkPlaceGroupService';
 import { useFilterRecords } from '../hooks/useFilterRecords';
 import { isolateLtr } from '../utils/dateTime';
-import { buildingFilter, visitorPlaceFilter } from '../utils/recordFilters';
+import { buildingFilter, parkPlaceGroupFilter, visitorPlaceFilter } from '../utils/recordFilters';
 import { visitorFormOfRow } from '../utils/visitorForm';
 
 /**
@@ -29,6 +30,7 @@ export function VisitorFormsPage() {
   const { t } = useTranslation();
   const gridRef = useRef<GridViewHandle>(null);
   const buildings = useFilterRecords(searchBuildingTrees);
+  const parkPlaceGroups = useFilterRecords(listParkPlaceGroups);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<VisitorForm | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
@@ -82,9 +84,10 @@ export function VisitorFormsPage() {
         emptyText={t('visitorForms.empty')}
         profileKey="visitor-forms"
         columns={['FullName', 'BuildingTitle', 'PlaceTitle', 'StartDateTime', 'EndDateTime', 'IsRecurring', 'Status', 'IdentificationType', 'IdentificationCardValue',
-          'IsCardReturned', 'MobileNumber', 'ResidentPersonFullName', 'InsertedByPersonFullName', 'Description']}
+          'IsCardReturned', 'CarPlates', 'ParkPlaceGroupTitle', 'MobileNumber', 'ResidentPersonFullName', 'InsertedByPersonFullName', 'Description']}
         buildingFilter={buildingFilter(buildings)}
         placeFilter={visitorPlaceFilter(buildings)}
+        parkPlaceGroupFilter={parkPlaceGroupFilter(parkPlaceGroups)}
         actions={(row) => (
           <>
             <Button variant="plain" size="xs" icon={<HiOutlineEye />} aria-label={t('visitorForms.viewTitle')} title={t('visitorForms.viewTitle')}

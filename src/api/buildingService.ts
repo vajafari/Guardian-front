@@ -9,6 +9,8 @@ import type { BuildingFullInfo } from '../types/buildingFloor';
 /** Delete of a building that still has floors, spaces, user groups or financial documents. */
 const GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT = 10;
 const BUILDING_STATUS_BUILDING_NOT_FOUND = 4500;
+/** The chosen park place group of the guests was deleted, or the user may not see its parking. */
+const PARKING_STATUS_PARK_PLACE_GROUP_NOT_FOUND = 21018;
 
 function mapBuildingError(err: unknown): BuildingError {
   if (!(err instanceof AxiosError)) {
@@ -20,6 +22,9 @@ function mapBuildingError(err: unknown): BuildingError {
   const errorCodes = extractErrorCodes(err.response.data);
   if (errorCodes.includes(BUILDING_STATUS_BUILDING_NOT_FOUND)) {
     return new BuildingError('not-found');
+  }
+  if (errorCodes.includes(PARKING_STATUS_PARK_PLACE_GROUP_NOT_FOUND)) {
+    return new BuildingError('park-place-group-not-found');
   }
   if (errorCodes.includes(GENERAL_OBJECT_HAS_FOREIGN_KEY_CONSTRAINT)) {
     return new BuildingError('in-use');

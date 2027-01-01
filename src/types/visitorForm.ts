@@ -1,3 +1,4 @@
+import type { CarPlateType } from './car';
 import type { PersonAndDeviceOperationResult } from './guardianControllerBoard';
 import type { VisitorIdentificationType } from './visitorSetting';
 
@@ -25,6 +26,18 @@ export interface VisitorFormPlace {
   buildingId: string;
   buildingTitle: string;
   buildingFloorTitle: string | null;
+  /** The guest may bring cars. */
+  acceptsVisitorCars: boolean;
+  /** The park place group of the building for the cars of guests; the cars get it when nobody chooses another one. */
+  visitorParkPlaceGroupId: string | null;
+  visitorParkPlaceGroupTitle: string | null;
+  visitorParkingTitle: string | null;
+}
+
+/** A car of a guest is known by its plate only. */
+export interface VisitorFormCar {
+  plateString: string;
+  plateType: CarPlateType;
 }
 
 /** GET /api/core/VisitorForm/GetById/{id}. The rows of the grids have the same fields, in Pascal case. */
@@ -61,6 +74,14 @@ export interface VisitorForm {
   cardReturnedAt: string | null;
   cardReturnedByUsername: string | null;
   cardReturnedByPersonFullName: string | null;
+  /** Only in `GetById`. */
+  cars?: VisitorFormCar[];
+  /** The plates, with «، » between them. */
+  carPlates: string | null;
+  /** The park place group that all cars of the guest count in. */
+  parkPlaceGroupId: string | null;
+  parkPlaceGroupTitle: string | null;
+  parkingTitle: string | null;
   description: string | null;
   /** The resident who asked for the guest in «میهمان‌های من»; null for a form of the staff. */
   residentPersonId: string | null;
@@ -100,6 +121,10 @@ export interface VisitorFormGridRow {
   /** Left out of the grid of a resident. */
   IdentificationCardValue?: string | null;
   IsCardReturned: boolean | null;
+  CarPlates: string | null;
+  ParkPlaceGroupId: string | null;
+  ParkPlaceGroupTitle: string | null;
+  ParkingTitle: string | null;
   ResidentPersonFullName: string | null;
   ReviewedAt: string | null;
   ReviewedByUsername: string | null;
@@ -124,6 +149,10 @@ export interface VisitorFormSavePayload {
   identificationCardValue: string | null;
   /** Answer of `uploadImage`: a new photo of the face. The server takes the file with the save, so each save needs its own upload. */
   faceImagePath?: string;
+  /** All cars of the guest. Left out = the cars and their group stay as they are. */
+  cars?: VisitorFormCar[];
+  /** null = the group of the building. */
+  parkPlaceGroupId?: string | null;
   isRecurring: boolean;
   /** Empty = now. */
   startDateTime: string | null;
@@ -156,7 +185,7 @@ export interface VisitorFormSaveResult {
 export interface VisitorFormLogRow {
   id: string;
   /** DetailedLogChangeDataFieldTypeEnumeration: 60 place, 61 name, 62 phone, 63 start, 64 end, 65 recurrence, 66 description, 67 cancelled, 68 approved, 69 rejected,
-   *  70 identification method (the card number is the description), 71 card returned (its number is the description), 72 a new photo of the face. */
+   *  70 identification method (the card number is the description), 71 card returned (its number is the description), 72 a new photo of the face, 73 cars, 74 park place group. */
   fieldType: number;
   prevValue: string | null;
   prevValueTitle: string | null;
@@ -197,6 +226,11 @@ export type VisitorFormErrorCode =
   | 'face-required'
   | 'face-not-uploaded'
   | 'no-card-to-return'
+  | 'cars-not-accepted'
+  | 'plate-required'
+  | 'plate-type-invalid'
+  | 'plate-repeated'
+  | 'park-place-group-not-found'
   | 'not-licensed'
   | 'network-error'
   | 'unknown';

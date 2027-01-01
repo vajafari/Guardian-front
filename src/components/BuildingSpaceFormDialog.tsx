@@ -81,6 +81,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
   const [elevatorFloorsTouched, setElevatorFloorsTouched] = useState(false);
   const [mappedElevatorFloors, setMappedElevatorFloors] = useState<BuildingSpaceElevatorFloorFullInfo[]>([]);
   const [visitorAccessLevelId, setVisitorAccessLevelId] = useState('');
+  const [isVisitorCarAllowed, setIsVisitorCarAllowed] = useState(false);
   const [visitorElevatorFloorIds, setVisitorElevatorFloorIds] = useState<string[]>([]);
   const [mappedVisitorElevatorFloors, setMappedVisitorElevatorFloors] = useState<BuildingSpaceElevatorFloorFullInfo[]>([]);
   const [elevators, setElevators] = useState<ElevatorFullInfo[]>([]);
@@ -152,6 +153,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
     setMappedElevatorFloors(elevatorFloors);
     setElevatorFloorsTouched(false);
     setVisitorAccessLevelId(source?.visitorAccessLevelId ?? '');
+    setIsVisitorCarAllowed(source?.isVisitorCarAllowed ?? false);
     setVisitorElevatorFloorIds(details?.buildingSpaceVisitorElevatorFloors.map((row) => row.elevatorFloorId) ?? []);
     setMappedVisitorElevatorFloors(details?.buildingSpaceVisitorElevatorFloorsFullInfo ?? []);
     setIsActive(source?.isActive ?? true);
@@ -269,6 +271,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
       accessLevelId: accessLevelId || null,
       buildingSpaceElevatorFloors: selectedElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })),
       visitorAccessLevelId: acceptsVisitors(spaceType) ? visitorAccessLevelId || null : null,
+      isVisitorCarAllowed: acceptsVisitors(spaceType) && isVisitorCarAllowed,
       buildingSpaceVisitorElevatorFloors: acceptsVisitors(spaceType) ? visitorElevatorFloorIds.map((elevatorFloorId) => ({ elevatorFloorId })) : [],
       buildingSpaceCountingDoors: selectedCountingDoorIds.map((doorId) => ({ doorId })),
       countingIoType,
@@ -480,6 +483,7 @@ export function BuildingSpaceFormDialog({ isOpen, space, presetBuildingId, prese
           <FormTabPanel state={tabs} tab="visitors" busy={isSpaceLoading || areElevatorsLoading}>
             <VisitorAccessFields id="spaceVisitor" module="buildingSpaces" disabled={isSpaceLoading}
               accessLevelId={visitorAccessLevelId} savedAccessLevelTitle={space?.visitorAccessLevelTitle} onAccessLevelChange={setVisitorAccessLevelId}
+              isCarAllowed={isVisitorCarAllowed} onCarAllowedChange={setIsVisitorCarAllowed}
               floorGroups={toElevatorFloorGroups(elevators, mappedVisitorElevatorFloors)}
               elevatorFloorIds={visitorElevatorFloorIds} onElevatorFloorsChange={setVisitorElevatorFloorIds}
               areFloorsLoading={isSpaceLoading || areElevatorsLoading} elevatorsFailed={elevatorsFailed} />

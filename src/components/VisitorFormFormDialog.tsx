@@ -4,6 +4,7 @@ import { uploadImage } from '../api/uploadService';
 import { addMyVisitorForm, getMyVisitorFormPlaces, getVisitorFormFaceImage, getVisitorFormPlaces, saveVisitorForm } from '../api/visitorFormService';
 import { getVisitorSetting } from '../api/visitorSettingService';
 import { useBlobUrl } from '../hooks/useBlobUrl';
+import { useParkingModule } from '../hooks/useParkingModule';
 import { UploadError } from '../types/upload';
 import {
   CARD, FACE, NO_IDENTIFICATION, VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormMessage, type VisitorFormPlace, type VisitorFormSavePayload, type VisitorFormSaveResult,
@@ -12,12 +13,13 @@ import { VisitorSettingError, type VisitorIdentificationType, type VisitorSettin
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
 import { apiValueToIsoDate, apiValueToLocalDateTime, formatLocalDateTime, isolateLtr, localDateTimeToApi, localDateTimeToDate, dateToLocalDateTime, todayIsoDate } from '../utils/dateTime';
 import { withObjectName } from '../utils/objectTitle';
-import { visitorIdentificationText, visitorPlaceTitle, visitorWeekDays } from '../utils/visitorForm';
+import { visitorCarFieldsOf, visitorCarsOfFields, visitorIdentificationText, visitorPlaceTitle, visitorWeekDays, type VisitorCarField } from '../utils/visitorForm';
 import { Alert, FormItem, Input } from './ui';
 import { DateInput, DateTimeInput } from './DateInput';
 import { FormDialogFrame } from './FormDialogFrame';
 import { CheckTile, FormSection } from './FormSection';
 import { SearchableSelect, type SearchableSelectOption } from './SearchableSelect';
+import { VisitorCarFields } from './VisitorCarFields';
 import { WebcamPhotoField } from './WebcamPhotoField';
 
 interface VisitorFormFormDialogProps {
@@ -40,6 +42,9 @@ interface Fields {
   /** null until the user chooses one. */
   identificationType: VisitorIdentificationType | null;
   identificationCardValue: string;
+  cars: VisitorCarField[];
+  /** '' = the group of the building. */
+  parkPlaceGroupId: string;
   isRecurring: boolean;
   startDateTime: string;
   endDateTime: string;
@@ -61,6 +66,8 @@ const fieldsOf = (form: VisitorForm | null): Fields => ({
   description: form?.description ?? '',
   identificationType: form?.identificationType ?? null,
   identificationCardValue: '',
+  cars: visitorCarFieldsOf(form),
+  parkPlaceGroupId: form?.parkPlaceGroupId ?? '',
   isRecurring: form?.isRecurring ?? false,
   startDateTime: form && !form.isRecurring ? apiValueToLocalDateTime(form.startDateTime) : '',
   endDateTime: form && !form.isRecurring ? apiValueToLocalDateTime(form.endDateTime) : '',
@@ -104,12 +111,13 @@ function payloadOf(fields: Fields, id: string | undefined, identificationType: V
 }
 
 /**
- * Adds or changes a guest form: where the guest goes, who they are, what opens the doors for them and when they come, once or on fixed days of the week.
+ * Adds or changes a guest form: where the guest goes, who they are, what opens the doors for them, the cars they bring and when they come, once or on fixed days of the week.
  * The admin's query «خطاها و هشدارها» answers with the save: an error stops it, a warning waits until the user saves the same form again.
  */
 export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClose, onSaved }: VisitorFormFormDialogProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
+  const hasParking = useParkingModule();
   const weekDaysRef = useRef<HTMLInputElement>(null);
   const [fields, setFields] = useState<Fields>(() => fieldsOf(null));
   const [places, setPlaces] = useState<VisitorFormPlace[] | null>(null);
@@ -158,9 +166,12 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
 
   // A saved form keeps its place also when that place accepts no guests any more.
   const savedPlace: VisitorFormPlace | null = form && places && !places.some((place) => placeValue(place) === placeValue(form))
-    ? { buildingUnitId: form.buildingUnitId, buildingSpaceId: form.buildingSpaceId, title: form.placeTitle, buildingId: form.buildingId, buildingTitle: form.buildingTitle, buildingFloorTitle: form.buildingFloorTitle }
+    ? { buildingUnitId: form.buildingUnitId, buildingSpaceId: form.buildingSpaceId, title: form.placeTitle, buildingId: form.buildingId, buildingTitle: form.buildingTitle, buildingFloorTitle: form.buildingFloorTitle,
+      acceptsVisitorCars: false, visitorParkPlaceGroupId: null, visitorParkPlaceGroupTitle: null, visitorParkingTitle: null }
     : null;
-  const placeOptions: SearchableSelectOption[] = [...(savedPlace ? [savedPlace] : []), ...(places ?? [])]
+  const allPlaces = [...(savedPlace ? [savedPlace] : []), ...(places ?? [])];
+  const chosenPlace = allPlaces.find((place) => placeValue(place) === fields.place);
+  const placeOptions: SearchableSelectOption[] = [...allPlaces]
     .sort((a, b) => a.buildingTitle.localeCompare(b.buildingTitle, language, { numeric: true })
       || Number(a.buildingUnitId === null) - Number(b.buildingUnitId === null) || a.title.localeCompare(b.title, language, { numeric: true }))
     .map((place) => ({
@@ -190,7 +201,13 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
 
   const placeDescription = placeOptions.find((option) => option.value === fields.place)?.description;
 
-  const payload = payloadOf(fields, form?.id, identificationType);
+  // Cars that were given before stay in the form, and can be taken off, when the place does not accept cars any more.
+  const hasCarSection = hasParking && isReady && (fields.cars.length > 0 || Boolean(chosenPlace?.acceptsVisitorCars));
+  const payload: VisitorFormSavePayload = {
+    ...payloadOf(fields, form?.id, identificationType),
+    // The server keeps the cars when they are not sent.
+    ...(hasParking ? { cars: visitorCarsOfFields(fields.cars), parkPlaceGroupId: fields.parkPlaceGroupId || null } : {}),
+  };
   const payloadText = JSON.stringify(payload);
   const canAcceptWarnings = answer !== null && answer.payload === payloadText && answer.messages.every(({ alarmType }) => alarmType === 2);
 
@@ -249,7 +266,8 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
       <FormSection title={t('visitorForms.formSections.guest')} disabled={!isReady || hasNoPlace}>
         <FormItem label={t('visitorForms.fields.place')} htmlFor="visitorFormPlace" asterisk className="@sm:col-span-2">
           <SearchableSelect id="visitorFormPlace" required value={fields.place} options={placeOptions} loading={places === null && error === null} disabled={isPlaceFixed}
-            onChange={(value) => set('place', value)} />
+            // A group is chosen for a place: another place starts with the group of its own building.
+            onChange={(value) => setFields((current) => ({ ...current, place: value, parkPlaceGroupId: '' }))} />
           {placeDescription && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{placeDescription}</p>}
           {isPlaceFixed && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('visitorForms.placeOfResident')}</p>}
         </FormItem>
@@ -310,6 +328,14 @@ export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClos
                 )}
               </>
             )}
+        </FormSection>
+      )}
+
+      {hasCarSection && (
+        <FormSection title={t('visitorForms.formSections.cars')}>
+          <VisitorCarFields isResident={isResident} place={chosenPlace} cars={fields.cars} onCarsChange={(cars) => set('cars', cars)}
+            parkPlaceGroupId={fields.parkPlaceGroupId} onParkPlaceGroupChange={(value) => set('parkPlaceGroupId', value)}
+            savedGroup={form?.parkPlaceGroupId ? { id: form.parkPlaceGroupId, title: form.parkPlaceGroupTitle, parkingTitle: form.parkingTitle } : null} />
         </FormSection>
       )}
 

@@ -7,6 +7,7 @@ import {
   VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormLogRow, type VisitorFormPlace,
   type VisitorFormSavePayload, type VisitorFormSaveResult,
 } from '../types/visitorForm';
+import type { ParkPlaceGroupFullInfo } from '../types/parkPlaceGroup';
 import type { GridViewResponse } from '../types/gridView';
 import { visitorFormOfRow } from '../utils/visitorForm';
 import { buildGridViewQueryParams } from './gridViewProtocol';
@@ -35,6 +36,11 @@ const ERROR_CODES: ReadonlyArray<[code: number, name: VisitorFormErrorCode]> = [
   [18545, 'card-number-required'], // VisitorFormIdentificationTypeValueCanNotBeEmpty
   [18541, 'card-number-used'], // VisitorFormCardNumberAlreadyAssigned
   [18573, 'face-required'], // VisitorFormStatusFaceImageIsRequired
+  [18574, 'cars-not-accepted'], // VisitorFormStatusPlaceDoesNotAcceptCars
+  [19001, 'plate-required'], // CarStatusMustHavePlateString
+  [19004, 'plate-repeated'], // CarStatusPlateStringMustBeUnique
+  [19032, 'plate-type-invalid'], // CarStatusPlateTypeIsNotValid
+  [21018, 'park-place-group-not-found'], // ParkingStatusParkPlaceGroupNotFoundInDatabase
   [12, 'face-not-uploaded'], // UploadedExtensionFileIsNotValid
   [17, 'face-not-uploaded'], // GeneralUploadedFileCanNotFound
   [18504, 'not-found'], // VisitorFormNotFoundInDatabaseOrYouAreNotAuthorizeToAccess
@@ -109,10 +115,10 @@ export async function returnVisitorFormCard(id: string): Promise<void> {
   }
 }
 
-/** A manager accepts the request of a resident. */
-export async function approveVisitorForm(id: string): Promise<void> {
+/** A manager accepts the request of a resident. `parkPlaceGroupId`: another park place group for the cars of the guest; null keeps the one of the request. */
+export async function approveVisitorForm(id: string, parkPlaceGroupId: string | null = null): Promise<void> {
   try {
-    await httpClient.post(VISITOR_FORM_ENDPOINTS.approve(id));
+    await httpClient.post(VISITOR_FORM_ENDPOINTS.approve(id), undefined, { params: { parkPlaceGroupId } });
   } catch (err) {
     throw mapVisitorFormError(err, 'unknown');
   }
@@ -135,6 +141,12 @@ export async function getMyVisitorFormPlaces(): Promise<VisitorFormPlace[]> {
   } catch (err) {
     throw mapVisitorFormError(err, 'load-failed');
   }
+}
+
+/** The park place groups of the resident's own active cars: the guest may take the place of one of them. */
+export async function getMyParkPlaceGroups(): Promise<ParkPlaceGroupFullInfo[]> {
+  const { data } = await httpClient.get<ParkPlaceGroupFullInfo[]>(VISITOR_FORM_ENDPOINTS.myParkPlaceGroups);
+  return data;
 }
 
 /** One form of the resident's own places, read through their grid: a resident has no right to `GetById`. */

@@ -2,9 +2,9 @@ import { AxiosError } from 'axios';
 import { httpClient } from './httpClient';
 import { PARK_PLACE_GROUP_ENDPOINTS } from './config';
 import { extractErrorCodes } from './errorCodes';
-import { ParkPlaceGroupError, type ParkPlaceGroup } from '../types/parkPlaceGroup';
+import { ParkPlaceGroupError, type ParkPlaceGroup, type ParkPlaceGroupFullInfo } from '../types/parkPlaceGroup';
 
-/** Deleting: a recorded traffic points to the group. A car that has it only loses it. */
+/** Deleting: a recorded traffic, the guest setting of a building or a guest form points to the group. A car that has it only loses it. */
 const RECORD_IS_IN_USE = 10;
 const PARKING_STATUS_PARKING_NOT_FOUND_IN_DATABASE = 21001;
 
@@ -49,9 +49,9 @@ export async function getParkPlaceGroupById(id: string): Promise<ParkPlaceGroup 
   return data ?? null;
 }
 
-/** All park place groups the current user can see — used by Car's multi-select. */
-export async function listParkPlaceGroups(): Promise<ParkPlaceGroup[]> {
-  const { data } = await httpClient.get<ParkPlaceGroup[]>(PARK_PLACE_GROUP_ENDPOINTS.getAll);
+/** All park place groups the current user can see, each with its parking and building. */
+export async function listParkPlaceGroups(): Promise<ParkPlaceGroupFullInfo[]> {
+  const { data } = await httpClient.get<ParkPlaceGroupFullInfo[]>(PARK_PLACE_GROUP_ENDPOINTS.getAll);
   return data;
 }
 

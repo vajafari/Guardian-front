@@ -750,11 +750,15 @@
     "fields": {
       "buildingNumber": "Building #",
       "title": "Title",
-      "isVisitorApprovalRequired": "Guest requests of residents need the manager’s approval"
+      "isVisitorApprovalRequired": "Guest requests of residents need the manager’s approval",
+      "visitorCarMode": "Guest cars",
+      "isVisitorCarApprovalRequired": "A guest request with a car needs the approval of a manager",
+      "visitorParkPlaceGroup": "Park place group of guests"
     },
     "errors": {
       "missing-fields": "Building number and title are required",
       "not-found": "The building wasn't found or you don't have access to it",
+      "park-place-group-not-found": "The chosen park place group was not found, or you have no access to its parking",
       "in-use": "This building has floors, spaces, parking lots, user groups or financial documents, so it can't be deleted",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -765,7 +769,15 @@
       "loadError": "Couldn't load this building. Try again.",
       "notFound": "Building not found"
     },
-    "visitorApprovalHint": "An entry made by the lobby or the manager on the “Visitor entries” form does not wait for approval."
+    "visitorApprovalHint": "An entry made by the lobby or the manager on the “Visitor entries” form does not wait for approval.",
+    "visitorCarModes": {
+      "1": "Not allowed",
+      "2": "All units and spaces",
+      "3": "Only chosen units and spaces"
+    },
+    "visitorCarMarkedHint": "Choose them in the form of each unit or space, in the «Guests» tab.",
+    "visitorParkPlaceGroupHint": "Guest cars count in the capacity of this group. Another group can be chosen when a form is registered or approved.",
+    "visitorParkPlaceGroupNoneHint": "Without a group, the parking capacity is not checked for guest cars."
   },
   "buildingFloors": {
     "title": "Floors",
@@ -846,6 +858,7 @@
       "accessLevel": "Access level",
       "elevatorFloors": "Allowed elevator floors",
       "visitorAccessLevel": "Guest access level",
+      "isVisitorCarAllowed": "Guests of this unit may bring a car",
       "visitorElevatorFloors": "Elevator floors allowed for guests"
     },
     "unitTypes": {
@@ -866,6 +879,7 @@
       "unknown": "Something went wrong"
     },
     "visitorAccessLevelHint": "A guest of this unit passes only the doors of this level. When it is empty, nobody can be invited to this unit.",
+    "visitorCarHint": "Used only when «Guest cars» in the building form is set to «Only chosen units and spaces».",
     "visitorElevatorFloorsHint": "A guest can go to these floors in the elevator, if the elevator door is in the guest access level. This list is separate from the floors of the residents."
   },
   "buildingSpaces": {
@@ -925,6 +939,7 @@
       "isMembershipEnabled": "Membership enabled",
       "accessLevel": "Access level",
       "visitorAccessLevel": "Guest access level",
+      "isVisitorCarAllowed": "Guests of this space may bring a car",
       "visitorElevatorFloors": "Elevator floors allowed for guests"
     },
     "spaceTypes": {
@@ -976,6 +991,7 @@
       "no-visitors": "A parking or storage space has no guests"
     },
     "visitorAccessLevelHint": "A guest of this space passes only the doors of this level. When it is empty, nobody can be invited to this space.",
+    "visitorCarHint": "Used only when «Guest cars» in the building form is set to «Only chosen units and spaces».",
     "visitorElevatorFloorsHint": "A guest can go to these floors in the elevator, if the elevator door is in the guest access level. This list is separate from the floors of the residents."
   },
   "contractors": {
@@ -1878,6 +1894,8 @@
     "empty": "No groups found",
     "loadError": "Couldn't load groups. Try again.",
     "deleteConfirm": "Delete group \"{{title}}\"?",
+    "none": "No group",
+    "noAccess": "A group of a parking you have no access to",
     "fields": {
       "parking": "Parking lot",
       "title": "Title",
@@ -1887,7 +1905,7 @@
     "errors": {
       "missing-fields": "Parking lot and title are required",
       "parking-not-found": "The selected parking lot was not found",
-      "in-use": "This group has recorded traffic, so it can't be deleted",
+      "in-use": "This group has recorded traffic, or is the guest group of a building or of a guest form, and cannot be deleted",
       "not-found": "Group not found or you're not authorized to access it",
       "network-error": "Couldn't reach the server. Check your connection and try again",
       "unknown": "Something went wrong"
@@ -5526,8 +5544,17 @@
     "weekDaysRequired": "Choose at least one day of the week",
     "noPlace": "No unit or space accepts guests. Choose a guest access level in the “Visitors” tab of the unit or space form.",
     "placeOfResident": "The resident invited this guest, so the unit or space of the form does not change.",
+    "carNumber": "Car {{number}}",
+    "addCar": "Add a car",
+    "removeCar": "Remove {{car}}",
+    "carsHint": "A car is optional. The plate camera of the parking opens the door for these cars while the form is valid.",
+    "carsNotAccepted": "Guests of this unit or space bring no car. No new car can be added, but you can remove the cars.",
+    "parkPlaceGroupHint": "The cars of the guest count in the capacity of this group.",
+    "parkPlaceGroupResidentHint": "If you choose the group of your own car, the guest takes your parking place, so your own car must have left first.",
+    "parkPlaceGroupNone": "Without a group the capacity is not checked, and the car enters only a parking of this building.",
     "formSections": {
       "guest": "Guest",
+      "cars": "Car",
       "time": "Time"
     },
     "fields": {
@@ -5553,6 +5580,8 @@
       "cardNumber": "Card number",
       "qrCodeText": "Text of the QR code",
       "cardState": "Card status",
+      "cars": "Cars",
+      "parkPlaceGroup": "Park place group",
       "reviewedBy": "Reviewed by",
       "reviewedAt": "Reviewed at",
       "rejectReason": "Reason for rejecting",
@@ -5617,7 +5646,9 @@
         "63": "Start",
         "64": "End",
         "65": "Recurrence",
-        "66": "Description"
+        "66": "Description",
+        "73": "Cars",
+        "74": "Park place group"
       }
     },
     "errors": {
@@ -5648,6 +5679,11 @@
       "face-required": "Take a photo of the guest's face with the camera",
       "face-not-uploaded": "The photo did not reach the server. Save again.",
       "no-card-to-return": "This form has no card that is not back yet",
+      "cars-not-accepted": "Guests of this unit or space bring no car",
+      "plate-required": "Enter the plate number of the car",
+      "plate-type-invalid": "The plate type is not valid",
+      "plate-repeated": "The same plate was entered twice",
+      "park-place-group-not-found": "The chosen park place group was not found, or you have no access to its parking",
       "not-licensed": "The visitor module is not active in this version",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "An unknown error occurred"
@@ -5665,6 +5701,7 @@
       "reviewed": "No request has been reviewed yet"
     },
     "approve": "Approve request",
+    "approveConfirm": "Approve the request of «{{name}}»?",
     "approved": "The request for “{{name}}” was approved.",
     "rejected": "The request for “{{name}}” was rejected."
   },

@@ -5,7 +5,7 @@ import { CARD, FACE, NO_IDENTIFICATION, VisitorFormError, type VisitorForm, type
 import { useBlobUrl } from '../hooks/useBlobUrl';
 import { useDateFormat } from '../hooks/useDateFormat';
 import { isolateLtr } from '../utils/dateTime';
-import { visitorIdentificationText, visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
+import { visitorCarPlatesText, visitorIdentificationText, visitorPlaceTitle, visitorRecurrenceText } from '../utils/visitorForm';
 import { Alert, Dialog, Spinner } from './ui';
 import { VisitorFormStatusBadge } from './VisitorFormStatusBadge';
 
@@ -20,6 +20,8 @@ const LOG_REJECT = 69;
 const LOG_IDENTIFICATION = 70;
 const LOG_CARD_RETURNED = 71;
 const LOG_FACE_IMAGE = 72;
+const LOG_CARS = 73;
+const LOG_PARK_PLACE_GROUP = 74;
 
 interface VisitorFormViewDialogProps {
   /** Id of the form to show; null keeps the dialog closed. */
@@ -83,6 +85,10 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
     ...(form.residentPersonId && !residentForm ? [{ label: t('visitorForms.fields.resident'), value: form.residentPersonFullName || '—' }] : []),
     ...(form.identificationType !== NO_IDENTIFICATION ? [{ label: t('visitorForms.fields.identificationType'), value: visitorIdentificationText(t, form) }] : []),
     ...(form.identificationType === CARD ? [{ label: t('visitorForms.fields.cardState'), value: cardState(form) }] : []),
+    ...(form.carPlates ? [
+      { label: t('visitorForms.fields.cars'), value: visitorCarPlatesText(t, form.carPlates) },
+      { label: t('visitorForms.fields.parkPlaceGroup'), value: [form.parkPlaceGroupTitle, form.parkingTitle].filter(Boolean).join(' · ') || t('parkPlaceGroups.none') },
+    ] : []),
     ...(form.reviewedAt ? [
       { label: t('visitorForms.fields.reviewedBy'), value: person(form.reviewedByPersonFullName, form.reviewedByUsername) },
       { label: t('visitorForms.fields.reviewedAt'), value: formatDateTime(form.reviewedAt) },
@@ -93,7 +99,8 @@ export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: 
   ] : [];
 
   const logValue = (fieldType: number, value: string | null, valueTitle: string | null): string => {
-    if (fieldType === LOG_PLACE) return valueTitle || '—';
+    if (fieldType === LOG_PLACE || fieldType === LOG_PARK_PLACE_GROUP) return valueTitle || '—';
+    if (fieldType === LOG_CARS) return visitorCarPlatesText(t, value);
     if (!value) return fieldType === LOG_RECURRENCE ? t('visitorForms.history.notRecurring') : '—';
     if (fieldType === LOG_START || fieldType === LOG_END) return formatDateTime(value);
     if (fieldType === LOG_RECURRENCE) {

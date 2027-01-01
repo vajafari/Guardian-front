@@ -5,6 +5,7 @@ import { acceptsVisitors, type SpaceType } from '../types/buildingSpace';
 import type { DeviceFullInfo } from '../types/device';
 import type { GridViewColumnFilter } from '../types/gridView';
 import type { ParkingFullInfo } from '../types/parking';
+import type { ParkPlaceGroupFullInfo } from '../types/parkPlaceGroup';
 import type { VisitorFormPlace } from '../types/visitorForm';
 import { recordFilter } from './gridViewFilters';
 
@@ -91,6 +92,11 @@ export function doorFilter(doors: readonly BuildingDoorFullInfo[]): GridViewColu
 
 export function deviceFilter(devices: readonly Pick<DeviceFullInfo, 'id' | 'title' | 'buildingTitle'>[]): GridViewColumnFilter {
   return recordFilter(devices, 'id', ['title', 'buildingTitle'], ({ title, buildingTitle }) => `${title} — ${buildingTitle}`, 'DeviceId');
+}
+
+/** The park place groups of the guests' cars, each with its parking: two parkings can have groups of the same name. */
+export function parkPlaceGroupFilter(groups: readonly ParkPlaceGroupFullInfo[]): GridViewColumnFilter {
+  return recordFilter(groups, 'id', ['title', 'parkingTitle'], ({ title, parkingTitle }) => `${title} — ${parkingTitle}`, 'ParkPlaceGroupId');
 }
 
 export function parkingFilter(parkings: readonly ParkingFullInfo[]): GridViewColumnFilter {
