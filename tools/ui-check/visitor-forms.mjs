@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { BASE_URL, browserPart } from './session.mjs';
 import { createResults, createWorld, fill, filterGrid, fitsSideways, gridRow, locales } from './access-world.mjs';
-import { clearFilter, filterOptions, filterTrigger, setFilterValues } from './multiselect-filter-helpers.mjs';
+import { clearFilter, filterOptions, setFilterValues } from './multiselect-filter-helpers.mjs';
 import { chooseOption, optionValues, selectedValue } from './searchable-select.mjs';
 
 const dates = await import(new URL('../../src/utils/dateTime.ts', import.meta.url));
@@ -232,7 +232,7 @@ part('one visit', async ({ page, shot }) => {
   await ask.waitFor({ state: 'detached' });
   check('cancel: «انصراف» changes nothing', plain(await changed.innerText()).includes(vf.statuses[2]));
   await changed.getByRole('button', { name: vf.cancelTitle, exact: true }).click();
-  await ask.locator('#visitorFormCancelReason').fill('نیامد');
+  await ask.locator('#visitorFormReason').fill('نیامد');
   await shot('visitor-form-cancel');
   await ask.getByRole('button', { name: vf.cancelAction, exact: true }).click();
   await ask.waitFor({ state: 'detached' });

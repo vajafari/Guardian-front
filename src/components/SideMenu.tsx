@@ -142,7 +142,9 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
     module: MODULE_VISITOR,
     items: [
       { key: 'visitorForms', icon: HiOutlineClipboardList, path: '/visitor-forms' },
+      { key: 'visitorFormApprovals', icon: HiOutlineClipboardCheck, path: '/visitor-form-approvals' },
       { key: 'visitorSettings', icon: HiOutlineCog, path: '/visitor-settings' },
+      { key: 'myVisitorForms', icon: HiOutlineUserAdd, path: '/my-visitor-forms' },
     ],
   },
   {

@@ -13,15 +13,19 @@ const LOG_START = 63;
 const LOG_END = 64;
 const LOG_RECURRENCE = 65;
 const LOG_CANCEL = 67;
+const LOG_APPROVE = 68;
+const LOG_REJECT = 69;
 
 interface VisitorFormViewDialogProps {
   /** Id of the form to show; null keeps the dialog closed. */
   formId: string | null;
+  /** The form itself, of the grid of a resident: they have no right to read a form by its id, and do not see its history. */
+  residentForm?: VisitorForm | null;
   onClose: () => void;
 }
 
-/** Everything of a guest form, and its history: who registered it, what was changed later and who cancelled it. */
-export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialogProps) {
+/** Everything of a guest form, and for the staff its history: who registered it, what was changed later, and who approved, rejected or cancelled it. */
+export function VisitorFormViewDialog({ formId, residentForm = null, onClose }: VisitorFormViewDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const { language, formatDate, formatDateTime } = useDateFormat();
@@ -29,7 +33,7 @@ export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialog
   const [loaded, setLoaded] = useState<{ id: string; form?: VisitorForm; log?: VisitorFormLogRow[]; error?: VisitorFormErrorCode } | null>(null);
 
   useEffect(() => {
-    if (!formId) return;
+    if (!formId || residentForm) return;
     let isCurrent = true;
     Promise.all([getVisitorFormById(formId), getVisitorFormLog(formId)])
       .then(([form, log]) => isCurrent && setLoaded({ id: formId, form, log }))
@@ -38,11 +42,13 @@ export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialog
       isCurrent = false;
       setLoaded(null);
     };
-  }, [formId]);
+  }, [formId, residentForm]);
 
   const current = loaded?.id === formId ? loaded : null;
-  const form = current?.form;
+  const form = residentForm ?? current?.form;
   const person = (fullName: string | null, username: string | null) => fullName || username || '—';
+  // A change without a user was made by a job of the system, such as the end of the resident's contract.
+  const changedBy = (fullName: string | null, username: string | null) => fullName || username || t('visitorForms.history.system');
 
   const fields: Array<{ label: string; value: string; isWide?: boolean }> = form ? [
     { label: t('visitorForms.fields.fullName'), value: form.fullName },
@@ -60,6 +66,13 @@ export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialog
     ]),
     { label: t('visitorForms.fields.mobileNumber'), value: form.mobileNumber || '—' },
     { label: t('visitorForms.fields.insertedBy'), value: person(form.insertedByPersonFullName, form.insertedByUsername) },
+    ...(form.residentPersonId && !residentForm ? [{ label: t('visitorForms.fields.resident'), value: form.residentPersonFullName || '—' }] : []),
+    ...(form.identificationType !== 1 ? [{ label: t('visitorForms.fields.identificationType'), value: t(`visitorSettings.identificationTypes.${form.identificationType}`) }] : []),
+    ...(form.reviewedAt ? [
+      { label: t('visitorForms.fields.reviewedBy'), value: person(form.reviewedByPersonFullName, form.reviewedByUsername) },
+      { label: t('visitorForms.fields.reviewedAt'), value: formatDateTime(form.reviewedAt) },
+    ] : []),
+    ...(form.status === 3 ? [{ label: t('visitorForms.fields.rejectReason'), value: form.rejectReason || '—', isWide: true }] : []),
     ...(form.status === 4 ? [{ label: t('visitorForms.fields.cancelReason'), value: form.cancelReason || '—', isWide: true }] : []),
     { label: t('visitorForms.fields.description'), value: form.description || '—', isWide: true },
   ] : [];
@@ -74,12 +87,15 @@ export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialog
     }
     return value;
   };
-  const logText = (row: VisitorFormLogRow): string => (row.fieldType === LOG_CANCEL
-    ? t(row.description ? 'visitorForms.history.cancelledWithReason' : 'visitorForms.history.cancelled', { reason: row.description })
-    : t('visitorForms.history.changed', {
+  const logText = (row: VisitorFormLogRow): string => {
+    if (row.fieldType === LOG_CANCEL) return t(row.description ? 'visitorForms.history.cancelledWithReason' : 'visitorForms.history.cancelled', { reason: row.description });
+    if (row.fieldType === LOG_APPROVE) return t('visitorForms.history.approved');
+    if (row.fieldType === LOG_REJECT) return t('visitorForms.history.rejected', { reason: row.description });
+    return t('visitorForms.history.changed', {
       field: t(`visitorForms.history.fields.${row.fieldType}`),
       from: logValue(row.fieldType, row.prevValue, row.prevValueTitle), to: logValue(row.fieldType, row.newValue, row.newValueTitle),
-    }));
+    });
+  };
   // One entry for each save with all that it changed. The rows of a save are written one after the other, so their times differ a little.
   const edits: VisitorFormLogRow[][] = [];
   for (const row of current?.log ?? []) {
@@ -91,7 +107,7 @@ export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialog
   const history = form ? [
     ...edits.map((rows) => ({
       key: rows[0].id, texts: [...rows].sort((a, b) => a.fieldType - b.fieldType).map(logText), at: rows[0].insertedAt,
-      by: person(rows[0].modifiedByPersonFullName, rows[0].modifiedByUsername),
+      by: changedBy(rows[0].modifiedByPersonFullName, rows[0].modifiedByUsername),
     })),
     { key: 'registered', texts: [t('visitorForms.history.registered')], at: form.insertedAt, by: person(form.insertedByPersonFullName, form.insertedByUsername) },
   ] : [];
@@ -117,7 +133,7 @@ export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialog
                 ))}
               </dl>
 
-              <section className="mt-6">
+              {!residentForm && <section className="mt-6">
                 <h5 className="mb-3">{t('visitorForms.history.title')}</h5>
                 <ul className="divide-y divide-gray-100 dark:divide-gray-700">
                   {history.map((row) => (
@@ -127,7 +143,7 @@ export function VisitorFormViewDialog({ formId, onClose }: VisitorFormViewDialog
                     </li>
                   ))}
                 </ul>
-              </section>
+              </section>}
             </>
           )}
       </div>

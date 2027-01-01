@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getVisitorFormPlaces, saveVisitorForm } from '../api/visitorFormService';
+import { addMyVisitorForm, getMyVisitorFormPlaces, getVisitorFormPlaces, saveVisitorForm } from '../api/visitorFormService';
 import { getVisitorSetting } from '../api/visitorSettingService';
 import {
-  VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormMessage, type VisitorFormPlace, type VisitorFormSavePayload,
+  VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormMessage, type VisitorFormPlace, type VisitorFormSavePayload, type VisitorFormSaveResult,
 } from '../types/visitorForm';
 import { VisitorSettingError, type VisitorSetting } from '../types/visitorSetting';
 import { hhmmToTimeNumber, timeNumberToHHMM } from '../utils/calendarTime';
@@ -17,11 +17,13 @@ import { CheckTile, FormSection } from './FormSection';
 import { SearchableSelect, type SearchableSelectOption } from './SearchableSelect';
 
 interface VisitorFormFormDialogProps {
+  /** The resident invites a guest to their own places; otherwise the staff registers one. */
+  isResident?: boolean;
   isOpen: boolean;
   /** The form to change, read by its id; null adds a new one. */
   form: VisitorForm | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (result: VisitorFormSaveResult) => void;
 }
 
 interface Fields {
@@ -88,7 +90,7 @@ function payloadOf(fields: Fields, id: string | undefined): VisitorFormSavePaylo
  * Adds or changes a guest form: where the guest goes, who they are and when they come, once or on fixed days of the week.
  * The admin's query «خطاها و هشدارها» answers with the save: an error stops it, a warning waits until the user saves the same form again.
  */
-export function VisitorFormFormDialog({ isOpen, form, onClose, onSaved }: VisitorFormFormDialogProps) {
+export function VisitorFormFormDialog({ isResident = false, isOpen, form, onClose, onSaved }: VisitorFormFormDialogProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage;
   const weekDaysRef = useRef<HTMLInputElement>(null);
@@ -108,7 +110,7 @@ export function VisitorFormFormDialog({ isOpen, form, onClose, onSaved }: Visito
     setSetting(null);
     setError(null);
     setAnswer(null);
-    Promise.all([getVisitorFormPlaces(), getVisitorSetting()])
+    Promise.all([isResident ? getMyVisitorFormPlaces() : getVisitorFormPlaces(), getVisitorSetting()])
       .then(([allPlaces, currentSetting]) => {
         if (!isCurrent) return;
         setPlaces(allPlaces);
@@ -121,12 +123,14 @@ export function VisitorFormFormDialog({ isOpen, form, onClose, onSaved }: Visito
     return () => {
       isCurrent = false;
     };
-  }, [isOpen, form]);
+  }, [isOpen, form, isResident]);
 
   const set = <K extends keyof Fields>(key: K, value: Fields[K]) => setFields((current) => ({ ...current, [key]: value }));
   const { isRecurring } = fields;
   const isReady = places !== null && setting !== null;
   const hasNoPlace = places?.length === 0 && !form;
+  // The resident asked for a guest of their own place, so the staff changes the rest of the request only.
+  const isPlaceFixed = Boolean(form?.residentPersonId);
 
   useEffect(() => {
     weekDaysRef.current?.setCustomValidity(isRecurring && fields.weekDays === 0 ? t('visitorForms.weekDaysRequired') : '');
@@ -134,7 +138,7 @@ export function VisitorFormFormDialog({ isOpen, form, onClose, onSaved }: Visito
 
   // A saved form keeps its place also when that place accepts no guests any more.
   const savedPlace: VisitorFormPlace | null = form && places && !places.some((place) => placeValue(place) === placeValue(form))
-    ? { buildingUnitId: form.buildingUnitId, buildingSpaceId: form.buildingSpaceId, title: form.placeTitle, buildingTitle: form.buildingTitle, buildingFloorTitle: form.buildingFloorTitle }
+    ? { buildingUnitId: form.buildingUnitId, buildingSpaceId: form.buildingSpaceId, title: form.placeTitle, buildingId: form.buildingId, buildingTitle: form.buildingTitle, buildingFloorTitle: form.buildingFloorTitle }
     : null;
   const placeOptions: SearchableSelectOption[] = [...(savedPlace ? [savedPlace] : []), ...(places ?? [])]
     .sort((a, b) => a.buildingTitle.localeCompare(b.buildingTitle, language, { numeric: true })
@@ -165,13 +169,13 @@ export function VisitorFormFormDialog({ isOpen, form, onClose, onSaved }: Visito
     setError(null);
     setIsSubmitting(true);
     try {
-      const result = await saveVisitorForm(payload, canAcceptWarnings);
+      const result = await (isResident ? addMyVisitorForm : saveVisitorForm)(payload, canAcceptWarnings);
       if (!result.isSaved) {
         setAnswer({ messages: result.messages, payload: payloadText });
         return;
       }
-      onSaved();
       onClose();
+      onSaved(result);
     } catch (err) {
       setAnswer(null);
       setError(err instanceof VisitorFormError ? err.code : 'unknown');
@@ -191,18 +195,19 @@ export function VisitorFormFormDialog({ isOpen, form, onClose, onSaved }: Visito
 
   return (
     <FormDialogFrame isOpen={isOpen} onClose={onClose} width={720} onSubmit={handleSubmit}
-      title={form ? withObjectName(t('visitorForms.editTitle'), form.fullName) : t('visitorForms.addTitle')}
+      title={form ? withObjectName(t('visitorForms.editTitle'), form.fullName) : t(isResident ? 'myVisitorForms.addTitle' : 'visitorForms.addTitle')}
       error={error ? t(`visitorForms.errors.${error}`) : null}
       notice={answer && <div className="space-y-2">{messageAlert(1)}{messageAlert(2)}</div>}
       submitLabel={t(isSubmitting ? 'visitorForms.saving' : canAcceptWarnings ? 'visitorForms.saveWithWarnings' : 'visitorForms.save')}
       isSubmitting={isSubmitting} submitDisabled={!isReady || hasNoPlace}>
-      {hasNoPlace && <Alert type="warning">{t('visitorForms.noPlace')}</Alert>}
+      {hasNoPlace && <Alert type="warning">{t(isResident ? 'myVisitorForms.noPlace' : 'visitorForms.noPlace')}</Alert>}
 
       <FormSection title={t('visitorForms.formSections.guest')} disabled={!isReady || hasNoPlace}>
         <FormItem label={t('visitorForms.fields.place')} htmlFor="visitorFormPlace" asterisk className="@sm:col-span-2">
-          <SearchableSelect id="visitorFormPlace" required value={fields.place} options={placeOptions} loading={places === null && error === null}
+          <SearchableSelect id="visitorFormPlace" required value={fields.place} options={placeOptions} loading={places === null && error === null} disabled={isPlaceFixed}
             onChange={(value) => set('place', value)} />
           {placeDescription && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{placeDescription}</p>}
+          {isPlaceFixed && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('visitorForms.placeOfResident')}</p>}
         </FormItem>
         <FormItem label={t('visitorForms.fields.firstName')} htmlFor="visitorFormFirstName">
           <Input id="visitorFormFirstName" maxLength={100} value={fields.firstName} onChange={(event) => set('firstName', event.target.value)} />

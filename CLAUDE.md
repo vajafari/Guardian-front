@@ -220,7 +220,7 @@ utils/        gridViewFilters, recordFilters (the list filters of the columns th
 ```
 
 Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. Core pages are at `/<entities>`, fin pages at
-`/fin/...`, fin reports at `/fin/reports/...`, resident self-service at `/my-reservations`, `/my-memberships`, `/fin/reports/my-statement`.
+`/fin/...`, fin reports at `/fin/reports/...`, resident self-service at `/my-reservations`, `/my-memberships`, `/my-visitor-forms`, `/fin/reports/my-statement`.
 
 ## Module map (what exists)
 
@@ -418,7 +418,8 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
 - **Notifications & surveys**: header bell + «اعلان‌های من» `/my-notifications` (the user's unread system messages; open to every
   signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs are two
   tabs of `/settings`; visitors (side-menu group «مراجعین», shown only when the licence has the module): «برگه‌های
-  مراجعین» `/visitor-forms` (menu 3004) and `/visitor-settings` (menu 3100), with the guests tab of the unit and space forms and the approval tick
+  مراجعین» `/visitor-forms` (menu 3004), «تأیید درخواست‌های میهمان» `/visitor-form-approvals` (menu 3005), «میهمان‌های من» `/my-visitor-forms` (menu
+  3006, of a resident) and `/visitor-settings` (menu 3100), with the guests tab of the unit and space forms and the approval tick
   of the building form; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
 - **Settings** `/settings` (`SettingsPage`, menu 99): four tabs, the open one in the address (`?tab=system|license|rules|optOut`), each read when it is opened
   first. `/settings/notifications` leads to the rules.
@@ -430,8 +431,15 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
     (`License/Get`), and the update from the company server or with a file. After an update the whole page is loaded again, so the menus follow the licence.
   - A page or group of the side menu with a `module` is shown only when the licence has it. Accounting hides its two groups («مالی» with the quick setup, and
     the reports) and the number formats of «تنظیمات سیستم»; its pages still open by their address. Payment and report maker hide nothing yet.
-- **Guests** (`/visitor-forms`, `VisitorFormsPage`; texts under `visitorForms`): `VisitorFormFormDialog` registers and edits, `VisitorFormViewDialog` shows one
-  form with its history (the rows of one save are one entry), `VisitorFormCancelDialog` cancels with an optional reason; a guest form is never deleted.
+- **Guests** (texts that the pages share under `visitorForms`, the rest under `visitorFormApprovals` and `myVisitorForms`): the three pages use one grid,
+  `VisitorFormsGrid`, and each names its columns. `VisitorFormFormDialog` registers and edits, `VisitorFormViewDialog` shows one form with its history (the
+  rows of one save are one entry), `VisitorFormReasonDialog` cancels with an optional reason or rejects with a required one; a guest form is never deleted.
+  - `VisitorFormsPage` (staff): the forms of the buildings of the user, a resident's too. The place of a resident's request cannot be changed.
+  - `VisitorFormApprovalsPage`: «منتظر تأیید» with the approve and reject buttons, and «بررسی‌شده» with who answered, when and why not.
+  - `MyVisitorFormsPage` (a resident): invites (`isResident` of the form dialog: only the places of `MyPlaces`) and cancels, never edits. The details come
+    from the row of the grid and have no history, because `GetById` is not open to a resident. `VisitorFormQrDialog` shows the QR code of a confirmed
+    guest (`hasVisitorFormQrCode`), saves its picture and sends it with the share sheet of the phone (`navigator.share`; without it there is only the
+    save button); after an invitation that needs no approval it opens by itself. The number of the code is in no answer, only in the picture.
   - A save answers 200 also when nothing was saved: `isSaved` with `messages` (1 error, 2 warning) from the query of the system admin. With only
     warnings the save button becomes «ذخیره با وجود هشدارها», and the next save sends `isWarningAccepted`; any change in the form takes that back.
   - The days of a recurring guest are one number (`utils/visitorForm` `visitorWeekDays`: Saturday 1 … Friday 64), the hours are numbers (830 = 8:30).
@@ -509,7 +517,8 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   backend (`UserProfile/GetAll` / `UserProfile/Save`, setting code 1 = grid view settings, JSON shape:
   `gridViewSettings.<key>.columns[{columnPropNames, isVisible, sortNumber}]`) through `GridProfileProvider`, debounced, with
   load/save error alerts and retry. Without `profileKey` it falls back to `localStorage` (`guardian.gridView.<userId>.<key>`).
-  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `building-units`, `visitor-forms`, `car-park-place-group-picker`,
+  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `building-units`, `visitor-forms`, `visitor-form-approvals-waiting`,
+  `visitor-form-approvals-reviewed`, `my-visitor-forms`, `car-park-place-group-picker`,
   and per person picker `<key>-full-info` / `<key>-summary` (`user-group-people`, `car-person-picker`, `access-group-people`, ...).
 - Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
   `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
@@ -744,6 +753,10 @@ The user expects Claude to test new or changed code itself, against the real Bac
      guest also over midnight, edit, view with history, cancel, the filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» with errors, warnings and
      a broken query, an installation without the module, en dark / ar / 390 px, `pw_view_3004` / `pw_edit_3004` / `pw_none`; the name of one part as an argument runs only that part;
      it deletes its guest forms with `sqlcmd`, on the server of `GUARDIAN_UI_SQL_SERVER` when that is set),
+     `my-visitor-forms.mjs` (`/my-visitor-forms` and `/visitor-form-approvals`: a resident invites with and without an approval, the QR code on the screen, saved
+     and sent, cancels; the manager approves and rejects; what the staff page shows of it, the five notification rules, en dark / ar / 390 px,
+     `pw_edit_3005` / `pw_view_3005` / `pw_none`; it makes its own building and its residents `pw_guest_home` and `pw_guest_home_view`. It changes the guest
+     settings, like `visitor-forms.mjs` and `visitor-settings.mjs`: run these three one after the other),
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors), `building-tree.mjs` (buildings tree:
      expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form's four tabs
      — details, placement, access, elevator floors —, access level and elevator floors, view dialog, permissions; also the unit/person

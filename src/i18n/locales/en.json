@@ -255,7 +255,9 @@
     "mySurveys": "My surveys",
     "visitorGroup": "Visitors",
     "visitorForms": "Visitor forms",
-    "visitorSettings": "Visitor settings"
+    "visitorFormApprovals": "Visitor request approvals",
+    "visitorSettings": "Visitor settings",
+    "myVisitorForms": "My visitors"
   },
   "dashboard": {
     "welcome": "Welcome",
@@ -5465,6 +5467,7 @@
         "RecurringStartTime": "“From” as a number: 830 is 8:30",
         "RecurringEndTime": "“To” as a number",
         "Description": "Description or NULL",
+        "ResidentPersonId": "Id of the resident who invited the guest. NULL for a form of the building staff.",
         "UserId": "Id of the user who saves the form"
       }
     }
@@ -5481,6 +5484,7 @@
     "saveWithWarnings": "Save despite the warnings",
     "unitTitle": "Unit {{title}}",
     "recurrence": "{{days}}, {{from}} to {{to}}",
+    "period": "From {{from}} to {{to}}",
     "listSeparator": ", ",
     "recurring": "Recurring",
     "once": "Once",
@@ -5493,6 +5497,7 @@
     "overnightHint": "The end is before the start, so each visit goes on until the next morning.",
     "weekDaysRequired": "Choose at least one day of the week",
     "noPlace": "No unit or space accepts guests. Choose a guest access level in the “Visitors” tab of the unit or space form.",
+    "placeOfResident": "The resident invited this guest, so the unit or space of the form does not change.",
     "formSections": {
       "guest": "Guest",
       "time": "Time"
@@ -5515,6 +5520,11 @@
       "recurringEndDate": "Last day",
       "status": "Status",
       "insertedBy": "Registered by",
+      "resident": "Requesting resident",
+      "identificationType": "Identification",
+      "reviewedBy": "Reviewed by",
+      "reviewedAt": "Reviewed at",
+      "rejectReason": "Reason for rejecting",
       "cancelReason": "Reason for cancelling",
       "description": "Description"
     },
@@ -5530,12 +5540,24 @@
     "cancelAction": "Cancel the form",
     "cancelConfirm": "Cancel the form of “{{name}}”? A cancelled form is not opened again.",
     "cancelReasonOptional": "Optional",
+    "cancelled": "The form was cancelled.",
+    "rejectTitle": "Reject request",
+    "rejectAction": "Reject request",
+    "rejectConfirm": "Reject the request for “{{name}}”? The resident will see the reason. A rejected request is not opened again.",
+    "qrTitle": "QR code of the guest",
+    "qrHint": "Send this code to the guest. The guest holds it in front of the reader of the door.",
+    "qrSave": "Save image",
+    "qrShare": "Send",
+    "qrShareFailed": "The code could not be sent. Save the image and send it yourself.",
     "history": {
       "title": "History",
       "registered": "The form was registered",
       "changed": "{{field}}: from “{{from}}” to “{{to}}”",
       "cancelled": "The form was cancelled",
       "cancelledWithReason": "The form was cancelled: {{reason}}",
+      "approved": "The request was approved",
+      "rejected": "The request was rejected: {{reason}}",
+      "system": "System",
       "notRecurring": "No recurrence",
       "fields": {
         "60": "Unit or space",
@@ -5562,10 +5584,39 @@
       "text-too-long": "The text of one of the fields is too long",
       "query-failed": "The errors and warnings could not be checked and the form was not saved. Tell the system administrator.",
       "not-found": "The form was not found, or you have no access to it",
+      "not-pending": "This request is not waiting for approval any more",
+      "reject-reason-required": "Write the reason for rejecting",
+      "place-of-resident": "The unit or space of a guest that the resident invited does not change",
+      "not-principal": "You do not hold the contract of this unit or space",
+      "no-qr-code": "The QR code of this guest is not available",
       "not-licensed": "The visitor module is not active in this version",
       "network-error": "Could not reach the server. Check your connection and try again",
       "unknown": "An unknown error occurred"
     }
+  },
+  "visitorFormApprovals": {
+    "title": "Visitor request approvals",
+    "list": "List of requests",
+    "lists": {
+      "waiting": "Waiting for approval",
+      "reviewed": "Reviewed"
+    },
+    "empty": {
+      "waiting": "No request is waiting for approval",
+      "reviewed": "No request has been reviewed yet"
+    },
+    "approve": "Approve request",
+    "approved": "The request for “{{name}}” was approved.",
+    "rejected": "The request for “{{name}}” was rejected."
+  },
+  "myVisitorForms": {
+    "title": "My visitors",
+    "addButton": "Invite a guest",
+    "addTitle": "Invite a guest",
+    "empty": "No guest has been registered for your unit or space yet",
+    "noPlace": "There is no unit or space that you can invite guests to. Only the holder of the contract invites guests, and the unit or space must accept guests. Contact the building manager.",
+    "requestPending": "Your request was registered and is waiting for the approval of the building manager.",
+    "confirmed": "The guest was registered and approved."
   },
   "settings": {
     "title": "Settings",

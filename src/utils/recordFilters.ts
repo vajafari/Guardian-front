@@ -5,6 +5,7 @@ import { acceptsVisitors, type SpaceType } from '../types/buildingSpace';
 import type { DeviceFullInfo } from '../types/device';
 import type { GridViewColumnFilter } from '../types/gridView';
 import type { ParkingFullInfo } from '../types/parking';
+import type { VisitorFormPlace } from '../types/visitorForm';
 import { recordFilter } from './gridViewFilters';
 
 const COMMERCIAL_SPACE: SpaceType = 3;
@@ -74,6 +75,14 @@ export function visitorPlaceFilter(buildings: readonly BuildingFullInfo[]): Grid
   const spaces = buildings.flatMap(({ spacesFullInfo = [] }) => spacesFullInfo.filter(({ spaceType }) => acceptsVisitors(spaceType))
     .map(({ id, title, buildingTitle, buildingFloorTitle }) => ({ id, title, buildingTitle, floorTitle: buildingFloorTitle })));
   return unitOrSpaceFilter([...unitsOf(buildings), ...spaces], buildings, 'PlaceId');
+}
+
+/** The resident's own units and spaces. A resident cannot read the buildings, so the places themselves are the choices. */
+export function visitorPlaceOfFilter(places: readonly VisitorFormPlace[]): GridViewColumnFilter {
+  const records = places.map(({ buildingUnitId, buildingSpaceId, title, buildingTitle, buildingFloorTitle }) =>
+    ({ id: buildingUnitId ?? buildingSpaceId, title, buildingTitle, buildingFloorTitle }));
+  return recordFilter(records, 'id', ['buildingTitle', 'title'], ({ buildingTitle, buildingFloorTitle, title }) =>
+    [buildingTitle, buildingFloorTitle, title].filter(Boolean).join(' · '), 'PlaceId');
 }
 
 export function doorFilter(doors: readonly BuildingDoorFullInfo[]): GridViewColumnFilter {

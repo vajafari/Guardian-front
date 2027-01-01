@@ -82,6 +82,7 @@ import { SurveysPage } from './pages/SurveysPage';
 import { EditSurveyPage } from './pages/EditSurveyPage';
 import { SurveyParticipantsPage } from './pages/SurveyParticipantsPage';
 import { SurveyStatisticsPage } from './pages/SurveyStatisticsPage';
+import { MyVisitorFormsPage } from './pages/MyVisitorFormsPage';
 import { MySurveysPage } from './pages/MySurveysPage';
 import { MySurveyAnswerPage } from './pages/MySurveyAnswerPage';
 import { MySurveyResultPage } from './pages/MySurveyResultPage';
@@ -103,6 +104,7 @@ import { ContractorsPage } from './pages/ContractorsPage';
 import { ContractorDetailPage } from './pages/ContractorDetailPage';
 import { UserGroupsPage } from './pages/UserGroupsPage';
 import { UsersPage } from './pages/UsersPage';
+import { VisitorFormApprovalsPage } from './pages/VisitorFormApprovalsPage';
 import { VisitorFormsPage } from './pages/VisitorFormsPage';
 import { VisitorSettingsPage } from './pages/VisitorSettingsPage';
 import { ApplicationInfoPage } from './pages/ApplicationInfoPage';
@@ -213,7 +215,9 @@ function App() {
                 <Route path="/settings/notifications" element={<Navigate to="/settings?tab=rules" replace />} />
                 <Route path="/my-memberships" element={<MyMembershipsPage />} />
                 <Route path="/visitor-forms" element={<VisitorFormsPage />} />
+                <Route path="/visitor-form-approvals" element={<VisitorFormApprovalsPage />} />
                 <Route path="/visitor-settings" element={<VisitorSettingsPage />} />
+                <Route path="/my-visitor-forms" element={<MyVisitorFormsPage />} />
                 <Route path="/surveys" element={<SurveysPage />} />
                 <Route path="/surveys/new" element={<EditSurveyPage />} />
                 <Route path="/surveys/:id/edit" element={<EditSurveyPage />} />

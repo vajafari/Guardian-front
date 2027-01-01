@@ -6,6 +6,9 @@ import {
   VisitorFormError, type VisitorForm, type VisitorFormErrorCode, type VisitorFormLogRow, type VisitorFormPlace,
   type VisitorFormSavePayload, type VisitorFormSaveResult,
 } from '../types/visitorForm';
+import type { GridViewResponse } from '../types/gridView';
+import { visitorFormOfRow } from '../utils/visitorForm';
+import { buildGridViewQueryParams } from './gridViewProtocol';
 
 const ERROR_CODES: ReadonlyArray<[code: number, name: VisitorFormErrorCode]> = [
   [18553, 'place-required'], // VisitorFormStatusPlaceIsNotValid
@@ -19,6 +22,11 @@ const ERROR_CODES: ReadonlyArray<[code: number, name: VisitorFormErrorCode]> = [
   [18561, 'cannot-be-changed'], // VisitorFormStatusVisitorFormCanNotBeChanged
   [18562, 'text-too-long'], // VisitorFormStatusTextIsTooLong
   [18563, 'query-failed'], // VisitorFormStatusValidationQueryFailed
+  [18564, 'not-pending'], // VisitorFormStatusVisitorFormIsNotPending
+  [18565, 'reject-reason-required'], // VisitorFormStatusRejectReasonIsRequired
+  [18566, 'place-of-resident'], // VisitorFormStatusPlaceOfResidentRequestCanNotBeChanged
+  [18567, 'not-principal'], // VisitorFormStatusResidentIsNotPrincipalOfPlace
+  [18568, 'no-qr-code'], // VisitorFormStatusQrCodeIsNotAvailable
   [18504, 'not-found'], // VisitorFormNotFoundInDatabaseOrYouAreNotAuthorizeToAccess
   [4506, 'place-not-found'], // BuildingStatusBuildingUnitNotFoundInDatabase
   [4510, 'place-not-found'], // BuildingStatusBuildingSpaceNotFoundInDatabaseOrYouAreNotAuthorizeToAccessIt
@@ -78,4 +86,68 @@ export async function cancelVisitorForm(id: string, cancelReason: string | null)
   } catch (err) {
     throw mapVisitorFormError(err, 'unknown');
   }
+}
+
+/** A manager accepts the request of a resident. */
+export async function approveVisitorForm(id: string): Promise<void> {
+  try {
+    await httpClient.post(VISITOR_FORM_ENDPOINTS.approve(id));
+  } catch (err) {
+    throw mapVisitorFormError(err, 'unknown');
+  }
+}
+
+/** A manager turns the request of a resident down; the resident sees the reason. */
+export async function rejectVisitorForm(id: string, rejectReason: string | null): Promise<void> {
+  try {
+    await httpClient.post(VISITOR_FORM_ENDPOINTS.reject, { id, rejectReason });
+  } catch (err) {
+    throw mapVisitorFormError(err, 'unknown');
+  }
+}
+
+/** The units and spaces that the signed-in resident may invite guests to: they hold the contract, and the place accepts guests. */
+export async function getMyVisitorFormPlaces(): Promise<VisitorFormPlace[]> {
+  try {
+    const { data } = await httpClient.get<VisitorFormPlace[]>(VISITOR_FORM_ENDPOINTS.myPlaces);
+    return data;
+  } catch (err) {
+    throw mapVisitorFormError(err, 'load-failed');
+  }
+}
+
+/** One form of the resident's own places, read through their grid: a resident has no right to `GetById`. */
+export async function getMyVisitorForm(id: string): Promise<VisitorForm> {
+  try {
+    const params = buildGridViewQueryParams([{ propertyName: 'Id', operator: 'equal', value: id }], [], 1, 1);
+    const { data } = await httpClient.get<GridViewResponse<object>>(VISITOR_FORM_ENDPOINTS.myGridView, { params });
+    if (!data.rows[0]) throw new VisitorFormError('not-found');
+    return visitorFormOfRow(data.rows[0]);
+  } catch (err) {
+    throw err instanceof VisitorFormError ? err : mapVisitorFormError(err, 'load-failed');
+  }
+}
+
+/** The signed-in resident invites a guest. The answer says whether the request waits for approval. */
+export async function addMyVisitorForm(payload: VisitorFormSavePayload, isWarningAccepted: boolean): Promise<VisitorFormSaveResult> {
+  try {
+    const { data } = await httpClient.post<VisitorFormSaveResult>(VISITOR_FORM_ENDPOINTS.myAdd, { ...payload, isWarningAccepted });
+    return data;
+  } catch (err) {
+    throw mapVisitorFormError(err, 'unknown');
+  }
+}
+
+export async function cancelMyVisitorForm(id: string, cancelReason: string | null): Promise<void> {
+  try {
+    await httpClient.post(VISITOR_FORM_ENDPOINTS.myCancel, { id, cancelReason });
+  } catch (err) {
+    throw mapVisitorFormError(err, 'unknown');
+  }
+}
+
+/** The QR code of a confirmed guest, a PNG. */
+export async function getMyVisitorFormQrCode(id: string): Promise<Blob> {
+  const { data } = await httpClient.get<Blob>(VISITOR_FORM_ENDPOINTS.myQrCode(id), { responseType: 'blob' });
+  return data;
 }

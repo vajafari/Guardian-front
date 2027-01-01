@@ -197,6 +197,13 @@ export const VISITOR_FORM_ENDPOINTS = {
   getLogChangeData: (id: string) => `/api/core/VisitorForm/GetLogChangeData/${id}`,
   save: (editMode: 0 | 1) => `/api/core/VisitorForm/Save/${editMode}`,
   cancel: '/api/core/VisitorForm/Cancel',
+  approve: (id: string) => `/api/core/VisitorForm/Approve/${id}`,
+  reject: '/api/core/VisitorForm/Reject',
+  myGridView: '/api/core/VisitorForm/MyGridViewData',
+  myPlaces: '/api/core/VisitorForm/MyPlaces',
+  myAdd: '/api/core/VisitorForm/MyAdd',
+  myCancel: '/api/core/VisitorForm/MyCancel',
+  myQrCode: (id: string) => `/api/core/VisitorForm/MyQrCode/${id}`,
 };
 
 export const SURVEY_ENDPOINTS = {

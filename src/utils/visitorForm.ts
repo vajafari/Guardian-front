@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import type { VisitorForm } from '../types/visitorForm';
 import { timeNumberToHHMM } from './calendarTime';
 import { weekdayNames, weekStartOf } from './dateTime';
 
@@ -19,4 +20,9 @@ export function visitorRecurrenceText(t: TFunction, language: string | undefined
 /** The title of a unit is its number, so it is shown as «واحد 508»; a space and a unit with a name of its own keep their title. */
 export function visitorPlaceTitle(t: TFunction, isUnit: boolean, title: string): string {
   return isUnit && /^\d/.test(title) ? t('visitorForms.unitTitle', { title }) : title;
+}
+
+/** A row of a guest grid as a form: the same fields, whose names start with a capital letter in a grid. */
+export function visitorFormOfRow(row: object): VisitorForm {
+  return Object.fromEntries(Object.entries(row).map(([name, value]) => [name.charAt(0).toLowerCase() + name.slice(1), value])) as unknown as VisitorForm;
 }

@@ -40,7 +40,8 @@ const survey = [...surveys].sort((first, second) => second.ParticipantCount - fi
 /**
  * Every page with such columns, in the four parts that run at the same time: the address of its grid, the menus that may read it, and each column with
  * the id that its list compares. A third value is for the rows that do not have this id: `idOf` finds it, `title` names the column with the title of
- * the record, and `anyOf` the one with the titles of several records (such a list finds the rows that have one of the chosen records).
+ * the record, and `anyOf` the one with the titles of several records (such a list finds the rows that have one of the chosen records). `fixed` is the
+ * filter that the page itself always sends.
  */
 const GRIDS = [
   [
@@ -74,6 +75,8 @@ const GRIDS = [
     ] : []),
     { path: '/visitor-forms', grid: 'core/VisitorForm/GridViewData', menus: [3004], lists: [[t.visitorForms.fields.building, 'BuildingId'],
       [t.visitorForms.fields.place, 'PlaceId', { idOf: (row) => row.BuildingUnitId || row.BuildingSpaceId }]] },
+    { path: '/visitor-form-approvals', grid: 'core/VisitorForm/GridViewData', fixed: 'αStatus=1¤1', menus: [3005], lists: [[t.visitorForms.fields.building, 'BuildingId'],
+      [t.visitorForms.fields.place, 'PlaceId', { idOf: (row) => row.BuildingUnitId || row.BuildingSpaceId }]] },
     { path: '/temp-access-persons', grid: 'core/GuardianControllerTempAccessPerson/GridViewData', menus: [2066], lists: [[t.countingDoors.doors, 'CountingDoors', { anyOf: 'CountingDoorTitles' }]] },
   ],
 ];
@@ -104,13 +107,14 @@ const goTo = (page, path) => page.evaluate((address) => {
 }, path);
 
 async function checkGrid(page, definition) {
-  const { path, grid, lists, panel: panelSelector, tab } = definition;
+  const { path, grid, lists, fixed = '', panel: panelSelector, tab } = definition;
   const calls = [];
   const requests = [];
   const collect = (request) => {
     if (!request.url().includes('/api/') || request.method() === 'OPTIONS') return;
     const { pathname, search } = new URL(request.url());
-    if (!/\/(UserProfile|Account|Notification\w*|GeneralInfo|Auth)\//u.test(pathname)) calls.push({ path: `${pathname}${search}`, body: request.postData() });
+    // `Survey/MySearch` is the home page's: its answer may still be on the way when the first page of a part opens.
+    if (!/\/(UserProfile|Account|Notification\w*|GeneralInfo|Auth)\/|\/Survey\/MySearch$/u.test(pathname)) calls.push({ path: `${pathname}${search}`, body: request.postData() });
     if (pathname === `/api/${grid}`) requests.push(new URL(request.url()).searchParams.get('C'));
   };
   page.on('request', collect);
@@ -128,8 +132,8 @@ async function checkGrid(page, definition) {
     if (tab) await page.getByRole('tab', { name: tab, exact: true }).click();
   });
   await filterTrigger(scope, labelOf(lists[0][0])).waitFor();
-  const { rows } = await api(`/api/${grid}?C=&S=&P=1&I=500`);
-  const totalOf = async (property, id) => (await api(`/api/${grid}?C=${encodeURIComponent(`α${property}=${id}¤1`)}&S=&P=1&I=1`)).totalRows;
+  const { rows } = await api(`/api/${grid}?C=${encodeURIComponent(fixed)}&S=&P=1&I=500`);
+  const totalOf = async (property, id) => (await api(`/api/${grid}?C=${encodeURIComponent(`${fixed}α${property}=${id}¤1`)}&S=&P=1&I=1`)).totalRows;
 
   for (const [header, property, where = {}] of lists) {
     const name = `${titleOf(definition)}, «${header}»`;

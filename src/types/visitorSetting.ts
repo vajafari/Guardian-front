@@ -22,7 +22,7 @@ export const VISITOR_MAX_DURATION_IN_DAYS = 365;
 export const VISITOR_QUERY_PARAMETERS = [
   '@Id', '@BuildingId', '@BuildingUnitId', '@BuildingSpaceId', '@FirstName', '@LastName', '@MobileNumber',
   '@StartDateTimeUtc', '@EndDateTimeUtc', '@StartDateTimeLocal', '@EndDateTimeLocal',
-  '@IsRecurring', '@RecurringWeekDays', '@RecurringStartTime', '@RecurringEndTime', '@Description', '@UserId',
+  '@IsRecurring', '@RecurringWeekDays', '@RecurringStartTime', '@RecurringEndTime', '@Description', '@ResidentPersonId', '@UserId',
 ] as const;
 export const VISITOR_QUERY_MAX_LENGTH = 20000;
 
