@@ -48,6 +48,7 @@ const MENU_RULES: Array<[prefix: string, codes: number[]]> = [
   ['/my-reservations', [9002]],
   ['/my-memberships', [9005]],
   // visitors
+  ['/visitor-forms', [3004]],
   ['/visitor-settings', [3100]],
   // surveys
   ['/surveys', [11000]],

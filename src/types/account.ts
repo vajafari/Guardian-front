@@ -41,6 +41,8 @@ export class ChangePasswordError extends Error {
 
 /** What the UI needs from Account/GetCurrentUser to decide which menus to show. */
 export interface CurrentUserAccess {
+  /** A few things, such as a query on the whole database, are open to system admins only and not to groups of the Admin access type. */
+  isSystemAdmin: boolean;
   /** System admins and groups of the Admin access type pass every permission check on the backend. */
   isUnrestricted: boolean;
   /** Menu codes granted to the user's group (view or edit). */

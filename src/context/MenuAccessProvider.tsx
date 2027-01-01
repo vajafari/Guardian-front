@@ -25,6 +25,7 @@ export function MenuAccessProvider({ children }: { children: ReactNode }) {
   const value = useMemo<MenuAccessValue>(
     () => ({
       isReady: state.status !== 'loading',
+      isSystemAdmin: state.status === 'ready' && state.access.isSystemAdmin,
       canAccess: (codes) => {
         if (codes === null) return true;
         if (state.status === 'loading') return false;

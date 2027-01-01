@@ -116,7 +116,7 @@ components/   page-level dialogs and shared widgets (flat folder; <Entity>FormDi
                   ElevatorFloorCommandsDialog (frees or locks the chosen floors of an elevator or sets them back to normal; it only sends),
                   FormSection (titled two-column fieldset of a form; `FormSectionColumns` / `FormSectionColumn` set two sections side by
                   side in a wide dialog, `CheckTile` is the boxed checkbox of a form), FormDialogFrame (the frame of a form dialog made of
-                  sections: pinned title, pinned error alert, the sections scrolling between them, pinned save button — every finance
+                  sections: pinned title, pinned error alert — and `notice`, e.g. warnings the user may accept —, the sections scrolling between them, pinned save button — every finance
                   form uses it), FormTabList / FormTabPanel (form dialog tabs, with
                   hooks/useFormTabs: opens the tab of the first invalid field; a tab that goes gives way to the first one), MappedElevatorFloorsField (read-only elevator
                   floors of a unit or space in a details <dl>),
@@ -417,8 +417,9 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
   buildings only, admin and «تمامی ساختمان‌ها» see all.
 - **Notifications & surveys**: header bell + «اعلان‌های من» `/my-notifications` (the user's unread system messages; open to every
   signed-in user, no menu code, like «تنظیمات اعلان من» `/my-notification-settings`), notification rules and opt-outs are two
-  tabs of `/settings`; visitors: only their settings so far, `/visitor-settings` (menu 3100, side-menu group «مراجعین», shown only
-  when the licence has the module), with the guests tab of the unit and space forms and the approval tick of the building form; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
+  tabs of `/settings`; visitors (side-menu group «مراجعین», shown only when the licence has the module): «برگه‌های
+  مراجعین» `/visitor-forms` (menu 3004) and `/visitor-settings` (menu 3100), with the guests tab of the unit and space forms and the approval tick
+  of the building form; surveys: manager pages under `/surveys` (designer, participants, statistics), resident pages under `/my-surveys`.
 - **Settings** `/settings` (`SettingsPage`, menu 99): four tabs, the open one in the address (`?tab=system|license|rules|optOut`), each read when it is opened
   first. `/settings/notifications` leads to the rules.
   - «تنظیمات سیستم» (`SystemSettingsPanel`, texts `systemSettings`): the rows of `core.SystemConfig` an admin may change, one `SettingCard` per subject and one
@@ -429,6 +430,13 @@ Routes are all declared in `App.tsx` under `<ProtectedRoute><DashboardLayout>`. 
     (`License/Get`), and the update from the company server or with a file. After an update the whole page is loaded again, so the menus follow the licence.
   - A page or group of the side menu with a `module` is shown only when the licence has it. Accounting hides its two groups («مالی» with the quick setup, and
     the reports) and the number formats of «تنظیمات سیستم»; its pages still open by their address. Payment and report maker hide nothing yet.
+- **Guests** (`/visitor-forms`, `VisitorFormsPage`; texts under `visitorForms`): `VisitorFormFormDialog` registers and edits, `VisitorFormViewDialog` shows one
+  form with its history (the rows of one save are one entry), `VisitorFormCancelDialog` cancels with an optional reason; a guest form is never deleted.
+  - A save answers 200 also when nothing was saved: `isSaved` with `messages` (1 error, 2 warning) from the query of the system admin. With only
+    warnings the save button becomes «ذخیره با وجود هشدارها», and the next save sends `isWarningAccepted`; any change in the form takes that back.
+  - The days of a recurring guest are one number (`utils/visitorForm` `visitorWeekDays`: Saturday 1 … Friday 64), the hours are numbers (830 = 8:30).
+  - The query itself («خطاها و هشدارها», `VisitorValidationQueryForm`) is a card of `/visitor-settings` that only the system admin sees
+    (`useMenuAccess().isSystemAdmin`).
 - Not built (deliberate): MapSchematic, admin OTP/bulk user services, PersonGroup/TempPermission (removed in backend).
   Full list of gaps and scope cuts: `TODO.md` §2. fin design notes: `FIN_MODULE_PLAN.md`. UAT scenarios: `UAT_TEST_SCENARIOS.md`.
 
@@ -501,7 +509,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   backend (`UserProfile/GetAll` / `UserProfile/Save`, setting code 1 = grid view settings, JSON shape:
   `gridViewSettings.<key>.columns[{columnPropNames, isVisible, sortNumber}]`) through `GridProfileProvider`, debounced, with
   load/save error alerts and retry. Without `profileKey` it falls back to `localStorage` (`guardian.gridView.<userId>.<key>`).
-  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `building-units`, `car-park-place-group-picker`,
+  Prefer `profileKey` for new grids; keys in use: `persons-full-info`, `building-units`, `visitor-forms`, `car-park-place-group-picker`,
   and per person picker `<key>-full-info` / `<key>-summary` (`user-group-people`, `car-person-picker`, `access-group-people`, ...).
 - Person lists: reuse `utils/personGrid.ts` (`PersonGridRow`, `personGridColumns`, `toPersonGridRow`) or
   `utils/personDeviceGrid.ts` (`personDeviceGridColumns` for `Person/GridViewPersonFullInfoWithDevice`, the persons page grid).
@@ -521,7 +529,7 @@ entry, there is **no Update**, and `Cancel` (with a required reason) reverses it
   - The devices, cameras, doors, elevators and parkings pages and their pickers take the choices from all rows of the grid itself (`listAllDevices`,
     `listCameras`, `searchAllBuildingDoors`, …), read again after every save and delete, so a list has only what a row really has.
   - Every other grid takes them from the service of the record through `utils/recordFilters` (`buildingFilter`, `floorFilter`, `ownerUnitFilter`,
-    `doorFilter`, `deviceFilter`, `parkingFilter`, …) and `useFilterRecords(<service function>)`.
+    `doorFilter`, `deviceFilter`, `parkingFilter`, `visitorPlaceFilter`, …) and `useFilterRecords(<service function>)`.
   - A cell with several records (the buildings of a survey, the counting doors of a temp access) uses `anyOfFilter`: the operator
     `filterValueReplacement` (19), whose condition is written in the repository of the grid («the row has one of the chosen records»).
 
@@ -732,6 +740,10 @@ The user expects Claude to test new or changed code itself, against the real Bac
      `visitor-settings.mjs` (the guests: the tab of the unit and space forms, grids and view dialogs, the approval tick of a building, the page
      `/visitor-settings`, an installation without the module, en dark / ar / 390 px, `pw_view_3100` / `pw_edit_3100` / `pw_none`; it makes its own data
      through the API and puts the settings back),
+     `visitor-forms.mjs` (`/visitor-forms`: a guest of a unit and of a space, with and without a name, the end the system sets, every refusal of the form, a recurring
+     guest also over midnight, edit, view with history, cancel, the filters, Excel and CSV, the settings that change the form, the query «خطاها و هشدارها» with errors, warnings and
+     a broken query, an installation without the module, en dark / ar / 390 px, `pw_view_3004` / `pw_edit_3004` / `pw_none`; the name of one part as an argument runs only that part;
+     it deletes its guest forms with `sqlcmd`, on the server of `GUARDIAN_UI_SQL_SERVER` when that is set),
      `unit-elevator-floors.mjs` (unit add/view/edit with elevator floors), `building-tree.mjs` (buildings tree:
      expand/collapse all, floor/unit edit and delete, delete errors in the confirm dialogs), `space-form.mjs` (space form's four tabs
      — details, placement, access, elevator floors —, access level and elevator floors, view dialog, permissions; also the unit/person

@@ -1,7 +1,7 @@
 import type { Building, InstallPlace, InstallPlaceTitles } from '../types/building';
 import type { BuildingDoorFullInfo } from '../types/buildingDoor';
 import type { BuildingFullInfo } from '../types/buildingFloor';
-import type { SpaceType } from '../types/buildingSpace';
+import { acceptsVisitors, type SpaceType } from '../types/buildingSpace';
 import type { DeviceFullInfo } from '../types/device';
 import type { GridViewColumnFilter } from '../types/gridView';
 import type { ParkingFullInfo } from '../types/parking';
@@ -67,6 +67,13 @@ export function surveyPlaceFilter(buildings: readonly BuildingFullInfo[]): GridV
   const shops = buildings.flatMap(({ spacesFullInfo = [] }) => spacesFullInfo.filter(({ spaceType }) => spaceType === COMMERCIAL_SPACE)
     .map(({ id, title, buildingTitle, buildingFloorTitle }) => ({ id, title, buildingTitle, floorTitle: buildingFloorTitle })));
   return unitOrSpaceFilter([...unitsOf(buildings), ...shops], buildings, 'PlaceId');
+}
+
+/** The units and the spaces a guest can go to. The buildings are read with their units and spaces. */
+export function visitorPlaceFilter(buildings: readonly BuildingFullInfo[]): GridViewColumnFilter {
+  const spaces = buildings.flatMap(({ spacesFullInfo = [] }) => spacesFullInfo.filter(({ spaceType }) => acceptsVisitors(spaceType))
+    .map(({ id, title, buildingTitle, buildingFloorTitle }) => ({ id, title, buildingTitle, floorTitle: buildingFloorTitle })));
+  return unitOrSpaceFilter([...unitsOf(buildings), ...spaces], buildings, 'PlaceId');
 }
 
 export function doorFilter(doors: readonly BuildingDoorFullInfo[]): GridViewColumnFilter {

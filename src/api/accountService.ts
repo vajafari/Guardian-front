@@ -87,6 +87,7 @@ export async function getCurrentUserAccess(): Promise<CurrentUserAccess> {
   const { data } = await httpClient.get<CurrentUserResponse>(ACCOUNT_ENDPOINTS.getCurrentUser);
   const grants = (data.userGroup?.userGroupMenus ?? []).filter(isActiveMenuGrant);
   return {
+    isSystemAdmin: data.user.isSystemAdmin,
     isUnrestricted: data.user.isSystemAdmin || data.userGroup?.accessType === ADMIN_ACCESS_TYPE,
     menuCodes: grants.map((menu) => menu.menuCode),
     editMenuCodes: grants.filter((menu) => menu.accessType === MENU_ACCESS_EDIT).map((menu) => menu.menuCode),

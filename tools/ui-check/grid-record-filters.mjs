@@ -72,6 +72,8 @@ const GRIDS = [
       { path: `/surveys/${survey.Id}/participants`, grid: `core/Survey/NonRespondentGridViewData/${survey.Id}`, menus: [11000], panel: '#surveyParticipants-panel-notAnswered',
         tab: t.surveys.participants.tabs.notAnswered, lists: [[participants.building, 'BuildingId'], [participants.floor, 'BuildingFloorId', { title: 'FloorTitle' }], [participants.place, 'PlaceId']] },
     ] : []),
+    { path: '/visitor-forms', grid: 'core/VisitorForm/GridViewData', menus: [3004], lists: [[t.visitorForms.fields.building, 'BuildingId'],
+      [t.visitorForms.fields.place, 'PlaceId', { idOf: (row) => row.BuildingUnitId || row.BuildingSpaceId }]] },
     { path: '/temp-access-persons', grid: 'core/GuardianControllerTempAccessPerson/GridViewData', menus: [2066], lists: [[t.countingDoors.doors, 'CountingDoors', { anyOf: 'CountingDoorTitles' }]] },
   ],
 ];

@@ -103,6 +103,7 @@ import { ContractorsPage } from './pages/ContractorsPage';
 import { ContractorDetailPage } from './pages/ContractorDetailPage';
 import { UserGroupsPage } from './pages/UserGroupsPage';
 import { UsersPage } from './pages/UsersPage';
+import { VisitorFormsPage } from './pages/VisitorFormsPage';
 import { VisitorSettingsPage } from './pages/VisitorSettingsPage';
 import { ApplicationInfoPage } from './pages/ApplicationInfoPage';
 import { ApplicationInfoProvider } from './context/ApplicationInfoProvider';
@@ -211,6 +212,7 @@ function App() {
                 {/* The address of the notification rules before the settings page had other tabs. */}
                 <Route path="/settings/notifications" element={<Navigate to="/settings?tab=rules" replace />} />
                 <Route path="/my-memberships" element={<MyMembershipsPage />} />
+                <Route path="/visitor-forms" element={<VisitorFormsPage />} />
                 <Route path="/visitor-settings" element={<VisitorSettingsPage />} />
                 <Route path="/surveys" element={<SurveysPage />} />
                 <Route path="/surveys/new" element={<EditSurveyPage />} />

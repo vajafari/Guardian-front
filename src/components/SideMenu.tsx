@@ -141,6 +141,7 @@ const MENU_GROUPS: Array<{ key: string; icon: typeof HiOutlineViewGrid; module?:
     icon: HiOutlineUserAdd,
     module: MODULE_VISITOR,
     items: [
+      { key: 'visitorForms', icon: HiOutlineClipboardList, path: '/visitor-forms' },
       { key: 'visitorSettings', icon: HiOutlineCog, path: '/visitor-settings' },
     ],
   },

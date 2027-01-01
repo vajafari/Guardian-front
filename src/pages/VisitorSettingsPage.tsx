@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { HiOutlineCheck } from 'react-icons/hi';
 import { getVisitorSetting, saveVisitorSetting } from '../api/visitorSettingService';
 import { CheckTile, FormSection } from '../components/FormSection';
+import { VisitorValidationQueryForm } from '../components/VisitorValidationQueryForm';
 import { Alert, Button, Card, FormContainer, FormItem, Input, Spinner } from '../components/ui';
 import { useMenuAccess } from '../context/useMenuAccess';
 import { menuCodesForPath } from '../data/menuAccess';
@@ -13,10 +14,10 @@ import {
 
 type DurationField = 'defaultDurationInHours' | 'maxDurationInDays' | 'recurringMaxDurationInDays';
 
-/** The guest settings of the whole system: the identification methods in use, the end of an entry and its maximum length. */
+/** The guest settings of the whole system: the identification methods in use, the end of an entry, its maximum length, and the query of the system admin. */
 export function VisitorSettingsPage() {
   const { t } = useTranslation();
-  const { canEdit } = useMenuAccess();
+  const { canEdit, isSystemAdmin } = useMenuAccess();
   const readOnly = !canEdit(menuCodesForPath('/visitor-settings'));
   const [identificationTypes, setIdentificationTypes] = useState<VisitorIdentificationType[]>([]);
   const [isEndDateTimeRequired, setIsEndDateTimeRequired] = useState(false);
@@ -144,6 +145,8 @@ export function VisitorSettingsPage() {
           </div>
         </form>
       )}
+
+      {isSystemAdmin && !isLoading && !loadError && <div className="mt-8"><VisitorValidationQueryForm /></div>}
     </Card>
   );
 }

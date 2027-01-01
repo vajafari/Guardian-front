@@ -10,6 +10,8 @@ interface FormDialogFrameProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   /** Translated message of the last failed save (a text, or a message with a detail line); it stays in view above the sections. */
   error?: ReactNode;
+  /** Another message that stays in view above the sections, drawn by the form itself (a warning that the user can accept). */
+  notice?: ReactNode;
   /** Translated label of the save button (it says «saving…» while `isSubmitting`). */
   submitLabel: string;
   isSubmitting?: boolean;
@@ -31,7 +33,7 @@ interface FormDialogFrameProps {
  * The frame of a form dialog made of titled sections (the finance forms): the title and the save button stay in view
  * while the sections between them scroll, so a form taller than a laptop screen can still be reached and saved.
  */
-export function FormDialogFrame({ isOpen, onClose, width, title, onSubmit, error, submitLabel, isSubmitting = false, submitDisabled, nested, bodyScrolls = true, children }: FormDialogFrameProps) {
+export function FormDialogFrame({ isOpen, onClose, width, title, onSubmit, error, notice, submitLabel, isSubmitting = false, submitDisabled, nested, bodyScrolls = true, children }: FormDialogFrameProps) {
   const titleId = useId();
   return (
     <Dialog isOpen={isOpen} onClose={onClose} onRequestClose={onClose} width={width}
@@ -45,6 +47,7 @@ export function FormDialogFrame({ isOpen, onClose, width, title, onSubmit, error
             {error}
           </Alert>
         )}
+        {notice && <div className="mb-3 shrink-0">{notice}</div>}
         <FormContainer className={bodyScrolls ? '@container min-h-0 flex-1 space-y-4 overflow-y-auto pe-1' : '@container flex min-h-0 flex-1 flex-col gap-4'}>
           {children}
         </FormContainer>

@@ -186,6 +186,17 @@ export const SYSTEM_CONFIG_ENDPOINTS = {
 export const VISITOR_SETTING_ENDPOINTS = {
   get: '/api/core/VisitorSetting/Get',
   save: '/api/core/VisitorSetting/Save',
+  getValidationQuery: '/api/core/VisitorSetting/GetValidationQuery',
+  saveValidationQuery: '/api/core/VisitorSetting/SaveValidationQuery',
+};
+
+export const VISITOR_FORM_ENDPOINTS = {
+  gridView: '/api/core/VisitorForm/GridViewData',
+  getById: (id: string) => `/api/core/VisitorForm/GetById/${id}`,
+  getPlaces: '/api/core/VisitorForm/GetPlaces',
+  getLogChangeData: (id: string) => `/api/core/VisitorForm/GetLogChangeData/${id}`,
+  save: (editMode: 0 | 1) => `/api/core/VisitorForm/Save/${editMode}`,
+  cancel: '/api/core/VisitorForm/Cancel',
 };
 
 export const SURVEY_ENDPOINTS = {

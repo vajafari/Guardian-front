@@ -42,7 +42,7 @@ export function CheckTile({ checked, onChange, className, children }: {
 }) {
   return (
     <div className={`flex items-end ${className ?? ''}`}>
-      <label className="flex h-10 w-full cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
+      <label className="flex min-h-10 w-full cursor-pointer select-none items-center gap-2 rounded-lg border border-gray-200 px-3 py-1 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200">
         <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="accent-primary" />
         {children}
       </label>
